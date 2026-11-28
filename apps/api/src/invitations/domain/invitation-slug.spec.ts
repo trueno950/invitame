@@ -171,6 +171,7 @@ describe("reserved slugs", () => {
         "catalog",
         "colaboraciones",
         "collaborations",
+        "crear",
         "cuenta",
         "fonts",
         "health",

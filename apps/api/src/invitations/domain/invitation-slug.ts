@@ -40,6 +40,8 @@ export const RESERVED_INVITATION_SLUGS = [
   // `/collaborations/accept` on the API. Both are reserved, because a slug must never shadow either one.
   "colaboraciones",
   "collaborations",
+  // The public template chooser (odd/tasks/start-without-account.md; S2): `/crear` and `/crear/vista/<id>`.
+  "crear",
   "cuenta",
   "fonts",
   "health",

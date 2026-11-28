@@ -93,6 +93,7 @@ describe("reserved words", () => {
         "catalog",
         "colaboraciones",
         "collaborations",
+        "crear",
         "cuenta",
         "fonts",
         "health",
