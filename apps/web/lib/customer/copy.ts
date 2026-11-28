@@ -16,6 +16,25 @@ import type { InvitationFailure } from "../server/invitations-api.ts";
  */
 export const SIGN_IN_CODE_POLICY = { digits: 6, validityMinutes: 5 } as const;
 
+/**
+ * The save dialog of the public chooser (odd/tasks/start-without-account.md; S4, S5): a visitor without a session saves
+ * the choice with an email code, and the code step reuses `SIGN_IN_COPY`.
+ */
+export const SAVE_CHOICE_COPY = {
+  trigger: "Crear mi invitación",
+  eyebrow: "Tu elección está lista",
+  title: "¿A qué correo te la guardamos?",
+  intro:
+    "Te enviamos un código de 6 dígitos. Al escribirlo, abrimos tu invitación en el editor con todo lo que elegiste.",
+  close: "Cerrar y seguir eligiendo",
+  progressLabel: "Pasos para guardar",
+  progress: ["1 · Correo", "2 · Código", "3 · Editor"],
+  free: "Empiezas gratis. Pagas solo cuando decidas publicarla.",
+  saveAndOpen: "Guardar y abrir el editor",
+  opening: "Abriendo tu invitación…",
+  factLabels: { occasion: "Ocasión", design: "Diseño", palette: "Paleta", package: "Paquete" },
+} as const;
+
 export const SIGN_IN_COPY = {
   pageTitle: "Ingresar | InvitaMe",
   eyebrow: "Tu cuenta",

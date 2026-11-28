@@ -223,6 +223,36 @@ export function ThemeTile({
 }
 
 /**
+ * The chosen design in the public chooser's save dialog (odd/tasks/start-without-account.md; S4): the same page of the
+ * real renderer as the stage, at 240 px, with the tag that says it shows example data.
+ */
+export function ChoiceSample({
+  componentKey,
+  sample,
+}: {
+  componentKey: string;
+  sample: SampleInvitation | undefined;
+}): ReactElement | null {
+  if (sample === undefined) {
+    return null;
+  }
+
+  return (
+    <div className="relative rounded-panel bg-rose-50 p-2">
+      <ScaledInvitation
+        componentKey={componentKey}
+        frameClass="mx-auto h-[320px] w-[240px] rounded-xl ring-1 ring-gold/45"
+        sample={sample}
+        scaleClass="scale-[0.6154]"
+      />
+      <span className="absolute top-4 left-4 rounded-full bg-surface px-2 py-0.5 text-[0.625rem] font-semibold uppercase tracking-[0.08em] text-muted ring-1 ring-rose-100">
+        {INVITATION_COPY.sampleNote}
+      </span>
+    </div>
+  );
+}
+
+/**
  * The stage of step 2: the chosen theme at phone width, clipped to a frame the artboard sizes, with the tag
  * that says the invitation shows example data. The step head carries the one link to the full sample page.
  */

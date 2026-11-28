@@ -5,7 +5,6 @@ import type { ReactElement } from "react";
 
 import { INVITATION_COPY } from "../../lib/customer/copy.ts";
 import {
-  CUSTOMER_SIGN_IN_PATH,
   INVITATION_PATHS,
   invitationPageNotices,
   packageChoices,
@@ -17,6 +16,7 @@ import {
 } from "../../lib/customer/template-preview.ts";
 import {
   chooserOccasions,
+  chosenFacts,
   DESIGN_PARAM,
   draftChoice,
   OCCASION_PARAM,
@@ -30,16 +30,21 @@ import {
   pageActionButton,
 } from "../_components/customer-workspace-shell.tsx";
 import { errorNote, quietButton, textButton } from "../_components/ui.ts";
-import { ChooserStepper, ChooserSummaryBar } from "../cuenta/invitaciones/_components/chooser-stepper.tsx";
+import {
+  ChooserStepper,
+  ChooserSummaryBar,
+} from "../cuenta/invitaciones/_components/chooser-stepper.tsx";
 import { Notices } from "../cuenta/invitaciones/_components/notices.tsx";
 import { OptionCard } from "../cuenta/invitaciones/_components/option-card.tsx";
 import {
+  ChoiceSample,
   DesignCard,
   OccasionCard,
   SampleStage,
   ThemeTile,
 } from "../cuenta/invitaciones/_components/template-choice-card.tsx";
 import { createInvitationAction } from "../cuenta/invitaciones/actions.ts";
+import { SaveChoiceDialog } from "./_components/save-choice-dialog.tsx";
 import { chooserCatalog } from "./_lib/catalog.ts";
 
 export const metadata: Metadata = {
@@ -69,13 +74,6 @@ function StepHeading({ id, title }: { id: string; title: string }): ReactElement
  * a draft needs an owner. T3 replaces this function with the save dialog (S4); until then it sends the visitor to
  * `/ingresar` instead of failing silently.
  */
-function signedOutCreateAction(): ReactElement {
-  return (
-    <a className={`${pageActionButton} min-h-12 shrink-0 px-6`} href={CUSTOMER_SIGN_IN_PATH}>
-      {INVITATION_COPY.createSubmit}
-    </a>
-  );
-}
 
 /**
  * `/crear` (odd/tasks/start-without-account.md; S2, S6; M4 T5, T8; T9, T10b; S8, S9, S10, S11): the public
@@ -280,10 +278,10 @@ export default async function ChooserPage({ searchParams }: { searchParams: Sear
                   ))}
                 </ul>
                 {/*
-                  The signed-in path creates the draft exactly as it always did (S2). A visitor without a session gets
-                  no form at all: the summary bar's placeholder action is the hook T3 turns into the save dialog.
+                  Both paths post this same form (S2, S4): a signed-in customer's «Crear mi invitación» submits it at
+                  once, and a visitor's save dialog submits it once the email code has signed them in.
                 */}
-                {!signedIn || draft === undefined || design === undefined ? null : (
+                {draft === undefined || design === undefined ? null : (
                   <form
                     action={createInvitationAction}
                     className="flex justify-end"
@@ -334,7 +332,16 @@ export default async function ChooserPage({ searchParams }: { searchParams: Sear
         <ChooserSummaryBar
           canCreate={draft !== undefined}
           formId={CREATE_FORM_ID}
-          signedOutAction={signedIn ? undefined : signedOutCreateAction()}
+          signedOutAction={
+            signedIn || design === undefined ? undefined : (
+              <SaveChoiceDialog
+                facts={chosenFacts(state)}
+                formId={CREATE_FORM_ID}
+                sample={<ChoiceSample componentKey={design.componentKey} sample={style?.sample} />}
+                triggerClass={pageActionButton}
+              />
+            )
+          }
           state={state}
         />
       ) : null}

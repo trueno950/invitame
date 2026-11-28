@@ -1,5 +1,5 @@
 import type { SampleInvitation } from "../renderers/samples.ts";
-import { INVITATION_COPY } from "./copy.ts";
+import { INVITATION_COPY, SAVE_CHOICE_COPY } from "./copy.ts";
 import {
   type ChoiceCard,
   DESIGN_PARAM,
@@ -341,6 +341,34 @@ export function draftChoice(state: ChooserState): DraftChoice | undefined {
 }
 
 /** The short summary of the current selection, as the artboard's footer bar writes it (S10). */
+/** One line of the save dialog's choice: what it is and what was chosen (odd/tasks/start-without-account.md; S4). */
+export interface ChosenFact {
+  readonly label: string;
+  readonly value: string;
+}
+
+/**
+ * The choice the save dialog repeats beside its sample, as label and value so it never relies on color: the occasion,
+ * the design, the palette from step 2, and the package from step 3. What is not chosen yet is left out.
+ */
+export function chosenFacts(state: ChooserState): readonly ChosenFact[] {
+  const labels = SAVE_CHOICE_COPY.factLabels;
+  const facts: (ChosenFact | undefined)[] = [
+    state.occasion === undefined
+      ? undefined
+      : { label: labels.occasion, value: state.occasion.name },
+    state.design === undefined ? undefined : { label: labels.design, value: state.design.title },
+    state.step > 1 && state.style !== undefined
+      ? { label: labels.palette, value: state.style.label }
+      : undefined,
+    state.step === 3 && state.package !== undefined
+      ? { label: labels.package, value: state.package.name }
+      : undefined,
+  ];
+
+  return facts.filter((fact): fact is ChosenFact => fact !== undefined && fact.value.length > 0);
+}
+
 export function selectionSummary(state: ChooserState): string | undefined {
   const parts = [
     state.design?.title,

@@ -105,8 +105,9 @@ export function ChooserStepper({ state }: { state: ChooserState }): ReactElement
  * package), and the two ways forward and back. On step 3 its primary action submits the create form, which
  * posts the published version id and the chosen package, so creating a draft stays one click.
  *
- * A visitor without a session has no form to submit, so the page passes `signedOutAction` instead: the same place and
- * the same button, wired to a hook the save dialog replaces (odd/tasks/start-without-account.md; S2, S4).
+ * A visitor without a session cannot create yet, so the page passes `signedOutAction` instead: the same place and the
+ * same label, opening the save dialog that signs the visitor in and then submits the form
+ * (odd/tasks/start-without-account.md; S2, S4).
  */
 export function ChooserSummaryBar({
   canCreate,

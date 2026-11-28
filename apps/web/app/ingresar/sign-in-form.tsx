@@ -25,7 +25,7 @@ import {
   textField,
 } from "../_components/ui.ts";
 
-type Step = "email" | "code";
+export type Step = "email" | "code";
 type Pending = "send" | "verify" | null;
 
 /**
@@ -35,8 +35,27 @@ type Pending = "send" | "verify" | null;
  *
  * The forms send nothing by themselves (M2 T8e; S42): they declare `post`, and their buttons stay
  * disabled until the page is interactive, so the email never reaches the URL by a native submit.
+ *
+ * `/ingresar` renders it with no options and lands on `/cuenta`. The public chooser's save dialog
+ * (odd/tasks/start-without-account.md; S4) reuses both steps, names its own last button, and decides what a
+ * correct code does next: it submits the create form instead of leaving the page.
  */
-export function SignInForm() {
+export function SignInForm({
+  codeHeading = true,
+  onSignedIn,
+  onStepChange,
+  signedInStatus = SIGN_IN_COPY.signedIn,
+  signInLabel = SIGN_IN_COPY.signIn,
+}: {
+  /** Whether the code step shows its own heading; a caller that titles the step itself turns it off. */
+  codeHeading?: boolean;
+  /** Runs once the session cookie is set; without it, a full navigation loads `/cuenta`. */
+  onSignedIn?: () => void;
+  /** Tells the caller which step is showing, for a caller that names the step outside the form. */
+  onStepChange?: (step: Step) => void;
+  signedInStatus?: string;
+  signInLabel?: string;
+} = {}) {
   const [step, setStep] = useState<Step>("email");
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
@@ -89,6 +108,7 @@ export function SignInForm() {
       setStep("code");
       setStatus(SIGN_IN_COPY.codeRequested(address));
     });
+    onStepChange?.("code");
     codeField.current?.focus();
   }
 
@@ -134,9 +154,14 @@ export function SignInForm() {
       return;
     }
 
-    // Stay pending: a full navigation loads `/cuenta` with the new session cookie.
-    setStatus(SIGN_IN_COPY.signedIn);
-    window.location.assign("/cuenta");
+    // Stay pending: what comes next (a full navigation to `/cuenta`, or the caller's own submit) uses the new
+    // session cookie and replaces this form.
+    setStatus(signedInStatus);
+    if (onSignedIn === undefined) {
+      window.location.assign("/cuenta");
+    } else {
+      onSignedIn();
+    }
   }
 
   function changeEmail() {
@@ -146,6 +171,7 @@ export function SignInForm() {
       setStatus("");
       setError("");
     });
+    onStepChange?.("email");
     emailField.current?.focus();
   }
 
@@ -153,7 +179,7 @@ export function SignInForm() {
 
   return (
     <div className="flex flex-col gap-6">
-      {step === "code" ? (
+      {step === "code" && codeHeading ? (
         <h2 className="text-center font-display text-[1.75rem] font-semibold leading-tight text-ink">
           {SIGN_IN_COPY.codeHeading}
         </h2>
@@ -220,7 +246,7 @@ export function SignInForm() {
             </p>
           </div>
           <button className={primaryButton} disabled={locked} type="submit">
-            {pending === "verify" ? SIGN_IN_COPY.verifying : SIGN_IN_COPY.signIn}
+            {pending === "verify" ? SIGN_IN_COPY.verifying : signInLabel}
           </button>
           <div className="flex flex-wrap justify-center gap-x-6 gap-y-3">
             <button

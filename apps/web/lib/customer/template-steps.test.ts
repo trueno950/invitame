@@ -27,6 +27,7 @@ import {
   resolveChooserStep,
   STEP_PARAM,
   selectionSummary,
+  chosenFacts,
   stepHref,
   THEME_PARAM,
   themeStepPath,
@@ -472,10 +473,7 @@ describe("stepHref", () => {
     const state = resolve({ [THEME_PARAM]: version });
 
     assert.equal(themeStepPath(version), stepHref({ style: state.style }, 2));
-    assert.equal(
-      themeStepPath(version),
-      `/crear?paso=2&tema=${version}#paso-tema`,
-    );
+    assert.equal(themeStepPath(version), `/crear?paso=2&tema=${version}#paso-tema`);
   });
 });
 
@@ -567,14 +565,57 @@ describe("selectionSummary", () => {
   });
 });
 
+describe("chosenFacts (odd/tasks/start-without-account.md; S4)", () => {
+  it("names the occasion, the design, the palette, and the package the save dialog shows", () => {
+    const version = themeVersion("birthday-poster-01", "dinosaurs");
+    const facts = chosenFacts(
+      resolve({
+        [STEP_PARAM]: "3",
+        [THEME_PARAM]: version,
+        [PACKAGE_PARAM]: PACKAGES[1]?.value ?? "",
+      }),
+    );
+
+    assert.deepEqual(
+      facts.map((fact) => fact.label),
+      ["Ocasión", "Diseño", "Paleta", "Paquete"],
+    );
+    assert.deepEqual(
+      facts.slice(1).map((fact) => fact.value),
+      ["Cartel", "Dinosaurios", "Deluxe"],
+    );
+    assert.ok((facts[0]?.value.length ?? 0) > 0, "the occasion has a name");
+  });
+
+  it("leaves out what is not chosen yet instead of printing an empty line", () => {
+    const facts = chosenFacts(resolve({ [STEP_PARAM]: "1", [DESIGN_PARAM]: "birthday-map-01" }));
+
+    assert.deepEqual(
+      facts.map((fact) => fact.label),
+      ["Ocasión", "Diseño"],
+    );
+  });
+});
+
 describe("the public chooser renders without client script (S2)", () => {
   const chooser = new URL("../../app/crear/", import.meta.url);
   const account = new URL("../../app/cuenta/invitaciones/", import.meta.url);
+  // The one client island is the save dialog of a visitor without a session (odd/tasks/start-without-account.md; S4,
+  // S5): email codes need JavaScript, as on /ingresar. Every step of the choice stays server-rendered.
+  const saveDialog = fileURLToPath(new URL("_components/save-choice-dialog.tsx", chooser));
   const sources = [
-    ...directorySources(chooser),
+    ...directorySources(chooser).filter((path) => path !== saveDialog),
     fileURLToPath(new URL("_components/template-choice-card.tsx", account)),
     fileURLToPath(new URL("_components/chooser-stepper.tsx", account)),
   ];
+
+  it("keeps the save dialog the only client component, rendered only for a visitor without a session", () => {
+    const dialog = readFileSync(saveDialog, "utf8");
+    const page = readFileSync(fileURLToPath(new URL("page.tsx", chooser)), "utf8");
+
+    assert.match(dialog, /^"use client";/);
+    assert.match(page, /signedIn \|\| design === undefined \? undefined : \(\s*<SaveChoiceDialog/);
+  });
 
   it("reads the page and its step components", () => {
     assert.ok(sources.length >= 4, sources.join(", "));
