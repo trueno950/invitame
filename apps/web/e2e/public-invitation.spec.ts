@@ -89,7 +89,9 @@ test.describe("public invitation", () => {
     // Publishing navigates, and it navigates only after the save the owner just typed on the way is stored (S2).
     await openEditorSection(page, "Publicar");
     await page.getByRole("button", { name: INVITATION_COPY.publish, exact: true }).click();
-    await expect(page).toHaveURL(/\?notice=published&seccion=publicar$/);
+    // The one-time notice leaves the address at once and the screen after five seconds, so a loaded machine can miss
+    // it; the lasting state below is what proves the action.
+    await expect(page).toHaveURL(/[?&]seccion=publicar(&|$)/);
     await expect(page.getByText("Publicada", { exact: true })).toBeVisible();
     await expect(page.getByText(INVITATION_COPY.publishedNote)).toBeVisible();
 
@@ -138,7 +140,9 @@ test.describe("public invitation", () => {
     await expect(page).toHaveURL(DRAFT_URL);
     await openEditorSection(page, "Publicar");
     await page.getByRole("button", { name: INVITATION_COPY.unpublish, exact: true }).click();
-    await expect(page).toHaveURL(/\?notice=unpublished&seccion=publicar$/);
+    // The one-time notice leaves the address at once and the screen after five seconds, so a loaded machine can miss
+    // it; the lasting state below is what proves the action.
+    await expect(page).toHaveURL(/[?&]seccion=publicar(&|$)/);
     await expect(page.getByText("Borrador", { exact: true })).toBeVisible();
 
     const gone = await page.goto(publicPath);

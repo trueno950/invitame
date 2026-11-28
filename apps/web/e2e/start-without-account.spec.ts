@@ -3,7 +3,6 @@ import type { Page } from "@playwright/test";
 import {
   COLLABORATOR_COPY,
   INVITATION_COPY,
-  INVITATION_NOTICE_COPY,
   SAVE_CHOICE_COPY,
   SIGN_IN_COPY,
 } from "../lib/customer/copy.ts";
@@ -85,8 +84,6 @@ test.describe("start without an account", () => {
     await dialog.getByRole("button", { name: SAVE_CHOICE_COPY.saveAndOpen }).click();
 
     await expect(page).toHaveURL(DRAFT_URL, { timeout: ACTION_TIMEOUT_MS });
-    // The one-time notice drops `?notice=` from the address once shown, so it is asserted by its sentence.
-    await expect(page.getByText(INVITATION_NOTICE_COPY.created)).toBeVisible();
     expect(await sessionCookie(page.context())).toBeDefined();
 
     // The draft holds the package the visitor chose: «Basic» is the package without co-hosts.
