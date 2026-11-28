@@ -262,11 +262,11 @@ describe("findPreviewTarget", () => {
 });
 
 describe("previewPath", () => {
-  it("builds the signed-in preview page of a version", () => {
+  it("builds the public preview page of a version (S2)", () => {
     const version = "0b6f3e0e-8c1e-4b8e-9a51-2f7d1c3a9e14";
 
-    assert.equal(previewPath(version), `/cuenta/invitaciones/nueva/vista/${version}`);
-    assert.equal(previewPath("a/b?c"), "/cuenta/invitaciones/nueva/vista/a%2Fb%3Fc");
+    assert.equal(previewPath(version), `/crear/vista/${version}`);
+    assert.equal(previewPath("a/b?c"), "/crear/vista/a%2Fb%3Fc");
   });
 });
 

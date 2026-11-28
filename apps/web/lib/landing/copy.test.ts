@@ -43,7 +43,7 @@ function objects(value: unknown = LANDING_COPY): Node[] {
 }
 
 const ACTION_KINDS = new Set(["sign-in", "account", "create-invitation", "anchor"]);
-const CREATE_HREF = "/cuenta/invitaciones/nueva";
+const CREATE_HREF = "/crear";
 const actions = () =>
   objects().filter((node) => "href" in node || ACTION_KINDS.has(node.kind as string));
 
@@ -116,7 +116,14 @@ describe("landing copy", () => {
         `unknown action ${JSON.stringify(action)}`,
       );
       if (action.kind === "create-invitation") {
-        assert.equal(action.href, CREATE_HREF);
+        // A product action starts the public chooser, either with no choice or with the occasion its card names.
+        const target = new URL(String(action.href), "https://invitame.test");
+        assert.equal(target.pathname, CREATE_HREF, JSON.stringify(action));
+        const ocasion = target.searchParams.get("ocasion");
+        assert.ok(
+          ocasion === null || /^[a-z][a-z0-9-]*$/.test(ocasion),
+          `the occasion of ${JSON.stringify(action)} is not a catalog key`,
+        );
         assert.ok(String(action.label).trim().length > 0, "an action without a label");
       } else if (action.kind === "sign-in") {
         assert.equal(action.label, "Ingresar");
@@ -166,10 +173,25 @@ describe("landing copy", () => {
         ["Bautizo", 6, "6 temas"],
       ],
     );
+    // Every card is a way to start: it carries its catalog occasion, so the chooser opens that occasion's designs.
+    assert.deepEqual(
+      gallery.designs.map((design) => [design.occasion, design.occasionKey]),
+      [
+        ["XV años", "quinceanera"],
+        ["Boda", "wedding"],
+        ["Cumpleaños", "birthday"],
+        ["Baby shower", "baby-shower"],
+        ["Bautizo", "baptism"],
+      ],
+    );
     for (const design of gallery.designs) {
       assert.deepEqual(
         design.action,
-        { kind: "create-invitation", label: "Empezar", href: CREATE_HREF },
+        {
+          kind: "create-invitation",
+          label: "Empezar",
+          href: `${CREATE_HREF}?ocasion=${design.occasionKey}`,
+        },
         `gallery action of ${design.occasion}`,
       );
     }

@@ -118,7 +118,7 @@ const NO_CATALOG =
   "the e2e database has no published template; seed the catalog with `pnpm db:seed`";
 
 /**
- * The chooser's first step, which is where `/cuenta/invitaciones/nueva` opens: with no occasion in the query the page
+ * The chooser's first step, which is where `/crear` opens: with no occasion in the query the page
  * offers the occasion picker and no design row exists yet (T10b; S10). Choosing the occasion is the first thing every
  * journey that needs a draft does, so it lives here instead of in each spec.
  */
@@ -171,7 +171,7 @@ export async function createPublishedInvitation(
   page: Page,
   input: { readonly packageName: string },
 ): Promise<PublishedInvitation> {
-  await page.goto("/cuenta/invitaciones/nueva");
+  await page.goto("/crear");
 
   // The chooser's three steps: the occasion and its designs, the theme, then the package and the create form (T10b;
   // S10). The first visit offers the occasions only, so one is chosen before the design row exists.

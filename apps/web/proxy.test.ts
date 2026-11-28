@@ -75,6 +75,23 @@ describe("proxy and the outage notice for the page", () => {
     assert.equal(await headerForPage(pageRequest("/ingresar", { cookie: SESSION_COOKIE })), "1");
   });
 
+  it("refreshes the session of the public chooser for a signed-in visitor only (S2)", async () => {
+    // The chooser renders for everyone, but a signed-in customer creates the draft from it, so its page and its
+    // create action refresh the session first. A visitor without a session never reaches the API here.
+    apiStatus = 503;
+    assert.equal(
+      await headerForPage(pageRequest("/crear?paso=3&tema=x", { cookie: SESSION_COOKIE })),
+      "1",
+    );
+    assert.equal(await headerForPage(pageRequest("/crear?paso=3", {})), null);
+
+    apiStatus = 200;
+    assert.equal(
+      await headerForPage(pageRequest("/crear/vista/0b6f3e0e-8c1e-4b8e-9a51-1", { cookie: SESSION_COOKIE })),
+      null,
+    );
+  });
+
   it("refreshes the session of the co-host's acceptance before it renders (F12; L17.3)", async () => {
     // The acceptance reads the session to decide whether the visitor signs in first, so the proxy that refreshes every
     // session page runs here too: the outage header proves the refresh happened instead of being skipped.

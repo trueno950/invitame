@@ -36,7 +36,11 @@ export interface SessionRefresh {
  * Every page whose server render reads the session through the API (`GET /me` or `PATCH /me`):
  * `/ingresar`, which sends a signed-in visitor to `/cuenta`, `/cuenta` with everything under it, and
  * the co-host's acceptance (`/colaboraciones`, which reads the session before it offers its one form; F12).
- * Each such read refreshes the stored session without a cookie for the browser, so the refresh here
+ * The public chooser `/crear` is here too (odd/tasks/start-without-account.md; S2): its render only reads the cookie,
+ * but a signed-in customer creates the draft from it, and that server action's render is the same page, so the refresh
+ * runs before it exactly as it does on the account pages. A visitor without a session pays nothing for it: the proxy
+ * only refreshes a request that carries a Better Auth cookie.
+ * Each read refreshes the stored session without a cookie for the browser, so the refresh here
  * must run before every one of them. `proxy.ts` repeats this as its static `matcher`, which Next.js
  * requires to be a literal.
  */
@@ -45,6 +49,8 @@ export function isSessionPagePath(pathname: string): boolean {
     pathname === "/ingresar" ||
     pathname === "/cuenta" ||
     pathname.startsWith("/cuenta/") ||
+    pathname === "/crear" ||
+    pathname.startsWith("/crear/") ||
     pathname === "/colaboraciones" ||
     pathname.startsWith("/colaboraciones/")
   );

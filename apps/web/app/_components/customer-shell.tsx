@@ -3,24 +3,35 @@ import type { ReactNode } from "react";
 
 import { ACCOUNT_COPY } from "../../lib/customer/copy.ts";
 import { Ornament } from "./ornament.tsx";
+import { PublicSiteNav } from "./public-site-nav.tsx";
 import { focusRing, textButton } from "./ui.ts";
 import { Wordmark } from "./wordmark.tsx";
 
+/** The navigation a customer frame shows: the account's own pages, or the public one for a visitor without a session. */
+export type CustomerNav = "account" | "public";
+
 /**
- * The paper background and the customer header every signed-in customer page shares (M2 T8c, restyled
+ * The paper background and the customer header every customer page shares (M2 T8c, restyled
  * in T8t; S35, S12): the pink paper wash with fine-line flowers in two corners, and a header with the
- * wordmark and the two pages a signed-in customer owns. `CustomerShell` centers one reading-width card
- * inside it; `CustomerWorkspaceShell` (`customer-workspace-shell.tsx`) uses the width instead (M4 T8).
+ * wordmark and the two pages a signed-in customer owns. The public chooser passes `nav="public"` and gets the
+ * landing's navigation instead (odd/tasks/start-without-account.md; S2). `CustomerShell` centers one reading-width
+ * card inside it; `CustomerWorkspaceShell` (`customer-workspace-shell.tsx`) uses the width instead (M4 T8).
  */
 export function CustomerPageFrame({
   className,
   widthClass = "max-w-6xl",
+  nav = "account",
   children,
 }: {
   /** Extra classes of the page, such as the bottom padding a card or a workspace needs. */
   className?: string;
   /** The maximum width of the header, so it lines up with a workspace that opts into a wider frame. */
   widthClass?: string;
+  /**
+   * The header's navigation: the account's «Mi cuenta» / «Mis invitaciones», or the public chooser's, for a visitor
+   * without a session (odd/tasks/start-without-account.md; S2).
+   */
+  nav?: CustomerNav;
   children: ReactNode;
 }) {
   return (
@@ -37,27 +48,31 @@ export function CustomerPageFrame({
       />
 
       <header className={`mx-auto ${widthClass}`}>
-        <nav
-          aria-label="Principal"
-          className="flex items-center gap-4 rounded-full bg-surface/80 px-6 py-2.5 shadow-soft ring-1 ring-gold/35 backdrop-blur-md sm:px-7"
-        >
-          <Link className={`rounded-lg ${focusRing}`} href="/">
-            <Wordmark />
-          </Link>
-          {/*
-            Not prefetched: both pages read the session through `proxy.ts`, so a prefetch from
-            `/ingresar` would run that read in the background and clear a dead session cookie on its
-            own. A session page gains nothing from a prefetch anyway, since it renders per request.
-          */}
-          <div className="ml-auto flex items-center gap-4">
-            <Link className={textButton} href="/cuenta" prefetch={false}>
-              {ACCOUNT_COPY.accountLink}
+        {nav === "public" ? (
+          <PublicSiteNav />
+        ) : (
+          <nav
+            aria-label="Principal"
+            className="flex items-center gap-4 rounded-full bg-surface/80 px-6 py-2.5 shadow-soft ring-1 ring-gold/35 backdrop-blur-md sm:px-7"
+          >
+            <Link className={`rounded-lg ${focusRing}`} href="/">
+              <Wordmark />
             </Link>
-            <Link className={textButton} href="/cuenta/invitaciones" prefetch={false}>
-              {ACCOUNT_COPY.invitationsLink}
-            </Link>
-          </div>
-        </nav>
+            {/*
+              Not prefetched: both pages read the session through `proxy.ts`, so a prefetch from
+              `/ingresar` would run that read in the background and clear a dead session cookie on its
+              own. A session page gains nothing from a prefetch anyway, since it renders per request.
+            */}
+            <div className="ml-auto flex items-center gap-4">
+              <Link className={textButton} href="/cuenta" prefetch={false}>
+                {ACCOUNT_COPY.accountLink}
+              </Link>
+              <Link className={textButton} href="/cuenta/invitaciones" prefetch={false}>
+                {ACCOUNT_COPY.invitationsLink}
+              </Link>
+            </div>
+          </nav>
+        )}
       </header>
 
       {children}

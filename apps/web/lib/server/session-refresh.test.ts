@@ -39,8 +39,17 @@ function page(path: string, init: RequestInit = {}): Request {
 }
 
 describe("isSessionPagePath", () => {
-  it("matches every page whose render reads the session: /ingresar, /cuenta, and paths under /cuenta", () => {
-    for (const path of ["/ingresar", "/cuenta", "/cuenta/", "/cuenta/datos"]) {
+  it("matches every page whose render reads the session: /ingresar, /cuenta, and the public chooser", () => {
+    for (const path of [
+      "/ingresar",
+      "/cuenta",
+      "/cuenta/",
+      "/cuenta/datos",
+      // The public chooser renders for everyone, but a signed-in visitor creates the draft from it, so its
+      // session is refreshed like the account pages' (S2).
+      "/crear",
+      "/crear/vista/0b6f3e0e-8c1e-4b8e-9a51-000000000001",
+    ]) {
       assert.equal(isSessionPagePath(path), true, path);
     }
   });
@@ -53,13 +62,16 @@ describe("isSessionPagePath", () => {
 });
 
 describe("shouldRefreshSession", () => {
-  it("refreshes a page GET of /cuenta or /ingresar that carries a Better Auth cookie", () => {
+  it("refreshes a page GET of /cuenta, /ingresar, or /crear that carries a Better Auth cookie", () => {
     assert.equal(shouldRefreshSession(page("/cuenta")), true);
     assert.equal(shouldRefreshSession(page("/ingresar")), true);
+    assert.equal(shouldRefreshSession(page("/crear?paso=3")), true);
   });
 
   it("refreshes a server action's POST, whose render also reads the session", () => {
     assert.equal(shouldRefreshSession(page("/cuenta", { method: "POST" })), true);
+    // The create form on the chooser is a server action posted to its own public address (S2).
+    assert.equal(shouldRefreshSession(page("/crear", { method: "POST" })), true);
   });
 
   it("skips other methods", () => {
@@ -74,6 +86,8 @@ describe("shouldRefreshSession", () => {
       false,
     );
     assert.equal(shouldRefreshSession(new Request(`${WEB_ORIGIN}/cuenta`)), false);
+    // An anonymous visitor choosing a design never reaches the API through the proxy.
+    assert.equal(shouldRefreshSession(new Request(`${WEB_ORIGIN}/crear?paso=2`)), false);
     assert.equal(shouldRefreshSession(page("/")), false);
   });
 });

@@ -127,7 +127,7 @@ Three phases, in this order. Nothing here is a script: each step is a command or
 Six actions, in order, on the deployed system. Every one of them is a real user path, not a probe.
 
 1. **Create a draft.** Sign in as a customer at `https://app.<domain>/ingresar` with a code from a real mailbox,
-   then create a draft at `/cuenta/invitaciones/nueva`. (The API route behind it is `POST /invitations`,
+   then create a draft at `/crear`. (The API route behind it is `POST /invitations`,
    `apps/api/src/invitations/presentation/invitations.controller.ts:138`.)
 2. **Publish a free invitation.** On the draft page, press «Publicar»; with `PAYMENTS_MODE=free` the publication
    gate grants without a charge (`apps/api/src/invitations/application/invitation.use-cases.ts:590`,

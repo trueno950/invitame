@@ -10,6 +10,7 @@ import {
   THEME_PARAM,
 } from "./invitations.ts";
 import type { TemplateCardView } from "./template-preview.ts";
+import { previewPath } from "./template-preview.ts";
 
 /**
  * The «Paso a paso» template chooser (T10b; S9, S10), following
@@ -263,6 +264,37 @@ export function themeStepPath(versionId: string): string {
   ]);
 
   return `${INVITATION_PATHS.create}?${parameters.toString()}#${STEP_SECTIONS[2]}`;
+}
+
+/**
+ * One query, copied as it arrived, in its own order: a repeated parameter stays repeated and a parameter with no
+ * value is left out. It is the query half of the old address's redirect, which keeps the whole query (S2).
+ */
+function queryString(query: ChooserQuery): string {
+  const parameters = new URLSearchParams();
+
+  for (const [name, value] of Object.entries(query)) {
+    for (const single of Array.isArray(value) ? value : value === undefined ? [] : [value]) {
+      parameters.append(name, single);
+    }
+  }
+
+  const search = parameters.toString();
+  return search === "" ? "" : `?${search}`;
+}
+
+/**
+ * The public chooser address of one query, for the redirect of the old account address (odd/tasks/start-without-
+ * account.md; S2). Every parameter is kept, so an old link, a bookmark, or a create the API refused still lands on
+ * the step it named; the fragment of an address is never sent to the server, so a redirect cannot keep it.
+ */
+export function chooserAddress(query: ChooserQuery): string {
+  return `${INVITATION_PATHS.create}${queryString(query)}`;
+}
+
+/** The public full sample of one version, keeping the query, for the redirect of the old preview address (S2). */
+export function previewAddress(versionId: string, query: ChooserQuery): string {
+  return `${previewPath(versionId)}${queryString(query)}`;
 }
 
 /**

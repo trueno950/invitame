@@ -24,10 +24,9 @@ import type { CreatorTemplate } from "../server/invitations-api.ts";
 /** The form field every card fills; the draft is still created from the published version id (S8). */
 export const TEMPLATE_FIELD_NAME = "templateVersionId";
 
-/** Where the full sample preview of one version lives, under the signed-in customer pages. */
+/** Where the full sample preview of one version lives (odd/tasks/start-without-account.md; S2): a public page. */
 export const PREVIEW_PATHS = {
-  preview: (versionId: string) =>
-    `/cuenta/invitaciones/nueva/vista/${encodeURIComponent(versionId)}`,
+  preview: (versionId: string) => `/crear/vista/${encodeURIComponent(versionId)}`,
 } as const;
 
 /** The full sample preview of a version, for the «Ver completa» link of its switch. */

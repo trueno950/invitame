@@ -18,7 +18,7 @@ import { DesignGallery, Faq, HowItWorks, Pricing } from "./_components/landing/s
  * published occasion lines (S3), the pricing reads the packages and their MXN prices from the public
  * catalog the administration edits (S4), the steps describe choosing, filling, paying, and sharing
  * (S5), and the FAQ answers duration, RSVP, payment, and refunds (S6). The main action starts a new
- * invitation in `/cuenta/invitaciones/nueva` (S2). All copy lives in `lib/landing/copy.ts`. A server
+ * invitation in `/crear` (S2). All copy lives in `lib/landing/copy.ts`. A server
  * component without client JavaScript.
  *
  * A visitor who still carries a Better Auth session cookie sees «Mi cuenta» instead of «Ingresar». The

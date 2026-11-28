@@ -36,7 +36,12 @@ import { RSVP_SETTINGS_ERROR_CODE, rsvpSettingsIssueMessages } from "./rsvp-issu
 
 export const INVITATION_PATHS = {
   list: "/cuenta/invitaciones",
-  create: "/cuenta/invitaciones/nueva",
+  /**
+   * The public chooser (odd/tasks/start-without-account.md; S2): a visitor without a session picks occasion, design,
+   * palette, and package there, and the account is asked for only at «Crear mi invitación». The old account address
+   * redirects here, so a refused create and an old link still land on the same step.
+   */
+  create: "/crear",
   detail: (id: string) => `/cuenta/invitaciones/${id}`,
 } as const;
 

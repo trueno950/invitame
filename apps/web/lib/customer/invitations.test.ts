@@ -865,8 +865,8 @@ describe("query codes", () => {
       "/cuenta/invitaciones?notice=saved",
     );
     assert.equal(
-      invitationErrorTarget("/cuenta/invitaciones/nueva", "package-does-not-fit"),
-      "/cuenta/invitaciones/nueva?error=package-does-not-fit",
+      invitationErrorTarget("/crear", "package-does-not-fit"),
+      "/crear?error=package-does-not-fit",
     );
   });
 
@@ -1084,7 +1084,7 @@ describe("createInvitation", () => {
           diseno: "birthday-poster-01",
         }),
       ),
-      `/cuenta/invitaciones/nueva?paso=3&ocasion=birthday&diseno=birthday-poster-01&tema=${VERSION_ID}&paquete=${PACKAGE_ID}&error=package-does-not-fit#paso-paquete`,
+      `/crear?paso=3&ocasion=birthday&diseno=birthday-poster-01&tema=${VERSION_ID}&paquete=${PACKAGE_ID}&error=package-does-not-fit#paso-paquete`,
     );
   });
 
@@ -1097,7 +1097,7 @@ describe("createInvitation", () => {
 
     assert.equal(
       target,
-      `/cuenta/invitaciones/nueva?paso=3&tema=${VERSION_ID}&paquete=${PACKAGE_ID}&error=validation#paso-paquete`,
+      `/crear?paso=3&tema=${VERSION_ID}&paquete=${PACKAGE_ID}&error=validation#paso-paquete`,
     );
   });
 
@@ -1107,7 +1107,7 @@ describe("createInvitation", () => {
     // The URL the step still answers: the code, the theme, and the package, plus each carried value only when
     // it is shaped like a catalog key. A slash, a space, a colon, or 65 characters is not one.
     const kept = (ocasion?: string, diseno?: string) =>
-      `/cuenta/invitaciones/nueva?paso=3${ocasion === undefined ? "" : `&ocasion=${ocasion}`}${diseno === undefined ? "" : `&diseno=${diseno}`}&tema=${VERSION_ID}&paquete=${PACKAGE_ID}&error=package-not-found#paso-paquete`;
+      `/crear?paso=3${ocasion === undefined ? "" : `&ocasion=${ocasion}`}${diseno === undefined ? "" : `&diseno=${diseno}`}&tema=${VERSION_ID}&paquete=${PACKAGE_ID}&error=package-not-found#paso-paquete`;
 
     for (const [ocasion, diseno, keptOcasion, keptDiseno] of [
       ["../../etc/passwd", "birthday-poster-01&error=not-found", undefined, undefined],
@@ -1143,7 +1143,7 @@ describe("createInvitation", () => {
 
     assert.equal(
       target,
-      `/cuenta/invitaciones/nueva?paso=3&ocasion=no-such-occasion&diseno=birthday-nope-01&tema=${stale}&paquete=${PACKAGE_ID}&error=version-not-published#paso-paquete`,
+      `/crear?paso=3&ocasion=no-such-occasion&diseno=birthday-nope-01&tema=${stale}&paquete=${PACKAGE_ID}&error=version-not-published#paso-paquete`,
     );
 
     // The page re-reads every parameter against the creator catalog, so a stale or tampered one only loses
@@ -1174,7 +1174,7 @@ describe("createInvitation", () => {
     const incomplete = stub();
     assert.equal(
       await createInvitation(incomplete.api, formData({ templateVersionId: VERSION_ID })),
-      `/cuenta/invitaciones/nueva?paso=3&tema=${VERSION_ID}&error=invalid-form#paso-paquete`,
+      `/crear?paso=3&tema=${VERSION_ID}&error=invalid-form#paso-paquete`,
     );
     assert.deepEqual(incomplete.calls, []);
 
@@ -1188,7 +1188,7 @@ describe("createInvitation", () => {
         failing.api,
         formData({ templateVersionId: VERSION_ID, packageId: PACKAGE_ID }),
       ),
-      `/cuenta/invitaciones/nueva?paso=3&tema=${VERSION_ID}&paquete=${PACKAGE_ID}&error=unavailable#paso-paquete`,
+      `/crear?paso=3&tema=${VERSION_ID}&paquete=${PACKAGE_ID}&error=unavailable#paso-paquete`,
     );
   });
 });
@@ -1558,7 +1558,7 @@ describe("refused create keeps the selection", () => {
       const resolved = new URL(target, "https://invitame.test");
 
       assert.equal(resolved.origin, "https://invitame.test", target);
-      assert.equal(resolved.pathname, "/cuenta/invitaciones/nueva", target);
+      assert.equal(resolved.pathname, "/crear", target);
       assert.equal(resolved.searchParams.get("paso"), "3", target);
       assert.equal(resolved.searchParams.get("tema"), posted.templateVersionId, target);
       assert.equal(resolved.searchParams.get("paquete"), posted.packageId, target);

@@ -2,7 +2,8 @@
  * Spanish product copy of the launch landing (odd/tasks/launch-landing.md; S1-S6), addressed with
  * "tú" in neutral Mexican Spanish. The page sells the product that already exists:
  *
- * - the main action is «Crear mi invitación», a real link to `/cuenta/invitaciones/nueva` (S2);
+ * - the main action is «Crear mi invitación», a real link to the public chooser `/crear` (S2);
+ * - every gallery card starts the chooser at its own occasion, because each card is a way to start;
  * - the gallery names the published occasion lines and their theme counts (S3);
  * - the pricing shows the three seeded packages and the MXN prices the catalog answers live, reading no
  *   amount from this file (S4);
@@ -32,7 +33,8 @@ export interface AccountAction {
 export interface CreateInvitationAction {
   readonly kind: "create-invitation";
   readonly label: string;
-  readonly href: "/cuenta/invitaciones/nueva";
+  /** The public chooser, with no choice or with the occasion its card names. */
+  readonly href: string;
 }
 
 export type ProductAction = SignInAction | CreateInvitationAction;
@@ -72,15 +74,36 @@ const ACCOUNT: AccountAction = { kind: "account", label: "Mi cuenta", href: "/cu
 export const CREATE_INVITATION: CreateInvitationAction = {
   kind: "create-invitation",
   label: "Crear mi invitación",
-  href: "/cuenta/invitaciones/nueva",
+  href: "/crear",
 };
 
 /** The label of a single package card, where each plan invites the same first step. */
-const START_PLAN: CreateInvitationAction = {
+export const START_PLAN: CreateInvitationAction = {
   kind: "create-invitation",
   label: "Empezar",
-  href: "/cuenta/invitaciones/nueva",
+  href: "/crear",
 };
+
+/** The catalog categories the five gallery cards name, as the chooser's `ocasion` parameter reads one. */
+export type GalleryOccasionKey =
+  | "quinceanera"
+  | "wedding"
+  | "birthday"
+  | "baby-shower"
+  | "baptism";
+
+/**
+ * «Empezar» of one gallery card: it opens the chooser with that occasion already chosen, so a card is a way to start
+ * instead of a badge. The value is a catalog key; a chooser that no longer publishes it falls back to the first
+ * occasion it has, never to an error.
+ */
+export function startForOccasion(occasionKey: GalleryOccasionKey): CreateInvitationAction {
+  return {
+    kind: "create-invitation",
+    label: START_PLAN.label,
+    href: `${START_PLAN.href}?ocasion=${occasionKey}`,
+  };
+}
 
 /**
  * The landing's account button: «Ingresar» without a session, «Mi cuenta» with one. It only picks a link;
@@ -108,6 +131,8 @@ export type GalleryThumbnail = "garden" | "xv" | "wine" | "party";
 /** One occasion card of the gallery: the published line and how many themes it holds (S3). */
 export interface GalleryDesign {
   readonly occasion: string;
+  /** The catalog category key the card starts: the chooser's `ocasion` parameter. */
+  readonly occasionKey: GalleryOccasionKey;
   readonly name: string;
   readonly detail: string;
   readonly themeCount: number;
@@ -136,24 +161,27 @@ export interface PricingPackage {
 const GALLERY_DESIGNS: readonly GalleryDesign[] = [
   {
     occasion: "XV años",
+    occasionKey: "quinceanera",
     name: "Línea elegante",
     detail: "8 temas",
     themeCount: 8,
     thumbnail: "xv",
     sample: { kicker: "Mis XV años", name: "Valeria", date: "Sábado 14 de marzo · 19:00 h" },
-    action: START_PLAN,
+    action: startForOccasion("quinceanera"),
   },
   {
     occasion: "Boda",
+    occasionKey: "wedding",
     name: "Línea elegante",
     detail: "8 temas",
     themeCount: 8,
     thumbnail: "garden",
     sample: { kicker: "Nuestra boda", name: "Ana & Luis", date: "21 de noviembre" },
-    action: START_PLAN,
+    action: startForOccasion("wedding"),
   },
   {
     occasion: "Cumpleaños",
+    occasionKey: "birthday",
     name: "Temas infantiles",
     detail: "8 temas",
     themeCount: 8,
@@ -161,26 +189,28 @@ const GALLERY_DESIGNS: readonly GalleryDesign[] = [
     sample: { name: "Mateo", date: "¡Ven a celebrar!" },
     turns: "cumple",
     age: "5",
-    action: START_PLAN,
+    action: startForOccasion("birthday"),
   },
   {
     occasion: "Baby shower",
+    occasionKey: "baby-shower",
     name: "Línea clásica",
     detail: "8 temas",
     themeCount: 8,
     thumbnail: "garden",
     sample: { kicker: "Baby shower", name: "Sofía", date: "Domingo 12 de abril · 12:00 h" },
-    action: START_PLAN,
+    action: startForOccasion("baby-shower"),
   },
   {
     occasion: "Bautizo",
+    occasionKey: "baptism",
     name: "Línea clásica",
     detail: "6 temas",
     themeCount: 6,
     thumbnail: "wine",
     sample: { kicker: "Bautizo", name: "Mateo", date: "Sábado 6 de junio · 13:00 h" },
     monogram: "MB",
-    action: START_PLAN,
+    action: startForOccasion("baptism"),
   },
 ];
 

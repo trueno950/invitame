@@ -60,7 +60,7 @@ test.describe("public invitation", () => {
 
     // The chooser's three steps: the occasion and its designs, the theme, then the package and the create form (T10b;
     // S10). The picker opens on the occasion, so the catalog's own designs exist only once one is chosen.
-    await page.goto("/cuenta/invitaciones/nueva");
+    await page.goto("/crear");
     await chooseOccasion(page);
     await chooseFirstDesign(page);
     await chooseFirstTheme(page);

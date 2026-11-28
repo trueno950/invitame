@@ -208,7 +208,7 @@ closing band, and the footer. The cookie only chooses the link and no API call i
 session and sends an expired one to `/ingresar`.
 
 - It sells the product that already exists (S1, S2). The main action is «Crear mi invitación», a link to
-  `/cuenta/invitaciones/nueva` in the hero and the closing band, and «Empezar», the same link, in the gallery
+  `/crear` in the hero and the closing band, and «Empezar», the same link, in the gallery
   and package cards; «Ingresar», or «Mi cuenta» with a session, stays active; every other action is an in-page
   anchor. The sections carry the ids `contenido`, `disenos`, `precios`, `como-funciona`, and `faq`, and the
   header and the footer link to the gallery, the packages, and the FAQ.
@@ -223,7 +223,7 @@ session and sends an expired one to `/ingresar`.
 - All landing copy, including the default page title and description in `app/layout.tsx`, lives in
   `lib/landing/copy.ts`. `lib/landing/copy.test.ts` rejects the claims the owner ruled out (handmade, brand names,
   usage numbers, «Próximamente» and every other waiting-room wording, and the verb in the simple future), checks
-  that every action is «Ingresar» to `/ingresar`, «Crear mi invitación» to `/cuenta/invitaciones/nueva`, or an
+  that every action is «Ingresar» to `/ingresar`, «Crear mi invitación» to `/crear`, or an
   anchor to a rendered section, checks the gallery occasions with their theme counts, the three packages with
   their prices, the four steps, and the four questions, and checks that the landing components take every link
   target from the copy, render no button, and render an element for every section id. When a claim changes, it

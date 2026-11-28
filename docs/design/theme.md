@@ -193,7 +193,7 @@ first screen lazily. Keep each file under 40 KB.
   with its failure note; the administration sidebar passes its own `className`.
 - `app/_components/landing/`: the landing sections (`hero.tsx`, `sections.tsx`, `closing.tsx`), the sample
   stationery (`stationery.tsx`), the drawings (`art.tsx`), and the three action shapes (`actions.tsx`):
-  `CreateInvitationLink` (the wine button that starts a new invitation in `/cuenta/invitaciones/nueva`, the
+  `CreateInvitationLink` (the wine button that starts a new invitation in the public chooser `/crear`, the
   landing's main action), `SignInLink` (the button to `/ingresar`, or `/cuenta` with a session), and `AnchorLink`
   (a button-shaped link that only scrolls). `landing.module.css` holds the concept's styles on the tokens: every
   color is a token or a `color-mix` of tokens, and the hero illustration and sample cards scale with container
@@ -369,7 +369,7 @@ real layout.
   illustration), never a stored screenshot, so a catalog edit shows up in the chooser with no asset to refresh.
   The sample is drawn at 390 px and scaled down inside a frame with `contain: paint`; the scale on the wrapper is
   also what makes the renderer's `position: fixed` background layer relative to the frame instead of the page.
-  «Ver completa» opens `/cuenta/invitaciones/nueva/vista/<versionId>`, a signed-in page that renders the same
+  «Ver completa» opens `/crear/vista/<versionId>`, a public page that renders the same
   sample at phone width and leads back to the theme step with that version still selected.
 - Samples: one fixed sample per category, and a renderer that refuses it (a drifted configuration, a category
   without a sample, an unregistered key) only loses its miniature. `samples.test.ts` proves the birthday sample
@@ -518,7 +518,7 @@ Status: **current** (M4 T8; S11, S12). The owner tried the invitation pages and 
 administration pages: a 30 rem card in the middle of the screen, too much scrolling, and inputs that were all
 plain text. The customer «Rosa y vino» theme stays; the invitation pages simply use the width.
 
-- Where it applies: `/cuenta/invitaciones`, `/cuenta/invitaciones/nueva`, and `/cuenta/invitaciones/[id]` render
+- Where it applies: `/cuenta/invitaciones`, `/crear`, and `/cuenta/invitaciones/[id]` render
   inside `customer-workspace-shell.tsx`, a server component that keeps the paper wash, the corner flowers, the
   header with the wordmark, and the eyebrow with its bud, and replaces the card with a compact page header and up
   to `max-w-6xl` of content. `/cuenta` and `/ingresar` keep the centered `CustomerShell`.

@@ -16,12 +16,14 @@ import {
   backHref,
   type ChooserQuery,
   type ChooserState,
+  chooserAddress,
   chooserOccasions,
   continueHref,
   DESIGN_PARAM,
   draftChoice,
   OCCASION_PARAM,
   PACKAGE_PARAM,
+  previewAddress,
   resolveChooserStep,
   STEP_PARAM,
   selectionSummary,
@@ -421,12 +423,12 @@ describe("stepHref", () => {
 
     assert.equal(
       stepHref(state, 3),
-      `/cuenta/invitaciones/nueva?paso=3&ocasion=birthday&diseno=birthday-map-01&tema=${themeVersion("birthday-map-01", "blocks-and-pixels")}&paquete=${PACKAGES[1]?.value ?? ""}#paso-paquete`,
+      `/crear?paso=3&ocasion=birthday&diseno=birthday-map-01&tema=${themeVersion("birthday-map-01", "blocks-and-pixels")}&paquete=${PACKAGES[1]?.value ?? ""}#paso-paquete`,
     );
     // A hand-made selection with no occasion still answers a usable URL.
     assert.equal(
       stepHref({ design: state.design }, 2),
-      `/cuenta/invitaciones/nueva?paso=2&diseno=birthday-map-01#paso-tema`,
+      `/crear?paso=2&diseno=birthday-map-01#paso-tema`,
     );
   });
 
@@ -451,12 +453,12 @@ describe("stepHref", () => {
 
     assert.equal(
       continueToTheme,
-      `/cuenta/invitaciones/nueva?paso=2&ocasion=birthday&diseno=birthday-map-01&tema=${themeVersion("birthday-map-01", BIRTHDAY_THEMES[0])}&paquete=${PACKAGES[0]?.value ?? ""}#paso-tema`,
+      `/crear?paso=2&ocasion=birthday&diseno=birthday-map-01&tema=${themeVersion("birthday-map-01", BIRTHDAY_THEMES[0])}&paquete=${PACKAGES[0]?.value ?? ""}#paso-tema`,
     );
     assert.equal(resolve({}).style, undefined);
 
     const second = resolve({ [DESIGN_PARAM]: "birthday-map-01" });
-    assert.ok(continueHref(second)?.startsWith("/cuenta/invitaciones/nueva?paso=3&"));
+    assert.ok(continueHref(second)?.startsWith("/crear?paso=3&"));
     assert.ok(continueHref(second)?.includes(`tema=${second.style?.versionId ?? ""}`));
     // Step 3 is the form itself: the page renders the submit button, not a link.
     assert.equal(
@@ -472,8 +474,46 @@ describe("stepHref", () => {
     assert.equal(themeStepPath(version), stepHref({ style: state.style }, 2));
     assert.equal(
       themeStepPath(version),
-      `/cuenta/invitaciones/nueva?paso=2&tema=${version}#paso-tema`,
+      `/crear?paso=2&tema=${version}#paso-tema`,
     );
+  });
+});
+
+describe("the old addresses move to the public chooser (S2)", () => {
+  it("keeps the whole query of the old chooser address", () => {
+    const version = themeVersion("birthday-map-01", "dinosaurs");
+
+    assert.equal(chooserAddress({}), "/crear");
+    assert.equal(
+      chooserAddress({
+        [STEP_PARAM]: "3",
+        [OCCASION_PARAM]: "birthday",
+        [DESIGN_PARAM]: "birthday-map-01",
+        [THEME_PARAM]: version,
+        [PACKAGE_PARAM]: PACKAGES[1]?.value ?? "",
+        error: "package-does-not-fit",
+      }),
+      `/crear?paso=3&ocasion=birthday&diseno=birthday-map-01&tema=${version}&paquete=${PACKAGES[1]?.value ?? ""}&error=package-does-not-fit`,
+    );
+  });
+
+  it("keeps a repeated parameter and drops one that carries no value", () => {
+    // Next.js answers a repeated parameter as a list; an old address that named one twice stays the same address.
+    assert.equal(chooserAddress({ tag: ["a", "b"], empty: undefined }), "/crear?tag=a&tag=b");
+  });
+
+  it("encodes every value, so a redirect never becomes another target", () => {
+    const address = chooserAddress({ error: "a&b=c", paso: "3" });
+
+    assert.equal(address, "/crear?error=a%26b%3Dc&paso=3");
+    assert.equal(new URL(address, "https://invitame.test").pathname, "/crear");
+  });
+
+  it("moves the old preview address to the public preview with the query kept", () => {
+    const version = themeVersion("birthday-map-01", "dinosaurs");
+
+    assert.equal(previewAddress(version, {}), `/crear/vista/${version}`);
+    assert.equal(previewAddress("a/b?c", { pasado: "1" }), "/crear/vista/a%2Fb%3Fc?pasado=1");
   });
 });
 
@@ -527,17 +567,18 @@ describe("selectionSummary", () => {
   });
 });
 
-describe("the chooser renders without client script", () => {
-  const chooser = new URL("../../app/cuenta/invitaciones/", import.meta.url);
+describe("the public chooser renders without client script (S2)", () => {
+  const chooser = new URL("../../app/crear/", import.meta.url);
+  const account = new URL("../../app/cuenta/invitaciones/", import.meta.url);
   const sources = [
-    ...directorySources(new URL("nueva/", chooser)),
-    fileURLToPath(new URL("_components/template-choice-card.tsx", chooser)),
-    fileURLToPath(new URL("_components/chooser-stepper.tsx", chooser)),
+    ...directorySources(chooser),
+    fileURLToPath(new URL("_components/template-choice-card.tsx", account)),
+    fileURLToPath(new URL("_components/chooser-stepper.tsx", account)),
   ];
 
   it("reads the page and its step components", () => {
     assert.ok(sources.length >= 4, sources.join(", "));
-    assert.ok(sources.some((path) => path.endsWith("nueva/page.tsx")));
+    assert.ok(sources.some((path) => path.endsWith("app/crear/page.tsx")));
   });
 
   it("uses no client component, no script tag, and no inline event handler", () => {
@@ -551,7 +592,7 @@ describe("the chooser renders without client script", () => {
   });
 
   it("posts the two fields the create action already validates, plus the selection a refusal keeps", () => {
-    const text = readFileSync(fileURLToPath(new URL("nueva/page.tsx", chooser)), "utf8");
+    const text = readFileSync(fileURLToPath(new URL("page.tsx", chooser)), "utf8");
 
     assert.match(text, /action=\{createInvitationAction\}/);
     assert.match(text, /name=\{TEMPLATE_FIELD_NAME\}/);
@@ -565,7 +606,7 @@ describe("the chooser renders without client script", () => {
   });
 
   it("keeps the empty-catalog, missing-package, and unavailable states", () => {
-    const text = readFileSync(fileURLToPath(new URL("nueva/page.tsx", chooser)), "utf8");
+    const text = readFileSync(fileURLToPath(new URL("page.tsx", chooser)), "utf8");
 
     // The notice of the last action still comes from the shared query parser and renders server-side.
     assert.match(text, /invitationPageNotices\(parameters\)/);
@@ -654,7 +695,7 @@ describe("single-layout occasion with themes", () => {
     });
     assert.equal(
       stepHref(packageStep, 2),
-      `/cuenta/invitaciones/nueva?paso=2&ocasion=baby-shower&diseno=baby-shower-classic-01&tema=${version}&paquete=${PACKAGES[0]?.value}#paso-tema`,
+      `/crear?paso=2&ocasion=baby-shower&diseno=baby-shower-classic-01&tema=${version}&paquete=${PACKAGES[0]?.value}#paso-tema`,
     );
   });
 });

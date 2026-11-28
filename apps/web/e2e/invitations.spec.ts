@@ -54,7 +54,7 @@ async function readProgress(page: Page): Promise<{ done: number; total: number }
 /** Creates a draft through the chooser: the occasion, its first design, its first theme, and the package step. */
 async function createDraft(page: Page): Promise<void> {
   await page.getByRole("link", { name: INVITATION_COPY.newLink }).click();
-  await expect(page).toHaveURL("/cuenta/invitaciones/nueva");
+  await expect(page).toHaveURL("/crear");
 
   // Four clicks through the chooser, each one a server URL (T10b; S10): the picker opens on the occasion, whose designs
   // are step 1; the design is step 2; the theme stays on step 2 with the theme in the query; «Continuar» is the only way

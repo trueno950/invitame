@@ -104,15 +104,24 @@ export function ChooserStepper({ state }: { state: ChooserState }): ReactElement
  * The footer bar of the artboard: which step the customer is on, the current selection (design · theme ·
  * package), and the two ways forward and back. On step 3 its primary action submits the create form, which
  * posts the published version id and the chosen package, so creating a draft stays one click.
+ *
+ * A visitor without a session has no form to submit, so the page passes `signedOutAction` instead: the same place and
+ * the same button, wired to a hook the save dialog replaces (odd/tasks/start-without-account.md; S2, S4).
  */
 export function ChooserSummaryBar({
   canCreate,
   formId,
+  signedOutAction,
   state,
 }: {
   /** Whether the create form exists: step 3 without packages has nothing to submit. */
   canCreate: boolean;
   formId: string;
+  /**
+   * What the signed-out «Crear mi invitación» does instead of submitting the create form. When it is set, it is the
+   * step-3 action, and it must own its click; when it is not, the bar renders the form's submit button.
+   */
+  signedOutAction?: ReactNode;
   state: ChooserState;
 }): ReactElement {
   const summary = selectionSummary(state);
@@ -121,11 +130,17 @@ export function ChooserSummaryBar({
   let action: ReactNode = null;
 
   if (state.step === 3) {
-    action = canCreate ? (
-      <button className={`${pageActionButton} min-h-12 shrink-0 px-6`} form={formId} type="submit">
-        {INVITATION_COPY.createSubmit}
-      </button>
-    ) : null;
+    action = !canCreate
+      ? null
+      : (signedOutAction ?? (
+          <button
+            className={`${pageActionButton} min-h-12 shrink-0 px-6`}
+            form={formId}
+            type="submit"
+          >
+            {INVITATION_COPY.createSubmit}
+          </button>
+        ));
   } else if (forward !== undefined) {
     action = (
       <a className={`${pageActionButton} min-h-12 shrink-0 px-6`} href={forward}>

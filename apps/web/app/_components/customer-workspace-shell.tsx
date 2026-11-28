@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 import { BackLink } from "./back-link.tsx";
-import { CustomerPageFrame } from "./customer-shell.tsx";
+import { type CustomerNav, CustomerPageFrame } from "./customer-shell.tsx";
 import { Ornament } from "./ornament.tsx";
 
 /**
@@ -25,6 +25,11 @@ interface CustomerWorkspaceShellProperties {
   back?: boolean;
   /** The page's body; a page that only states a refusal and offers the way back needs none (T2; S2.3). */
   children?: ReactNode;
+  /**
+   * The header's navigation (odd/tasks/start-without-account.md; S2): the account's by default, the public one for the
+   * chooser's visitor without a session.
+   */
+  nav?: CustomerNav;
 }
 
 /**
@@ -41,12 +46,13 @@ export function CustomerWorkspaceShell({
   intro,
   actions,
   back = false,
+  nav = "account",
   children,
 }: CustomerWorkspaceShellProperties) {
   const widthClass = "max-w-[100rem]";
 
   return (
-    <CustomerPageFrame className="pb-16 sm:pb-20" widthClass={widthClass}>
+    <CustomerPageFrame className="pb-16 sm:pb-20" nav={nav} widthClass={widthClass}>
       <div className={`mx-auto w-full ${widthClass} pt-8 sm:pt-10`}>
         <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
           <div className="min-w-0 max-w-3xl">
