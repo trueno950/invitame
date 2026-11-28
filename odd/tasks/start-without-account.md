@@ -43,7 +43,7 @@ After the 6-digit code the visitor lands in the editor with the invitation alrea
 
 | ID | Task | Specs | Route | Commit |
 | --- | --- | --- | --- | --- |
-| T1 | API public chooser catalog read | S3, S6 | worker | |
+| T1 | API public chooser catalog read | S3, S6 | worker | d6a599a |
 | T2 | Web public chooser at /crear, redirects, landing links, public header | S2, S6 | worker (after T1) | |
 | T3 | Web save dialog: email, code, create, accessibility | S4, S5, S6 | worker (after T2) | |
 | T4 | Browser journeys and full verification | S6 | worker (after T3) | |
@@ -64,3 +64,8 @@ After the 6-digit code the visitor lands in the editor with the invitation alrea
   public chooser read answers published version ids and active package ids, because they are catalog identifiers the
   create form must submit and the API still authorizes and validates creation; the landing's price route is unchanged.
   After the code, the dialog submits the same create form the signed-in path uses, so no return-path cookie is needed.
+- L5 — T1 `d6a599a`: `GET /public/catalog/chooser/templates` and `GET /public/catalog/chooser/packages`, the creator shape
+  minus the version `schema`, reusing the creator read's selection; the web parsers accept both unchanged. API 2570/2570,
+  catalog db-specs 126/126. Native review `review-7b3a9f07d0f1ad1a` approved; its suggestion R1-001 (the version
+  `configuration` travels verbatim, already readable by any signed-in creator) is a follow-up: pin the allowed keys if
+  configuration ever gains non-presentation data.
