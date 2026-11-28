@@ -87,7 +87,9 @@ describe("proxy and the outage notice for the page", () => {
 
     apiStatus = 200;
     assert.equal(
-      await headerForPage(pageRequest("/crear/vista/0b6f3e0e-8c1e-4b8e-9a51-1", { cookie: SESSION_COOKIE })),
+      await headerForPage(
+        pageRequest("/crear/vista/0b6f3e0e-8c1e-4b8e-9a51-1", { cookie: SESSION_COOKIE }),
+      ),
       null,
     );
   });

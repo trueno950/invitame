@@ -230,7 +230,13 @@ describe("public chooser catalog outcomes", () => {
       });
     }
 
-    for (const body of ["not json", {}, [null], [{ ...PACKAGE, id: "x" }], [{ ...PACKAGE, key: "" }]]) {
+    for (const body of [
+      "not json",
+      {},
+      [null],
+      [{ ...PACKAGE, id: "x" }],
+      [{ ...PACKAGE, key: "" }],
+    ]) {
       answer(200, body);
       await assert.rejects(client().listPackages(), (error: unknown) => {
         assert.ok(error instanceof ApiClientError, JSON.stringify(body));

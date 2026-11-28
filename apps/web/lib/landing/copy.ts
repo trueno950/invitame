@@ -85,12 +85,7 @@ export const START_PLAN: CreateInvitationAction = {
 };
 
 /** The catalog categories the five gallery cards name, as the chooser's `ocasion` parameter reads one. */
-export type GalleryOccasionKey =
-  | "quinceanera"
-  | "wedding"
-  | "birthday"
-  | "baby-shower"
-  | "baptism";
+export type GalleryOccasionKey = "quinceanera" | "wedding" | "birthday" | "baby-shower" | "baptism";
 
 /**
  * «Empezar» of one gallery card: it opens the chooser with that occasion already chosen, so a card is a way to start

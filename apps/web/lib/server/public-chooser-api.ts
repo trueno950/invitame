@@ -43,15 +43,8 @@ export interface PublicChooserCatalogClient {
 export function createPublicChooserCatalogClient(
   options: ApiClientOptions,
 ): PublicChooserCatalogClient {
-  async function read<T>(
-    path: string,
-    parse: (value: unknown) => T[] | undefined,
-  ): Promise<T[]> {
-    const { status, text } = await sendApiRequest(
-      options,
-      { method: "GET", path },
-      isSuccess,
-    );
+  async function read<T>(path: string, parse: (value: unknown) => T[] | undefined): Promise<T[]> {
+    const { status, text } = await sendApiRequest(options, { method: "GET", path }, isSuccess);
 
     if (!isSuccess(status)) {
       throw new ApiClientError(status >= 500 ? "unavailable" : "rejected", status);
