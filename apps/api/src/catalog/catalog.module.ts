@@ -112,10 +112,12 @@ export const CATALOG_TEMPLATE_USE_CASES: Provider[] = [
 /**
  * Catalog administration: categories, features, packages, templates with their versions, and the renderer
  * list at `/admin/catalog/*`, all `@AdminOnly()`, plus the creator catalog at `/catalog/templates` and
- * `/catalog/packages`, readable by any signed-in customer (M4 T4; S8, A5), and the landing's price list at
- * `/public/catalog/packages`, readable by an anonymous visitor (T4; S4). It also exports
- * `CATALOG_PUBLIC_READER`, the read-only contract other modules consume (M4 T3): the catalog keeps every query,
- * and a consuming module never imports a catalog repository or queries a catalog table.
+ * `/catalog/packages`, readable by any signed-in customer (M4 T4; S8, A5), and the public reads: the landing's
+ * price list at `/public/catalog/packages` and the public chooser's catalog at
+ * `/public/catalog/chooser/templates` and `/public/catalog/chooser/packages`, readable by an anonymous visitor
+ * (T4; S4, S3). It also exports `CATALOG_PUBLIC_READER`, the read-only contract other modules consume (M4 T3):
+ * the catalog keeps every query, and a consuming module never imports a catalog repository or queries a catalog
+ * table.
  */
 @Module({
   controllers: [
