@@ -497,6 +497,11 @@ class MemoryInvitationRepository implements InvitationRepository {
       row.openingAnimation = features.openingAnimation;
     }
     row.reminders = features.reminders;
+    // A write that names the language stores it; one that omits it keeps the stored one, exactly like the Prisma
+    // adapter (F14; L19.1).
+    if (features.language !== undefined) {
+      row.language = features.language;
+    }
     return structuredClone(row);
   }
 
@@ -2257,6 +2262,46 @@ describe("invitations routes: /invitations", () => {
       assert.equal(stored?.timeZone, "America/Tijuana");
       assert.equal(stored?.whatsappPhone, PHONE);
       assert.equal(stored?.playlistUrl, PLAYLIST);
+    });
+
+    it("stores the language the owner chose and keeps it when a later save omits it (F14; L19.1)", async () => {
+      const { cookie } = await signedInCustomer();
+      const draft = await createDraft(cookie);
+      /** The whole feature body the autosave sends; `language` is optional, exactly as the DTO declares it (L19.1). */
+      const featuresBody = (language?: "es-en") => ({
+        timeZone: "America/Mexico_City",
+        whatsappPhone: null,
+        playlistUrl: null,
+        itinerary: null,
+        giftRegistry: null,
+        lodging: null,
+        livestream: null,
+        openingAnimation: true,
+        reminders: null,
+        ...(language === undefined ? {} : { language }),
+      });
+      /** The language the read answers, as the owner's own editor receives it. */
+      const answeredLanguage = async (response: Response): Promise<string> =>
+        ((await response.json()) as { featureSettings: { language: string } }).featureSettings
+          .language;
+
+      const chosen = await send(
+        "PUT",
+        `${PATH}/${draft.id}/features`,
+        cookie,
+        featuresBody("es-en"),
+      );
+
+      assert.equal(chosen.status, 200);
+      assert.equal(await answeredLanguage(chosen), "es-en");
+      assert.equal(repository.rows.find((row) => row.id === draft.id)?.language, "es-en");
+
+      // A later save of the other fields omits the language, and the stored choice survives it (L19.1).
+      const kept = await send("PUT", `${PATH}/${draft.id}/features`, cookie, featuresBody());
+
+      assert.equal(kept.status, 200);
+      assert.equal(await answeredLanguage(kept), "es-en");
+      assert.equal(repository.rows.find((row) => row.id === draft.id)?.language, "es-en");
     });
 
     it("clears the stored phone with null and with an empty value (S4)", async () => {

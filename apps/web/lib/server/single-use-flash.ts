@@ -15,8 +15,11 @@ import { randomBytes } from "node:crypto";
  * over posts natively instead of calling its action from the browser: a page that consumes one must not be rendered
  * twice (F13; L18.1).
  *
- * Boundaries: the store is this Node.js process's memory. The deployment runs one web server, so the action and the
- * page it redirects to see the same map; a second web replica would need a shared store, and the hand-off would
+ * Boundaries: the store is this Node.js process's memory, and it is process-wide rather than module-wide: `next build`
+ * bundles the route handler that stores a value and the page that reads it into separate server chunks, each carrying
+ * its own copy of this module, so every named store is created once and kept on `globalThis` under a `Symbol.for` key
+ * that every copy of the module in this process resolves to. The deployment runs one web server, so the action and the
+ * page it redirects to see the same storage; a second web replica would need a shared store, and the hand-off would
  * then degrade to showing nothing (never to showing it twice). Entries expire after five minutes and the map is
  * bounded, dropping the oldest entry, so a burst cannot grow it without limit. No value is ever logged.
  */
@@ -212,6 +215,31 @@ export function createSingleUseFlash<T>(settings: SingleUseFlashSettings = {}): 
   };
 }
 
+/**
+ * The prefix of the `globalThis` symbol each named store lives under (F12; L17.3). `Symbol.for` answers the same symbol
+ * to every copy of this module in the process, which is what lets the route-handler bundle and the page bundle share
+ * one store instead of each keeping a map of its own.
+ */
+const SHARED_STORE_PREFIX = "invitame.single-use-flash";
+
+/**
+ * One named store of this process: created the first time any copy of this module asks for it and reused by every other
+ * copy afterwards, because the symbol that names it is the one `Symbol.for` hands to all of them.
+ */
+function sharedStore<T>(name: string): SingleUseFlash<T> {
+  const registry = globalThis as unknown as Record<symbol, SingleUseFlash<T> | undefined>;
+  const key = Symbol.for(`${SHARED_STORE_PREFIX}.${name}`);
+  const stored = registry[key];
+
+  if (stored !== undefined) {
+    return stored;
+  }
+  const created = createSingleUseFlash<T>();
+  registry[key] = created;
+
+  return created;
+}
+
 /** The guest's personal link, handed from the action that minted it to the attendance page that shows it once. */
 export interface GuestLinkFlash {
   /** The invitation the action wrote, so another invitation's page cannot read it. */
@@ -225,7 +253,7 @@ export interface GuestLinkFlash {
 }
 
 /** The one guest-link store of this process. */
-export const guestLinks = createSingleUseFlash<GuestLinkFlash>();
+export const guestLinks = sharedStore<GuestLinkFlash>("guestLinks");
 
 /**
  * The ready-to-share message of one invitation's access code (F13; L18.1), handed from the action that saved the code to
@@ -240,7 +268,7 @@ export interface PasswordShareFlash {
 }
 
 /** The one ready-to-share store of this process. */
-export const passwordShares = createSingleUseFlash<PasswordShareFlash>();
+export const passwordShares = sharedStore<PasswordShareFlash>("passwordShares");
 
 /** The one after-sign-in store of this process: the customer path to reopen once the visitor is signed in. */
-export const afterSignIn = createSingleUseFlash<string>();
+export const afterSignIn = sharedStore<string>("afterSignIn");

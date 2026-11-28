@@ -306,6 +306,7 @@ export class InvitationsController {
           livestream: body.livestream,
           reminders: body.reminders,
           openingAnimation: body.openingAnimation,
+          language: body.language,
         }),
         access,
       );

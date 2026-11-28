@@ -199,3 +199,56 @@ describe("the access code's ready-to-share message (F13; L18.1)", () => {
     assert.equal(passwordShares.take(handle), undefined);
   });
 });
+
+/**
+ * One more independent evaluation of the module, as `next build` gives the route handler that stores a value and the
+ * page that reads it: two copies of the same source, in the same process, with no shared module scope.
+ */
+async function loadAnotherCopy(copy: number): Promise<typeof import("./single-use-flash.ts")> {
+  const url = new URL(`./single-use-flash.ts?copy=${copy}`, import.meta.url).href;
+
+  return (await import(url)) as typeof import("./single-use-flash.ts");
+}
+
+// The one-time hand-off survives the trip through sign-in in the production build (F12; L17.3, L31, F15). The acceptance
+// route handler stores the path and the `/cuenta` page reads it, and `next build` puts them in separate server bundles:
+// each bundle carries its own copy of this module, so the named stores are kept on `globalThis` under a symbol key and
+// every copy finds the same one.
+describe("the process-wide stores every server bundle shares (F12; L17.3)", () => {
+  it("shares each named store between two copies of the module, and still answers each value once", async () => {
+    const first = await loadAnotherCopy(1);
+    const second = await loadAnotherCopy(2);
+
+    // Two distinct module instances, which is the situation the build creates.
+    assert.notEqual(first, second);
+
+    const path = first.afterSignIn.put("/colaboraciones/aceptar?token=AbCdEfGhIjKlMnOpQrStUv");
+
+    // The copy that did not store the value reads it, and reading it deletes it for both.
+    assert.equal(
+      second.afterSignIn.take(path),
+      "/colaboraciones/aceptar?token=AbCdEfGhIjKlMnOpQrStUv",
+    );
+    assert.equal(first.afterSignIn.take(path), undefined);
+
+    // The same holds for the guest's personal link and the ready-to-share message, each in its own store.
+    const link = second.guestLinks.put({
+      invitationId: "inv-1",
+      guestName: "Ana",
+      personalUrl: "http://localhost:3000/i/ana/g/token",
+    });
+    assert.deepEqual(first.guestLinks.take(link), {
+      invitationId: "inv-1",
+      guestName: "Ana",
+      personalUrl: "http://localhost:3000/i/ana/g/token",
+    });
+    assert.equal(second.guestLinks.take(link), undefined);
+
+    const message = first.passwordShares.put({
+      invitationId: "inv-1",
+      message: "Te invitamos: /i/ana",
+    });
+    assert.equal(second.passwordShares.take(message)?.message, "Te invitamos: /i/ana");
+    assert.equal(first.passwordShares.take(message), undefined);
+  });
+});
