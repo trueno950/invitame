@@ -1,14 +1,16 @@
 import type { Browser, BrowserContext, Locator, Page } from "@playwright/test";
 
 import { INVITATION_COPY } from "../../lib/customer/copy.ts";
-import { expect, openEditorSection, test, waitForSaved } from "./customer.ts";
+import { expect, openEditorSection, waitForSaved } from "./customer.ts";
 import { EDGE_CLIENT_IP_HEADER, WEB_ORIGIN } from "./environment.ts";
 
 /**
  * The starting point of the guest-feature journeys (F15; L36). Each of them needs the same three things before it proves
  * anything: an invitation whose package grants the feature, a guest browser that shares no cookie with the owner, and a
  * draft whose content is complete enough for the API's readiness rule to publish it. Building them here keeps every spec
- * about the behavior it pins instead of about the chooser, and keeps each test's data its own.
+ * about the behavior it pins instead of about the chooser, and keeps each test's data its own. The chooser navigation
+ * itself is exported too, because the older journeys (`e2e/invitations.spec.ts`, `e2e/public-invitation.spec.ts`) walk
+ * the same steps to reach their own draft.
  *
  * Nothing here reaches the API directly: the invitation is created and published through the production editor in the
  * browser, exactly like an owner would, so the seed's catalog and the package gating are part of what the tests prove.
@@ -50,16 +52,6 @@ export interface PublishedInvitation {
   readonly url: string;
 }
 
-/**
- * Types one field, leaves it (which flushes the save), and waits for the editor's own stored answer: the same rule the
- * editor's helper applies, with the field resolved by its schema name so a card, a switch, and a label never collide.
- */
-async function fillField(page: Page, field: Locator, value: string): Promise<void> {
-  await field.fill(value);
-  await field.blur();
-  await waitForSaved(page);
-}
-
 /** The content the birthday schema requires to publish, as the schema names each property and the value it takes. */
 const REQUIRED_CONTENT: ReadonlyArray<readonly [string, string]> = [
   ["celebrantName", FIXTURE_CONTENT.celebrantName],
@@ -73,12 +65,30 @@ const REQUIRED_CONTENT: ReadonlyArray<readonly [string, string]> = [
 ];
 
 /**
- * Fills one required content field. The tab is a stack of cards and only the open one mounts its fields (T2), so when
- * the field is not on the page the cards are opened one at a time until it is: the card a field lives in is the
- * template's own grouping, which this fixture never restates.
+ * One «Contenido» field, addressed by the schema property it stores instead of by its label. The tab is a stack of
+ * cards (T2) and an omittable card carries a «Mostrar …» switch (T4), so a label such as «Edad», «Fecha», or «Mensaje»
+ * also names its card and its switch and a label lookup matches three controls at once. The property is what the form
+ * and the API both call the fact, so it is the one name that never collides.
+ */
+export function contentField(page: Page, property: string): Locator {
+  return page.locator(`[name="${property}"]`);
+}
+
+/** Types one content field, leaves it (which flushes the save), and waits for the editor's own stored answer. */
+export async function typeContentField(page: Page, property: string, value: string): Promise<void> {
+  const field = contentField(page, property);
+  await field.fill(value);
+  await field.blur();
+  await waitForSaved(page);
+}
+
+/**
+ * Fills one required content field. Only the open card mounts its fields (T2), so when the field is not on the page the
+ * cards are opened one at a time until it is: the card a field lives in is the template's own grouping, which this
+ * fixture never restates.
  */
 async function fillContentField(page: Page, property: string, value: string): Promise<void> {
-  const field = page.locator(`[name="${property}"]`);
+  const field = contentField(page, property);
 
   for (let index = 0; (await field.count()) === 0; index += 1) {
     const headers = page.locator("button[aria-expanded]");
@@ -89,13 +99,73 @@ async function fillContentField(page: Page, property: string, value: string): Pr
     await headers.nth(index).click();
   }
 
-  await fillField(page, field, value);
+  await typeContentField(page, property, value);
+}
+
+/**
+ * The occasion these journeys choose: «Cumpleaños», the seeded occasion whose pinned schema is the eight facts every
+ * journey fills. It is fixture data of the reference catalog, never a branch of the product: the chooser offers whatever
+ * the catalog publishes, and a journey that reads the editor's cards needs one occasion whose required fields it knows.
+ */
+const FIXTURE_OCCASION = "Cumpleaños";
+
+/**
+ * What a journey says when the chooser offers no occasion at all. The reference catalog is the fixture, so a database
+ * without it is a broken harness and never a reason to pass: the journey fails with this line instead of skipping
+ * silently (F15; L37, L38).
+ */
+const NO_CATALOG =
+  "the e2e database has no published template; seed the catalog with `pnpm db:seed`";
+
+/**
+ * The chooser's first step, which is where `/cuenta/invitaciones/nueva` opens: with no occasion in the query the page
+ * offers the occasion picker and no design row exists yet (T10b; S10). Choosing the occasion is the first thing every
+ * journey that needs a draft does, so it lives here instead of in each spec.
+ */
+export async function chooseOccasion(page: Page): Promise<void> {
+  const occasions = page
+    .getByRole("list", { name: INVITATION_COPY.occasionLabel })
+    .getByRole("link");
+
+  await expect(occasions, NO_CATALOG).not.toHaveCount(0);
+  await occasions.filter({ hasText: FIXTURE_OCCASION }).click();
+  await expect(page).toHaveURL(/[?&]paso=1/);
+}
+
+/** The chooser's step 1 to 2: the first design the chosen occasion publishes. */
+export async function chooseFirstDesign(page: Page): Promise<void> {
+  await page
+    .getByRole("list", { name: INVITATION_COPY.templateLabel })
+    .getByRole("link")
+    .first()
+    .click();
+  await expect(page).toHaveURL(/[?&]paso=2/);
+}
+
+/**
+ * The first theme of the chosen design. A theme tile reloads its own step with that theme selected in the query, so a
+ * journey stays on step 2; the footer bar's «Continuar» (`continueToPackageStep`) is the one way to the package step.
+ */
+export async function chooseFirstTheme(page: Page): Promise<void> {
+  await page
+    .getByRole("list", { name: INVITATION_COPY.themeLabel })
+    .getByRole("link")
+    .first()
+    .click();
+  await expect(page).toHaveURL(/[?&]paso=2/);
+  await expect(page).toHaveURL(/[?&]tema=/);
+}
+
+/** The chooser's step 2 to 3: the footer bar's «Continuar», which shows the packages and the create form. */
+export async function continueToPackageStep(page: Page): Promise<void> {
+  await page.getByRole("link", { name: INVITATION_COPY.continueStep }).click();
+  await expect(page).toHaveURL(/[?&]paso=3/);
 }
 
 /**
  * Creates one invitation of the named package («Basic», «Premium», or «Deluxe», the names the seed gives them) from the
  * first published design and theme, fills every required field the editor autosaves, and publishes it. The seed's
- * catalog is the fixture, so a database without it skips the test with that reason instead of failing the suite.
+ * catalog is the fixture, so a database without it fails the test naming the seed instead of passing it.
  */
 export async function createPublishedInvitation(
   page: Page,
@@ -105,30 +175,10 @@ export async function createPublishedInvitation(
 
   // The chooser's three steps: the occasion and its designs, the theme, then the package and the create form (T10b;
   // S10). The first visit offers the occasions only, so one is chosen before the design row exists.
-  const occasions = page
-    .getByRole("list", { name: INVITATION_COPY.occasionLabel })
-    .getByRole("link");
-  test.skip(
-    (await occasions.count()) === 0,
-    "the e2e database has no published template; seed the catalog with `pnpm db:seed`",
-  );
-
-  // «Cumpleaños» is the seeded occasion whose pinned schema is the eight facts every journey fills. The occasion is
-  // fixture data of the reference catalog, never a branch of the product: the chooser offers whatever the catalog
-  // publishes, and this fixture needs one occasion whose required fields it knows.
-  await occasions.filter({ hasText: "Cumpleaños" }).click();
-  await expect(page).toHaveURL(/[?&]paso=1/);
-  const designs = page.getByRole("list", { name: INVITATION_COPY.templateLabel }).getByRole("link");
-  await designs.first().click();
-  await expect(page).toHaveURL(/[?&]paso=2/);
-  await page
-    .getByRole("list", { name: INVITATION_COPY.themeLabel })
-    .getByRole("link")
-    .first()
-    .click();
-  // A theme tile stays on its own step; the footer bar's «Continuar» is the one way to the package step.
-  await page.getByRole("link", { name: INVITATION_COPY.continueStep }).click();
-  await expect(page).toHaveURL(/[?&]paso=3/);
+  await chooseOccasion(page);
+  await chooseFirstDesign(page);
+  await chooseFirstTheme(page);
+  await continueToPackageStep(page);
 
   // The package decides which guest features exist at all (L3.2, L18.5, L19.4), and choosing one is a server URL: the
   // step reloads with the choice selected and the create form posts the id the page resolved from the catalog.

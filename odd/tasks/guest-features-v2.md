@@ -494,6 +494,12 @@ verification, CI, and its own merge to `master` before the next starts. Task IDs
   module test; native review `review-9cf15fef43ba597e` approved). Full browser suite: 33 passed, 0 failed, 3 skipped. The
   three skips are pre-existing: `e2e/invitations.spec.ts` (2) and `e2e/public-invitation.spec.ts:54` never select an
   occasion, so the chooser shows no design and they skip; follow-up to update them.
+- L38 — F15 owner answer to «¿Las corrijo para que también corran?» (the three skipping specs), verbatim: «si».
+- L39 — L38 evidence: the three journeys that always skipped (`e2e/invitations.spec.ts` x2, `e2e/public-invitation.spec.ts`)
+  now choose the occasion through the shared chooser helpers in `e2e/support/invitation-fixture.ts`, and a catalog with no
+  published template fails them by name instead of skipping. Six assertions updated to the shipped UI (chooser steps,
+  content cards, the address stated twice), none weakened; no product defect. Full browser suite: 36 passed, 0 skipped,
+  0 failed.
 - L16 — CI run 262 failed after F1's merge: `catalog-seed.prisma.db-spec.ts` hardcodes the seeded feature keys and
   premium's list, so a fresh database (CI) seeded `ITINERARY` while the spec did not expect it; the local dev DB hid
   it because its packages predate the key and the seed never updates them. Fixed in `644a535` (reproduced and green on

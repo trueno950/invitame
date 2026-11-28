@@ -1,12 +1,13 @@
 import { ACCOUNT_COPY, INVITATION_COPY, PUBLIC_INVITATION_COPY } from "../lib/customer/copy.ts";
+import { expect, openContentCard, openEditorSection, signIn, test } from "./support/customer.ts";
 import {
-  expect,
-  fillAutosaved,
-  openContentCard,
-  openEditorSection,
-  signIn,
-  test,
-} from "./support/customer.ts";
+  chooseFirstDesign,
+  chooseFirstTheme,
+  chooseOccasion,
+  contentField,
+  continueToPackageStep,
+  typeContentField,
+} from "./support/invitation-fixture.ts";
 
 /**
  * The guest's page of a published invitation (M5 T5; S1, S5, S7, S9) and the editor that publishes it (T2c: S2, S4).
@@ -16,7 +17,7 @@ import {
  * The first case needs no fixture at all: an unknown slug answers a 404 whatever the database holds, so it runs in CI
  * without the seed. The full journey needs a published template and a package that fits it, both of which the
  * reference seed creates (`pnpm db:seed`); the harness itself only applies migrations, so a database without the seed
- * skips that case with the reason instead of failing a required suite.
+ * fails that case naming the seed instead of passing it (L37, L38).
  */
 
 const DRAFT_URL = /\/cuenta\/invitaciones\/[0-9a-f-]{36}/;
@@ -57,39 +58,33 @@ test.describe("public invitation", () => {
   }) => {
     await signIn(page, customerEmail);
 
-    // The chooser's three steps: the design, the theme, then the package and the create form (T10b; S10).
+    // The chooser's three steps: the occasion and its designs, the theme, then the package and the create form (T10b;
+    // S10). The picker opens on the occasion, so the catalog's own designs exist only once one is chosen.
     await page.goto("/cuenta/invitaciones/nueva");
-    const designLinks = page
-      .getByRole("list", { name: INVITATION_COPY.templateLabel })
-      .getByRole("link");
-    test.skip(
-      (await designLinks.count()) === 0,
-      "the e2e database has no published template; seed the catalog with `pnpm db:seed`",
-    );
-
-    await designLinks.first().click();
-    await page
-      .getByRole("list", { name: INVITATION_COPY.themeLabel })
-      .getByRole("link")
-      .first()
-      .click();
+    await chooseOccasion(page);
+    await chooseFirstDesign(page);
+    await chooseFirstTheme(page);
+    await continueToPackageStep(page);
     await page.getByRole("button", { name: INVITATION_COPY.createSubmit }).click();
     await expect(page).toHaveURL(DRAFT_URL);
 
     // Every property of the pinned schema, so the API's completeness rule lets the draft publish (A1). The three that
     // are filled last are not waited for: the publish below has to flush them itself (S2). Each group of fields lives in
-    // its own card, so the card is opened before typing into it (T2).
-    await fillAutosaved(page, "Nombre del festejado", "Lucía");
-    await fillAutosaved(page, "Edad", "7");
+    // its own card, so the card is opened before typing into it (T2), and each field is addressed by the property it
+    // stores, because its label also names the card and the switch that carries it (T4).
+    await typeContentField(page, "celebrantName", "Lucía");
+    await openContentCard(page, "Edad");
+    await typeContentField(page, "age", "7");
     await openContentCard(page, "Fecha y hora");
-    await fillAutosaved(page, "Fecha", "2026-12-05");
-    await fillAutosaved(page, "Hora", "16:30");
+    await typeContentField(page, "date", "2026-12-05");
+    await typeContentField(page, "time", "16:30");
     await openContentCard(page, "Lugar y dirección");
-    await fillAutosaved(page, "Lugar", "Jardín Los Pinos");
-    await page.getByLabel("Dirección").fill("Calle Reforma 123");
-    await openContentCard(page, "Mensaje y foto");
-    await page.getByLabel("Foto principal (URL)").fill("https://example.com/lucia.jpg");
-    await page.getByLabel("Mensaje").fill("Ven a celebrar conmigo.");
+    await typeContentField(page, "location", "Jardín Los Pinos");
+    await contentField(page, "address").fill("Calle Reforma 123");
+    await openContentCard(page, "Foto principal");
+    await contentField(page, "mainPhoto").fill("https://example.com/lucia.jpg");
+    await openContentCard(page, "Mensaje");
+    await contentField(page, "message").fill("Ven a celebrar conmigo.");
 
     // Publishing navigates, and it navigates only after the save the owner just typed on the way is stored (S2).
     await openEditorSection(page, "Publicar");
@@ -127,12 +122,14 @@ test.describe("public invitation", () => {
         .or(sharePanel.getByText(INVITATION_COPY.copySelected)),
     ).toBeVisible();
 
-    // The three fields typed last are on the guest's page: the submit flushed them instead of discarding them.
+    // The three fields typed last are on the guest's page: the submit flushed them instead of discarding them. The
+    // address is stated twice by the shipped page — the layout's own facts list and the shared «Cómo llegar» card — so
+    // the first of them is the one this journey reads.
     const publicPage = await page.goto(publicPath);
     expect(publicPage?.status()).toBe(200);
     await expect(page.getByRole("heading", { level: 1, name: "Lucía" })).toBeVisible();
     await expect(page.getByText("Ven a celebrar conmigo.")).toBeVisible();
-    await expect(page.getByText("Calle Reforma 123", { exact: true })).toBeVisible();
+    await expect(page.getByText("Calle Reforma 123", { exact: true }).first()).toBeVisible();
     await expect(page.getByText(PUBLIC_INVITATION_COPY.madeWith)).toBeVisible();
 
     // Unpublishing returns the invitation to draft, on the tab it was asked from, and the public URL stops answering.

@@ -3,13 +3,20 @@ import type { Page } from "@playwright/test";
 import { AUTOSAVE_COPY, EDITOR_COPY, INVITATION_COPY } from "../lib/customer/copy.ts";
 import {
   expect,
-  fillAutosaved,
   openContentCard,
   openEditorSection,
   signIn,
   test,
   waitForSaved,
 } from "./support/customer.ts";
+import {
+  chooseFirstDesign,
+  chooseFirstTheme,
+  chooseOccasion,
+  contentField,
+  continueToPackageStep,
+  typeContentField,
+} from "./support/invitation-fixture.ts";
 
 /**
  * Invitation drafting in a real browser (M4 T5; M5 T5; T2c: S1-S4). The browser drives the production build of
@@ -18,8 +25,8 @@ import {
  * that navigate keep what was typed.
  *
  * The journey needs a published template, which the reference seed creates (`pnpm db:seed`). The harness itself only
- * applies migrations, so a database without the seed skips this spec with that reason instead of failing a required
- * browser suite on a missing fixture.
+ * applies migrations, so a database without the seed fails this spec naming the seed instead of passing a required
+ * browser suite on a missing fixture (L37, L38).
  */
 
 const DRAFT_URL = /\/cuenta\/invitaciones\/[0-9a-f-]{36}/;
@@ -39,28 +46,18 @@ async function readProgress(page: Page): Promise<{ done: number; total: number }
   return { done: Number(match?.[1]), total: Number(match?.[2]) };
 }
 
-/** Creates a draft from the first published design, its first theme, and its first package. */
+/** Creates a draft through the chooser: the occasion, its first design, its first theme, and the package step. */
 async function createDraft(page: Page): Promise<void> {
   await page.getByRole("link", { name: INVITATION_COPY.newLink }).click();
   await expect(page).toHaveURL("/cuenta/invitaciones/nueva");
 
-  // Three steps, each one a server URL: the design, then the theme, then the package (T10b; S10).
-  const designLinks = page
-    .getByRole("list", { name: INVITATION_COPY.templateLabel })
-    .getByRole("link");
-  test.skip(
-    (await designLinks.count()) === 0,
-    "the e2e database has no published template; seed the catalog with `pnpm db:seed`",
-  );
-
-  await designLinks.first().click();
-  await expect(page).toHaveURL(/[?&]paso=2/);
-  await page
-    .getByRole("list", { name: INVITATION_COPY.themeLabel })
-    .getByRole("link")
-    .first()
-    .click();
-  await expect(page).toHaveURL(/[?&]paso=3/);
+  // Four clicks through the chooser, each one a server URL (T10b; S10): the picker opens on the occasion, whose designs
+  // are step 1; the design is step 2; the theme stays on step 2 with the theme in the query; «Continuar» is the only way
+  // to step 3, which holds the packages and the create form.
+  await chooseOccasion(page);
+  await chooseFirstDesign(page);
+  await chooseFirstTheme(page);
+  await continueToPackageStep(page);
   await page.getByRole("button", { name: INVITATION_COPY.createSubmit }).click();
 
   await expect(page).toHaveURL(DRAFT_URL);
@@ -72,6 +69,10 @@ test.describe("customer invitation editor", () => {
     page,
     customerEmail,
   }) => {
+    // This is the longest journey of the suite: a draft through four chooser steps, a dozen autosaves across four tabs,
+    // three reloads, and the archive. It shares one API with the other browsers, and the harness's own action budget is
+    // generous (30 s) for exactly that reason, so the test's whole budget is the slow marker's threefold (T9b; S38).
+    test.slow();
     await signIn(page, customerEmail);
     await page.goto("/cuenta/invitaciones");
     await expect(
@@ -85,13 +86,6 @@ test.describe("customer invitation editor", () => {
       "true",
     );
     await expect(page).toHaveURL(/[?&]seccion=contenido/);
-
-    // Each property of the pinned schema keeps the native input its own definition asks for (S11).
-    const age = page.getByLabel("Edad");
-    await expect(age).toHaveAttribute("type", "number");
-    await expect(age).toHaveAttribute("min", "1");
-    await expect(age).toHaveAttribute("max", "120");
-    expect(await age.getAttribute("required")).toBeNull();
 
     // The tab states its progress instead of how much is missing, and the first-steps card states the same count with
     // its three steps, so nobody reads «faltan 8» as a wall (T1; S2.1).
@@ -114,13 +108,21 @@ test.describe("customer invitation editor", () => {
       "true",
     );
 
+    await openContentCard(page, "Edad");
+    // Each property of the pinned schema keeps the native input its own definition asks for (S11). A content field is
+    // addressed by the property it stores: its label also names the card and the switch that carries it (T2, T4).
+    const age = contentField(page, "age");
+    await expect(age).toHaveAttribute("type", "number");
+    await expect(age).toHaveAttribute("min", "1");
+    await expect(age).toHaveAttribute("max", "120");
+    expect(await age.getAttribute("required")).toBeNull();
     await openContentCard(page, "Fecha y hora");
-    await expect(page.getByLabel("Fecha")).toHaveAttribute("type", "date");
-    await expect(page.getByLabel("Hora")).toHaveAttribute("type", "time");
+    await expect(contentField(page, "date")).toHaveAttribute("type", "date");
+    await expect(contentField(page, "time")).toHaveAttribute("type", "time");
     await openContentCard(page, "Foto principal");
-    await expect(page.getByLabel("Foto principal (URL)")).toHaveAttribute("type", "url");
+    await expect(contentField(page, "mainPhoto")).toHaveAttribute("type", "url");
     await openContentCard(page, "Mensaje");
-    await expect(page.getByLabel("Mensaje")).toHaveJSProperty("tagName", "TEXTAREA");
+    await expect(contentField(page, "message")).toHaveJSProperty("tagName", "TEXTAREA");
 
     // The last card has no «Siguiente»: there is no group after it to open (T2).
     await expect(page.getByRole("button", { name: /^Siguiente: / })).toHaveCount(0);
@@ -129,9 +131,9 @@ test.describe("customer invitation editor", () => {
     await expect(page.getByRole("button", { name: "Guardar cambios", exact: true })).toHaveCount(0);
 
     await openContentCard(page, "Festejado");
-    await fillAutosaved(page, "Nombre del festejado", "Ana");
+    await typeContentField(page, "celebrantName", "Ana");
     await openContentCard(page, "Edad");
-    await fillAutosaved(page, "Edad", "7");
+    await typeContentField(page, "age", "7");
 
     // The tab and the first-steps card count what is already filled, computed from the fields as they are typed, and
     // the closed card says it holds everything of its own (T2; T1; S2.1).
@@ -155,7 +157,7 @@ test.describe("customer invitation editor", () => {
     // «Ver cuáles», where every name is a link that opens its card and puts the focus on the input (T1; S2.4).
     await firstSteps.getByText(EDITOR_COPY.missingFields.showAll).click();
     await firstSteps.getByRole("link", { name: "Fecha", exact: true }).click();
-    await expect(page.getByLabel("Fecha")).toBeFocused();
+    await expect(contentField(page, "date")).toBeFocused();
     await expect(page).toHaveURL(/[?&]seccion=contenido/);
 
     // A reload reads what the API stored, so the save really happened, and the tab reopens on the card that still owes
@@ -166,15 +168,16 @@ test.describe("customer invitation editor", () => {
       "true",
     );
     await openContentCard(page, "Festejado");
-    await expect(page.getByLabel("Nombre del festejado")).toHaveValue("Ana");
+    await expect(contentField(page, "celebrantName")).toHaveValue("Ana");
     await openContentCard(page, "Edad");
-    await expect(page.getByLabel("Edad")).toHaveValue("7");
+    await expect(contentField(page, "age")).toHaveValue("7");
 
     // Every section the pinned version declares omittable carries its switch in the card header, and the cards that
-    // hold only the essentials say they are always shown (T4; S3, S7).
-    await expect(page.getByRole("button", { name: /^Fecha y hora/ })).toContainText(
-      EDITOR_COPY.cards.alwaysShown,
-    );
+    // hold only the essentials say they are always shown beside that header, next to where the switch would be
+    // (T4; S3, S7).
+    await expect(
+      page.getByRole("region", { name: "Fecha y hora" }).getByText(EDITOR_COPY.cards.alwaysShown),
+    ).toBeVisible();
     const ageSwitch = page.getByRole("switch", { name: /^Mostrar Edad/ });
     await expect(ageSwitch).toHaveAttribute("aria-checked", "true");
 
@@ -206,7 +209,7 @@ test.describe("customer invitation editor", () => {
     );
     await waitForSaved(page);
     await openContentCard(page, "Edad");
-    await expect(page.getByLabel("Edad")).toHaveValue("7");
+    await expect(contentField(page, "age")).toHaveValue("7");
 
     // Switching tabs saves nothing and sends nothing: the values typed in another tab are still there (S2).
     await openEditorSection(page, "Funciones");
@@ -220,9 +223,9 @@ test.describe("customer invitation editor", () => {
 
     await openEditorSection(page, "Contenido");
     await openContentCard(page, "Festejado");
-    await expect(page.getByLabel("Nombre del festejado")).toHaveValue("Ana");
+    await expect(contentField(page, "celebrantName")).toHaveValue("Ana");
     await openContentCard(page, "Edad");
-    await expect(page.getByLabel("Edad")).toHaveValue("7");
+    await expect(contentField(page, "age")).toHaveValue("7");
 
     // The preview beside the fields is the stored draft, framed at phone width (T2b).
     await expect(page.getByTitle(EDITOR_COPY.previewFrameTitle).first()).toBeVisible();
