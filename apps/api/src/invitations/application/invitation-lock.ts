@@ -1,4 +1,9 @@
 import type { JsonObject } from "../domain/invitation-content";
+import { ENGLISH_INVITATION_FEATURE_KEY } from "../domain/invitation-features";
+import {
+  effectiveInvitationLanguage,
+  type InvitationLanguage,
+} from "../domain/invitation-language";
 import { lockScreenDisplayName } from "../domain/invitation-password";
 import { isValidInvitationSlug } from "../domain/invitation-slug";
 import type { InvitationAccessTokens } from "./invitation-access-token";
@@ -33,6 +38,18 @@ export interface StoredInvitationLock {
    * to before drawing the lock screen: a cookie set at a renamed address never reaches the current one.
    */
   readonly redirectTo: string | null;
+  /**
+   * The language the owner stored (F14; L19.1). It is the choice, not the answer: the gate applies the package's grant to
+   * it exactly as the public read does, so the lock screen is drawn in the language the page behind it would render
+   * (T1; S3).
+   */
+  readonly language: InvitationLanguage;
+  /**
+   * The feature keys the pinned package grants right now, read with the lock so one public request costs one statement.
+   * The gate reads only the language key from it, and the grant rule is the catalog's own: an excluded link is not an
+   * entitlement (`PACKAGE_ENTITLEMENTS_SELECT` in the catalog's public reader).
+   */
+  readonly includedFeatureKeys: readonly string[];
 }
 
 /**
@@ -56,6 +73,12 @@ export type InvitationPasswordGateDecision =
       readonly displayName: string | null;
       /** The current address the web redirects to before drawing the lock screen (F11; L15.3), when one applies. */
       readonly redirectTo: string | null;
+      /**
+       * The language of the lock screen (T1; S3): the effective language of the invitation, decided by the same rule as
+       * `features.language` — the owner's choice while the pinned package grants `ENGLISH_INVITATION`, Spanish otherwise.
+       * A language is not an invitation fact, so a locked answer may carry it (L2).
+       */
+      readonly language: InvitationLanguage;
     };
 
 /**
@@ -97,6 +120,13 @@ export class InvitationPasswordGate {
           locked: true,
           displayName: lockScreenDisplayName(lock.content),
           redirectTo: lock.redirectTo,
+          // The same decision `publicInvitationFeatures` takes for `features.language` (T1; S3): the grant decides whether
+          // the stored choice reaches the guest, so a package that withdrew the key locks in Spanish and re-granting it
+          // restores the owner's choice without a write.
+          language: effectiveInvitationLanguage(
+            lock.includedFeatureKeys.includes(ENGLISH_INVITATION_FEATURE_KEY),
+            lock.language,
+          ),
         };
   }
 }

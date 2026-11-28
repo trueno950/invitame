@@ -59,21 +59,30 @@ factor, and it closes every public route of the invitation. Four properties had 
    the version, and the content — and resolves the requested address exactly as the public read does: the current slug
    first, in one query on its unique index, and only a slug no invitation currently holds through
    `InvitationSlugAlias` and its invitation, for a PUBLISHED row. A previous address answers the same lock and no other
-   invitation than the page would serve. The locked answer is 423 with the lock state, one display name, and the current
-   address a previous one must redirect to (null for a current address); the route's handler never runs on a locked
-   request, so no read, write, upload, or opening count happens. The two personal-link routes and the unlock route are
-   the only exemptions, declared one by one, and the HTTP suite reads the registered controllers and fails when a public
-   route is neither gated nor one of those three. A lock read that fails is an error, never a pass: the guard refuses a
-   request it cannot judge instead of serving an invitation that may be locked.
+   invitation than the page would serve. The locked answer is 423 with the lock state, one display name, the current
+   address a previous one must redirect to (null for a current address), and the effective language of the invitation
+   (T1; S3); the route's handler never runs on a locked request, so no read, write, upload, or opening count happens. The
+   two personal-link routes and the unlock route are the only exemptions, declared one by one, and the HTTP suite reads
+   the registered controllers and fails when a public route is neither gated nor one of those three. A lock read that
+   fails is an error, never a pass: the guard refuses a request it cannot judge instead of serving an invitation that may
+   be locked. The guard also sets `Cache-Control: no-store` before it decides anything, which is where the header reaches
+   the 423 and every other answer of the anonymous surface, an interceptor only sees the ones a handler produces (T1;
+   S6).
 
-5. The locked answer carries exactly two invitation facts: a display name and, for a renamed address, the current one.
+5. The locked answer carries exactly two invitation facts: a display name and, for a renamed address, the current one,
+   plus the effective language, which is not an invitation fact.
    The celebrant's name, the baby's name, or the couple's two names joined with « y », collapsed to one line and cut to 80
    characters (`lockScreenDisplayName`), or null when the stored content names nobody. Nothing else — no date, no place,
    no message, no guest, no id, no slug of the request, no feature — travels to a locked client, and the display name is
    computed from the stored content alone, so the lock screen says who is celebrating without saying what the invitation
    contains. The redirect target is the current slug when the guest asked for a previous one, so the web sends the browser
    there before drawing the lock screen: the access cookie it sets is scoped to the invitation's own path, and a cookie
-   set at a renamed address would never reach the address the invitation is served from.
+   set at a renamed address would never reach the address the invitation is served from. The language is the one
+   `features.language` decides — the owner's stored choice (`es`, `es-en`, `en`) while the pinned package grants
+   `ENGLISH_INVITATION`, and `es` otherwise — read with the lock in the same statement, so the lock screen is drawn in the
+   language the page behind it renders and a package that withdrew the key reads Spanish again without a write. The owner
+   decided this on 2026-12: a language is not an invitation fact, so a locked client may know it before it knows anything
+   else about the invitation (T1; S3).
 
 6. Verification is bounded by a hard ceiling, and the attempt budgets decide only how a refusal answers.
    Three counters live on the shared `RateLimit` table, under keys of their own holding a SHA-256 of the client address

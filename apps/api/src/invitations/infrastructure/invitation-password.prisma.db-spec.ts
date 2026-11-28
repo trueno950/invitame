@@ -416,6 +416,7 @@ describe("the access code on real PostgreSQL (F13; S2.13, L18.1, L18.2)", () => 
         locked: true,
         displayName: "Ana y Luis",
         redirectTo: null,
+        language: "es",
       });
       assert.deepEqual(await gate.check(invitation.slug, tokens.mint(invitation.id, 1).token), {
         locked: false,
@@ -427,11 +428,57 @@ describe("the access code on real PostgreSQL (F13; S2.13, L18.1, L18.2)", () => 
         locked: true,
         displayName: "Ana y Luis",
         redirectTo: null,
+        language: "es",
       });
 
       // And a removal opens it again, because there is no code to enforce.
       await invitations.clearPassword(ownerId, invitation.id);
       assert.deepEqual(await gate.check(invitation.slug, undefined), { locked: false });
+    });
+
+    it("reads the stored language and the pinned package's grant, so the lock screen speaks the page's language (T1; S3)", async () => {
+      const { invitation, ownerId } = await newInvitation({
+        featureKeys: ["PASSWORD_PROTECTION", "ENGLISH_INVITATION"],
+      });
+      // The owner's choice reaches the row through the same column the public read uses.
+      await prisma.invitationFeatureSettings.upsert({
+        where: { invitationId: invitation.id },
+        create: { invitationId: invitation.id, language: "en" },
+        update: { language: "en" },
+      });
+      await invitations.setPassword(ownerId, invitation.id, await hashInvitationPassword("clave"));
+
+      const read = await locks.findLockBySlug(invitation.slug);
+      assert.equal(read?.language, "en");
+      assert.deepEqual([...(read?.includedFeatureKeys ?? [])].sort(), [
+        "ENGLISH_INVITATION",
+        "PASSWORD_PROTECTION",
+      ]);
+
+      const gate = new InvitationPasswordGate(locks, tokens);
+      assert.deepEqual(await gate.check(invitation.slug, undefined), {
+        locked: true,
+        displayName: "Ana y Luis",
+        redirectTo: null,
+        language: "en",
+      });
+
+      // The package withdraws the key: the lock screen reads Spanish again, exactly as `features.language` decides, and
+      // nothing is written to the invitation.
+      await prisma.packageFeature.deleteMany({
+        where: { packageId: invitation.packageId, feature: { key: "ENGLISH_INVITATION" } },
+      });
+      assert.deepEqual(await gate.check(invitation.slug, undefined), {
+        locked: true,
+        displayName: "Ana y Luis",
+        redirectTo: null,
+        language: "es",
+      });
+      const stored = await prisma.invitationFeatureSettings.findUniqueOrThrow({
+        where: { invitationId: invitation.id },
+        select: { language: true },
+      });
+      assert.equal(stored.language, "en");
     });
 
     it("keeps a code that is stored protecting after the catalog withdrew the key (L18.5)", async () => {
@@ -445,6 +492,7 @@ describe("the access code on real PostgreSQL (F13; S2.13, L18.1, L18.2)", () => 
         locked: true,
         displayName: "Ana y Luis",
         redirectTo: null,
+        language: "es",
       });
     });
   });

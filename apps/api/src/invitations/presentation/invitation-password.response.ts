@@ -13,6 +13,7 @@ import {
 } from "../application/invitation-password.errors";
 import type { UnlockInvitationResult } from "../application/invitation-unlock.use-cases";
 import type { InvitationPasswordState } from "../application/invitation.repository";
+import type { InvitationLanguage } from "../domain/invitation-language";
 import { mapInvitationError } from "./invitation.response";
 
 // The stable REST shapes of the access-code feature (F13; S2.13, L18). Three of them:
@@ -33,7 +34,7 @@ export interface InvitationPasswordStateResponse {
   passwordVersion: number;
 }
 
-/** The locked answer of a public invitation route (L18.2): the lock state and the one name a lock screen draws. */
+/** The locked answer of a public invitation route (L18.2): the lock state and what a lock screen draws. */
 export interface InvitationLockedResponse {
   code: "INVITATION_LOCKED";
   /**
@@ -47,6 +48,13 @@ export interface InvitationLockedResponse {
    * invitation is served from: a cookie scoped to a renamed address never reaches the current one.
    */
   redirectTo: string | null;
+  /**
+   * The effective language of the invitation (T1; S3): the owner's choice while the pinned package grants
+   * `ENGLISH_INVITATION`, Spanish otherwise — the same rule as `features.language`, so the lock screen is drawn in the
+   * language the page behind it renders. It is a language and not an invitation fact, so the locked answer may carry it
+   * (L18.3, L2); nothing else about the invitation is added.
+   */
+  language: InvitationLanguage;
 }
 
 /**
@@ -90,13 +98,22 @@ export function orInvitationPasswordState(
 }
 
 /**
- * The locked answer of one public request (L18.2, L18.3): 423 Locked with only the lock state, the display name, and the
- * current address a previous one must redirect to. It is thrown from the guard, before the route runs, so a locked
- * request reads, writes, uploads, or counts nothing.
+ * The locked answer of one public request (L18.2, L18.3; T1; S3): 423 Locked with the lock state, the display name, the
+ * current address a previous one must redirect to, and the effective language. It is thrown from the guard, before the
+ * route runs, so a locked request reads, writes, uploads, or counts nothing.
  */
-export function invitationLocked(displayName: string | null, redirectTo: string | null): never {
+export function invitationLocked(
+  displayName: string | null,
+  redirectTo: string | null,
+  language: InvitationLanguage,
+): never {
   throw new HttpException(
-    { code: "INVITATION_LOCKED", displayName, redirectTo } satisfies InvitationLockedResponse,
+    {
+      code: "INVITATION_LOCKED",
+      displayName,
+      redirectTo,
+      language,
+    } satisfies InvitationLockedResponse,
     HttpStatus.LOCKED,
   );
 }

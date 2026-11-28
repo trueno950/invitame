@@ -1,22 +1,16 @@
 import {
   Body,
-  type CallHandler,
   Controller,
-  type ExecutionContext,
   Get,
   HttpCode,
   Inject,
-  Injectable,
   Logger,
-  type NestInterceptor,
   Param,
   Post,
   Req,
   UseGuards,
-  UseInterceptors,
 } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import type { Observable } from "rxjs";
 
 import { Public } from "../../auth/access-control/access-control";
 import type { RuntimeEnvironment } from "../../config/environment";
@@ -70,24 +64,6 @@ import {
 } from "./invitation-guestbook.response";
 
 /**
- * Marks every answer of the public page as uncacheable (A6). The page is rendered per request, so nothing may
- * hold it: a cached 404 for a draft slug would keep hiding an invitation after its owner publishes it, and a
- * cached page would keep showing one after it is unpublished. It is an interceptor and not `@Header()` so the
- * header is also set on the 404 the handler throws.
- */
-@Injectable()
-class NoStoreInterceptor implements NestInterceptor {
-  intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
-    context
-      .switchToHttp()
-      .getResponse<{ setHeader(name: string, value: string): void }>()
-      .setHeader("Cache-Control", "no-store");
-
-    return next.handle();
-  }
-}
-
-/**
  * The guest's page of a published invitation (M5 T4; S1, S2, S3, A1, A3, A7). `@Public()` is deliberate: a guest
  * has no session, and the global guard must not even read one, so a broken session store cannot take the public
  * page down with it (L20). The slug is the only input and is passed through untouched: the use case refuses a
@@ -111,7 +87,6 @@ class NoStoreInterceptor implements NestInterceptor {
 @Controller("public/invitations")
 @Public()
 @UseGuards(InvitationLockGuard)
-@UseInterceptors(NoStoreInterceptor)
 export class PublicInvitationsController {
   private readonly logger = new Logger(PublicInvitationsController.name);
 

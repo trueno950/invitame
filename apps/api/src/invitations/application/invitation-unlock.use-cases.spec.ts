@@ -94,6 +94,9 @@ async function locksWith(passwordHash: string | null, version = 3): Promise<Memo
     passwordVersion: version,
     content: { coupleNameOne: "Ana", coupleNameTwo: "Luis" },
     redirectTo: null,
+    // A row that never chose a language and a package that grants it: the lock screen reads Spanish (T1; S3).
+    language: "es",
+    includedFeatureKeys: ["ENGLISH_INVITATION", "PASSWORD_PROTECTION"],
   });
 
   return locks;
@@ -538,22 +541,75 @@ describe("InvitationPasswordGate (L18.2, L18.3)", () => {
       locked: true,
       displayName: "Ana y Luis",
       redirectTo: null,
+      language: "es",
     });
     assert.deepEqual(await gate.check(SLUG, "not-a-token"), {
       locked: true,
       displayName: "Ana y Luis",
       redirectTo: null,
+      language: "es",
     });
     // Another invitation's token, and a token of an older version, are both refused.
     assert.deepEqual(await gate.check(SLUG, TOKENS.mint(OTHER_INVITATION, 3, NOW).token), {
       locked: true,
       displayName: "Ana y Luis",
       redirectTo: null,
+      language: "es",
     });
     assert.deepEqual(await gate.check(SLUG, TOKENS.mint(INVITATION, 2, NOW).token), {
       locked: true,
       displayName: "Ana y Luis",
       redirectTo: null,
+      language: "es",
+    });
+  });
+
+  it("answers the effective language of the invitation: the grant AND the owner's choice (T1; S3)", async () => {
+    const locks = await locksWith(await hashInvitationPassword(PASSWORD));
+    const gate = new InvitationPasswordGate(locks, TOKENS, () => NOW);
+    const locked = async (
+      language: "es" | "es-en" | "en",
+      includedFeatureKeys: readonly string[],
+    ) => {
+      locks.locks.set("idioma", {
+        invitationId: INVITATION,
+        passwordHash: await hashInvitationPassword(PASSWORD),
+        passwordVersion: 3,
+        content: { coupleNameOne: "Ana", coupleNameTwo: "Luis" },
+        redirectTo: null,
+        language,
+        includedFeatureKeys,
+      });
+
+      return gate.check("idioma", undefined);
+    };
+
+    // The owner's choice while the pinned package grants the key...
+    assert.deepEqual(await locked("en", ["ENGLISH_INVITATION"]), {
+      locked: true,
+      displayName: "Ana y Luis",
+      redirectTo: null,
+      language: "en",
+    });
+    assert.deepEqual(await locked("es-en", ["ENGLISH_INVITATION"]), {
+      locked: true,
+      displayName: "Ana y Luis",
+      redirectTo: null,
+      language: "es-en",
+    });
+    // ...and Spanish when it does not, exactly as `features.language` decides it: a package that withdrew the key never
+    // leaks the stored choice to a locked guest.
+    assert.deepEqual(await locked("en", ["PASSWORD_PROTECTION"]), {
+      locked: true,
+      displayName: "Ana y Luis",
+      redirectTo: null,
+      language: "es",
+    });
+    assert.deepEqual(await locked("en", []), {
+      locked: true,
+      displayName: "Ana y Luis",
+      redirectTo: null,
+      language: "es",
     });
   });
 
@@ -565,6 +621,8 @@ describe("InvitationPasswordGate (L18.2, L18.3)", () => {
       passwordVersion: 3,
       content: { coupleNameOne: "Ana", coupleNameTwo: "Luis" },
       redirectTo: SLUG,
+      language: "es",
+      includedFeatureKeys: ["ENGLISH_INVITATION", "PASSWORD_PROTECTION"],
     });
     const gate = new InvitationPasswordGate(locks, TOKENS, () => NOW);
 
@@ -572,6 +630,7 @@ describe("InvitationPasswordGate (L18.2, L18.3)", () => {
       locked: true,
       displayName: "Ana y Luis",
       redirectTo: SLUG,
+      language: "es",
     });
   });
 
@@ -592,6 +651,8 @@ describe("InvitationPasswordGate (L18.2, L18.3)", () => {
       passwordVersion: 0,
       content: {},
       redirectTo: null,
+      language: "es",
+      includedFeatureKeys: [],
     });
     const gate = new InvitationPasswordGate(locks, TOKENS, () => NOW);
 
@@ -599,6 +660,7 @@ describe("InvitationPasswordGate (L18.2, L18.3)", () => {
       locked: true,
       displayName: null,
       redirectTo: null,
+      language: "es",
     });
 
     const failing: InvitationLockReader = {

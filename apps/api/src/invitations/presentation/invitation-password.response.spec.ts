@@ -89,10 +89,10 @@ describe("the owner's access-code answers (L18.1, L18.5)", () => {
   });
 });
 
-describe("the locked answer (L18.2, L18.3)", () => {
-  it("is 423 and carries the lock state, the display name, and no redirect for a current address", () => {
+describe("the locked answer (L18.2, L18.3; T1; S3)", () => {
+  it("is 423 and carries the lock state, the display name, the effective language, and no redirect for a current address", () => {
     assert.throws(
-      () => invitationLocked("Ana y Luis", null),
+      () => invitationLocked("Ana y Luis", null, "es"),
       (error: unknown) =>
         error instanceof HttpException &&
         error.getStatus() === HttpStatus.LOCKED &&
@@ -101,20 +101,26 @@ describe("the locked answer (L18.2, L18.3)", () => {
             code: "INVITATION_LOCKED",
             displayName: "Ana y Luis",
             redirectTo: null,
+            language: "es",
           }),
     );
     assert.throws(
-      () => invitationLocked(null, null),
+      () => invitationLocked(null, null, "en"),
       (error: unknown) =>
         error instanceof HttpException &&
         JSON.stringify(error.getResponse()) ===
-          JSON.stringify({ code: "INVITATION_LOCKED", displayName: null, redirectTo: null }),
+          JSON.stringify({
+            code: "INVITATION_LOCKED",
+            displayName: null,
+            redirectTo: null,
+            language: "en",
+          }),
     );
   });
 
   it("carries the current address a previous one must redirect to before the lock screen (F11; L15.3)", () => {
     assert.throws(
-      () => invitationLocked("Ana y Luis", "boda-protegida"),
+      () => invitationLocked("Ana y Luis", "boda-protegida", "es-en"),
       (error: unknown) =>
         error instanceof HttpException &&
         error.getStatus() === HttpStatus.LOCKED &&
@@ -123,6 +129,7 @@ describe("the locked answer (L18.2, L18.3)", () => {
             code: "INVITATION_LOCKED",
             displayName: "Ana y Luis",
             redirectTo: "boda-protegida",
+            language: "es-en",
           }),
     );
   });

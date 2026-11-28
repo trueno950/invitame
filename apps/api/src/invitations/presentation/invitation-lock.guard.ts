@@ -44,6 +44,27 @@ interface PasswordGateRequest {
   headers: Record<string, string | string[] | undefined>;
 }
 
+/** The response surface this guard shapes: every Express and Fastify response answers one of the two header setters. */
+interface GuardedResponse {
+  setHeader?(name: string, value: string): void;
+  header?(name: string, value: string): void;
+}
+
+/**
+ * Marks one anonymous answer uncacheable (T1; S6). The guard is the only component every public invitation route runs
+ * before its handler, so it is the one place where the header also reaches the answers no interceptor sees: the 423 the
+ * guard itself throws, and every refusal the route answers. The public answers are per-request decisions — the lock, the
+ * expiry, a rate limit — so no shared cache and no browser may keep one.
+ */
+function markUncacheable(response: GuardedResponse | undefined): void {
+  if (typeof response?.setHeader === "function") {
+    response.setHeader("Cache-Control", "no-store");
+
+    return;
+  }
+  response?.header?.("Cache-Control", "no-store");
+}
+
 /**
  * One value of a header that may arrive more than once. A repeated header is not an answer this guard can trust, so it
  * reads the first value only — the same rule the client-address resolver follows — and a value with only whitespace is
@@ -61,9 +82,10 @@ export function readInvitationAccessToken(
 
 /**
  * Refuses a request to a locked invitation unless it presents a token minted for that invitation and its current password
- * version (L18.2). The locked answer is the module's own 423 with the display name and nothing else; a request to an
- * address no visible invitation holds passes through so the route answers its own 404, and so does an invitation with no
- * code, so nothing about an unlocked invitation changes.
+ * version (L18.2). The locked answer is the module's own 423 with the display name and the effective language — never an
+ * invitation fact (L18.3, T1; S3) — and it carries `Cache-Control: no-store`, like every other anonymous answer of the
+ * public surface (T1; S6). A request to an address no visible invitation holds passes through so the route answers its own
+ * 404, and so does an invitation with no code, so nothing about an unlocked invitation changes.
  */
 @Injectable()
 export class InvitationLockGuard implements CanActivate {
@@ -75,6 +97,9 @@ export class InvitationLockGuard implements CanActivate {
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
+    // Set before every decision, so the header is on the lock answer below, on the handler's own answer, and on every
+    // refusal of the route (T1; S6).
+    markUncacheable(context.switchToHttp().getResponse<GuardedResponse | undefined>());
     const skipped = this.reflector.getAllAndOverride<boolean>(SKIP_INVITATION_PASSWORD_GATE, [
       context.getHandler(),
       context.getClass(),
@@ -91,7 +116,7 @@ export class InvitationLockGuard implements CanActivate {
     );
 
     if (decision.locked) {
-      invitationLocked(decision.displayName, decision.redirectTo);
+      invitationLocked(decision.displayName, decision.redirectTo, decision.language);
     }
 
     return true;

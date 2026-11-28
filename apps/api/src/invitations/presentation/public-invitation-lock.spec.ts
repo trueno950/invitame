@@ -71,6 +71,10 @@ const OTHER_INVITATION = "33333333-3333-4333-8333-333333333333";
 const LOCKED_SLUG = "boda-protegida";
 const OPEN_SLUG = "boda-abierta";
 const ALIAS_SLUG = "boda-protegida-vieja";
+// Three addresses whose invitation chose a language (T1; S3): the effective one is the grant AND the choice.
+const ENGLISH_SLUG = "boda-en-ingles";
+const BILINGUAL_SLUG = "boda-bilingue";
+const UNGRANTED_SLUG = "boda-en-sin-paquete";
 const LOCKED_PASSWORD = "clave-familiar";
 const DISPLAY_NAME = "Ana y Luis";
 const GUEST_TOKEN = "A".repeat(22);
@@ -229,6 +233,9 @@ describe("the locked state of the public invitation routes (F13; L18.2, L18.3, L
       passwordVersion: 3,
       content: { coupleNameOne: "Ana", coupleNameTwo: "Luis", message: "Los esperamos" },
       redirectTo: null,
+      // The row's choice and the pinned package's grant decide the language of the lock screen (T1; S3).
+      language: "es",
+      includedFeatureKeys: ["ENGLISH_INVITATION", "PASSWORD_PROTECTION"],
     });
     // A previous address of the same invitation: the gate reads it exactly like the current one and carries the current
     // address the web must redirect to before the lock screen (F11; L15.2, L15.3).
@@ -238,6 +245,38 @@ describe("the locked state of the public invitation routes (F13; L18.2, L18.3, L
       passwordVersion: 3,
       content: { coupleNameOne: "Ana", coupleNameTwo: "Luis" },
       redirectTo: LOCKED_SLUG,
+      language: "es",
+      includedFeatureKeys: ["ENGLISH_INVITATION", "PASSWORD_PROTECTION"],
+    });
+    // An English-only invitation whose package grants the language (T1; S3).
+    locks.locks.set(ENGLISH_SLUG, {
+      invitationId: INVITATION,
+      passwordHash,
+      passwordVersion: 3,
+      content: { coupleNameOne: "Ana", coupleNameTwo: "Luis" },
+      redirectTo: null,
+      language: "en",
+      includedFeatureKeys: ["ENGLISH_INVITATION", "PASSWORD_PROTECTION"],
+    });
+    // The same choice on an invitation whose package withdrew the key: the lock screen reads Spanish again.
+    locks.locks.set(UNGRANTED_SLUG, {
+      invitationId: INVITATION,
+      passwordHash,
+      passwordVersion: 3,
+      content: { coupleNameOne: "Ana", coupleNameTwo: "Luis" },
+      redirectTo: null,
+      language: "en",
+      includedFeatureKeys: ["PASSWORD_PROTECTION"],
+    });
+    // The both-languages choice, so the lock screen offers the switch in the language the guest will pick.
+    locks.locks.set(BILINGUAL_SLUG, {
+      invitationId: INVITATION,
+      passwordHash,
+      passwordVersion: 3,
+      content: { coupleNameOne: "Ana", coupleNameTwo: "Luis" },
+      redirectTo: null,
+      language: "es-en",
+      includedFeatureKeys: ["ENGLISH_INVITATION", "PASSWORD_PROTECTION"],
     });
     // An invitation without an access code: nothing changes for it (L18.2).
     locks.locks.set(OPEN_SLUG, {
@@ -246,6 +285,8 @@ describe("the locked state of the public invitation routes (F13; L18.2, L18.3, L
       passwordVersion: 0,
       content: { celebrantName: "Emilia" },
       redirectTo: null,
+      language: "es",
+      includedFeatureKeys: [],
     });
 
     const spy = (token: Type<unknown>, value: unknown): Provider => ({
@@ -397,7 +438,12 @@ describe("the locked state of the public invitation routes (F13; L18.2, L18.3, L
       // the guest already asked for.
       assert.deepEqual(
         body,
-        { code: "INVITATION_LOCKED", displayName: DISPLAY_NAME, redirectTo: null },
+        {
+          code: "INVITATION_LOCKED",
+          displayName: DISPLAY_NAME,
+          redirectTo: null,
+          language: "es",
+        },
         route.key,
       );
       assert.equal(after, before, `${route.key} ran its use case while locked`);
@@ -416,8 +462,43 @@ describe("the locked state of the public invitation routes (F13; L18.2, L18.3, L
       assert.equal(response.status, 423, route.key);
       assert.deepEqual(
         body,
-        { code: "INVITATION_LOCKED", displayName: DISPLAY_NAME, redirectTo: LOCKED_SLUG },
+        {
+          code: "INVITATION_LOCKED",
+          displayName: DISPLAY_NAME,
+          redirectTo: LOCKED_SLUG,
+          language: "es",
+        },
         route.key,
+      );
+    }
+  });
+
+  it("carries the effective language of the invitation on the locked answer, and nothing else new (T1; S3)", async () => {
+    const read = routes.find((route) => route.key === "GET /public/invitations/:slug");
+    assert.ok(read);
+
+    // The grant AND the choice, exactly as `features.language` decides it: an English-only invitation reads `en`, one
+    // whose package withdrew the key reads `es` again, and the both-languages choice reads `es-en`.
+    for (const [slug, language] of [
+      [LOCKED_SLUG, "es"],
+      [ENGLISH_SLUG, "en"],
+      [BILINGUAL_SLUG, "es-en"],
+      [UNGRANTED_SLUG, "es"],
+    ] as const) {
+      const response = await send(read, slug);
+
+      assert.equal(response.status, 423, slug);
+      // The whole body: the lock state, the display name, the redirect, and the language. No slug, no content, no
+      // feature data, and no id — a language is not an invitation fact (L18.3, L2).
+      assert.deepEqual(
+        await response.json(),
+        {
+          code: "INVITATION_LOCKED",
+          displayName: DISPLAY_NAME,
+          redirectTo: null,
+          language,
+        },
+        slug,
       );
     }
   });
@@ -492,6 +573,52 @@ describe("the locked state of the public invitation routes (F13; L18.2, L18.3, L
     await response.arrayBuffer();
 
     assert.equal(response.status, 404);
+  });
+
+  it("marks every anonymous invitation answer no-store, the success and each refusal included (T1; S6)", async () => {
+    const read = routes.find((route) => route.key === "GET /public/invitations/:slug");
+    assert.ok(read);
+
+    // The four answers the contract names, each reached through its own path: a success (the exchange that opens an
+    // invitation), the page's own 404, the guard's lock, and a rate-limit refusal of the unlock route.
+    const opened = await unlock(LOCKED_SLUG, LOCKED_PASSWORD, "198.18.0.401");
+    assert.equal(opened.status, 200);
+    assert.equal(opened.headers.get("cache-control"), "no-store", "the success");
+
+    const missing = await send(read, "no-existe");
+    assert.equal(missing.status, 404);
+    assert.equal(missing.headers.get("cache-control"), "no-store", "the 404");
+
+    const locked = await send(read, LOCKED_SLUG);
+    assert.equal(locked.status, 423);
+    assert.equal(locked.headers.get("cache-control"), "no-store", "the lock");
+
+    const ceiling = "198.18.0.402";
+    limiter.spend(
+      INVITATION_UNLOCK_VERIFICATION_SCOPE,
+      ceiling,
+      INVITATION_UNLOCK_VERIFICATION_RATE_LIMIT.max,
+    );
+    const over = await unlock(LOCKED_SLUG, LOCKED_PASSWORD, ceiling);
+    assert.equal(over.status, 429);
+    assert.equal(over.headers.get("cache-control"), "no-store", "the rate limit");
+  });
+
+  it("marks the locked answer of every gated route no-store (T1; S6)", async () => {
+    const missing: string[] = [];
+
+    for (const route of routes) {
+      if (EXEMPT_ROUTES.includes(route.key)) {
+        continue;
+      }
+      const response = await send(route, LOCKED_SLUG);
+      await response.arrayBuffer();
+
+      if (response.headers.get("cache-control") !== "no-store") {
+        missing.push(`${route.key}: ${response.headers.get("cache-control")}`);
+      }
+    }
+    assert.deepEqual(missing, [], "every gated route's lock is uncacheable");
   });
 
   it("lets the personal guest routes through without an access token (L18.4)", async () => {

@@ -1,15 +1,30 @@
 import type { PrismaClient } from "@prisma/client";
 
 import type { JsonObject } from "../domain/invitation-content";
+import { storedInvitationLanguage } from "../domain/invitation-language";
 import type { InvitationLockReader, StoredInvitationLock } from "../application/invitation-lock";
 
-/** The columns the lock read needs and nothing else: no owner, no package, no guest, no answer. */
+/**
+ * The columns the lock read needs and nothing else: no owner, no guest, no answer, no content beyond the one the lock
+ * screen names. It carries the stored language and the pinned package's granted keys, which are what the lock screen's
+ * language is decided from (T1; S3); the grant predicate is the catalog contract's own — an excluded link is not an
+ * entitlement — so the lock and every other public answer agree on what a package grants.
+ */
 const LOCK_SELECT = {
   id: true,
   slug: true,
   passwordHash: true,
   passwordVersion: true,
   content: true,
+  featureSettings: { select: { language: true } },
+  package: {
+    select: {
+      packageFeatures: {
+        where: { included: true },
+        select: { feature: { select: { key: true } } },
+      },
+    },
+  },
 } as const;
 
 /** The shape of a JSON object as PostgreSQL returns it; arrays, null, and primitives are not objects. */
@@ -25,6 +40,8 @@ function toLock(
     passwordHash: string | null;
     passwordVersion: number;
     content: unknown;
+    featureSettings: { language: string } | null;
+    package: { packageFeatures: Array<{ feature: { key: string } }> };
   },
   redirectTo: string | null,
 ): StoredInvitationLock {
@@ -36,6 +53,9 @@ function toLock(
     // the reader's "content is an object" contract true without a cast.
     content: isJsonObject(row.content) ? row.content : {},
     redirectTo,
+    // A row without settings row reads Spanish, exactly like the public read (F14; L19.5).
+    language: storedInvitationLanguage(row.featureSettings?.language),
+    includedFeatureKeys: row.package.packageFeatures.map((link) => link.feature.key),
   };
 }
 
