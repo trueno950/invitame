@@ -156,8 +156,8 @@ parent decides to wire it:
       PERF_WEB_P95_BUDGET_MS: "250"
       PERF_API_P95_BUDGET_MS: "100"
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
       - run: node scripts/check-performance.mjs
