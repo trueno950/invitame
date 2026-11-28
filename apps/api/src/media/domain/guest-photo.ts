@@ -55,8 +55,10 @@ export const GUEST_PHOTO_MAX_PENDING = 100;
 export const GUEST_PHOTO_PUBLIC_MAX = 60;
 
 /**
- * The most photos the owner's moderation screen reads: the newest 500 of one invitation. The screen states a count per
- * tab, so one bounded page keeps it answerable however many photos an invitation collected.
+ * How many photos the owner's moderation screen reads when a request names no page size: the newest 500 of one
+ * invitation. Since S2 the route pages with an opaque cursor and a bounded `limit`, and this is the default page of a
+ * client that knows neither, so a web deployed before pagination answers exactly as it did; the screen states a count per
+ * tab over the whole album, so the numbers never move while the owner pages (T1; S2).
  */
 export const GUEST_PHOTO_OWNER_MAX = 500;
 

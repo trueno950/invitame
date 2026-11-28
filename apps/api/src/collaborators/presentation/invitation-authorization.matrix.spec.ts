@@ -376,6 +376,7 @@ const ALBUM: GuestAlbumRead = {
   pendingCount: 0,
   publishedCount: 0,
   hiddenCount: 0,
+  nextCursor: null,
 };
 const GUEST = {
   id: PARAMS.guestId ?? randomUUID(),

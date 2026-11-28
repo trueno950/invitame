@@ -1,3 +1,4 @@
+import type { OwnerListPage } from "../../invitations/application/invitation-cursor";
 import type { InvitationStatus } from "../../invitations/domain/invitation-lifecycle";
 import type { GuestPhotoRecord, GuestPhotoReviewState } from "../domain/guest-photo";
 
@@ -40,6 +41,17 @@ export type InsertGuestPhotoResult =
   | "closed"
   | "full"
   | "pending-full";
+
+/**
+ * One owner page of the album (T1; S2): the rows of the page plus at most one more, and the counts of the whole album. The
+ * caller slices the page and encodes the cursor of the next one, so the port never builds an HTTP value.
+ */
+export interface GuestPhotoOwnerPage {
+  readonly photos: GuestPhotoRecord[];
+  readonly pendingCount: number;
+  readonly publishedCount: number;
+  readonly hiddenCount: number;
+}
 
 /** What serving one photo needs: the row and the invitation state that decides whether it may be shown. */
 export interface ServingGuestPhoto {
@@ -94,11 +106,17 @@ export interface GuestAlbumRepository {
   ): Promise<{ readonly photos: GuestPhotoRecord[]; readonly count: number }>;
 
   /**
-   * Every photo of one owned invitation, newest first and at most `GUEST_PHOTO_OWNER_MAX`; null when no row has this id
-   * or another owner has it (A4). The owner is the only reader of the pending and hidden ones, so this is the
+   * One owner page of one invitation's album (T1; S2): the photos after the page's cursor, newest first by
+   * `(createdAt, id)`, one row longer than the page so the caller can tell whether another page follows, with one count
+   * per state over the WHOLE album so the screen's tabs keep their numbers while the owner pages; null when no row has
+   * this id or another owner has it (A4). The owner is the only reader of the pending and hidden ones, so this is the
    * moderation read.
    */
-  findOwnedPhotos(ownerId: string, invitationId: string): Promise<GuestPhotoRecord[] | null>;
+  findOwnedPhotos(
+    ownerId: string,
+    invitationId: string,
+    page: OwnerListPage,
+  ): Promise<GuestPhotoOwnerPage | null>;
 
   /**
    * Publishes or hides one photo of one owned invitation, stamping `reviewedAt`, in the transaction that locks the

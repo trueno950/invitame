@@ -200,8 +200,19 @@ class FakeAlbumRepository implements GuestAlbumRepository {
     return { photos: published.slice(0, 60), count: published.length };
   }
 
-  async findOwnedPhotos(): Promise<GuestPhotoRecord[]> {
-    return [...this.photos];
+  async findOwnedPhotos() {
+    const all = [...this.photos].sort(
+      (left, right) =>
+        right.createdAt.getTime() - left.createdAt.getTime() ||
+        (left.id < right.id ? 1 : left.id > right.id ? -1 : 0),
+    );
+
+    return {
+      photos: all,
+      pendingCount: all.filter((photo) => photo.status === "PENDING").length,
+      publishedCount: all.filter((photo) => photo.status === "PUBLISHED").length,
+      hiddenCount: all.filter((photo) => photo.status === "HIDDEN").length,
+    };
   }
 
   async review(
@@ -657,7 +668,7 @@ describe("the owner's album screen (F8; L11.6)", () => {
   it("answers every photo with one count per state, pending and hidden together", async () => {
     const { controller } = ownerController(storedAlbum());
 
-    const read = await accepted(controller.read(OWNER, INVITATION));
+    const read = await accepted(controller.read(OWNER, INVITATION, {}));
 
     assert.deepEqual(read, {
       photos: [
@@ -689,6 +700,7 @@ describe("the owner's album screen (F8; L11.6)", () => {
       pendingCount: 1,
       publishedCount: 1,
       hiddenCount: 1,
+      nextCursor: null,
     });
   });
 
@@ -698,7 +710,7 @@ describe("the owner's album screen (F8; L11.6)", () => {
     const { controller } = ownerController(album);
 
     for (const id of [INVITATION, randomUUID(), "no-es-un-uuid"]) {
-      const denied = await refusal(controller.read(OWNER, id));
+      const denied = await refusal(controller.read(OWNER, id, {}));
       assert.equal(denied.status, 404);
       assert.deepEqual(denied.body, { code: "INVITATION_NOT_FOUND" });
     }
@@ -792,11 +804,12 @@ describe("the owner's album screen (F8; L11.6)", () => {
   it("answers an empty album with zero counts instead of an empty body", async () => {
     const { controller } = ownerController(new FakeAlbumRepository());
 
-    assert.deepEqual(await accepted(controller.read(OWNER, INVITATION)), {
+    assert.deepEqual(await accepted(controller.read(OWNER, INVITATION, {})), {
       photos: [],
       pendingCount: 0,
       publishedCount: 0,
       hiddenCount: 0,
+      nextCursor: null,
     });
   });
 });

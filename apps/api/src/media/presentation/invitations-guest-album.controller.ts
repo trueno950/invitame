@@ -1,10 +1,16 @@
-import { Body, Controller, Get, Inject, Param, Patch, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, Inject, Param, Patch, Query, UseGuards } from "@nestjs/common";
 
 import {
   InvitationAccessGuard,
   RequireInvitationPermission,
 } from "../../collaborators/presentation/invitation-access.guard";
 import { InvitationOwnerId } from "../../collaborators/presentation/invitation-scope";
+// biome-ignore lint/style/useImportType: the pipe needs the class at runtime.
+import {
+  OwnerListPageQueryDto,
+  ownerListPageOf,
+} from "../../common/presentation/owner-list-page.dto";
+import { GUEST_PHOTO_OWNER_MAX } from "../domain/guest-photo";
 import {
   GetGuestAlbumUseCase,
   ReviewGuestPhotoUseCase,
@@ -40,8 +46,12 @@ export class InvitationsGuestAlbumController {
   ) {}
 
   /**
-   * Every photo of one owned invitation, pending and hidden together, with one count per state (L11.6). Owner-only;
-   * another customer's id answers 404 `INVITATION_NOT_FOUND` like an unknown one (A4). An archived invitation stays
+   * One page of the photos of one owned invitation, pending and hidden together, with one count per state (L11.6; T1;
+   * S2). `cursor` is the opaque position a previous page answered and `limit` a bounded page size; a request that names
+   * neither answers the newest page of the read's own current bound, exactly what this route answered before pagination
+   * existed, so an older web keeps working. `nextCursor` is null on the last page, and the three counts describe the
+   * whole album. Owner-only; another customer's id answers 404 `INVITATION_NOT_FOUND` like an unknown one (A4), and a
+   * cursor this API did not write answers 400 `INVALID_CURSOR` before anything is read. An archived invitation stays
    * readable: archiving is read-only, never erased (A2).
    */
   @Get()
@@ -49,8 +59,15 @@ export class InvitationsGuestAlbumController {
   async read(
     @InvitationOwnerId() ownerId: string,
     @Param("id") id: string,
+    @Query() query: OwnerListPageQueryDto,
   ): Promise<GuestAlbumReadResponse> {
-    return orGuestAlbumReadNotFound(await this.getAlbum.execute(ownerId, id));
+    try {
+      return orGuestAlbumReadNotFound(
+        await this.getAlbum.execute(ownerId, id, ownerListPageOf(query, GUEST_PHOTO_OWNER_MAX)),
+      );
+    } catch (error) {
+      return mapGuestAlbumError(error);
+    }
   }
 
   /**

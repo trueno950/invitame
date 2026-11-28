@@ -14,6 +14,7 @@ import {
   GuestAlbumRateLimitedError,
   InvalidGuestPhotoError,
 } from "../application/guest-album.errors";
+import { InvalidInvitationCursorError } from "../../invitations/application/invitation-cursor";
 import { GUEST_PHOTO_REVIEW_STATE_ISSUE, isGuestPhotoReviewState } from "../domain/guest-photo";
 import { mapMediaError } from "./media.response";
 
@@ -25,8 +26,8 @@ import { mapMediaError } from "./media.response";
 // Error codes: `INVALID_GUEST_PHOTO` carries the domain's issues (400), `GUEST_ALBUM_CLOSED` is 409 because the
 // invitation is visible but its album takes no photo, `GUEST_ALBUM_FULL` is 409 because the invitation already holds its
 // cap of pending and published photos, `GUEST_ALBUM_PENDING_FULL` is 409 because too many photos are waiting for review
-// (L26), `GUEST_ALBUM_RATE_LIMITED` is 429, and a photo that names nothing of this invitation is `GUEST_PHOTO_NOT_FOUND`
-// (404). An error this module does not own is mapped by the media error mapper, so a storage failure keeps its 503 and a
+// (L26), `GUEST_ALBUM_RATE_LIMITED` is 429, a photo that names nothing of this invitation is `GUEST_PHOTO_NOT_FOUND`
+// (404), and a cursor this API did not write is `INVALID_CURSOR` (400). An error this module does not own is mapped by the media error mapper, so a storage failure keeps its 503 and a
 // foreign invitation keeps its own 404 (A4).
 
 /** One photo as the owner's screen reads it: its row, its object's URL, its state, and its dates. */
@@ -39,12 +40,16 @@ export interface GuestPhotoResponse {
   reviewedAt: string | null;
 }
 
-/** The owner's read: every photo newest first, and how many are pending, published, and hidden (L11.6). */
+/**
+ * The owner's read: one page of photos newest first, how many of the whole album are pending, published, and hidden
+ * (L11.6), and the opaque cursor of the next page, null on the last one (T1; S2).
+ */
 export interface GuestAlbumReadResponse {
   photos: GuestPhotoResponse[];
   pendingCount: number;
   publishedCount: number;
   hiddenCount: number;
+  nextCursor: string | null;
 }
 
 /** The one public success body (L11.3): no id, no URL, and nothing another guest could read. */
@@ -71,6 +76,7 @@ export function toGuestAlbumReadResponse(read: GuestAlbumRead): GuestAlbumReadRe
     pendingCount: read.pendingCount,
     publishedCount: read.publishedCount,
     hiddenCount: read.hiddenCount,
+    nextCursor: read.nextCursor,
   };
 }
 
@@ -144,6 +150,11 @@ export function mapGuestAlbumError(error: unknown): never {
   }
   if (error instanceof GuestAlbumRateLimitedError) {
     throw new HttpException({ code: "GUEST_ALBUM_RATE_LIMITED" }, HttpStatus.TOO_MANY_REQUESTS);
+  }
+  if (error instanceof InvalidInvitationCursorError) {
+    // The same refusal the administrator's list and the guestbook's moderation read answer: a cursor this API did not
+    // write never restarts the list (T1; S2).
+    throw new BadRequestException({ code: "INVALID_CURSOR" });
   }
   return mapMediaError(error);
 }

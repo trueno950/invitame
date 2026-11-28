@@ -1,6 +1,11 @@
 import { randomUUID } from "node:crypto";
 
 import type { InvitationGuestAlbumReader } from "../../invitations/application/invitation-guest-album";
+import {
+  decodeInvitationCursor,
+  encodeInvitationCursor,
+  InvalidInvitationCursorError,
+} from "../../invitations/application/invitation-cursor";
 import { isInvitationExpired } from "../../invitations/domain/invitation-expiration";
 import {
   GUEST_ALBUM_FEATURE_KEY,
@@ -86,12 +91,14 @@ export interface GuestPhotoView extends GuestPhotoOwnerView {
   readonly url: string;
 }
 
-/** The owner's read of one invitation's album: every photo, and one count per state. */
+/** The owner's read of one invitation's album: one page of photos, one count per state of the whole album, and the
+ * cursor of the next page (null on the last one). */
 export interface GuestAlbumRead {
   readonly photos: readonly GuestPhotoView[];
   readonly pendingCount: number;
   readonly publishedCount: number;
   readonly hiddenCount: number;
+  readonly nextCursor: string | null;
 }
 
 /** The values of one moderation write; the owner comes from the session, never from the request payload (S9). */
@@ -277,25 +284,48 @@ export class GetGuestAlbumUseCase {
     private readonly options: Pick<GuestAlbumOptions, "assetUrl">,
   ) {}
 
-  async execute(ownerId: string, invitationId: string): Promise<GuestAlbumRead | null> {
+  /**
+   * One owner page of the album (T1; S2): the photos after the request's cursor, newest first by `(createdAt, id)`, with
+   * the cursor of the next page (null on the last one) and one count per state over the whole album. A cursor this API did
+   * not write is refused with `InvalidInvitationCursorError` before any read, so a broken link never silently restarts the
+   * list; another owner's invitation answers null (A4).
+   */
+  async execute(
+    ownerId: string,
+    invitationId: string,
+    page: { readonly cursor: string | null; readonly limit: number },
+  ): Promise<GuestAlbumRead | null> {
     if (!isUuid(invitationId)) {
       return null;
+    }
+    const after = page.cursor === null ? null : decodeInvitationCursor(page.cursor);
+    if (page.cursor !== null && after === null) {
+      throw new InvalidInvitationCursorError();
     }
     const invitation = await this.invitations.findOwnedInvitation(ownerId, invitationId);
     if (invitation === null) {
       return null;
     }
-    const records = await this.invitations.findOwnedPhotos(ownerId, invitationId);
-    if (records === null) {
+    const owned = await this.invitations.findOwnedPhotos(ownerId, invitationId, {
+      after,
+      limit: page.limit,
+    });
+    if (owned === null) {
       return null;
     }
-    const photos = records.map((record) => toView(record, this.options.assetUrl));
+    const records = owned.photos.slice(0, page.limit);
+    const last = records.at(-1);
+    const nextCursor =
+      owned.photos.length > page.limit && last !== undefined
+        ? encodeInvitationCursor({ createdAt: last.createdAt, id: last.id })
+        : null;
 
     return {
-      photos,
-      pendingCount: photos.filter((photo) => photo.status === "PENDING").length,
-      publishedCount: photos.filter((photo) => photo.status === "PUBLISHED").length,
-      hiddenCount: photos.filter((photo) => photo.status === "HIDDEN").length,
+      photos: records.map((record) => toView(record, this.options.assetUrl)),
+      pendingCount: owned.pendingCount,
+      publishedCount: owned.publishedCount,
+      hiddenCount: owned.hiddenCount,
+      nextCursor,
     };
   }
 }

@@ -1,11 +1,11 @@
 import type { PrismaClient } from "@prisma/client";
 
+import type { OwnerListPage } from "../../invitations/application/invitation-cursor";
 import type { InvitationStatus } from "../../invitations/domain/invitation-lifecycle";
 import {
   GUEST_PHOTO_COUNTED_STATUSES,
   GUEST_PHOTO_MAX_PENDING,
   GUEST_PHOTO_MAX_STORED,
-  GUEST_PHOTO_OWNER_MAX,
   GUEST_PHOTO_PUBLIC_MAX,
   type GuestPhotoRecord,
   type GuestPhotoReviewState,
@@ -14,6 +14,7 @@ import {
 import type {
   GuestAlbumInvitation,
   GuestAlbumRepository,
+  GuestPhotoOwnerPage,
   InsertGuestPhotoResult,
   NewGuestPhoto,
   RetiredGuestPhoto,
@@ -180,7 +181,11 @@ export class PrismaGuestAlbumRepository implements GuestAlbumRepository {
     return { photos: photos.map(toRecord), count };
   }
 
-  async findOwnedPhotos(ownerId: string, invitationId: string): Promise<GuestPhotoRecord[] | null> {
+  async findOwnedPhotos(
+    ownerId: string,
+    invitationId: string,
+    page: OwnerListPage,
+  ): Promise<GuestPhotoOwnerPage | null> {
     const invitation = await this.prisma.invitation.findFirst({
       where: { id: invitationId, ownerId },
       select: { id: true },
@@ -189,14 +194,41 @@ export class PrismaGuestAlbumRepository implements GuestAlbumRepository {
       return null;
     }
 
-    const photos = await this.prisma.guestPhoto.findMany({
-      where: { invitationId },
-      select: PHOTO_SELECT,
-      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-      take: GUEST_PHOTO_OWNER_MAX,
-    });
+    // The same key-set predicate the guestbook's moderation read states: a strictly older instant, or the same instant
+    // with a smaller id, which is the lexicographic order of `ORDER BY "createdAt" DESC, "id" DESC`, so no photo is
+    // skipped or repeated while the owner pages (T1; S2).
+    const after = page.after;
+    const [photos, pendingCount, publishedCount, hiddenCount] = await Promise.all([
+      this.prisma.guestPhoto.findMany({
+        where: {
+          invitationId,
+          ...(after === null
+            ? {}
+            : {
+                OR: [
+                  { createdAt: { lt: after.createdAt } },
+                  { createdAt: after.createdAt, id: { lt: after.id } },
+                ],
+              }),
+        },
+        select: PHOTO_SELECT,
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        // One row more than the page: the caller learns whether another page follows without a second query.
+        take: page.limit + 1,
+      }),
+      // The counts describe the whole album, not the page, so the screen's three tabs keep their numbers while the
+      // owner pages (T1; S2).
+      this.prisma.guestPhoto.count({ where: { invitationId, status: "PENDING" } }),
+      this.prisma.guestPhoto.count({ where: { invitationId, status: "PUBLISHED" } }),
+      this.prisma.guestPhoto.count({ where: { invitationId, status: "HIDDEN" } }),
+    ]);
 
-    return photos.map(toRecord);
+    return {
+      photos: photos.map(toRecord),
+      pendingCount,
+      publishedCount,
+      hiddenCount,
+    };
   }
 
   async review(

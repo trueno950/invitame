@@ -7,6 +7,7 @@ import { PrismaClient } from "@prisma/client";
 
 import { requireLocalDatabaseUrl } from "../../../test/database";
 import { PrismaCatalogPublicReader } from "../../catalog/infrastructure/prisma-catalog-public-reader";
+import { InvalidInvitationCursorError } from "../../invitations/application/invitation-cursor";
 import { GetPublicInvitationUseCase } from "../../invitations/application/invitation.use-cases";
 import { CatalogInvitationReader } from "../../invitations/infrastructure/catalog-invitation-reader";
 import { PrismaInvitationRepository } from "../../invitations/infrastructure/prisma-invitation.repository";
@@ -26,6 +27,7 @@ import { GuestAlbumClosedError } from "../application/guest-album.errors";
 import {
   GUEST_PHOTO_MAX_PENDING,
   GUEST_PHOTO_MAX_STORED,
+  GUEST_PHOTO_OWNER_MAX,
   GUEST_PHOTO_PUBLIC_MAX,
   GUEST_PHOTO_RETENTION_MS,
   guestPhotoRetentionCutoff,
@@ -385,23 +387,85 @@ describe("the guests' album on real PostgreSQL (F8; S2.8)", () => {
     assert.equal(read.count, GUEST_PHOTO_PUBLIC_MAX + 5);
   });
 
+  /** The owner's first page, exactly as a request that names neither cursor nor page size resolves it. */
+  const OWNER_FIRST_PAGE = { cursor: null, limit: GUEST_PHOTO_OWNER_MAX } as const;
+
   it("reads every photo of one owned invitation with one count per state, and nothing for another owner (A4)", async () => {
     const { id, ownerId } = await newPublished();
     await seedPhoto(id, { status: "PENDING" });
     await seedPhoto(id, { status: "PUBLISHED" });
     await seedPhoto(id, { status: "HIDDEN" });
 
-    const read = await ownerRead.execute(ownerId, id);
+    const read = await ownerRead.execute(ownerId, id, OWNER_FIRST_PAGE);
     assert.deepEqual(
       { pending: read?.pendingCount, published: read?.publishedCount, hidden: read?.hiddenCount },
       { pending: 1, published: 1, hidden: 1 },
     );
     assert.equal(read?.photos.length, 3);
+    assert.equal(read?.nextCursor, null, "three photos are the whole album");
     assert.ok(
       read?.photos.every((photo) => photo.url.startsWith("https://api.example.test/media/")),
     );
 
-    assert.equal(await ownerRead.execute(await newOwner(), id), null);
+    assert.equal(await ownerRead.execute(await newOwner(), id, OWNER_FIRST_PAGE), null);
+  });
+
+  it("pages the owner's read newest first, keeps the order under equal timestamps, and never repeats or skips a photo (T1; S2)", async () => {
+    const { id, ownerId } = await newPublished();
+    // Every photo uploaded in the same instant: only the id tie-break orders them, and the cursor must agree with it.
+    const instant = new Date("2026-12-10T09:00:00.000Z");
+    const statuses = ["PENDING", "PUBLISHED", "HIDDEN"] as const;
+    for (let index = 0; index < 7; index += 1) {
+      await seedPhoto(id, {
+        status: statuses[index % statuses.length] ?? "PENDING",
+        createdAt: instant,
+      });
+    }
+    const expectedOrder = (
+      await prisma.guestPhoto.findMany({
+        where: { invitationId: id },
+        select: { id: true },
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      })
+    ).map((row) => row.id);
+    const seen: string[] = [];
+    let cursor: string | null = null;
+
+    for (let page = 0; page < 10; page += 1) {
+      const read = await ownerRead.execute(ownerId, id, { cursor, limit: 2 });
+
+      assert.ok(read);
+      seen.push(...read.photos.map((photo) => photo.id));
+      // The three counts describe the whole album on every page, so the screen's tabs never move while the owner pages.
+      assert.deepEqual(
+        { pending: read.pendingCount, published: read.publishedCount, hidden: read.hiddenCount },
+        { pending: 3, published: 2, hidden: 2 },
+      );
+      cursor = read.nextCursor;
+      if (cursor === null) {
+        break;
+      }
+      assert.equal(read.photos.length, 2, "every page but the last is full");
+    }
+
+    assert.equal(cursor, null, "the last page answers no cursor");
+    assert.deepEqual(seen, expectedOrder);
+  });
+
+  it("refuses a cursor this API did not write before reading anything (T1; S2)", async () => {
+    const { id, ownerId } = await newPublished();
+
+    for (const cursor of [
+      "not-a-cursor",
+      Buffer.from("{}", "utf8").toString("base64url"),
+      Buffer.from(JSON.stringify({ createdAt: "2026-12-01", id }), "utf8").toString("base64url"),
+    ]) {
+      await assert.rejects(
+        () => ownerRead.execute(ownerId, id, { cursor, limit: 10 }),
+        InvalidInvitationCursorError,
+        cursor,
+      );
+    }
   });
 
   it("publishes and hides one owned photo, and never reaches another owner's photo (L11.6)", async () => {
@@ -912,7 +976,7 @@ describe("the guests' album on real PostgreSQL (F8; S2.8)", () => {
     // Nothing of it is visible to a guest yet.
     assert.deepEqual(await publicRead.readPublishedPhotos(id), { photos: [], count: 0 });
     // The owner reads it in the pending tab.
-    assert.equal((await ownerRead.execute(ownerId, id))?.pendingCount, 1);
+    assert.equal((await ownerRead.execute(ownerId, id, OWNER_FIRST_PAGE))?.pendingCount, 1);
 
     // A slug that names no published invitation is the invisible case, and nothing is written.
     assert.equal(
