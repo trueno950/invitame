@@ -9,9 +9,11 @@ import {
 import type { GuestbookRead } from "../application/invitation-guestbook.use-cases";
 import {
   GuestbookClosedError,
+  GuestbookFullError,
   GuestbookRateLimitedError,
   InvalidGuestbookEntryError,
 } from "../application/invitation-guestbook.errors";
+import { InvalidInvitationCursorError } from "../application/invitation-cursor";
 import type { GuestbookEntryRecord } from "../domain/invitation-guestbook";
 import { mapInvitationError } from "./invitation.response";
 
@@ -22,9 +24,11 @@ import { mapInvitationError } from "./invitation.response";
 // another invitation beyond the public wall the page renders anyway.
 //
 // Error codes: `INVALID_GUESTBOOK_ENTRY` carries the domain's issues (400), `GUESTBOOK_CLOSED` is 409 because the
-// invitation is visible but its wall takes no signature, `GUESTBOOK_RATE_LIMITED` is 429, and an entry that names
-// nothing of this invitation is `GUESTBOOK_ENTRY_NOT_FOUND` (404). An error this module does not own is mapped by the
-// invitation error mapper, so a foreign invitation keeps its `INVITATION_NOT_FOUND` 404 (A4).
+// invitation is visible but its wall takes no signature, `GUESTBOOK_FULL` is 409 because the wall already holds its
+// counted entries (T1; S1), `GUESTBOOK_RATE_LIMITED` is 429, an entry that names nothing of this invitation is
+// `GUESTBOOK_ENTRY_NOT_FOUND` (404), and a cursor this API did not write is `INVALID_CURSOR` (400). An error this module
+// does not own is mapped by the invitation error mapper, so a foreign invitation keeps its `INVITATION_NOT_FOUND` 404
+// (A4).
 
 /** One entry in the owner's moderation read: its row, its text, its state, and when it was signed. */
 export interface GuestbookEntryResponse {
@@ -35,11 +39,13 @@ export interface GuestbookEntryResponse {
   createdAt: string;
 }
 
-/** The owner's read: every entry newest first, and how many are visible and hidden (L10.6). */
+/** The owner's read: one page of entries newest first, how many are visible and hidden, and the next page's cursor
+ * (L10.6; T1; S2). `nextCursor` is null on the last page, so a client stops without guessing. */
 export interface GuestbookReadResponse {
   entries: GuestbookEntryResponse[];
   visibleCount: number;
   hiddenCount: number;
+  nextCursor: string | null;
 }
 
 /** The one public success body (L10.3): no id, no count, and nothing another guest could read. */
@@ -65,6 +71,7 @@ export function toGuestbookReadResponse(read: GuestbookRead): GuestbookReadRespo
     entries: read.entries.map(toGuestbookEntryResponse),
     visibleCount: read.visibleCount,
     hiddenCount: read.hiddenCount,
+    nextCursor: read.nextCursor,
   };
 }
 
@@ -89,12 +96,14 @@ export function guestbookEntryNotFound(): never {
   throw new NotFoundException({ code: "GUESTBOOK_ENTRY_NOT_FOUND" });
 }
 
-/** The first of the two 404s: a foreign or unknown invitation, then an entry that is not this invitation's. */
+/** The first of the two 404s: a foreign or unknown invitation, then an entry that is not this invitation's. A wall that
+ * already holds its counted entries answers 409 `GUESTBOOK_FULL` instead of changing the entry (T1; S1). */
 export function orGuestbookEntry(
   result:
     | { readonly status: "ok"; readonly entry: GuestbookEntryRecord }
     | { readonly status: "invitation-not-found" }
-    | { readonly status: "entry-not-found" },
+    | { readonly status: "entry-not-found" }
+    | { readonly status: "full" },
 ): GuestbookEntryResponse {
   if (result.status === "invitation-not-found") {
     guestbookInvitationNotFound();
@@ -102,7 +111,15 @@ export function orGuestbookEntry(
   if (result.status === "entry-not-found") {
     guestbookEntryNotFound();
   }
+  if (result.status === "full") {
+    guestbookFull();
+  }
   return toGuestbookEntryResponse(result.entry);
+}
+
+/** The one refusal of a wall that already holds its counted entries (T1; S1): nothing was stored and nothing changed. */
+export function guestbookFull(): never {
+  throw new ConflictException({ code: "GUESTBOOK_FULL" });
 }
 
 /**
@@ -118,6 +135,13 @@ export function mapGuestbookError(error: unknown): never {
   }
   if (error instanceof GuestbookClosedError) {
     throw new ConflictException({ code: "GUESTBOOK_CLOSED" });
+  }
+  if (error instanceof GuestbookFullError) {
+    guestbookFull();
+  }
+  if (error instanceof InvalidInvitationCursorError) {
+    // The same refusal the administrator's list answers: a cursor this API did not write never restarts the list.
+    throw new BadRequestException({ code: "INVALID_CURSOR" });
   }
   if (error instanceof GuestbookRateLimitedError) {
     throw new HttpException({ code: "GUESTBOOK_RATE_LIMITED" }, HttpStatus.TOO_MANY_REQUESTS);

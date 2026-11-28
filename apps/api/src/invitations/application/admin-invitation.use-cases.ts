@@ -7,7 +7,11 @@ import type {
   AnalyticsClock,
 } from "./admin-analytics";
 import type { AdminInvitationRepository, AdminInvitationRow } from "./admin-invitation.repository";
-import { decodeInvitationCursor, encodeInvitationCursor } from "./invitation-cursor";
+import {
+  decodeInvitationCursor,
+  encodeInvitationCursor,
+  InvalidInvitationCursorError,
+} from "./invitation-cursor";
 import type { InvitationMediaCounts, InvitationMediaCountReader } from "./invitation-media-counts";
 import type { InvitationOwnerEmailReader } from "./invitation-owner-email";
 import type { InvitationOwnerStatusReader, OwnerAccountStatus } from "./invitation-owner-status";
@@ -32,15 +36,11 @@ import {
 export const ADMIN_INVITATION_DETAIL_PAYMENT_LIMIT = INVITATION_PAYMENT_DETAIL_LIMIT;
 
 /**
- * The cursor a client sent cannot have been written by this API: it is not base64url, not the JSON this module
- * encodes, or its fields are not a real instant and a stored id. Presentation answers 400 and nothing is read.
+ * The cursor's own refusal, re-exported here because the administrator's status view is its first reader: it is not
+ * base64url, not the JSON this module encodes, or its fields are not a real instant and a stored id. Presentation
+ * answers 400 and nothing is read.
  */
-export class InvalidInvitationCursorError extends Error {
-  constructor() {
-    super("The page cursor is malformed.");
-    this.name = "InvalidInvitationCursorError";
-  }
-}
+export { InvalidInvitationCursorError } from "./invitation-cursor";
 
 /** One row of the status view: the contract's summary fields and nothing else (S1, L3). */
 export interface AdminInvitationSummary {

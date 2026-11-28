@@ -12,8 +12,14 @@ import {
   SetGuestbookEntryHiddenUseCase,
   SubmitPublicGuestbookEntryUseCase,
 } from "../application/invitation-guestbook.use-cases";
-import { InvalidGuestbookEntryError } from "../application/invitation-guestbook.errors";
-import { GUESTBOOK_OWNER_ENTRIES_MAX } from "../domain/invitation-guestbook";
+import {
+  GuestbookFullError,
+  InvalidGuestbookEntryError,
+} from "../application/invitation-guestbook.errors";
+import {
+  GUESTBOOK_MAX_COUNTED_ENTRIES,
+  GUESTBOOK_OWNER_ENTRIES_MAX,
+} from "../domain/invitation-guestbook";
 import { CatalogInvitationReader } from "./catalog-invitation-reader";
 import { PrismaGuestbookRepository } from "./prisma-guestbook.repository";
 import { PrismaGuestbookRateLimiter } from "./prisma-guestbook-rate-limiter";
@@ -170,6 +176,9 @@ describe("the guestbook on real PostgreSQL (F7; S2.7)", () => {
     return { invitation: created, ownerId, ...catalogState };
   }
 
+  /** The first page of the owner's read, exactly as a request that names neither cursor nor page size resolves it. */
+  const OWNER_FIRST_PAGE = { cursor: null, limit: GUESTBOOK_OWNER_ENTRIES_MAX } as const;
+
   const ENTRY = {
     authorName: "Tía Rosa",
     message: "¡Que este día sea tan hermoso como tú! Te queremos mucho.",
@@ -289,7 +298,7 @@ describe("the guestbook on real PostgreSQL (F7; S2.7)", () => {
       });
 
       for (const invitation of [draft.invitation, expired.invitation]) {
-        assert.equal(await guestbook.insert(invitation.id, ENTRY), false);
+        assert.equal(await guestbook.insert(invitation.id, ENTRY), "closed");
         assert.equal(
           await prisma.guestbookEntry.count({ where: { invitationId: invitation.id } }),
           0,
@@ -298,7 +307,7 @@ describe("the guestbook on real PostgreSQL (F7; S2.7)", () => {
 
       // The published one writes at the same instant.
       const published = await newPublished();
-      assert.equal(await guestbook.insert(published.invitation.id, ENTRY), true);
+      assert.equal(await guestbook.insert(published.invitation.id, ENTRY), "stored");
       assert.equal(
         await prisma.guestbookEntry.count({ where: { invitationId: published.invitation.id } }),
         1,
@@ -452,7 +461,7 @@ describe("the guestbook on real PostgreSQL (F7; S2.7)", () => {
       );
     });
 
-    it("bounds the owner's read to the newest 500 entries (L10.6)", async () => {
+    it("answers the newest 500 entries as the first page, with a cursor for the rest and the counts of the whole wall (L10.6; T1; S2)", async () => {
       const { invitation, ownerId } = await newPublished();
       await prisma.guestbookEntry.createMany({
         data: Array.from({ length: GUESTBOOK_OWNER_ENTRIES_MAX + 2 }, (_unused, index) => ({
@@ -467,14 +476,60 @@ describe("the guestbook on real PostgreSQL (F7; S2.7)", () => {
       const read = await new GetGuestbookEntriesUseCase(invitations, guestbook).execute(
         ownerId,
         invitation.id,
+        OWNER_FIRST_PAGE,
       );
 
       assert.equal(read?.entries.length, GUESTBOOK_OWNER_ENTRIES_MAX);
-      // Newest first, so the bound drops the oldest entries and never the newest ones.
+      // Newest first, so the first page drops the oldest entries and never the newest ones.
       assert.equal(read?.entries[0]?.authorName, `Invitado ${GUESTBOOK_OWNER_ENTRIES_MAX + 1}`);
       assert.equal(read?.entries.at(-1)?.authorName, "Invitado 2");
-      assert.equal(read?.hiddenCount, 0);
-      assert.equal(read?.visibleCount, GUESTBOOK_OWNER_ENTRIES_MAX);
+      // Another page follows: the cursor names the last row of this one.
+      assert.equal(typeof read?.nextCursor, "string");
+      // The two counts describe the whole wall, not the page, so the tabs keep their numbers while the owner pages.
+      assert.equal(read?.hiddenCount, 1);
+      assert.equal(read?.visibleCount, GUESTBOOK_OWNER_ENTRIES_MAX + 1);
+    });
+
+    it("pages the owner's read newest first, with a stable order under equal timestamps and no row repeated or skipped (T1; S2)", async () => {
+      const { invitation, ownerId } = await newPublished();
+      // Every entry signed in the same instant: only the id tie-break orders them, and the cursor must agree with it.
+      const instant = new Date(Date.UTC(2026, 11, 1, 10, 0, 0));
+      await prisma.guestbookEntry.createMany({
+        data: Array.from({ length: 7 }, (_unused, index) => ({
+          invitationId: invitation.id,
+          authorName: `Invitado ${index}`,
+          message: "Mensaje",
+          createdAt: instant,
+        })),
+      });
+      const expected = (
+        await prisma.guestbookEntry.findMany({
+          where: { invitationId: invitation.id },
+          select: { id: true },
+          orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        })
+      ).map((row) => row.id);
+      const read = new GetGuestbookEntriesUseCase(invitations, guestbook);
+      const seen: string[] = [];
+      let cursor: string | null = null;
+
+      for (let page = 0; page < 10; page += 1) {
+        const result = await read.execute(ownerId, invitation.id, { cursor, limit: 2 });
+
+        assert.ok(result);
+        seen.push(...result.entries.map((entry) => entry.id));
+        // The counts are the whole wall's on every page, so the tabs never move while the owner pages.
+        assert.equal(result.visibleCount, 7);
+        assert.equal(result.hiddenCount, 0);
+        cursor = result.nextCursor;
+        if (cursor === null) {
+          break;
+        }
+        assert.equal(result.entries.length, 2, "every page but the last is full");
+      }
+
+      assert.equal(cursor, null, "the last page answers no cursor");
+      assert.deepEqual(seen, expected);
     });
 
     it("answers an entry id that is not a uuid as the entry's own 404, keeping a bad invitation id apart", async () => {
@@ -516,7 +571,7 @@ describe("the guestbook on real PostgreSQL (F7; S2.7)", () => {
       const read = new GetGuestbookEntriesUseCase(invitations, guestbook);
       const setHidden = new SetGuestbookEntryHiddenUseCase(invitations, guestbook);
 
-      const before = await read.execute(ownerId, invitation.id);
+      const before = await read.execute(ownerId, invitation.id, OWNER_FIRST_PAGE);
       assert.deepEqual(
         { visible: before?.visibleCount, hidden: before?.hiddenCount },
         { visible: 1, hidden: 0 },
@@ -559,7 +614,7 @@ describe("the guestbook on real PostgreSQL (F7; S2.7)", () => {
 
       // A stranger reads nothing and changes nothing.
       const stranger = await newOwner();
-      assert.equal(await read.execute(stranger, invitation.id), null);
+      assert.equal(await read.execute(stranger, invitation.id, OWNER_FIRST_PAGE), null);
       assert.equal(
         (
           await setHidden.execute({
@@ -586,6 +641,154 @@ describe("the guestbook on real PostgreSQL (F7; S2.7)", () => {
         (await prisma.guestbookEntry.findUniqueOrThrow({ where: { id: stored.id } })).hidden,
         false,
       );
+    });
+  });
+
+  describe("the total cap of the wall (T1; S1)", () => {
+    /** Every entry of one invitation, visible and hidden together. */
+    const countEntries = (invitationId: string) =>
+      prisma.guestbookEntry.count({ where: { invitationId } });
+
+    /** The guest's signature through a use case bound to the given repository (its cap included). */
+    it("accepts the thousandth counted signature and refuses the next one, storing nothing (S1)", async () => {
+      const { invitation } = await newPublished();
+      // The cap is the product's number, not a test one: 999 stored entries leave exactly one free place.
+      assert.equal(GUESTBOOK_MAX_COUNTED_ENTRIES, 1_000);
+      await prisma.guestbookEntry.createMany({
+        data: Array.from({ length: GUESTBOOK_MAX_COUNTED_ENTRIES - 1 }, (_unused, index) => ({
+          invitationId: invitation.id,
+          authorName: `Invitado ${index}`,
+          message: `Mensaje ${index}`,
+        })),
+      });
+      const submit = new SubmitPublicGuestbookEntryUseCase(
+        invitations,
+        catalog,
+        guestbook,
+        rateLimiter,
+      );
+
+      // The thousandth entry still fits...
+      assert.equal(
+        await submit.execute({
+          slug: invitation.slug,
+          ...ENTRY,
+          honeypot: "",
+          clientAddress: "198.18.0.71",
+        }),
+        true,
+      );
+      assert.equal(await countEntries(invitation.id), GUESTBOOK_MAX_COUNTED_ENTRIES);
+
+      // ...and the next one is refused with the cap's own error, storing nothing.
+      await assert.rejects(
+        submit.execute({
+          slug: invitation.slug,
+          authorName: "Tardía",
+          message: "Ya no cabe",
+          honeypot: "",
+          clientAddress: "198.18.0.72",
+        }),
+        GuestbookFullError,
+      );
+      assert.equal(await countEntries(invitation.id), GUESTBOOK_MAX_COUNTED_ENTRIES);
+    });
+
+    it("counts the visible entries only: hiding one frees a place, and showing it again past the cap is refused (S1)", async () => {
+      const { invitation, ownerId } = await newPublished();
+      // A smaller cap, injected so the boundary needs no thousand rows: the same statement proves the rule.
+      const capped = new PrismaGuestbookRepository(prisma, 2);
+      const submit = new SubmitPublicGuestbookEntryUseCase(
+        invitations,
+        catalog,
+        capped,
+        rateLimiter,
+      );
+      const sign = (authorName: string, clientAddress: string) =>
+        submit.execute({
+          slug: invitation.slug,
+          authorName,
+          message: "¡Felicidades!",
+          honeypot: "",
+          clientAddress,
+        });
+
+      assert.equal(await sign("Primera", "198.18.0.81"), true);
+      assert.equal(await sign("Segunda", "198.18.0.82"), true);
+      // The third counted entry is over the cap of two, and nothing is stored for it.
+      await assert.rejects(sign("Tercera", "198.18.0.83"), GuestbookFullError);
+      assert.equal(await countEntries(invitation.id), 2);
+
+      // Hiding one frees its place without deleting anything, so the next signature fits...
+      const entries = await prisma.guestbookEntry.findMany({
+        where: { invitationId: invitation.id },
+        orderBy: { createdAt: "asc" },
+      });
+      const first = entries[0];
+      assert.ok(first);
+      const hide = new SetGuestbookEntryHiddenUseCase(invitations, capped);
+      assert.equal(
+        (await hide.execute({ ownerId, id: invitation.id, entryId: first.id, hidden: true }))
+          .status,
+        "ok",
+      );
+      assert.equal(await sign("Cuarta", "198.18.0.84"), true);
+      assert.equal(await countEntries(invitation.id), 3);
+
+      // ...and showing the hidden one again would be the third counted entry, so the moderation write is refused.
+      assert.deepEqual(
+        await hide.execute({ ownerId, id: invitation.id, entryId: first.id, hidden: false }),
+        { status: "full" },
+      );
+      assert.equal(
+        (await prisma.guestbookEntry.findUniqueOrThrow({ where: { id: first.id } })).hidden,
+        true,
+      );
+    });
+
+    it("spends no slot and stores nothing for a signature the domain refuses or the honeypot drops (S1)", async () => {
+      const { invitation } = await newPublished();
+      const capped = new PrismaGuestbookRepository(prisma, 1);
+      const submit = new SubmitPublicGuestbookEntryUseCase(
+        invitations,
+        catalog,
+        capped,
+        rateLimiter,
+      );
+
+      // A dropped signature and a refused one never reach the write, so the one place stays free.
+      assert.equal(
+        await submit.execute({
+          slug: invitation.slug,
+          authorName: "Bot",
+          message: "https://spam.example",
+          honeypot: "https://spam.example",
+          clientAddress: "198.18.0.91",
+        }),
+        true,
+      );
+      await assert.rejects(
+        submit.execute({
+          slug: invitation.slug,
+          authorName: " ",
+          message: "Hola",
+          honeypot: "",
+          clientAddress: "198.18.0.92",
+        }),
+        InvalidGuestbookEntryError,
+      );
+      assert.equal(await countEntries(invitation.id), 0);
+
+      assert.equal(
+        await submit.execute({
+          slug: invitation.slug,
+          ...ENTRY,
+          honeypot: "",
+          clientAddress: "198.18.0.93",
+        }),
+        true,
+      );
+      assert.equal(await countEntries(invitation.id), 1);
     });
   });
 

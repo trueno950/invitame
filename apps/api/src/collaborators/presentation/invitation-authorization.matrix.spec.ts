@@ -419,7 +419,12 @@ const RSVP_READ: RsvpRead = {
     responses: 0,
   },
 } as RsvpRead;
-const GUESTBOOK_READ: GuestbookRead = { entries: [], visibleCount: 0, hiddenCount: 0 };
+const GUESTBOOK_READ: GuestbookRead = {
+  entries: [],
+  visibleCount: 0,
+  hiddenCount: 0,
+  nextCursor: null,
+};
 const GUESTBOOK_ENTRY = {
   id: PARAMS.entryId ?? randomUUID(),
   invitationId: INVITATION,

@@ -3,6 +3,34 @@ import type {
   GuestbookEntryValues,
   PublicGuestbookEntry,
 } from "../domain/invitation-guestbook";
+import type { OwnerListPage } from "./invitation-cursor";
+
+// The paged owner lists share one page shape and one cursor codec (T1; S2): `OwnerListPage` is declared beside the
+// cursor itself, so the guestbook port and the album port of another module read the same definition.
+export type { OwnerListPage } from "./invitation-cursor";
+
+/**
+ * What one guestbook write answered (T1; S1): the entry was stored, the invitation no longer takes signatures (S2), or
+ * the wall already holds its counted entries. A refusal stores nothing, so the caller only has to translate it.
+ */
+export type GuestbookWriteResult = "stored" | "closed" | "full";
+
+/**
+ * What one moderation write answered (T1; S1): the stored entry, an entry that names nothing of this invitation (A4), or
+ * a show-again the wall's cap refuses. Hiding an entry never fills the wall, so only showing one again can answer
+ * `full`.
+ */
+export type GuestbookModerationResult =
+  | { readonly status: "ok"; readonly entry: GuestbookEntryRecord }
+  | { readonly status: "entry-not-found" }
+  | { readonly status: "full" };
+
+/** What one owner page of the moderation read answers: the entries of the page and the counts of the whole wall. */
+export interface GuestbookOwnerPage {
+  readonly entries: GuestbookEntryRecord[];
+  readonly visibleCount: number;
+  readonly hiddenCount: number;
+}
 
 // Persistence port of the guestbook (F7; S2.7, L10.1, L10.4, L10.6). It is separate from the invitation port for the
 // same reason the RSVP rows are: the invitation port is about authored content and publication, while these rows are
@@ -23,32 +51,38 @@ export interface GuestbookRepository {
   findVisible(invitationId: string): Promise<GuestbookEntryRecord[]>;
 
   /**
-   * Every entry of one owned invitation, visible and hidden together, newest first and at most
-   * `GUESTBOOK_OWNER_ENTRIES_MAX`; null when no row has this id or another owner has it (A4). The owner is the only
-   * reader of the hidden ones, so this is the moderation read. The bound keeps one screen from answering an unbounded
-   * list however many signatures an invitation collected.
+   * One owner page of the moderation read (`T1; S2`): the entries of this invitation, visible and hidden together,
+   * newest first by `(createdAt, id)` after the page's cursor, with the counts of the whole wall; null when no row has
+   * this id or another owner has it (A4). The owner is the only reader of the hidden ones. The page is one row longer
+   * than it answers, so the caller can tell whether another page follows without a second query.
    */
-  findOwnedEntries(ownerId: string, invitationId: string): Promise<GuestbookEntryRecord[] | null>;
+  findOwnedEntries(
+    ownerId: string,
+    invitationId: string,
+    page: OwnerListPage,
+  ): Promise<GuestbookOwnerPage | null>;
 
   /**
-   * Inserts one entry in one statement whose `SELECT` re-states that the invitation is still PUBLISHED and has not
-   * expired, both judged by the database's own clock inside the statement — never by an instant the caller captured
-   * before reading and validating the signature, which a slow request could make stale; answers false, storing nothing,
-   * when the invitation no longer accepts it. The caller must already have validated the entry.
+   * Inserts one entry in one transaction that locks the invitation row and re-states, in the same transaction, that the
+   * invitation is still PUBLISHED and has not expired — both judged by the database's own clock, never by an instant the
+   * caller captured before reading and validating the signature, which a slow request could make stale (S2) — and that
+   * the wall still holds fewer than `GUESTBOOK_MAX_COUNTED_ENTRIES` visible entries (T1; S1). A refusal stores nothing.
+   * The caller must already have validated the entry.
    */
-  insert(invitationId: string, entry: GuestbookEntryValues): Promise<boolean>;
+  insert(invitationId: string, entry: GuestbookEntryValues): Promise<GuestbookWriteResult>;
 
   /**
-   * Sets `hidden` on one entry of one owned invitation. Answers the stored entry, or null when the entry does not
-   * belong to that invitation — an entry of another invitation or another owner is indistinguishable from a missing one
-   * (A4). The write is idempotent: hiding a hidden entry, or showing a visible one, keeps the same state.
+   * Sets `hidden` on one entry of one owned invitation. Answers the stored entry, `entry-not-found` when the entry does
+   * not belong to that invitation — an entry of another invitation or another owner is indistinguishable from a missing
+   * one (A4) — or `full` when showing a hidden entry again would push the wall past its counted cap (T1; S1). The write
+   * is idempotent: hiding a hidden entry, or showing a visible one, keeps the same state.
    */
   setHidden(
     ownerId: string,
     invitationId: string,
     entryId: string,
     hidden: boolean,
-  ): Promise<GuestbookEntryRecord | null>;
+  ): Promise<GuestbookModerationResult>;
 }
 
 export const GUESTBOOK_REPOSITORY = Symbol("GuestbookRepository");

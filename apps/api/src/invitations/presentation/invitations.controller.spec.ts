@@ -87,8 +87,12 @@ import {
 import {
   GUESTBOOK_REPOSITORY,
   INVITATION_GUESTBOOK_READER,
+  type GuestbookModerationResult,
+  type GuestbookOwnerPage,
   type GuestbookRepository,
+  type GuestbookWriteResult,
   type InvitationGuestbookReader,
+  type OwnerListPage,
 } from "../application/guestbook.repository";
 import { INVITATION_GUEST_ALBUM_READER } from "../application/invitation-guest-album";
 import {
@@ -96,7 +100,7 @@ import {
   type GuestbookRateLimiter,
 } from "../application/guestbook-rate-limiter";
 import {
-  GUESTBOOK_OWNER_ENTRIES_MAX,
+  GUESTBOOK_MAX_COUNTED_ENTRIES,
   type GuestbookEntryRecord,
   type GuestbookEntryValues,
   publicGuestbookEntries,
@@ -969,7 +973,11 @@ class MemoryGuestbookRepository implements GuestbookRepository, InvitationGuestb
   readonly entries: Array<Mutable<GuestbookEntryRecord> & { invitationId: string }> = [];
   private sequence = 0;
 
-  constructor(private readonly invitations: MemoryInvitationRepository) {}
+  constructor(
+    private readonly invitations: MemoryInvitationRepository,
+    /** The wall's counted cap; the adapter's default unless a test asks for a smaller one (T1; S1). */
+    private readonly maxCountedEntries: number = GUESTBOOK_MAX_COUNTED_ENTRIES,
+  ) {}
 
   async findVisible(invitationId: string): Promise<GuestbookEntryRecord[]> {
     return this.sorted(invitationId)
@@ -984,22 +992,49 @@ class MemoryGuestbookRepository implements GuestbookRepository, InvitationGuestb
   async findOwnedEntries(
     ownerId: string,
     invitationId: string,
-  ): Promise<GuestbookEntryRecord[] | null> {
+    page: OwnerListPage,
+  ): Promise<GuestbookOwnerPage | null> {
     const owned = this.invitations.rows.some(
       (row) => row.id === invitationId && row.ownerId === ownerId,
     );
+    if (!owned) {
+      return null;
+    }
+    const all = this.sorted(invitationId);
+    // The key-set window the adapter's own read applies: strictly older, or the same instant with a smaller id.
+    const after = page.after;
+    const rest =
+      after === null
+        ? all
+        : all.filter(
+            (entry) =>
+              entry.createdAt.getTime() < after.createdAt.getTime() ||
+              (entry.createdAt.getTime() === after.createdAt.getTime() && entry.id < after.id),
+          );
 
-    return owned ? this.sorted(invitationId).slice(0, GUESTBOOK_OWNER_ENTRIES_MAX) : null;
+    return {
+      // One row more than the page, so the route's "is there another page" test sees it.
+      entries: rest.slice(0, page.limit + 1),
+      visibleCount: all.filter((entry) => !entry.hidden).length,
+      hiddenCount: all.filter((entry) => entry.hidden).length,
+    };
   }
 
-  async insert(invitationId: string, entry: GuestbookEntryValues): Promise<boolean> {
+  async insert(invitationId: string, entry: GuestbookEntryValues): Promise<GuestbookWriteResult> {
     const invitation = this.invitations.rows.find((row) => row.id === invitationId);
     if (invitation?.status !== "PUBLISHED") {
-      return false;
+      return "closed";
     }
     const at = new Date();
     if (invitation.expiresAt !== null && invitation.expiresAt.getTime() < at.getTime()) {
-      return false;
+      return "closed";
+    }
+    // The wall's counted cap, as the adapter's locked read counts it (T1; S1).
+    const counted = this.entries.filter(
+      (stored) => stored.invitationId === invitationId && !stored.hidden,
+    ).length;
+    if (counted >= this.maxCountedEntries) {
+      return "full";
     }
     this.sequence += 1;
     this.entries.push({
@@ -1009,7 +1044,7 @@ class MemoryGuestbookRepository implements GuestbookRepository, InvitationGuestb
       hidden: false,
       createdAt: new Date(at.getTime() + this.sequence),
     });
-    return true;
+    return "stored";
   }
 
   async setHidden(
@@ -1017,7 +1052,7 @@ class MemoryGuestbookRepository implements GuestbookRepository, InvitationGuestb
     invitationId: string,
     entryId: string,
     hidden: boolean,
-  ): Promise<GuestbookEntryRecord | null> {
+  ): Promise<GuestbookModerationResult> {
     const owned = this.invitations.rows.some(
       (row) => row.id === invitationId && row.ownerId === ownerId,
     );
@@ -1025,17 +1060,32 @@ class MemoryGuestbookRepository implements GuestbookRepository, InvitationGuestb
       ? this.entries.find((stored) => stored.id === entryId && stored.invitationId === invitationId)
       : undefined;
     if (entry === undefined) {
-      return null;
+      return { status: "entry-not-found" };
+    }
+    if (!hidden && entry.hidden) {
+      const counted = this.entries.filter(
+        (stored) => stored.invitationId === invitationId && !stored.hidden,
+      ).length;
+      if (counted >= this.maxCountedEntries) {
+        return { status: "full" };
+      }
     }
     entry.hidden = hidden;
-    return entry;
+    return { status: "ok", entry };
   }
 
-  /** The entries of one invitation newest first, as the adapter's own read orders them. */
+  /**
+   * The entries of one invitation newest first, as the adapter's own read orders them: `(createdAt, id)` descending, so
+   * the cursor's key-set window and this order can never disagree (T1; S2).
+   */
   private sorted(invitationId: string): GuestbookEntryRecord[] {
     return this.entries
       .filter((entry) => entry.invitationId === invitationId)
-      .sort((left, right) => right.createdAt.getTime() - left.createdAt.getTime());
+      .sort(
+        (left, right) =>
+          right.createdAt.getTime() - left.createdAt.getTime() ||
+          (left.id < right.id ? 1 : left.id > right.id ? -1 : 0),
+      );
   }
 
   /** An entry stored directly, for the wall and the moderation reads under test. */
@@ -6205,6 +6255,8 @@ describe("invitations routes: /invitations", () => {
 
           assert.equal(response.status, 409);
           assert.deepEqual(await response.json(), { code: "GUESTBOOK_CLOSED" });
+          // T1; S6: a refusal of the public surface is uncacheable like every other answer of it.
+          assert.equal(response.headers.get("cache-control"), "no-store");
           assert.equal(entriesOf(invitation.created.id).length, 0);
         }
         // A closed wall never spends the guest's budget, and an expired invitation still renders read-only.
@@ -6228,6 +6280,33 @@ describe("invitations routes: /invitations", () => {
         } finally {
           guestbookRateLimiter.allow = true;
         }
+      });
+
+      it("answers 409 GUESTBOOK_FULL when the wall already holds its counted entries, storing nothing (T1; S1)", async () => {
+        const { cookie, created } = await published();
+        // The wall at its own product cap: one thousand visible signatures.
+        const seeded = Array.from({ length: GUESTBOOK_MAX_COUNTED_ENTRIES }, (_unused, index) =>
+          guestbookRepository.seedEntry(created.id, { authorName: `Invitado ${index}` }),
+        );
+
+        const refused = await sign(created.slug, { ...SIGNATURE, authorName: "Tardía" });
+
+        assert.equal(refused.status, 409);
+        assert.deepEqual(await refused.json(), { code: "GUESTBOOK_FULL" });
+        assert.equal(entriesOf(created.id).length, GUESTBOOK_MAX_COUNTED_ENTRIES);
+
+        // Hiding one frees its place without deleting it, and the next signature is accepted again.
+        const first = seeded[0] as { id: string };
+        assert.equal(
+          (
+            await send("PUT", `${PATH}/${created.id}/guestbook/${first.id}`, cookie, {
+              hidden: true,
+            })
+          ).status,
+          200,
+        );
+        assert.equal((await sign(created.slug, SIGNATURE)).status, 202);
+        assert.equal(entriesOf(created.id).length, GUESTBOOK_MAX_COUNTED_ENTRIES + 1);
       });
 
       it("counts each client address separately, from the configured header", async () => {
@@ -6271,6 +6350,8 @@ describe("invitations routes: /invitations", () => {
 
         assert.equal(response.status, 202);
         assert.deepEqual(await response.json(), { status: "received" });
+        // T1; S6: the success of the public surface is uncacheable too.
+        assert.equal(response.headers.get("cache-control"), "no-store");
       });
     });
 
@@ -6305,6 +6386,7 @@ describe("invitations routes: /invitations", () => {
           ],
           visibleCount: 1,
           hiddenCount: 1,
+          nextCursor: null,
         });
 
         const hiddenWrite = await send(
@@ -6338,12 +6420,13 @@ describe("invitations routes: /invitations", () => {
         );
       });
 
-      it("bounds the owner's read to the newest 500 entries (L10.6)", async () => {
+      it("answers the newest 500 entries as the first page, with a cursor for the rest and the counts of the whole wall (L10.6; T1; S2)", async () => {
         const { cookie, created } = await published();
         for (let index = 0; index < 502; index += 1) {
           guestbookRepository.seedEntry(created.id, {
             authorName: `Invitado ${index}`,
             message: `Mensaje ${index}`,
+            hidden: index === 0,
             createdAt: new Date(Date.UTC(2026, 11, 1, 10, 0, 0) + index * 1_000),
           });
         }
@@ -6355,12 +6438,141 @@ describe("invitations routes: /invitations", () => {
           entries: Array<{ authorName: string }>;
           visibleCount: number;
           hiddenCount: number;
+          nextCursor: string | null;
         };
+        // A request that names neither cursor nor page size answers exactly what this route always answered.
         assert.equal(body.entries.length, 500);
         assert.equal(body.entries[0]?.authorName, "Invitado 501");
         assert.equal(body.entries[499]?.authorName, "Invitado 2");
-        assert.equal(body.visibleCount, 500);
-        assert.equal(body.hiddenCount, 0);
+        // The counts are the whole wall's, so the tabs keep their numbers while the owner pages.
+        assert.equal(body.visibleCount, 501);
+        assert.equal(body.hiddenCount, 1);
+        // Another page follows, and the cursor is opaque.
+        assert.equal(typeof body.nextCursor, "string");
+        assert.equal(
+          (body.nextCursor ?? "").includes(created.id),
+          false,
+          "the cursor carries no invitation id",
+        );
+      });
+
+      it("pages with the cursor up to the last page, where nextCursor is null (T1; S2)", async () => {
+        const { cookie, created } = await published();
+        // Two entries signed in the same instant, so the order is decided by the id tie-break and nothing is repeated.
+        const instant = new Date(Date.UTC(2026, 11, 1, 10, 0, 0));
+        const entries = ["A", "B", "C", "D", "E"].map((authorName) =>
+          guestbookRepository.seedEntry(created.id, { authorName, createdAt: instant }),
+        );
+        const expected = [...entries]
+          .sort((left, right) => (left.id < right.id ? 1 : -1))
+          .map((entry) => entry.authorName);
+
+        const seen: string[] = [];
+        let cursor: string | null = null;
+        let pages = 0;
+        do {
+          const query: string = cursor === null ? "?limit=2" : `?limit=2&cursor=${cursor}`;
+          const response = await send("GET", `${PATH}/${created.id}/guestbook${query}`, cookie);
+
+          assert.equal(response.status, 200);
+          const body = (await response.json()) as Row & {
+            entries: Array<{ authorName: string }>;
+            visibleCount: number;
+            hiddenCount: number;
+            nextCursor: string | null;
+          };
+          seen.push(...body.entries.map((entry) => entry.authorName));
+          assert.equal(body.visibleCount, 5);
+          assert.equal(body.hiddenCount, 0);
+          if (body.nextCursor !== null) {
+            assert.equal(body.entries.length, 2, "every page but the last is full");
+          }
+          cursor = body.nextCursor;
+          pages += 1;
+        } while (cursor !== null && pages < 10);
+
+        assert.equal(pages, 3);
+        assert.deepEqual(seen, expected);
+      });
+
+      it("refuses a malformed cursor with 400 INVALID_CURSOR before reading, and bounds the page size (T1; S2)", async () => {
+        const { cookie, created } = await published();
+        guestbookRepository.seedEntry(created.id);
+
+        // An empty value is the first page, never a refusal: a link that renders `?cursor=` keeps working.
+        assert.equal(
+          (await send("GET", `${PATH}/${created.id}/guestbook?cursor=`, cookie)).status,
+          200,
+        );
+        for (const cursor of [
+          "not-a-cursor",
+          // Base64url of JSON this API never writes.
+          Buffer.from("{}").toString("base64url"),
+          Buffer.from(JSON.stringify({ createdAt: "2026-12-01", id: "not-a-uuid" })).toString(
+            "base64url",
+          ),
+        ]) {
+          const malformed = await send(
+            "GET",
+            `${PATH}/${created.id}/guestbook?cursor=${encodeURIComponent(cursor)}`,
+            cookie,
+          );
+
+          assert.equal(malformed.status, 400, cursor);
+          assert.deepEqual(await malformed.json(), { code: "INVALID_CURSOR" }, cursor);
+        }
+
+        for (const limit of ["0", "101", "1.5", "many"]) {
+          const response = await send(
+            "GET",
+            `${PATH}/${created.id}/guestbook?limit=${limit}`,
+            cookie,
+          );
+          assert.equal(response.status, 400, limit);
+        }
+        // The largest page a client may ask for is accepted.
+        assert.equal(
+          (await send("GET", `${PATH}/${created.id}/guestbook?limit=100`, cookie)).status,
+          200,
+        );
+      });
+
+      it("answers 409 GUESTBOOK_FULL for a show-again the wall's cap refuses, keeping the entry hidden (T1; S1)", async () => {
+        const { cookie, created } = await published();
+        const hidden = guestbookRepository.seedEntry(created.id, { hidden: true });
+        for (let index = 0; index < GUESTBOOK_MAX_COUNTED_ENTRIES; index += 1) {
+          guestbookRepository.seedEntry(created.id, { authorName: `Invitado ${index}` });
+        }
+
+        const refused = await send("PUT", `${PATH}/${created.id}/guestbook/${hidden.id}`, cookie, {
+          hidden: false,
+        });
+
+        assert.equal(refused.status, 409);
+        assert.deepEqual(await refused.json(), { code: "GUESTBOOK_FULL" });
+        assert.equal(hidden.hidden, true);
+
+        // Hiding one frees a place, so the same write succeeds afterwards.
+        const visible = guestbookRepository.entries.find(
+          (entry) => entry.invitationId === created.id && !entry.hidden,
+        );
+        assert.ok(visible);
+        assert.equal(
+          (
+            await send("PUT", `${PATH}/${created.id}/guestbook/${visible.id}`, cookie, {
+              hidden: true,
+            })
+          ).status,
+          200,
+        );
+        assert.equal(
+          (
+            await send("PUT", `${PATH}/${created.id}/guestbook/${hidden.id}`, cookie, {
+              hidden: false,
+            })
+          ).status,
+          200,
+        );
       });
 
       it("answers 404 for another owner's invitation and 404 for an entry of another invitation", async () => {

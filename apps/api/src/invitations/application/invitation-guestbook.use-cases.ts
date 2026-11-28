@@ -7,9 +7,15 @@ import type { GuestbookRateLimiter } from "./guestbook-rate-limiter";
 import type { InvitationCatalog } from "./invitation-catalog";
 import {
   GuestbookClosedError,
+  GuestbookFullError,
   GuestbookRateLimitedError,
   InvalidGuestbookEntryError,
 } from "./invitation-guestbook.errors";
+import {
+  decodeInvitationCursor,
+  encodeInvitationCursor,
+  InvalidInvitationCursorError,
+} from "./invitation-cursor";
 import type { InvitationRepository } from "./invitation.repository";
 
 // The guestbook use cases (F7; S2.7, L10.3, L10.6). One is the guest's: signing a published invitation's wall without a
@@ -26,8 +32,12 @@ import type { InvitationRepository } from "./invitation.repository";
 //    nothing from a 400 it would otherwise provoke;
 // 6. the domain validation, which refuses a blank, an over-wide, or a control character before the signature can reach
 //    a column that would refuse it as a server fault;
-// 7. the insert, whose statement repeats the publication and expiry rules against the database's own clock, so a
-//    concurrent unpublish or an expiry that just passed is refused by the database too.
+// 7. the insert, whose transaction locks the invitation and re-states the publication, expiry, and total-cap rules
+//    against the database's own clock and the wall's own counted rows, so a concurrent unpublish, an expiry that just
+//    passed, or the signature over the cap is refused by the database too (T1; S1).
+//
+// The owner's read pages the moderation screen (T1; S2): a key-set cursor over `(createdAt, id)` newest first, a bounded
+// page size, and the two counts of the whole wall, so the screen keeps its numbers while the owner pages.
 //
 // The rate limit deliberately precedes the validation and the honeypot: a script cannot probe the validator for free, so
 // one refused or dropped signature spends one of the address's slots. What a refusal never does is store anything.
@@ -41,11 +51,14 @@ export interface SubmitPublicGuestbookEntryInput {
   readonly clientAddress: string;
 }
 
-/** The owner's moderation read of one invitation (L10.6): every entry, and how many are visible and hidden. */
+/** The owner's moderation read of one invitation (L10.6): one page of entries, the next page's cursor, and how many are
+ * visible and hidden on the whole wall (T1; S2). */
 export interface GuestbookRead {
   readonly entries: GuestbookEntryRecord[];
   readonly visibleCount: number;
   readonly hiddenCount: number;
+  /** The opaque cursor of the next page, or null when this page is the last one. */
+  readonly nextCursor: string | null;
 }
 
 /** The values of one moderation write; the owner comes from the session, never from the request payload (S9). */
@@ -57,13 +70,14 @@ export interface SetGuestbookEntryHiddenInput {
 }
 
 /**
- * The outcome of one moderation write: the stored entry, an invitation that is missing or another customer's (A4), or
- * an entry id that names nothing of this invitation.
+ * The outcome of one moderation write: the stored entry, an invitation that is missing or another customer's (A4), an
+ * entry id that names nothing of this invitation, or a show-again the wall's cap refuses (T1; S1).
  */
 export type SetGuestbookEntryHiddenResult =
   | { readonly status: "ok"; readonly entry: GuestbookEntryRecord }
   | { readonly status: "invitation-not-found" }
-  | { readonly status: "entry-not-found" };
+  | { readonly status: "entry-not-found" }
+  | { readonly status: "full" };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -135,7 +149,11 @@ export class SubmitPublicGuestbookEntryUseCase {
     }
 
     const written = await this.guestbook.insert(published.id, validation.value);
-    if (!written) {
+    if (written === "full") {
+      // The wall already holds its counted entries (T1; S1): one neutral 409, and the signature stored nothing.
+      throw new GuestbookFullError();
+    }
+    if (written === "closed") {
       // The invitation stopped accepting between the read and the write.
       throw new GuestbookClosedError();
     }
@@ -154,11 +172,12 @@ export class SubmitPublicGuestbookEntryUseCase {
 }
 
 /**
- * Every entry of one owned invitation, visible and hidden together, with the two counts the moderation screen's tabs
- * show (L10.6). Only the owner reads it: another customer's id, an unknown id, and a malformed id answer null, so a
- * foreign invitation is indistinguishable from a missing one (A4). An archived invitation stays readable: archiving is
- * read-only, not erased, and the owner may still hide what they no longer want shown. The list is bounded to the newest
- * `GUESTBOOK_OWNER_ENTRIES_MAX` entries, so the two counts describe that page.
+ * One owner page of one invitation's moderation read (L10.6; T1; S2): the entries after the request's cursor, newest
+ * first, with the counts of the whole wall and the cursor of the next page. Only the owner reads it: another customer's
+ * id, an unknown id, and a malformed id answer null, so a foreign invitation is indistinguishable from a missing one
+ * (A4). An archived invitation stays readable: archiving is read-only, not erased, and the owner may still hide what they
+ * no longer want shown. A malformed cursor is refused with the cursor's own error before any read, so a broken link never
+ * silently restarts the list.
  */
 export class GetGuestbookEntriesUseCase {
   constructor(
@@ -166,21 +185,43 @@ export class GetGuestbookEntriesUseCase {
     private readonly guestbook: GuestbookRepository,
   ) {}
 
-  async execute(ownerId: string, id: string): Promise<GuestbookRead | null> {
+  async execute(
+    ownerId: string,
+    id: string,
+    page: { readonly cursor: string | null; readonly limit: number },
+  ): Promise<GuestbookRead | null> {
     if (!isUuid(id)) {
       return null;
+    }
+    const after = page.cursor === null ? null : decodeInvitationCursor(page.cursor);
+    if (page.cursor !== null && after === null) {
+      // Refused before any read, so a malformed cursor costs the database nothing.
+      throw new InvalidInvitationCursorError();
     }
     const stored = await this.invitations.findOwned(ownerId, id);
     if (stored === null) {
       return null;
     }
-    const entries = await this.guestbook.findOwnedEntries(ownerId, id);
-    if (entries === null) {
+    const owned = await this.guestbook.findOwnedEntries(ownerId, id, {
+      after,
+      limit: page.limit,
+    });
+    if (owned === null) {
       return null;
     }
-    const hiddenCount = entries.filter((entry) => entry.hidden).length;
+    const entries = owned.entries.slice(0, page.limit);
+    const last = entries.at(-1);
+    const nextCursor =
+      owned.entries.length > page.limit && last !== undefined
+        ? encodeInvitationCursor({ createdAt: last.createdAt, id: last.id })
+        : null;
 
-    return { entries, visibleCount: entries.length - hiddenCount, hiddenCount };
+    return {
+      entries,
+      visibleCount: owned.visibleCount,
+      hiddenCount: owned.hiddenCount,
+      nextCursor,
+    };
   }
 }
 
@@ -202,22 +243,22 @@ export class SetGuestbookEntryHiddenUseCase {
     if (!isUuid(input.id)) {
       return { status: "invitation-not-found" };
     }
-    const stored = await this.invitations.findOwned(input.ownerId, input.id);
-    if (stored === null) {
+    const invitation = await this.invitations.findOwned(input.ownerId, input.id);
+    if (invitation === null) {
       return { status: "invitation-not-found" };
     }
     // A malformed entry id cannot name a row, so it is the entry's own 404 rather than the invitation's.
     if (!isUuid(input.entryId)) {
       return { status: "entry-not-found" };
     }
-    const entry = await this.guestbook.setHidden(
+    const stored = await this.guestbook.setHidden(
       input.ownerId,
       input.id,
       input.entryId,
       input.hidden,
     );
 
-    return entry === null ? { status: "entry-not-found" } : { status: "ok", entry };
+    return stored;
   }
 }
 

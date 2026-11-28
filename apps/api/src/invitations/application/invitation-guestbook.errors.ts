@@ -36,3 +36,16 @@ export class GuestbookRateLimitedError extends Error {
     this.name = "GuestbookRateLimitedError";
   }
 }
+
+/**
+ * The wall already holds its counted entries (T1; S1): one invitation's guestbook keeps at most
+ * `GUESTBOOK_MAX_COUNTED_ENTRIES` visible signatures, and this one would be the entry past that. The same error answers the
+ * owner's show-again when hiding freed no place, so one 409 covers both writes that would grow the wall past its cap.
+ * Nothing was stored or changed.
+ */
+export class GuestbookFullError extends Error {
+  constructor() {
+    super("The guestbook already holds its entries.");
+    this.name = "GuestbookFullError";
+  }
+}

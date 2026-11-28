@@ -15,6 +15,11 @@ import {
 } from "@nestjs/common";
 
 import { SessionUserId } from "../../auth/access-control/session-user-id";
+// biome-ignore lint/style/useImportType: the pipe needs the class at runtime.
+import {
+  OwnerListPageQueryDto,
+  ownerListPageOf,
+} from "../../common/presentation/owner-list-page.dto";
 import type { InvitationAccess } from "../../collaborators/application/invitation-access";
 import {
   InvitationAccessGuard,
@@ -119,6 +124,7 @@ import {
   orGuestbookEntry,
   orGuestbookReadNotFound,
 } from "./invitation-guestbook.response";
+import { GUESTBOOK_OWNER_ENTRIES_MAX } from "../domain/invitation-guestbook";
 import {
   type InvitationPasswordStateResponse,
   mapInvitationPasswordError,
@@ -600,19 +606,34 @@ export class InvitationsController {
   }
 
   /**
-   * Every guestbook entry of one owned invitation, visible and hidden together, with the two counts the moderation
-   * screen's tabs show (F7; L10.6). Owner-only; another customer's id answers 404 `INVITATION_NOT_FOUND` like an unknown
-   * one (A4). An archived invitation stays readable: archiving is read-only, never erased (A2). A package that does not
-   * grant `GUESTBOOK` still answers what the invitation already received, because the owner's own moderation must never
-   * become unreachable after a catalog change.
+   * One page of the moderation list of one owned invitation, visible and hidden together, with the two counts the
+   * moderation screen's tabs show (F7; L10.6; T1; S2). `cursor` is the opaque position a previous page answered and
+   * `limit` a bounded page size; a request that names neither answers the newest page of the read's own current bound,
+   * exactly what this route answered before pagination existed, so an older web keeps working. `nextCursor` is null on
+   * the last page. Owner-only; another customer's id answers 404 `INVITATION_NOT_FOUND` like an unknown one (A4), and a
+   * cursor this API did not write answers 400 `INVALID_CURSOR` before anything is read. An archived invitation stays
+   * readable: archiving is read-only, never erased (A2). A package that does not grant `GUESTBOOK` still answers what the
+   * invitation already received, because the owner's own moderation must never become unreachable after a catalog
+   * change.
    */
   @Get(":id/guestbook")
   @RequireInvitationPermission("VIEW_ATTENDANCE")
   async readGuestbook(
     @InvitationOwnerId() ownerId: string,
     @Param("id", INVITATION_ID) id: string,
+    @Query() query: OwnerListPageQueryDto,
   ): Promise<GuestbookReadResponse> {
-    return orGuestbookReadNotFound(await this.getGuestbookEntries.execute(ownerId, id));
+    try {
+      return orGuestbookReadNotFound(
+        await this.getGuestbookEntries.execute(
+          ownerId,
+          id,
+          ownerListPageOf(query, GUESTBOOK_OWNER_ENTRIES_MAX),
+        ),
+      );
+    } catch (error) {
+      return mapGuestbookError(error);
+    }
   }
 
   /**

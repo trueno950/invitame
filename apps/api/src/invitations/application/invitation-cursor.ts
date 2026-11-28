@@ -1,14 +1,39 @@
-// The page cursor of the administrator's invitation read (M9 T2; S1). Pagination is key-set on `(createdAt desc,
-// id desc)`, so a page never repeats or skips a row while new invitations arrive: the cursor is the last row's own
-// position, not an offset. It is opaque to the client — base64url of a small JSON object — and a malformed one is
-// refused instead of being read as "the first page", so a client cannot silently loop from a broken link. The same
-// refusal covers an instant PostgreSQL cannot compare: `Date` accepts years up to 275760, so a canonical instant
-// outside the stored window below would reach a query that fails instead of the 400 the route answers.
+// The page cursor of the administrator's invitation read (M9 T2; S1), of the owner's guestbook and album reads (T1; S2).
+// Pagination is key-set on `(createdAt desc, id desc)`, so a page never repeats or skips a row while new rows arrive: the
+// cursor is the last row's own position, not an offset. It is opaque to the client — base64url of a small JSON object —
+// and a malformed one is refused instead of being read as "the first page", so a client cannot silently loop from a
+// broken link. The same refusal covers an instant PostgreSQL cannot compare: `Date` accepts years up to 275760, so a
+// canonical instant outside the stored window below would reach a query that fails instead of the 400 the route answers.
+
+/**
+ * The cursor a client sent cannot have been written by this API: it is not base64url, not the JSON this module encodes,
+ * or its fields are not a real instant and a stored id. Presentation answers 400 and nothing is read.
+ *
+ * It lives beside the codec because every list read that pages with a cursor shares it: the administrator's status view
+ * and the owner's guestbook and album (T1; S2).
+ */
+export class InvalidInvitationCursorError extends Error {
+  constructor() {
+    super("The page cursor is malformed.");
+    this.name = "InvalidInvitationCursorError";
+  }
+}
 
 /** The position of one row in the `(createdAt desc, id desc)` order. */
 export interface InvitationPageCursor {
   createdAt: Date;
   id: string;
+}
+
+/**
+ * One owner page of a list ordered `(createdAt desc, id desc)` (T1; S2): the position the previous page ended at, or null
+ * for the first page, and how many rows this page asks for. The guestbook's moderation list and the guest album's owner
+ * list share it, so both ports page the same way; a page size of `limit + 1` rows is how each read learns whether another
+ * page follows without a second query.
+ */
+export interface OwnerListPage {
+  readonly after: InvitationPageCursor | null;
+  readonly limit: number;
 }
 
 /** The row id format the cursor must carry: a UUID, because PostgreSQL compares ids as uuids. */

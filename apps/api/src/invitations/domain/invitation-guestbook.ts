@@ -26,8 +26,21 @@ export const GUESTBOOK_VISIBLE_ENTRIES_MAX = 50;
 /**
  * How many entries the owner's moderation read answers: the newest 500 of one invitation (L10.6). The owner reads one
  * bounded page instead of every row an invitation ever collected, so the screen and its two counts stay answerable.
+ * Since S2 it is the page size a request that names none reads, and the owner pages further with the cursor; the two
+ * tabs' counts describe the whole wall, never one page.
  */
 export const GUESTBOOK_OWNER_ENTRIES_MAX = 500;
+
+/**
+ * The most entries one invitation's guestbook may hold that count toward its cap (T1; S1): the visible ones. The wall
+ * takes anonymous signatures, so the total is bounded apart from the per-address rate limit. A hidden entry takes no
+ * place, so the owner hiding one frees room for the next signature and nothing is ever deleted to make space; showing
+ * it again when the wall is full is refused instead.
+ *
+ * The count and the write happen in one transaction with the invitation row locked, exactly like the album's cap (L26),
+ * so two simultaneous signatures cannot both take the last place.
+ */
+export const GUESTBOOK_MAX_COUNTED_ENTRIES = 1_000;
 
 /** The issue a name that is not a string is refused with. */
 export const GUESTBOOK_AUTHOR_NAME_TYPE_ISSUE = "authorName must be a string";
