@@ -35,7 +35,7 @@ fixed in one pass. Task IDs `T<n>`. Delivery: work-unit commits to `master`, CI 
 | T1 | API: guestbook cap, list cursors, lock language, no-store | S1, S2, S3, S6 | worker | 9eac31a, 764fcc0, bda69f5, 6fef964 |
 | T2 | Sign-in-code expiry flake | S5 | worker | 28bbcd6 |
 | T3 | Web: cap notice, «Ver más» pages, English lock screen, editor keys | S1-S4 | worker (after T1) | 2c0c8ee |
-| T4 | Administrator second-factor counter flake | S7 | worker | |
+| T4 | Administrator second-factor counter flake | S7 | worker | see L5 |
 
 ## Log
 
@@ -52,3 +52,11 @@ fixed in one pass. Task IDs `T<n>`. Delivery: work-unit commits to `master`, CI 
   `review-8a56706f66cf6927` (lock language + no-store) and `review-c1b640845d2a486c` (guestbook cap + paging) approved,
   album paging and the web assessed medium and not due; R1-001 (the cap comment overstated the bound) fixed in `6fef964`;
   the editor key warning reproduced on «Contenido» and gone on every tab; full browser suite 36 passed, 0 skipped.
+- L5 — T4 evidence: the cause was T2's own fix. The sign-in-code expiry spec froze the process clock one hour ahead, and
+  Better Auth's verification cleanup (`findVerificationValue`, a global delete by the calling process's clock) then
+  purged the parallel administrator suites' live two-factor challenges, so a wrong TOTP failed on the missing challenge
+  before the counter increment (1 instead of 2). Fix: `createAuth` gained `disableVerificationCleanup` (omitted keeps
+  the cleanup on), set only by that spec, with a planted-row guard (RED 0 !== 1, GREEN). Before: 3 of 11 full db-spec
+  runs failed; after: 0 of 20. Native review `review-dcdd18d7edf0702b` approved; its two notes (the option's comment said
+  `false`, the default path was untested) fixed in the follow-up commit, with the omitted-option assertion shown to fail
+  against a flipped default.

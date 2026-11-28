@@ -934,7 +934,7 @@ describe("administrator sign-in, enrollment gate, and second factor", () => {
   // cleanup off, and every runtime must keep it on.
   describe("verification cleanup on a shared database (S7)", () => {
     /** How many rows of `identifier` survive one `findVerificationValue` on an instance. */
-    async function survivingRows(disableVerificationCleanup: boolean): Promise<number> {
+    async function survivingRows(disableVerificationCleanup?: boolean): Promise<number> {
       const rows: Record<string, Row[]> = { verification: [] };
       const instance = createAuth({
         secret: randomBytes(32).toString("base64url"),
@@ -945,7 +945,7 @@ describe("administrator sign-in, enrollment gate, and second factor", () => {
         clientIp: { header: "x-forwarded-for", trustedProxies: [] },
         requireClientIp: false,
         requireProxySecret: false,
-        disableVerificationCleanup,
+        ...(disableVerificationCleanup === undefined ? {} : { disableVerificationCleanup }),
         log: () => {},
       });
       const context = await instance.$context;
@@ -966,6 +966,7 @@ describe("administrator sign-in, enrollment gate, and second factor", () => {
     }
 
     it("deletes an expired verification row by default and keeps it when a suite turns it off", async () => {
+      assert.equal(await survivingRows(), 0, "an omitted option keeps the runtime's cleanup on");
       assert.equal(await survivingRows(false), 0, "the runtime keeps cleaning expired rows up");
       assert.equal(await survivingRows(true), 1, "a frozen clock deletes no other suite's row");
     });

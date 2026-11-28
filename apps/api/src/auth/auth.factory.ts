@@ -133,7 +133,7 @@ export interface CreateAuthOptions {
    * cleanup on unless disabled). A db-spec that freezes its clock ahead to prove an expiry therefore
    * deletes rows parallel suites still need — their 600-second two-factor challenges (S7). Omitted
    * means the cleanup stays on, as every runtime runs it, so expired codes and challenges do not
-   * accumulate; only such a suite passes `false`.
+   * accumulate; only such a suite passes `true`.
    */
   disableVerificationCleanup?: boolean | undefined;
   /** Receives privacy-safe warnings about rejected auth requests. */
