@@ -500,6 +500,9 @@ verification, CI, and its own merge to `master` before the next starts. Task IDs
   published template fails them by name instead of skipping. Six assertions updated to the shipped UI (chooser steps,
   content cards, the address stated twice), none weakened; no product defect. Full browser suite: 36 passed, 0 skipped,
   0 failed.
+- L40 — CI run 280 (`5a1b11d`) failed the browser job: its e2e database was migrated but never seeded, so every journey
+  that publishes an invitation found no design. The earlier skip guard had hidden this, so run 279's browser job passed
+  with those journeys skipped, not proven. Fix: the workflow seeds the catalog after migrating (`.github/workflows/ci.yml`).
 - L16 — CI run 262 failed after F1's merge: `catalog-seed.prisma.db-spec.ts` hardcodes the seeded feature keys and
   premium's list, so a fresh database (CI) seeded `ITINERARY` while the spec did not expect it; the local dev DB hid
   it because its packages predate the key and the seed never updates them. Fixed in `644a535` (reproduced and green on

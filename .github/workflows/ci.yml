@@ -191,6 +191,13 @@ jobs:
         env:
           DATABASE_URL: ${{ env.E2E_DATABASE_URL }}
 
+      # The journeys publish real invitations, so they need the catalog's published templates and packages; a
+      # migrated-only database fails them by name instead of letting them skip.
+      - name: Seed the catalog
+        run: pnpm --filter @invitame/api prisma:seed
+        env:
+          DATABASE_URL: ${{ env.E2E_DATABASE_URL }}
+
       - name: Build
         run: pnpm build
 
