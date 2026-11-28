@@ -23,14 +23,19 @@ fixed in one pass. Task IDs `T<n>`. Delivery: work-unit commits to `master`, CI 
 - S6 — Anonymous `Cache-Control`: every public invitation answer (`/public/invitations/**`, success and error, including
   423) carries `Cache-Control: no-store`, so no shared cache keeps a guest's page, a lock answer, or a personal link
   answer.
+- S7 — The flaky administrator second-factor counter db-spec (`apps/api/src/auth/administrator-sign-in.prisma.db-spec.ts`,
+  «gates a pre-enrollment session, then enrolls, then requires the second factor»: `failedVerificationCount` read 1 where
+  2 was expected, once in 5 full runs): find the cause and make it deterministic without weakening what it proves; if
+  the cause is product code (a lost increment), fix it test-first.
 
 ## Tasks
 
 | ID | Task | Specs | Route | Commit |
 | --- | --- | --- | --- | --- |
-| T1 | API: guestbook cap, list cursors, lock language, no-store | S1, S2, S3, S6 | worker | |
-| T2 | Sign-in-code expiry flake | S5 | worker | |
-| T3 | Web: cap notice, «Ver más» pages, English lock screen, editor keys | S1-S4 | worker (after T1) | |
+| T1 | API: guestbook cap, list cursors, lock language, no-store | S1, S2, S3, S6 | worker | 9eac31a, 764fcc0, bda69f5, 6fef964 |
+| T2 | Sign-in-code expiry flake | S5 | worker | 28bbcd6 |
+| T3 | Web: cap notice, «Ver más» pages, English lock screen, editor keys | S1-S4 | worker (after T1) | 2c0c8ee |
+| T4 | Administrator second-factor counter flake | S7 | worker | |
 
 ## Log
 
@@ -41,3 +46,9 @@ fixed in one pass. Task IDs `T<n>`. Delivery: work-unit commits to `master`, CI 
 - L2 — Parent decisions: the cap is 1,000 counted entries (hidden ones free space), matching the album's rule; the locked
   answer may carry the effective language, because a language is not an invitation fact; `no-store` rather than
   `private`, because the public answers are per-request decisions (lock, expiry, rate limits).
+- L3 — T2 found a second flake (the administrator second-factor counter, 1 failure in 5 full runs). Asked «¿La agrego a
+  esta pasada?», the owner answered verbatim: «si». Added as S7 / T4.
+- L4 — T1-T3 evidence: API 2559/2559, invitations db-specs 256/256, media db-specs 35/35, web 2706/2706; native reviews
+  `review-8a56706f66cf6927` (lock language + no-store) and `review-c1b640845d2a486c` (guestbook cap + paging) approved,
+  album paging and the web assessed medium and not due; R1-001 (the cap comment overstated the bound) fixed in `6fef964`;
+  the editor key warning reproduced on «Contenido» and gone on every tab; full browser suite 36 passed, 0 skipped.
