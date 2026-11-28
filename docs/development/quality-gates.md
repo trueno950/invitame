@@ -51,8 +51,9 @@ separate `database-tests` job that applies the migrations to an empty disposable
 seed writes, and a `browser-tests` job that runs the browser end-to-end suite against PostgreSQL 17 and Mailpit
 services. This is a limited quality workflow,
 not CD or hosted deployment. The repository still has no coverage threshold, and the browser suite covers only
-the customer and administrator flows listed below. Do not report those gaps as passing. Add the capability only
-as part of an approved work unit that defines its scope and ownership.
+the customer, administrator, invitation, and guest-feature flows listed below; payment has no browser journey yet.
+Do not report those gaps as passing. Add the capability only as part of an approved work unit that defines its scope
+and ownership.
 
 ## Recommended local sequences
 
@@ -113,6 +114,27 @@ the submit buttons stay disabled in the server's render and are enabled once the
 the disabled sign-out button on `/cuenta` and `/admin` shows its line asking for JavaScript (T9b part C2). The browser talks only to the
 web origin; the web proxies `/api/auth` to the real API and reads `GET /me` and `get-session` from its server,
 and the API stores users and sessions in PostgreSQL.
+
+The guest features added by the v2 scope have their own journeys (F15; `e2e/password-lock.spec.ts`,
+`e2e/co-hosts.spec.ts`, `e2e/invitation-language.spec.ts`, `e2e/guest-rsvp-guestbook.spec.ts`, with the shared
+fixture in `e2e/support/invitation-fixture.ts`). Each case creates and publishes its own invitation through the
+production editor — the chooser, the «Contenido» cards, «Funciones», «Publicar» — on the package that grants the
+feature, and then drives a separate guest browser whose cookies and client IP belong to that test alone:
+
+- the password-protected invitation (F13): the lock screen at `/i/<slug>` with no invitation fact in its HTML, the
+  one neutral refusal of a wrong code, the right code opening the page with the `HttpOnly` cookie scoped to that
+  invitation, the same journey with JavaScript disabled, the right code still opening after ten wrong ones from the
+  same client address, and the page opening again once the owner removes the code;
+- the co-host invitation (F12): the single-use acceptance link read from the message Mailpit received, the
+  acceptance route remembering the acceptance across the sign-in, the acceptance itself landing on the shared
+  invitation with only the granted permission's tabs, «Compartida contigo» in «Mis invitaciones», «Aceptó» on the
+  owner's screen, and the one neutral refusal for a used or impossible link;
+- the invitation language (F14): the ES / EN switch of «Español e inglés», English fixed texts with `lang="en"`
+  remembered across a reload, ES going back, the same switch with JavaScript disabled, and «Solo inglés» rendering
+  English with no switch;
+- RSVP with companions (F3) and the guestbook (F7): an answer with two companions, one of them a child, and a
+  dietary note, the owner's responses page with the names, the child and the note, its adult and child totals, and a
+  signature that the wall then shows.
 
 How the harness is composed (`apps/web/playwright.config.ts`, `apps/web/e2e/support/`):
 
@@ -189,8 +211,10 @@ it:
    maps to a named assertion in [ADR 0004 test traceability](adr-0004-test-traceability.md).
 4. **End-to-end tests** — browser/API journeys across real trust boundaries. The `apps/web/e2e` suite covers the
    customer and administrator sign-in, account, enrollment, and sign-out journeys (see
-   [Browser end-to-end tests](#browser-end-to-end-tests)), the invitation editor, and the publication journey
-   (publish, guest view, unpublish, unknown slug); browser journeys for payment and RSVP are not written yet.
+   [Browser end-to-end tests](#browser-end-to-end-tests)), the invitation editor, the publication journey
+   (publish, guest view, unpublish, unknown slug), and the guest features of the v2 scope: the password-protected
+   invitation, the co-host acceptance, the invitation language, and RSVP with companions plus the guestbook. A
+   browser journey for payment is not written yet.
 
 There is no 100% coverage goal. Coverage is a diagnostic and, once a future suite exists, a guard against obvious
 gaps; it is not a substitute for meaningful behavior tests. A test that always passes, asserts implementation
@@ -203,7 +227,7 @@ details, or cannot fail when the behavior breaks is not evidence.
 | Payments | Implemented (Milestone 7): provider-neutral payments with a Mercado Pago adapter, signed webhooks, and the refund rule; unit, application, controller, and adapter specs under `apps/api/src/payments`. No browser journey yet; the sandbox pass waits on owner credentials. | Unit tests for state transitions, integration tests for persistence/idempotency, and provider webhook tests with signature failure and replay cases. |
 | Publication | Implemented (Milestone 5): publish and unpublish with readiness checks and the public `/i/<slug>` runtime; domain specs and the `apps/web/e2e/public-invitation.spec.ts` journey. | Application authorization tests, integration tests for state and `TemplateVersion`, and public-route E2E coverage for unpublished and published states. |
 | Permissions | Identity and own-profile authorization implemented (Milestone 2); see [ADR 0004 test traceability](adr-0004-test-traceability.md). Browser E2E covers the customer session and the administrator enrollment, sign-in, panel, and sign-out. | Deny-by-default unit/application cases, API integration tests for ownership/roles, and E2E coverage for direct unauthorized requests. |
-| RSVP | Implemented (Milestone 6): open RSVP for packages with `RSVP`, the guest list, and CSV export; domain and application specs under `apps/api/src/invitations`. The expiration rule is implemented (S2): an expired invitation stays visible read-only and both submission paths answer `409 RSVP_NOT_OPEN`, refused before the rate limit and re-stated in the write. No browser journey yet, for expired responses or any other. | Domain/application behavior tests for an expired invitation on both paths, controller tests for the read-only flag and the `409`, database tests for the write guard, and public journey tests for valid, duplicate, and expired responses. |
+| RSVP | Implemented (Milestone 6): open RSVP for packages with `RSVP`, the guest list, and CSV export; domain and application specs under `apps/api/src/invitations`. The expiration rule is implemented (S2): an expired invitation stays visible read-only and both submission paths answer `409 RSVP_NOT_OPEN`, refused before the rate limit and re-stated in the write. The browser journey covers a guest's open answer with two companions, one child, and a dietary note, and the owner's responses page with its adult and child totals; no browser journey is written yet for an expired invitation or a duplicate answer. | Domain/application behavior tests for an expired invitation on both paths, controller tests for the read-only flag and the `409`, database tests for the write guard, and public journey tests for valid, duplicate, and expired responses. |
 | Template snapshots | Foundation implemented. | Existing migration/seed evidence plus tests that future code references the immutable version rather than mutable template metadata. |
 
 ## Extra checks by change type

@@ -44,6 +44,7 @@ verification, CI, and its own merge to `master` before the next starts. Task IDs
 | F12 | Co-hosts | S2.12, S3-S5 | design → worker | |
 | F13 | Password-protected invitation | S2.13, S3-S5 | design → worker | |
 | F14 | English invitation | S2.14, S3, S4 | design → worker | |
+| F15 | Browser end-to-end tests of the guest features | S3-S5 | worker | fix + specs below |
 
 ## Log
 
@@ -482,6 +483,17 @@ verification, CI, and its own merge to `master` before the next starts. Task IDs
   «Getting there» card; RED on 4 layouts, GREEN). Browser: EN renders every fixed text in English with `lang="en"`, ES
   goes back. Gates: web 2664/2664. Intentionally Spanish: the 404/outage note, the owner's WhatsApp share text, and the
   lock screen before a guest chose a language (a locked read carries no facts, L18.3).
+- L36 — F15 owner request after the 14 features shipped, verbatim: «haz las pruebas tienes herramientas para eso». Scope:
+  the pending browser end-to-end tests logged as follow-ups (L31 acceptance return route, L32 lock flow) plus the guest
+  flows v2 added with no browser coverage (the ES / EN switch, RSVP companions, the guestbook).
+- L37 — F15 evidence: four browser journeys (`e2e/password-lock.spec.ts`, `co-hosts.spec.ts`, `invitation-language.spec.ts`,
+  `guest-rsvp-guestbook.spec.ts`, fixture `e2e/support/invitation-fixture.ts`) found two shipped defects: D1 the features
+  `PUT` controller dropped `language` (the owner's choice was never stored), D2 the single-use flash stores were one
+  `Map` per server bundle in the production build, so the co-host acceptance and the guest check-in return were lost
+  across the sign-in. Fixed test-first in the commit before this one (RED/GREEN in the controller spec and a two-copy
+  module test; native review `review-9cf15fef43ba597e` approved). Full browser suite: 33 passed, 0 failed, 3 skipped. The
+  three skips are pre-existing: `e2e/invitations.spec.ts` (2) and `e2e/public-invitation.spec.ts:54` never select an
+  occasion, so the chooser shows no design and they skip; follow-up to update them.
 - L16 — CI run 262 failed after F1's merge: `catalog-seed.prisma.db-spec.ts` hardcodes the seeded feature keys and
   premium's list, so a fresh database (CI) seeded `ITINERARY` while the spec did not expect it; the local dev DB hid
   it because its packages predate the key and the seed never updates them. Fixed in `644a535` (reproduced and green on

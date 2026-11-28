@@ -1,0 +1,191 @@
+import type { Browser, BrowserContext, Locator, Page } from "@playwright/test";
+
+import { INVITATION_COPY } from "../../lib/customer/copy.ts";
+import { expect, openEditorSection, test, waitForSaved } from "./customer.ts";
+import { EDGE_CLIENT_IP_HEADER, WEB_ORIGIN } from "./environment.ts";
+
+/**
+ * The starting point of the guest-feature journeys (F15; L36). Each of them needs the same three things before it proves
+ * anything: an invitation whose package grants the feature, a guest browser that shares no cookie with the owner, and a
+ * draft whose content is complete enough for the API's readiness rule to publish it. Building them here keeps every spec
+ * about the behavior it pins instead of about the chooser, and keeps each test's data its own.
+ *
+ * Nothing here reaches the API directly: the invitation is created and published through the production editor in the
+ * browser, exactly like an owner would, so the seed's catalog and the package gating are part of what the tests prove.
+ */
+
+/**
+ * How long a server action's answer has to land. The browser runs the production build, so every save, create, and
+ * publish is a full round trip through the web and its API, and a suite of parallel browsers shares one server: the
+ * wait is generous so it hides latency, never a missing navigation.
+ */
+const ACTION_TIMEOUT_MS = 30_000;
+
+/** The editor address of the draft the chooser creates, which names the id every owner page is reached by. */
+const DRAFT_URL = /\/cuenta\/invitaciones\/([0-9a-f-]{36})/;
+
+/** The photo every fixture invitation stores: a fact a locked page must never carry (F13; L18.2). */
+export const FIXTURE_PHOTO_URL = "https://example.com/invitacion-fixture.jpg";
+
+/** The words every fixture invitation publishes, with the sentences a spec asserts on the guest page. */
+export const FIXTURE_CONTENT = {
+  celebrantName: "Lucía",
+  age: "7",
+  date: "2026-12-05",
+  time: "16:30",
+  location: "Jardín Los Pinos",
+  address: "Calle Reforma 123",
+  photo: FIXTURE_PHOTO_URL,
+  message: "Ven a celebrar conmigo.",
+} as const;
+
+/** One published invitation as the journeys name it afterwards. */
+export interface PublishedInvitation {
+  readonly id: string;
+  /** The slug the public read answered, which both guest cookies are scoped by. */
+  readonly slug: string;
+  /** The public path `/i/<slug>`: the guest page and the `path` of the two guest cookies. */
+  readonly path: string;
+  /** The absolute address the owner's share panel states, which the password message quotes (F13; L18.1). */
+  readonly url: string;
+}
+
+/**
+ * Types one field, leaves it (which flushes the save), and waits for the editor's own stored answer: the same rule the
+ * editor's helper applies, with the field resolved by its schema name so a card, a switch, and a label never collide.
+ */
+async function fillField(page: Page, field: Locator, value: string): Promise<void> {
+  await field.fill(value);
+  await field.blur();
+  await waitForSaved(page);
+}
+
+/** The content the birthday schema requires to publish, as the schema names each property and the value it takes. */
+const REQUIRED_CONTENT: ReadonlyArray<readonly [string, string]> = [
+  ["celebrantName", FIXTURE_CONTENT.celebrantName],
+  ["age", FIXTURE_CONTENT.age],
+  ["date", FIXTURE_CONTENT.date],
+  ["time", FIXTURE_CONTENT.time],
+  ["location", FIXTURE_CONTENT.location],
+  ["address", FIXTURE_CONTENT.address],
+  ["mainPhoto", FIXTURE_CONTENT.photo],
+  ["message", FIXTURE_CONTENT.message],
+];
+
+/**
+ * Fills one required content field. The tab is a stack of cards and only the open one mounts its fields (T2), so when
+ * the field is not on the page the cards are opened one at a time until it is: the card a field lives in is the
+ * template's own grouping, which this fixture never restates.
+ */
+async function fillContentField(page: Page, property: string, value: string): Promise<void> {
+  const field = page.locator(`[name="${property}"]`);
+
+  for (let index = 0; (await field.count()) === 0; index += 1) {
+    const headers = page.locator("button[aria-expanded]");
+
+    if (index >= (await headers.count())) {
+      throw new Error(`The editor mounts no field named ${property}.`);
+    }
+    await headers.nth(index).click();
+  }
+
+  await fillField(page, field, value);
+}
+
+/**
+ * Creates one invitation of the named package («Basic», «Premium», or «Deluxe», the names the seed gives them) from the
+ * first published design and theme, fills every required field the editor autosaves, and publishes it. The seed's
+ * catalog is the fixture, so a database without it skips the test with that reason instead of failing the suite.
+ */
+export async function createPublishedInvitation(
+  page: Page,
+  input: { readonly packageName: string },
+): Promise<PublishedInvitation> {
+  await page.goto("/cuenta/invitaciones/nueva");
+
+  // The chooser's three steps: the occasion and its designs, the theme, then the package and the create form (T10b;
+  // S10). The first visit offers the occasions only, so one is chosen before the design row exists.
+  const occasions = page
+    .getByRole("list", { name: INVITATION_COPY.occasionLabel })
+    .getByRole("link");
+  test.skip(
+    (await occasions.count()) === 0,
+    "the e2e database has no published template; seed the catalog with `pnpm db:seed`",
+  );
+
+  // «Cumpleaños» is the seeded occasion whose pinned schema is the eight facts every journey fills. The occasion is
+  // fixture data of the reference catalog, never a branch of the product: the chooser offers whatever the catalog
+  // publishes, and this fixture needs one occasion whose required fields it knows.
+  await occasions.filter({ hasText: "Cumpleaños" }).click();
+  await expect(page).toHaveURL(/[?&]paso=1/);
+  const designs = page.getByRole("list", { name: INVITATION_COPY.templateLabel }).getByRole("link");
+  await designs.first().click();
+  await expect(page).toHaveURL(/[?&]paso=2/);
+  await page
+    .getByRole("list", { name: INVITATION_COPY.themeLabel })
+    .getByRole("link")
+    .first()
+    .click();
+  // A theme tile stays on its own step; the footer bar's «Continuar» is the one way to the package step.
+  await page.getByRole("link", { name: INVITATION_COPY.continueStep }).click();
+  await expect(page).toHaveURL(/[?&]paso=3/);
+
+  // The package decides which guest features exist at all (L3.2, L18.5, L19.4), and choosing one is a server URL: the
+  // step reloads with the choice selected and the create form posts the id the page resolved from the catalog.
+  const packages = page.getByRole("list", { name: INVITATION_COPY.packageLabel }).getByRole("link");
+  const chosen = packages.filter({ hasText: input.packageName });
+  await chosen.click();
+  await expect(chosen).toHaveAttribute("aria-current", "true");
+  await page.getByRole("button", { name: INVITATION_COPY.createSubmit }).click();
+  await expect(page).toHaveURL(DRAFT_URL, { timeout: ACTION_TIMEOUT_MS });
+
+  const id = DRAFT_URL.exec(new URL(page.url()).pathname)?.[1];
+
+  if (id === undefined) {
+    throw new Error("The editor did not address the draft it created.");
+  }
+
+  // Every property the pinned schema requires, so the API's completeness rule lets the draft publish (A1). The fields
+  // are named by the schema's own property, which is what both the form and the API call them, so a card title, a
+  // switch, and a label that share a word on screen can never pick two controls here.
+  for (const [property, value] of REQUIRED_CONTENT) {
+    await fillContentField(page, property, value);
+  }
+
+  // Publishing navigates, and it navigates only after the last edit is stored (S2). The success panel is what the
+  // published state shows for good: the confirmation line itself is transient and drops its query once interactive.
+  await openEditorSection(page, "Publicar");
+  await page.getByRole("button", { name: INVITATION_COPY.publish, exact: true }).click();
+  await expect(page.getByRole("region", { name: INVITATION_COPY.shareHeading })).toBeVisible({
+    timeout: ACTION_TIMEOUT_MS,
+  });
+
+  // The success panel states the absolute address the invitation is served at, which is the one a guest follows.
+  const url = await page.getByLabel(INVITATION_COPY.publicLinkLabel).inputValue();
+  const path = new URL(url).pathname;
+
+  return { id, path, slug: path.replace(/^\/i\//u, ""), url };
+}
+
+/**
+ * One isolated guest browser: its own cookies and its own client address, so a sign-in, a language choice, an access
+ * token, or a spent rate-limit budget never couples two tests (or the owner's own session with the guest's).
+ *
+ * `reducedMotion` is «reduce» because the opening animation is F10's own behavior, already proven in its own right: a
+ * guest who asked for less motion reads the invitation directly, so these journeys never race a three-second overlay
+ * for the first click. A script-free context (`javaScriptEnabled: false`) renders the same server HTML with no overlay
+ * at all, which is what the script-off cases prove.
+ */
+export async function newGuestContext(
+  browser: Browser,
+  clientIp: string,
+  options: { readonly javaScriptEnabled?: boolean } = {},
+): Promise<BrowserContext> {
+  return browser.newContext({
+    baseURL: WEB_ORIGIN,
+    locale: "es-MX",
+    reducedMotion: "reduce",
+    extraHTTPHeaders: { [EDGE_CLIENT_IP_HEADER]: clientIp },
+    ...(options.javaScriptEnabled === false ? { javaScriptEnabled: false } : {}),
+  });
+}

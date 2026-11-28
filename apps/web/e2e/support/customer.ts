@@ -95,10 +95,15 @@ export function otherCode(code: string): string {
  * what that tab still owes («Contenido · faltan 6»).
  */
 
+/** The editor's own answer is one round trip through the web to the API; a browser sharing the server's CPU with
+ * others queues behind them, so the wait is generous and hides latency, never a missing save. */
+const SAVED_TIMEOUT_MS = 30_000;
+
 /** Waits until the editor's status line says the last change is stored. */
 export async function waitForSaved(page: Page): Promise<void> {
   await expect(page.getByRole("status", { name: AUTOSAVE_COPY.regionLabel })).toContainText(
     new RegExp(`${AUTOSAVE_COPY.savedMoment}|${AUTOSAVE_COPY.allSaved}`),
+    { timeout: SAVED_TIMEOUT_MS },
   );
 }
 
