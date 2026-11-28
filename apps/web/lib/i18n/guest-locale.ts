@@ -139,6 +139,28 @@ export function resolveGuestLocale(input: GuestLocaleInput): Locale {
   return rememberedLocale(input.remembered) ?? DEFAULT_LOCALE;
 }
 
+/**
+ * The locale a lock screen is read in (T3; S3). A locked answer carries the invitation's effective language and nothing
+ * else, so the screen is read in it on the first visit — before this device chose anything — except when the invitation
+ * offers both languages, where the guest's remembered choice still wins, and Spanish stays the last word. An absent
+ * value, or one no invitation stores, reads as Spanish.
+ */
+export function lockedLocale(input: {
+  readonly language?: unknown;
+  readonly remembered?: unknown;
+}): Locale {
+  const language = storedInvitationLanguage(input.language);
+
+  if (language === "en") {
+    return "en";
+  }
+  if (language === "es-en") {
+    return rememberedLocale(input.remembered) ?? DEFAULT_LOCALE;
+  }
+
+  return DEFAULT_LOCALE;
+}
+
 /** Whether one invitation offers the ES / EN switch at all: only `es-en` does (L19.3). */
 export function showsLanguageSwitch(language: unknown): boolean {
   return language === "es-en";

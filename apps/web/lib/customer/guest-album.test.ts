@@ -3,13 +3,16 @@ import { describe, it } from "node:test";
 
 import { GUEST_ALBUM_OWNER_COPY } from "./copy.ts";
 import {
+  GUEST_ALBUM_CURSOR_PARAM,
   GUEST_ALBUM_OWNER_PATHS,
   GUEST_ALBUM_TAB_PARAM,
   type GuestAlbumModerationView,
   guestAlbumModerationView,
   hideGuestPhoto,
   publishGuestPhoto,
+  readGuestAlbumPage,
   receivedAtLabel,
+  requestedGuestAlbumCursor,
   showGuestPhoto,
 } from "./guest-album.ts";
 import type { GuestAlbumRead, GuestPhotoItem } from "../server/invitations-api.ts";
@@ -55,6 +58,7 @@ const READ: GuestAlbumRead = {
   pendingCount: 1,
   publishedCount: 1,
   hiddenCount: 1,
+  nextCursor: null,
 };
 
 function formOf(values: Record<string, string>): FormData {
@@ -77,7 +81,7 @@ function rowsOf(view: GuestAlbumModerationView) {
 
 describe("the moderation view of one invitation's album (F8; L11.6)", () => {
   it("opens the photos waiting for review, each tab stating its own count", () => {
-    const view = guestAlbumModerationView(READ, {}, NOW);
+    const view = guestAlbumModerationView(READ, ID, {}, NOW);
 
     assert.equal(view.tab, "por-revisar");
     assert.equal(view.reviewTab, "Por revisar · 1");
@@ -98,10 +102,11 @@ describe("the moderation view of one invitation's album (F8; L11.6)", () => {
   it("opens the published tab with the hide action and the hidden tab with the show-again action", () => {
     const published = guestAlbumModerationView(
       READ,
+      ID,
       { [GUEST_ALBUM_TAB_PARAM]: "publicadas" },
       NOW,
     );
-    const hidden = guestAlbumModerationView(READ, { [GUEST_ALBUM_TAB_PARAM]: "ocultas" }, NOW);
+    const hidden = guestAlbumModerationView(READ, ID, { [GUEST_ALBUM_TAB_PARAM]: "ocultas" }, NOW);
 
     assert.equal(published.tab, "publicadas");
     assert.deepEqual(published.action, { kind: "hide", label: "Ocultar" });
@@ -118,7 +123,7 @@ describe("the moderation view of one invitation's album (F8; L11.6)", () => {
   });
 
   it("names a photo whose uploader left no name, and describes it for a reader that cannot see it", () => {
-    const view = guestAlbumModerationView(READ, { [GUEST_ALBUM_TAB_PARAM]: "ocultas" }, NOW);
+    const view = guestAlbumModerationView(READ, ID, { [GUEST_ALBUM_TAB_PARAM]: "ocultas" }, NOW);
 
     assert.deepEqual(rowsOf(view), [
       {
@@ -132,14 +137,14 @@ describe("the moderation view of one invitation's album (F8; L11.6)", () => {
 
   it("falls back to the photos waiting for review, which is what the owner comes to do", () => {
     assert.equal(
-      guestAlbumModerationView(READ, { [GUEST_ALBUM_TAB_PARAM]: "todas" }, NOW).tab,
+      guestAlbumModerationView(READ, ID, { [GUEST_ALBUM_TAB_PARAM]: "todas" }, NOW).tab,
       "por-revisar",
     );
   });
 
   it("states the retention of hidden and never published photos in words on every tab", () => {
     for (const tab of ["por-revisar", "publicadas", "ocultas"]) {
-      const view = guestAlbumModerationView(READ, { [GUEST_ALBUM_TAB_PARAM]: tab }, NOW);
+      const view = guestAlbumModerationView(READ, ID, { [GUEST_ALBUM_TAB_PARAM]: tab }, NOW);
 
       assert.equal(view.retentionNote, GUEST_ALBUM_OWNER_COPY.retentionNote);
       assert.match(view.retentionNote, /30 días/);
@@ -152,20 +157,103 @@ describe("the moderation view of one invitation's album (F8; L11.6)", () => {
       pendingCount: 0,
       publishedCount: 0,
       hiddenCount: 0,
+      nextCursor: null,
     };
 
     assert.equal(
-      guestAlbumModerationView(empty, {}, NOW).emptyNote,
+      guestAlbumModerationView(empty, ID, {}, NOW).emptyNote,
       GUEST_ALBUM_OWNER_COPY.emptyReview,
     );
     assert.equal(
-      guestAlbumModerationView(empty, { [GUEST_ALBUM_TAB_PARAM]: "publicadas" }, NOW).emptyNote,
+      guestAlbumModerationView(empty, ID, { [GUEST_ALBUM_TAB_PARAM]: "publicadas" }, NOW).emptyNote,
       GUEST_ALBUM_OWNER_COPY.emptyPublished,
     );
     assert.equal(
-      guestAlbumModerationView(empty, { [GUEST_ALBUM_TAB_PARAM]: "ocultas" }, NOW).emptyNote,
+      guestAlbumModerationView(empty, ID, { [GUEST_ALBUM_TAB_PARAM]: "ocultas" }, NOW).emptyNote,
       GUEST_ALBUM_OWNER_COPY.emptyHidden,
     );
+  });
+});
+
+// The owner pages through an album longer than one read (T3; S2): one server-rendered «Ver más» link per tab, built
+// from the cursor the API answered, and a cursor a stale address invented shows the first page instead of an error.
+describe("the paging of the album (T3; S2)", () => {
+  const CURSOR = "eyJjcmVhdGVkQXQiOiIyMDI2LTEyLTAxVDEwOjAwOjAwLjAwMFoifQ";
+
+  it("offers «Ver más» with the next cursor, on the tab the query opened", () => {
+    const review = guestAlbumModerationView({ ...READ, nextCursor: CURSOR }, ID, {}, NOW);
+    const published = guestAlbumModerationView(
+      { ...READ, nextCursor: CURSOR },
+      ID,
+      { [GUEST_ALBUM_TAB_PARAM]: "publicadas" },
+      NOW,
+    );
+    const last = guestAlbumModerationView(READ, ID, { [GUEST_ALBUM_TAB_PARAM]: "ocultas" }, NOW);
+
+    assert.equal(review.moreHref, `${GUEST_ALBUM_OWNER_PATHS.page(ID)}?cursor=${CURSOR}`);
+    assert.equal(
+      published.moreHref,
+      `${GUEST_ALBUM_OWNER_PATHS.page(ID)}?${GUEST_ALBUM_TAB_PARAM}=publicadas&cursor=${CURSOR}`,
+    );
+    assert.equal(review.moreLabel, GUEST_ALBUM_OWNER_COPY.more);
+    // The last page offers nothing: the API answered no cursor and there is nothing after it.
+    assert.equal(last.moreHref, undefined);
+  });
+
+  it("keeps the per-state counts as the whole album's, even for a page that holds one of them", () => {
+    const view = guestAlbumModerationView(
+      { photos: [], pendingCount: 240, publishedCount: 55, hiddenCount: 7, nextCursor: CURSOR },
+      ID,
+      { [GUEST_ALBUM_TAB_PARAM]: "publicadas" },
+      NOW,
+    );
+
+    assert.equal(view.reviewTab, GUEST_ALBUM_OWNER_COPY.reviewTab(240));
+    assert.equal(view.publishedTab, GUEST_ALBUM_OWNER_COPY.publishedTab(55));
+    assert.equal(view.hiddenTab, GUEST_ALBUM_OWNER_COPY.hiddenTab(7));
+  });
+
+  it("reads only a single, non-empty cursor out of the query", () => {
+    assert.equal(requestedGuestAlbumCursor({ [GUEST_ALBUM_CURSOR_PARAM]: CURSOR }), CURSOR);
+    for (const value of [undefined, "", [CURSOR], [CURSOR, CURSOR], "x".repeat(1025), 7]) {
+      assert.equal(
+        requestedGuestAlbumCursor({ [GUEST_ALBUM_CURSOR_PARAM]: value as never }),
+        undefined,
+        JSON.stringify(value),
+      );
+    }
+  });
+
+  it("asks for the page the cursor names and falls back to the first page when the API refuses it", async () => {
+    const asked: Array<string | undefined> = [];
+    const firstPage: GuestAlbumRead = { ...READ, nextCursor: null };
+    const api = {
+      album: async (id: string, cursor?: string) => {
+        asked.push(cursor);
+        assert.equal(id, ID);
+        return asked.length === 1
+          ? { ok: false as const, failure: "invalid-cursor" as const }
+          : { ok: true as const, value: firstPage };
+      },
+    };
+
+    assert.deepEqual(await readGuestAlbumPage(api, ID, CURSOR), { ok: true, value: firstPage });
+    assert.deepEqual(asked, [CURSOR, undefined]);
+    // A read that never named a cursor is a single request, and so is one that failed for another reason.
+    asked.length = 0;
+    await readGuestAlbumPage(api, ID, undefined);
+    assert.deepEqual(asked, [undefined]);
+
+    const refusedAsked: Array<string | undefined> = [];
+    const refused = {
+      album: async (id: string, cursor?: string) => {
+        refusedAsked.push(cursor);
+        assert.equal(id, ID);
+        return { ok: false as const, failure: "not-found" as const };
+      },
+    };
+    await readGuestAlbumPage(refused, ID, CURSOR);
+    assert.deepEqual(refusedAsked, [CURSOR]);
   });
 });
 

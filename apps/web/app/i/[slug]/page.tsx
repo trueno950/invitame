@@ -8,7 +8,7 @@ import { guestText } from "../../../lib/i18n/guest-texts.ts";
 import {
   LANGUAGE_COOKIE,
   languageChoicePath,
-  rememberedLocale,
+  lockedLocale,
   requestedLocale,
   resolveGuestLocale,
 } from "../../../lib/i18n/guest-locale.ts";
@@ -26,7 +26,6 @@ import {
   type LockScreenView,
   lockedRedirectSlug,
 } from "../../../lib/public/invitation-lock.ts";
-import { DEFAULT_LOCALE } from "../../../lib/i18n/locale.ts";
 import { lockWriteNotice } from "../../../lib/public/invitation-lock-write.ts";
 import { invitationMetadata, publicInvitationPath } from "../../../lib/public/invitation-page.ts";
 import { rendererAcceptsProps } from "../../../lib/public/invitation-render.ts";
@@ -94,8 +93,15 @@ export async function generateMetadata({
       loaded.status === "unavailable"
         ? PUBLIC_INVITATION_COPY.unavailableTitle
         : loaded.status === "locked"
-          ? // A locked page names nothing of the invitation: its share metadata is the lock screen's own generic line.
-            guestText(DEFAULT_LOCALE, "lock.privateTitle")
+          ? // A locked page names nothing of the invitation but its language: the share title is the lock screen's own
+            // generic line, in the language that screen is read in (T3; S3).
+            guestText(
+              lockedLocale({
+                language: loaded.language,
+                remembered: cookieJar.get(LANGUAGE_COOKIE)?.value,
+              }),
+              "lock.privateTitle",
+            )
           : PUBLIC_INVITATION_COPY.notFoundTitle,
     ...NO_INDEX,
   };
@@ -130,9 +136,13 @@ export default async function PublicInvitationPage({
     if (current !== undefined) {
       permanentRedirect(publicInvitationPath(current));
     }
-    // A locked answer carries no invitation data at all — not even its language setting (L18.3) — so the screen is read in
-    // the language this device remembered for this invitation, and in Spanish when it remembers none (F14; L19.2).
-    const locale = rememberedLocale(cookieJar.get(LANGUAGE_COOKIE)?.value) ?? DEFAULT_LOCALE;
+    // A locked answer carries no invitation data but the effective language of the invitation, which is not an
+    // invitation fact (T3; S3): an English-only invitation draws this screen in English on the first visit, while an
+    // invitation that offers both languages keeps the choice this device remembered, and Spanish last (F14; L19.2).
+    const locale = lockedLocale({
+      language: loaded.language,
+      remembered: cookieJar.get(LANGUAGE_COOKIE)?.value,
+    });
     // The page draws the lock screen with the one fact the answer carried, the notice of a refused attempt, or the one of a
     // public write the access code refused before it reached its route.
     const notice = lockNotice(parameters, locale) ?? lockWriteNotice(parameters, locale);

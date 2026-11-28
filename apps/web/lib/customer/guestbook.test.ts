@@ -2,10 +2,13 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import {
+  GUESTBOOK_CURSOR_PARAM,
   GUESTBOOK_OWNER_PATHS,
   GUESTBOOK_TAB_PARAM,
   guestbookModerationView,
   hideGuestbookEntry,
+  readGuestbookPage,
+  requestedGuestbookCursor,
   setGuestbookEntryHidden,
   showGuestbookEntry,
   signedAtLabel,
@@ -40,6 +43,7 @@ const READ: GuestbookRead = {
   ],
   visibleCount: 1,
   hiddenCount: 1,
+  nextCursor: null,
 };
 
 function formOf(values: Record<string, string>): FormData {
@@ -53,7 +57,7 @@ function formOf(values: Record<string, string>): FormData {
 
 describe("the moderation view of one invitation's guestbook (F7; L10.6)", () => {
   it("splits the entries into the two tabs, each with its count and its own rows", () => {
-    const view = guestbookModerationView(READ, {}, NOW);
+    const view = guestbookModerationView(READ, ID, {}, NOW);
 
     assert.equal(view.visibleTab, GUESTBOOK_OWNER_COPY.visibleTab(1));
     assert.equal(view.hiddenTab, GUESTBOOK_OWNER_COPY.hiddenTab(1));
@@ -76,24 +80,125 @@ describe("the moderation view of one invitation's guestbook (F7; L10.6)", () => 
   });
 
   it("opens the visible tab by default and the hidden one when the query names it", () => {
-    assert.equal(guestbookModerationView(READ, {}, NOW).tab, "visibles");
+    assert.equal(guestbookModerationView(READ, ID, {}, NOW).tab, "visibles");
     assert.equal(
-      guestbookModerationView(READ, { [GUESTBOOK_TAB_PARAM]: "ocultos" }, NOW).tab,
+      guestbookModerationView(READ, ID, { [GUESTBOOK_TAB_PARAM]: "ocultos" }, NOW).tab,
       "ocultos",
     );
     // Anything the page does not know falls back to the visible messages, which is what the owner expects to see.
     assert.equal(
-      guestbookModerationView(READ, { [GUESTBOOK_TAB_PARAM]: "TODOS" }, NOW).tab,
+      guestbookModerationView(READ, ID, { [GUESTBOOK_TAB_PARAM]: "TODOS" }, NOW).tab,
       "visibles",
     );
   });
 
   it("renders nothing for the tab that has no message, so the page can show its own empty note", () => {
-    const view = guestbookModerationView({ entries: [], visibleCount: 0, hiddenCount: 0 }, {}, NOW);
+    const view = guestbookModerationView(
+      { entries: [], visibleCount: 0, hiddenCount: 0, nextCursor: null },
+      ID,
+      {},
+      NOW,
+    );
 
     assert.deepEqual(view.visible, []);
     assert.deepEqual(view.hidden, []);
     assert.equal(view.visibleTab, GUESTBOOK_OWNER_COPY.visibleTab(0));
+  });
+});
+
+// The owner pages through a wall longer than one read (T3; S2): the screen offers one server-rendered «Ver más» link,
+// built from the cursor the API answered, and a cursor a hand-edited address invented shows the first page instead.
+describe("the paging of the guestbook (T3; S2)", () => {
+  const CURSOR = "eyJjcmVhdGVkQXQiOiIyMDI2LTEyLTAxVDEwOjAwOjAwLjAwMFoifQ";
+
+  it("offers «Ver más» with the next cursor, on the tab the query opened", () => {
+    const first = guestbookModerationView({ ...READ, nextCursor: CURSOR }, ID, {}, NOW);
+    const hidden = guestbookModerationView(
+      { ...READ, nextCursor: CURSOR },
+      ID,
+      { [GUESTBOOK_TAB_PARAM]: "ocultos" },
+      NOW,
+    );
+    const last = guestbookModerationView(READ, ID, {}, NOW);
+
+    assert.equal(first.moreHref, `${GUESTBOOK_OWNER_PATHS.page(ID)}?cursor=${CURSOR}`);
+    assert.equal(
+      hidden.moreHref,
+      `${GUESTBOOK_OWNER_PATHS.page(ID)}?${GUESTBOOK_TAB_PARAM}=ocultos&cursor=${CURSOR}`,
+    );
+    assert.equal(first.moreLabel, GUESTBOOK_OWNER_COPY.more);
+    // The last page offers nothing: the API answered no cursor and there is nothing after it.
+    assert.equal(last.moreHref, undefined);
+  });
+
+  it("keeps the per-state counts as the whole wall's, even for a page that holds one of them", () => {
+    const view = guestbookModerationView(
+      { entries: [], visibleCount: 900, hiddenCount: 20, nextCursor: CURSOR },
+      ID,
+      {},
+      NOW,
+    );
+
+    assert.equal(view.visibleTab, GUESTBOOK_OWNER_COPY.visibleTab(900));
+    assert.equal(view.hiddenTab, GUESTBOOK_OWNER_COPY.hiddenTab(20));
+    assert.deepEqual(view.visible, []);
+  });
+
+  it("reads only a single, non-empty cursor out of the query", () => {
+    assert.equal(requestedGuestbookCursor({ [GUESTBOOK_CURSOR_PARAM]: CURSOR }), CURSOR);
+    for (const value of [undefined, "", [CURSOR], [CURSOR, CURSOR], "x".repeat(1025), 7]) {
+      assert.equal(
+        requestedGuestbookCursor({ [GUESTBOOK_CURSOR_PARAM]: value as never }),
+        undefined,
+        JSON.stringify(value),
+      );
+    }
+  });
+
+  it("asks for the page the cursor names and falls back to the first page when the API refuses it", async () => {
+    const asked: Array<string | undefined> = [];
+    const firstPage: GuestbookRead = { ...READ, nextCursor: null };
+    const api = {
+      guestbook: async (id: string, cursor?: string) => {
+        asked.push(cursor);
+        assert.equal(id, ID);
+        return asked.length === 1
+          ? { ok: false as const, failure: "invalid-cursor" as const }
+          : { ok: true as const, value: firstPage };
+      },
+    };
+
+    assert.deepEqual(await readGuestbookPage(api, ID, CURSOR), { ok: true, value: firstPage });
+    assert.deepEqual(asked, [CURSOR, undefined]);
+    // A read that never named a cursor is a single request, and so is one that failed for another reason.
+    asked.length = 0;
+    await readGuestbookPage(api, ID, undefined);
+    assert.deepEqual(asked, [undefined]);
+
+    const refusedAsked: Array<string | undefined> = [];
+    const refused = {
+      guestbook: async (id: string, cursor?: string) => {
+        refusedAsked.push(cursor);
+        assert.equal(id, ID);
+        return { ok: false as const, failure: "not-found" as const };
+      },
+    };
+    await readGuestbookPage(refused, ID, CURSOR);
+    assert.deepEqual(refusedAsked, [CURSOR]);
+  });
+
+  it("answers the page's own sentence when showing an entry again is refused by the cap (T3; S1)", async () => {
+    const target = await showGuestbookEntry(
+      {
+        setGuestbookEntryHidden: async () => ({
+          ok: false as const,
+          failure: "guestbook-full" as const,
+        }),
+      },
+      formOf({ id: ID, entryId: ENTRY_ID }),
+    );
+
+    assert.equal(target, `${GUESTBOOK_OWNER_PATHS.page(ID)}?error=guestbook-full`);
   });
 });
 

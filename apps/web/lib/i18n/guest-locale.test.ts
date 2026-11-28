@@ -10,6 +10,7 @@ import {
   languageChoicePath,
   languageCookie,
   languageCookiePath,
+  lockedLocale,
   rememberedLocale,
   requestedLocale,
   resolveGuestLocale,
@@ -95,6 +96,32 @@ describe("the locale of one guest page (F14; L19.2, L19.3)", () => {
     assert.equal(rememberedLocale("en"), "en");
     assert.equal(rememberedLocale(" es"), undefined);
     assert.equal(rememberedLocale(undefined), undefined);
+  });
+});
+
+// The lock screen of a password-protected invitation carries no invitation data, but the language of the invitation is
+// not an invitation fact (T3; S3): an English-only invitation draws its lock screen in English on the first visit, while
+// an invitation that offers both languages keeps the guest's own choice.
+describe("the language of a lock screen (T3; S3)", () => {
+  it("reads the locked answer's language in English when the invitation stores English", () => {
+    // Nothing is remembered on this device yet: the invitation's own language is what the guest reads first.
+    assert.equal(lockedLocale({ language: "en" }), "en");
+    // A Spanish choice remembered on another invitation's page does not turn an English-only screen back to Spanish.
+    assert.equal(lockedLocale({ language: "en", remembered: "es" }), "en");
+  });
+
+  it("keeps the guest's own choice when the invitation offers both languages, and Spanish when none is remembered", () => {
+    assert.equal(lockedLocale({ language: "es-en", remembered: "en" }), "en");
+    assert.equal(lockedLocale({ language: "es-en", remembered: "es" }), "es");
+    assert.equal(lockedLocale({ language: "es-en" }), "es");
+    // A cookie no guest could have set is not a choice.
+    assert.equal(lockedLocale({ language: "es-en", remembered: "fr" }), "es");
+  });
+
+  it("answers Spanish for a Spanish-only invitation, for an absent language, and for a value no invitation stores", () => {
+    assert.equal(lockedLocale({ language: "es", remembered: "en" }), "es");
+    assert.equal(lockedLocale({ language: undefined, remembered: "en" }), "es");
+    assert.equal(lockedLocale({ language: "es-MX" }), "es");
   });
 });
 

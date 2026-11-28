@@ -228,6 +228,7 @@ describe("the guest text dictionary (F14; L19.2)", () => {
       "notice.guestbook.closed": GUESTBOOK_NOTICE_COPY.closed,
       "notice.guestbook.limited": GUESTBOOK_NOTICE_COPY.limited,
       "notice.guestbook.unavailable": GUESTBOOK_NOTICE_COPY.unavailable,
+      "notice.guestbook.full": GUESTBOOK_NOTICE_COPY.full,
       "notice.album.uploaded": GUEST_ALBUM_NOTICE_COPY.uploaded,
       "notice.album.invalid": GUEST_ALBUM_NOTICE_COPY.invalid,
       "notice.album.closed": GUEST_ALBUM_NOTICE_COPY.closed,

@@ -19,6 +19,7 @@ import {
   parseOwnedInvitation,
   parsePlaceSuggestions,
   parseGuestAlbumRead,
+  parseGuestbookRead,
   parseGuestPhoto,
   parseRsvpRead,
   parseRsvpSettings,
@@ -1617,25 +1618,64 @@ const albumAt = (origin: string) => ({ ...ALBUM_READ, photos: [photoAt(origin)] 
 const parseAlbum = (value: unknown): unknown => parseGuestAlbumRead(value, MEDIA_ORIGIN);
 const parsePhoto = (value: unknown): unknown => parseGuestPhoto(value, MEDIA_ORIGIN);
 
-describe("the owner's album read (F8; L11.6)", () => {
+describe("the owner's album read (F8; L11.6, T3; S2)", () => {
   it("reads every photo with its state and the three counts", async () => {
     answer(200, albumAt(apiOrigin));
 
     const read = await client().album(ID);
 
-    assert.deepEqual(read, { ok: true, value: albumAt(apiOrigin) });
+    assert.deepEqual(read, { ok: true, value: { ...albumAt(apiOrigin), nextCursor: null } });
     assert.equal(received[0]?.method, "GET");
     assert.equal(received[0]?.url, `/invitations/${ID}/guest-photos`);
     assert.equal(received[0]?.headers.cookie, SESSION_COOKIE);
     assert.deepEqual(parsePhoto(PHOTO), PHOTO);
   });
 
-  it("refuses a body whose counts disagree with the photos, or a photo that is not this contract", () => {
+  // The counts are the whole album's, not the page's: one photo travels while the album holds fifteen.
+  const ALBUM_PAGE = {
+    photos: [PHOTO],
+    pendingCount: 4,
+    publishedCount: 9,
+    hiddenCount: 2,
+    nextCursor: "eyJjcmVhdGVkQXQiOiIyMDI2LTEyLTAxVDEwOjAwOjAwLjAwMFoifQ",
+  };
+
+  it("reads a page whose counts are the whole album's and the cursor of the next page", async () => {
+    answer(200, { ...ALBUM_PAGE, photos: [photoAt(apiOrigin)] });
+
+    assert.deepEqual(await client().album(ID), {
+      ok: true,
+      value: { ...ALBUM_PAGE, photos: [photoAt(apiOrigin)] },
+    });
+    assert.equal(received[0]?.url, `/invitations/${ID}/guest-photos`);
+  });
+
+  it("sends the cursor it was given as the one query value the API reads", async () => {
+    answer(200, { ...ALBUM_PAGE, photos: [photoAt(apiOrigin)] });
+
+    assert.deepEqual(await client().album(ID, "abc 123"), {
+      ok: true,
+      value: { ...ALBUM_PAGE, photos: [photoAt(apiOrigin)] },
+    });
+    assert.equal(received[0]?.url, `/invitations/${ID}/guest-photos?cursor=abc%20123`);
+  });
+
+  it("reads an older body with no cursor as the last page, its counts taken as the page's own (L20)", async () => {
+    answer(200, albumAt(apiOrigin));
+
+    assert.deepEqual(await client().album(ID), {
+      ok: true,
+      value: { ...albumAt(apiOrigin), nextCursor: null },
+    });
+  });
+
+  it("refuses counts below the rows of their state, a cursor that is not one, or a photo that is not this contract", () => {
     for (const value of [
-      { ...ALBUM_READ, pendingCount: 2 },
-      { ...ALBUM_READ, publishedCount: 1 },
+      { ...ALBUM_READ, pendingCount: 0 },
       { ...ALBUM_READ, hiddenCount: -1 },
-      { ...ALBUM_READ, pendingCount: 1.5 },
+      { ...ALBUM_READ, publishedCount: 1.5 },
+      { ...ALBUM_READ, nextCursor: "" },
+      { ...ALBUM_READ, nextCursor: 3 },
       {
         photos: [{ ...PHOTO, status: "APPROVED" }],
         pendingCount: 0,
@@ -1661,13 +1701,22 @@ describe("the owner's album read (F8; L11.6)", () => {
     }
   });
 
+  it("maps a cursor this API did not write to its own failure, so the page falls back to the first page", async () => {
+    answer(400, { code: "INVALID_CURSOR" });
+
+    assert.deepEqual(await client().album(ID, "not-a-cursor"), {
+      ok: false,
+      failure: "invalid-cursor",
+    });
+  });
+
   it("keeps the album of a package that stopped granting the key, so the owner's screen never disappears", async () => {
     // Moderation is never gated by the catalog: the API still answers what the invitation already received.
     answer(200, { photos: [], pendingCount: 0, publishedCount: 0, hiddenCount: 0 });
 
     assert.deepEqual(await client().album(ID), {
       ok: true,
-      value: { photos: [], pendingCount: 0, publishedCount: 0, hiddenCount: 0 },
+      value: { photos: [], pendingCount: 0, publishedCount: 0, hiddenCount: 0, nextCursor: null },
     });
   });
 
@@ -1676,6 +1725,98 @@ describe("the owner's album read (F8; L11.6)", () => {
 
     assert.deepEqual(await client().album(ID), { ok: false, failure: "not-found" });
     assert.deepEqual(await client().album("not-an-id"), { ok: false, failure: "not-found" });
+    assert.equal(received.length, 1);
+  });
+});
+
+// The owner's guestbook read (F7; L10.6) is paged the same way the album is (T3; S2): the entries of one page, the
+// counts of the whole wall, and the cursor of the next page, absent in a body written before the cursors existed.
+const ENTRY_ID = "7b6f3e0e-8c1e-4b8e-9a51-2f7d1c3a9e17";
+const ENTRY = {
+  id: ENTRY_ID,
+  authorName: "Sofía y Jorge",
+  message: "Nos vemos en la pista.",
+  hidden: false,
+  createdAt: AT,
+};
+const GUESTBOOK_WALL = {
+  entries: [ENTRY],
+  visibleCount: 1,
+  hiddenCount: 0,
+};
+const GUESTBOOK_PAGE = {
+  entries: [ENTRY],
+  visibleCount: 12,
+  hiddenCount: 3,
+  nextCursor: "eyJjcmVhdGVkQXQiOiIyMDI2LTEyLTAxVDEwOjAwOjAwLjAwMFoifQ",
+};
+
+const parseGuestbook = (value: unknown): unknown => parseGuestbookRead(value);
+
+describe("the owner's guestbook read (F7; L10.6, T3; S2)", () => {
+  it("reads a page whose counts are the whole wall's and the cursor of the next page", async () => {
+    answer(200, GUESTBOOK_PAGE);
+
+    assert.deepEqual(await client().guestbook(ID), { ok: true, value: GUESTBOOK_PAGE });
+    assert.equal(received[0]?.method, "GET");
+    assert.equal(received[0]?.url, `/invitations/${ID}/guestbook`);
+    assert.equal(received[0]?.headers.cookie, SESSION_COOKIE);
+  });
+
+  it("sends the cursor it was given as the one query value the API reads", async () => {
+    answer(200, GUESTBOOK_PAGE);
+
+    assert.deepEqual(await client().guestbook(ID, "abc 123"), { ok: true, value: GUESTBOOK_PAGE });
+    assert.equal(received[0]?.url, `/invitations/${ID}/guestbook?cursor=abc%20123`);
+  });
+
+  it("reads an older body with no cursor as the last page, its counts taken as the page's own (L20)", async () => {
+    answer(200, GUESTBOOK_WALL);
+
+    assert.deepEqual(await client().guestbook(ID), {
+      ok: true,
+      value: { ...GUESTBOOK_WALL, nextCursor: null },
+    });
+  });
+
+  it("refuses counts below the rows of their state, a cursor that is not one, or an entry that is not this contract", () => {
+    for (const value of [
+      { ...GUESTBOOK_WALL, visibleCount: 0 },
+      { ...GUESTBOOK_WALL, hiddenCount: -1 },
+      { ...GUESTBOOK_WALL, visibleCount: 1.5 },
+      { ...GUESTBOOK_WALL, nextCursor: "" },
+      { ...GUESTBOOK_WALL, nextCursor: 3 },
+      {
+        entries: [{ ...ENTRY, hidden: "yes" }],
+        visibleCount: 1,
+        hiddenCount: 0,
+      },
+      {
+        entries: [{ ...ENTRY, message: "" }],
+        visibleCount: 1,
+        hiddenCount: 0,
+      },
+      { entries: {}, visibleCount: 0, hiddenCount: 0 },
+      null,
+    ]) {
+      assert.equal(parseGuestbook(value), undefined, JSON.stringify(value).slice(0, 80));
+    }
+  });
+
+  it("maps a cursor this API did not write to its own failure, so the page falls back to the first page", async () => {
+    answer(400, { code: "INVALID_CURSOR" });
+
+    assert.deepEqual(await client().guestbook(ID, "not-a-cursor"), {
+      ok: false,
+      failure: "invalid-cursor",
+    });
+  });
+
+  it("answers not-found for another owner's invitation and sends no request for an id that is not one", async () => {
+    answer(404, { code: "INVITATION_NOT_FOUND" });
+
+    assert.deepEqual(await client().guestbook(ID), { ok: false, failure: "not-found" });
+    assert.deepEqual(await client().guestbook("not-an-id"), { ok: false, failure: "not-found" });
     assert.equal(received.length, 1);
   });
 });

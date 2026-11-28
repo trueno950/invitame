@@ -128,6 +128,21 @@ describe("the notice of a signature (F7; L10.3)", () => {
     assert.equal(guestbookNotice({ [GUESTBOOK_NOTICE_PARAM]: "PAGADA" }), undefined);
     assert.equal(guestbookNotice({}), undefined);
   });
+
+  it("says the same neutral sentence in Spanish and in English when the wall is full (T3; S1)", () => {
+    assert.deepEqual(guestbookNotice({ [GUESTBOOK_NOTICE_PARAM]: "full" }), {
+      code: "full",
+      message: GUESTBOOK_NOTICE_COPY.full,
+    });
+    assert.equal(
+      guestbookNotice({ [GUESTBOOK_NOTICE_PARAM]: "full" }, "en")?.message,
+      "This invitation's guestbook is already full.",
+    );
+    assert.equal(
+      GUESTBOOK_NOTICE_COPY.full,
+      "El libro de firmas de esta invitación ya está lleno.",
+    );
+  });
 });
 
 describe("one submitted signature through the server action (F7; L10.3)", () => {
@@ -179,6 +194,7 @@ describe("one submitted signature through the server action (F7; L10.3)", () => 
       [refused("closed"), "closed"],
       [refused("rate-limited"), "limited"],
       [refused("locked"), "locked"],
+      [refused("full"), "full"],
       [refused("not-found"), "unavailable"],
     ];
 
@@ -235,6 +251,6 @@ describe("one submitted signature through the server action (F7; L10.3)", () => 
 });
 
 /** A refusal answer, as the client maps one. */
-function refused(failure: "invalid" | "closed" | "rate-limited" | "locked" | "not-found") {
+function refused(failure: "invalid" | "closed" | "rate-limited" | "locked" | "full" | "not-found") {
   return { ok: false as const, failure };
 }

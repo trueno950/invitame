@@ -285,11 +285,16 @@ export interface GuestbookEntry {
   readonly createdAt: string;
 }
 
-/** The owner's read of one invitation's guestbook: every entry and the counts of the two tabs (F7; L10.6). */
+/**
+ * One page of the owner's guestbook read (F7; L10.6, T3; S2): the entries of that page newest first, the counts of the
+ * whole wall — never of the page — and the cursor of the page after it, null on the last one.
+ */
 export interface GuestbookRead {
   readonly entries: GuestbookEntry[];
   readonly visibleCount: number;
   readonly hiddenCount: number;
+  /** The opaque cursor of the next page, or null when this is the last one. Absent in a body written before it. */
+  readonly nextCursor: string | null;
 }
 
 /** The three states of one guest photo (F8; L11.1): pending the owner's review, published, or hidden again. */
@@ -308,12 +313,17 @@ export interface GuestPhotoItem {
   readonly reviewedAt: string | null;
 }
 
-/** The owner's album read: every photo newest first and one count per state (F8; L11.6). */
+/**
+ * One page of the owner's album read (F8; L11.6, T3; S2): the photos of that page newest first, one count per state of
+ * the whole album — never of the page — and the cursor of the page after it, null on the last one.
+ */
 export interface GuestAlbumRead {
   readonly photos: GuestPhotoItem[];
   readonly pendingCount: number;
   readonly publishedCount: number;
   readonly hiddenCount: number;
+  /** The opaque cursor of the next page, or null when this is the last one. Absent in a body written before it. */
+  readonly nextCursor: string | null;
 }
 
 /** The owner's CSV download: the file and the headers the API sent it with (S1, S4). */
@@ -407,6 +417,10 @@ export interface CreatorPackage {
  * - `guest-seats-below-response`: 409 `GUEST_SEATS_BELOW_RESPONSE`, the seats would not hold the party the guest
  *   already confirmed (G4);
  * - `qr-pass-unavailable`: 409 `QR_PASS_NOT_AVAILABLE`, the package does not grant the access pass (G4);
+ * - `guestbook-full`: 409 `GUESTBOOK_FULL`, the guestbook holds its cap of counted entries, so showing one more
+ *   entry again was refused and nothing was written (T3; S1);
+ * - `invalid-cursor`: 400 `INVALID_CURSOR`, the cursor a page asked with is not one this API wrote, so the page shows
+ *   its first one instead of an error (T3; S2);
  * - `validation`: 400 without a known code, the API refused a field of the request;
  * - `not-editable`: 409 `INVITATION_NOT_EDITABLE`, the draft is archived (A3, S7);
  * - `content-conflict`: 409 `INVITATION_CONTENT_CONFLICT`, a content write named a version another writer moved (S2);
@@ -452,6 +466,8 @@ export type InvitationFailure =
   | "guest-photo-not-found"
   | "guest-seats-below-response"
   | "qr-pass-unavailable"
+  | "guestbook-full"
+  | "invalid-cursor"
   | "validation"
   | "not-editable"
   | "content-conflict"
@@ -1336,12 +1352,30 @@ export function parseGuestbookEntry(value: unknown): GuestbookEntry | undefined 
   return { id, authorName, message, hidden, createdAt };
 }
 
-/** A whole count of the guestbook read, never negative. */
+/** A whole count of an owner's read, never negative. */
 function isGuestbookCount(value: unknown): value is number {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
 }
 
-/** The owner's read of the guestbook, or undefined when the body breaks the contract (F7; L10.6). */
+/** The widest cursor this client accepts; the API's own is far shorter, so a wider value is not one it wrote. */
+const PAGE_CURSOR_MAX_LENGTH = 1024;
+
+/**
+ * The cursor of the page after one read, or undefined when the field is not one this client will echo: an absent field
+ * is an API written before the cursors and reads as the last page (L20), and a value that is not a short text is not
+ * this contract.
+ */
+function parseNextCursor(value: unknown): string | null | undefined {
+  if (value === undefined || value === null) {
+    return null;
+  }
+
+  return typeof value === "string" && value.length >= 1 && value.length <= PAGE_CURSOR_MAX_LENGTH
+    ? value
+    : undefined;
+}
+
+/** The owner's read of the guestbook, or undefined when the body breaks the contract (F7; L10.6, T3; S2). */
 export function parseGuestbookRead(value: unknown): GuestbookRead | undefined {
   const read = record(value);
 
@@ -1351,17 +1385,24 @@ export function parseGuestbookRead(value: unknown): GuestbookRead | undefined {
 
   const entries = mapAll(read.entries, parseGuestbookEntry);
   const { visibleCount, hiddenCount } = read;
+  const nextCursor = parseNextCursor(read.nextCursor);
 
-  if (entries === undefined || !isGuestbookCount(visibleCount) || !isGuestbookCount(hiddenCount)) {
+  if (
+    entries === undefined ||
+    !isGuestbookCount(visibleCount) ||
+    !isGuestbookCount(hiddenCount) ||
+    nextCursor === undefined
+  ) {
     return undefined;
   }
-  // The counts the screen's tabs show are the entries themselves, so a body that disagrees is not this contract.
+  // The counts the screen's tabs show are the whole wall's, so each one holds at least the entries of its own state
+  // that this page carries; a body that claims fewer is not this contract.
   const hidden = entries.filter((entry) => entry.hidden).length;
-  if (visibleCount !== entries.length - hidden || hiddenCount !== hidden) {
+  if (visibleCount < entries.length - hidden || hiddenCount < hidden) {
     return undefined;
   }
 
-  return { entries, visibleCount, hiddenCount };
+  return { entries, visibleCount, hiddenCount, nextCursor };
 }
 
 // The album routes of the owner (F8; L11.6). The read is every photo with its state and one count per state; the write
@@ -1409,8 +1450,9 @@ export function parseGuestPhoto(value: unknown, apiOrigin: string): GuestPhotoIt
 }
 
 /**
- * The owner's album read, or undefined when the body breaks the contract (F8; L11.6). The counts the screen's tabs show
- * are the photos themselves, so a body that disagrees with them is refused instead of drawing a tab nobody can trust.
+ * One page of the owner's album read, or undefined when the body breaks the contract (F8; L11.6, T3; S2). The counts the
+ * screen's tabs show are the whole album's, so each one holds at least the photos of its own state on this page; a body
+ * that claims fewer is refused instead of drawing a tab nobody can trust.
  */
 export function parseGuestAlbumRead(value: unknown, apiOrigin: string): GuestAlbumRead | undefined {
   const read = record(value);
@@ -1433,11 +1475,13 @@ export function parseGuestAlbumRead(value: unknown, apiOrigin: string): GuestAlb
   }
 
   const { pendingCount, publishedCount, hiddenCount } = read;
+  const nextCursor = parseNextCursor(read.nextCursor);
 
   if (
     !isGuestbookCount(pendingCount) ||
     !isGuestbookCount(publishedCount) ||
-    !isGuestbookCount(hiddenCount)
+    !isGuestbookCount(hiddenCount) ||
+    nextCursor === undefined
   ) {
     return undefined;
   }
@@ -1445,11 +1489,12 @@ export function parseGuestAlbumRead(value: unknown, apiOrigin: string): GuestAlb
   const published = photos.filter((photo) => photo.status === "PUBLISHED").length;
   const hidden = photos.filter((photo) => photo.status === "HIDDEN").length;
 
-  if (pendingCount !== pending || publishedCount !== published || hiddenCount !== hidden) {
+  // Each count is the whole album's, so it holds at least the photos of its own state that this page carries.
+  if (pendingCount < pending || publishedCount < published || hiddenCount < hidden) {
     return undefined;
   }
 
-  return { photos, pendingCount, publishedCount, hiddenCount };
+  return { photos, pendingCount, publishedCount, hiddenCount, nextCursor };
 }
 
 // The guest-list routes of the owner (M6 G4; S1, S4). The list is the guests with the answer each one gave and// their check-in state, never a personal token or a digest; a creation and a rotation answer the plain personal
@@ -1920,6 +1965,8 @@ const CODE_FAILURES: Record<string, InvitationFailure> = {
   GUEST_NOT_FOUND: "guest-not-found",
   GUEST_NOT_CONFIRMED: "guest-not-confirmed",
   GUESTBOOK_ENTRY_NOT_FOUND: "guestbook-entry-not-found",
+  GUESTBOOK_FULL: "guestbook-full",
+  INVALID_CURSOR: "invalid-cursor",
   GUEST_PHOTO_NOT_FOUND: "guest-photo-not-found",
   GUEST_SEATS_BELOW_RESPONSE: "guest-seats-below-response",
   QR_PASS_NOT_AVAILABLE: "qr-pass-unavailable",
@@ -2124,6 +2171,11 @@ export function createInvitationsClient(
     }
 
     throw new ApiClientError(status >= 500 ? "unavailable" : "rejected", status);
+  }
+
+  /** The one query value a paged read asks with, or nothing at all when it asks for the first page (T3; S2). */
+  function cursorQuery(cursor: string | undefined): string {
+    return cursor === undefined ? "" : `?cursor=${encodeURIComponent(cursor)}`;
   }
 
   /** The path of one draft; an id that is not a UUID names nothing, so no request is made. */
@@ -2380,9 +2432,15 @@ export function createInvitationsClient(
       settings: RsvpSettings,
     ): Promise<InvitationResult<RsvpSettings>> =>
       onDraft(id, "/rsvp-settings", (path) => call("PUT", path, settings, parseRsvpSettings)),
-    /** `GET /invitations/:id/guestbook`: every entry with its state and the two counts (F7; L10.6). */
-    guestbook: (id: string): Promise<InvitationResult<GuestbookRead>> =>
-      onDraft(id, "/guestbook", (path) => call("GET", path, undefined, parseGuestbookRead)),
+    /**
+     * `GET /invitations/:id/guestbook`: one page of entries with their state, the counts of the whole wall, and the
+     * cursor of the next page (F7; L10.6, T3; S2). A call with no cursor asks for the first page, which is exactly the
+     * newest 500 entries a web written before the cursors reads.
+     */
+    guestbook: (id: string, cursor?: string): Promise<InvitationResult<GuestbookRead>> =>
+      onDraft(id, `/guestbook${cursorQuery(cursor)}`, (path) =>
+        call("GET", path, undefined, parseGuestbookRead),
+      ),
     /**
      * `PUT /invitations/:id/guestbook/:entryId`: hides one entry or shows it again, and answers the stored entry
      * (F7; L10.6). Called from a server action, because a browser cannot send `PUT`.
@@ -2399,12 +2457,13 @@ export function createInvitationsClient(
         : call("PUT", path, { hidden }, parseGuestbookEntry);
     },
     /**
-     * `GET /invitations/:id/guest-photos`: every photo of the album with its state and one count per state (F8;
-     * L11.6). Owner-only, and never gated by the catalog: a package that stopped granting the key still answers what
-     * the invitation already received, so the owner's screen never disappears.
+     * `GET /invitations/:id/guest-photos`: one page of photos with their state, one count per state of the whole album,
+     * and the cursor of the next page (F8; L11.6, T3; S2). Owner-only, and never gated by the catalog: a package that
+     * stopped granting the key still answers what the invitation already received, so the owner's screen never
+     * disappears.
      */
-    album: (id: string): Promise<InvitationResult<GuestAlbumRead>> =>
-      onDraft(id, "/guest-photos", (path) =>
+    album: (id: string, cursor?: string): Promise<InvitationResult<GuestAlbumRead>> =>
+      onDraft(id, `/guest-photos${cursorQuery(cursor)}`, (path) =>
         call("GET", path, undefined, (value) =>
           parseGuestAlbumRead(value, options.config.apiOrigin),
         ),

@@ -31,6 +31,8 @@ export const GUESTBOOK_NOTICE_CODES = [
   "signed",
   "invalid",
   "closed",
+  // The wall already holds its cap of counted entries, so nothing was stored (T3; S1).
+  "full",
   "limited",
   "unavailable",
   // The invitation asked for its password before the signature reached it (F13; L18.2).
@@ -127,6 +129,7 @@ const NOTICE_KEYS: Readonly<Record<GuestbookNoticeCode, GuestTextKey>> = {
   signed: "notice.guestbook.signed",
   invalid: "notice.guestbook.invalid",
   closed: "notice.guestbook.closed",
+  full: "notice.guestbook.full",
   limited: "notice.guestbook.limited",
   unavailable: "notice.guestbook.unavailable",
   locked: "lock.writeRefused",
@@ -161,10 +164,15 @@ export type PublicGuestbookClient = Pick<PublicInvitationsClient, "submitGuestbo
 
 /** Each refusal of the API, as the notice the guest page shows (L10.3). */
 const RESULT_CODES: Readonly<
-  Record<"invalid" | "closed" | "rate-limited" | "not-found" | "locked", GuestbookNoticeCode>
+  Record<
+    "invalid" | "closed" | "full" | "rate-limited" | "not-found" | "locked",
+    GuestbookNoticeCode
+  >
 > = {
   invalid: "invalid",
   closed: "closed",
+  // The wall holds its cap of counted entries and stored nothing (T3; S1): one neutral sentence, no blame.
+  full: "full",
   "rate-limited": "limited",
   // The invitation stores an access code this device has not unlocked: the page draws its lock screen and says so
   // (F13; L18.2).

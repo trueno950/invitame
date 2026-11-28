@@ -921,6 +921,8 @@ describe("public guestbook submission (F7; L10.3)", () => {
     const refusals: Array<[number, unknown, string]> = [
       [404, { code: "PUBLIC_INVITATION_NOT_FOUND" }, "not-found"],
       [409, { code: "GUESTBOOK_CLOSED" }, "closed"],
+      // The wall holds its cap of visible entries, so the signature stored nothing (T3; S1).
+      [409, { code: "GUESTBOOK_FULL" }, "full"],
       [429, { code: "GUESTBOOK_RATE_LIMITED" }, "rate-limited"],
       [
         400,
@@ -1267,13 +1269,21 @@ describe("the current address of a previous link (F11; L15.3)", () => {
 // answers the token the web stores in its own cookie — or the one neutral refusal, never a reason.
 describe("the locked answer of a public read (F13; L18.2, L18.3)", () => {
   it("maps 423 to the lock state with the display name the API answered", async () => {
-    answer(423, { code: "INVITATION_LOCKED", displayName: "Ana y Luis", redirectTo: null });
+    answer(423, {
+      code: "INVITATION_LOCKED",
+      displayName: "Ana y Luis",
+      redirectTo: null,
+      language: "en",
+    });
 
+    // The effective language is the one invitation fact the locked answer may carry, and the screen is read in it on
+    // the first visit (T3; S3).
     assert.deepEqual(await client().getBySlug(PUBLIC.slug), {
       ok: false,
       failure: "locked",
       displayName: "Ana y Luis",
       redirectTo: null,
+      language: "en",
     });
     assert.equal(received[0]?.url, `/public/invitations/${PUBLIC.slug}`);
   });
@@ -1286,6 +1296,7 @@ describe("the locked answer of a public read (F13; L18.2, L18.3)", () => {
       failure: "locked",
       displayName: null,
       redirectTo: null,
+      language: "es",
     });
   });
 
@@ -1303,10 +1314,11 @@ describe("the locked answer of a public read (F13; L18.2, L18.3)", () => {
       failure: "locked",
       displayName: "Ana y Luis",
       redirectTo: "valentina-xv",
+      language: "es",
     });
   });
 
-  it("reads an absent redirect target as none, for an API written before it (L20)", async () => {
+  it("reads an absent redirect target and an absent language as none and Spanish, for an older API (L20)", async () => {
     answer(423, { code: "INVITATION_LOCKED", displayName: null });
 
     assert.deepEqual(await client().getBySlug(PUBLIC.slug), {
@@ -1314,6 +1326,7 @@ describe("the locked answer of a public read (F13; L18.2, L18.3)", () => {
       failure: "locked",
       displayName: null,
       redirectTo: null,
+      language: "es",
     });
   });
 

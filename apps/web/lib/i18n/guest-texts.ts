@@ -183,6 +183,8 @@ export const SPANISH_GUEST_TEXTS = {
     "Recibimos muchos intentos desde tu conexión. Espera unos minutos e inténtalo de nuevo.",
   "notice.guestbook.unavailable":
     "No pudimos guardar tu mensaje. Inténtalo de nuevo en unos minutos.",
+  /** The wall holds its cap of visible entries, so the signature stored nothing (T3; S1). */
+  "notice.guestbook.full": "El libro de firmas de esta invitación ya está lleno.",
   "notice.album.uploaded": "Gracias, tu foto aparecerá cuando la aprueben.",
   "notice.album.invalid":
     "Revisa tu foto: debe ser un archivo JPG, PNG o WebP y pesar menos de lo permitido.",
@@ -358,6 +360,7 @@ export const ENGLISH_GUEST_TEXTS: Readonly<Record<GuestTextKey, string>> = {
     "We received many attempts from your connection. Wait a few minutes and try again.",
   "notice.guestbook.unavailable":
     "We couldn't save your message. Please try again in a few minutes.",
+  "notice.guestbook.full": "This invitation's guestbook is already full.",
   "notice.album.uploaded": "Thank you, your photo will appear once it's approved.",
   "notice.album.invalid":
     "Please check your photo: it must be a JPG, PNG, or WebP file and within the allowed size.",

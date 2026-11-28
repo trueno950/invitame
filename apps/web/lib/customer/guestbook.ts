@@ -8,6 +8,7 @@ import {
 import type {
   GuestbookEntry,
   GuestbookRead,
+  InvitationResult,
   InvitationsClient,
 } from "../server/invitations-api.ts";
 
@@ -27,6 +28,12 @@ export const GUESTBOOK_OWNER_PATHS = {
 
 /** The query parameter that names the open tab. */
 export const GUESTBOOK_TAB_PARAM = "ver";
+
+/** The query parameter that carries the opaque cursor of the page the owner asked for (T3; S2). */
+export const GUESTBOOK_CURSOR_PARAM = "cursor";
+
+/** The widest cursor one address may carry; the API's own are far shorter, so a wider value is not one it wrote. */
+const PAGE_CURSOR_MAX_LENGTH = 1024;
 
 /** The two tabs of the screen, in the order the design shows them. */
 export const GUESTBOOK_TABS = ["visibles", "ocultos"] as const;
@@ -51,6 +58,13 @@ export interface GuestbookModerationView {
   readonly visible: readonly GuestbookRow[];
   /** The messages of the hidden tab, newest first. */
   readonly hidden: readonly GuestbookRow[];
+  /**
+   * The server-rendered «Ver más» address of the next page, on the tab the query opened, or undefined when the API
+   * answered no cursor because this is the last page (T3; S2). It is a plain link, so paging needs no client script.
+   */
+  readonly moreHref: string | undefined;
+  /** The words of that link. */
+  readonly moreLabel: string;
 }
 
 const HOUR_MS = 3_600_000;
@@ -88,12 +102,14 @@ function rowsOf(entries: readonly GuestbookEntry[], now: Date): GuestbookRow[] {
 }
 
 /**
- * The screen's view of one read (F7; L10.6). The two lists keep the API's order — newest first — and each tab states its
- * own count, so the owner sees how many messages they hid without opening that tab. A query naming another tab falls
- * back to the visible messages, which is what an owner expects to find first.
+ * The screen's view of one page (F7; L10.6, T3; S2). The two lists keep the API's order — newest first — and each tab
+ * states the count of the whole wall, so the owner sees how many messages they hid without opening that tab. A query
+ * naming another tab falls back to the visible messages, which is what an owner expects to find first. The invitation
+ * `id` is only what the link to the next page names.
  */
 export function guestbookModerationView(
   read: GuestbookRead,
+  id: string,
   parameters: Record<string, string | string[] | undefined> = {},
   now: Date = new Date(),
 ): GuestbookModerationView {
@@ -117,7 +133,60 @@ export function guestbookModerationView(
     hiddenTab: GUESTBOOK_OWNER_COPY.hiddenTab(read.hiddenCount),
     visible,
     hidden,
+    moreHref: moreHrefOf(id, read.nextCursor, tab),
+    moreLabel: GUESTBOOK_OWNER_COPY.more,
   };
+}
+
+/**
+ * The address of the next page (T3; S2): the screen it belongs to, the tab the owner has open, and the opaque cursor the
+ * API answered. Nothing here builds a cursor of its own — the API minted it and only it can read it.
+ */
+function moreHrefOf(id: string, nextCursor: string | null, tab: GuestbookTab): string | undefined {
+  if (nextCursor === null) {
+    return undefined;
+  }
+  const query = new URLSearchParams();
+
+  if (tab === "ocultos") {
+    query.set(GUESTBOOK_TAB_PARAM, tab);
+  }
+  query.set(GUESTBOOK_CURSOR_PARAM, nextCursor);
+
+  return `${GUESTBOOK_OWNER_PATHS.page(id)}?${query.toString()}`;
+}
+
+/**
+ * The cursor one request asks its page with (T3; S2), read from the address: an absent value, a repeated one, and
+ * anything too wide to be a cursor this API wrote all ask for the first page, which is what a stale or hand-edited
+ * link should show.
+ */
+export function requestedGuestbookCursor(
+  parameters: Record<string, string | string[] | undefined> = {},
+): string | undefined {
+  const cursor = parameters[GUESTBOOK_CURSOR_PARAM];
+
+  return typeof cursor === "string" && cursor.length >= 1 && cursor.length <= PAGE_CURSOR_MAX_LENGTH
+    ? cursor
+    : undefined;
+}
+
+/**
+ * Reads the page the address asks for (T3; S2). A cursor this API did not write is refused with its own failure: the
+ * screen then reads the first page, because a stale or hand-edited link is not an error the owner can act on. Any other
+ * failure is answered as it came, so an outage still reads as one.
+ */
+export async function readGuestbookPage(
+  api: Pick<InvitationsClient, "guestbook">,
+  id: string,
+  cursor: string | undefined,
+): Promise<InvitationResult<GuestbookRead>> {
+  if (cursor === undefined) {
+    return api.guestbook(id);
+  }
+  const read = await api.guestbook(id, cursor);
+
+  return read.ok || read.failure !== "invalid-cursor" ? read : api.guestbook(id);
 }
 
 /** The call the two moderation writes make. */

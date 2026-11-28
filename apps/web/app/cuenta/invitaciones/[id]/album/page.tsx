@@ -9,6 +9,8 @@ import {
   type GuestAlbumModerationView,
   type GuestAlbumRow,
   guestAlbumModerationView,
+  readGuestAlbumPage,
+  requestedGuestAlbumCursor,
 } from "../../../../../lib/customer/guest-album.ts";
 import {
   INVITATION_PATHS,
@@ -177,9 +179,12 @@ export default async function GuestAlbumPage({
     );
   }
 
+  // The page the address asks for (T3; S2): the API answers one page of the album with the counts of the whole one and
+  // the cursor of the page after it. A cursor this API did not write is not an error page: the first page is read.
+  const cursor = requestedGuestAlbumCursor(parameters);
   const [invitationRead, albumRead] = await Promise.all([
     attempt(() => invitations.get(id)),
-    attempt(() => invitations.album(id)),
+    attempt(() => readGuestAlbumPage(invitations, id, cursor)),
   ]);
   const invitation = resolveRead(invitationRead);
   const album = resolveRead(albumRead);
@@ -212,6 +217,7 @@ export default async function GuestAlbumPage({
 
   const view: GuestAlbumModerationView = guestAlbumModerationView(
     album.value,
+    id,
     parameters,
     new Date(),
   );
@@ -255,6 +261,15 @@ export default async function GuestAlbumPage({
           label={view.action.label}
           rows={view.rows}
         />
+        {/* Paging is one server-rendered link carrying the cursor the API answered, so it needs no client script
+            (T3; S2). The last page offers nothing, because there is nothing after it. */}
+        {view.moreHref === undefined ? null : (
+          <p>
+            <Link className={quietButton} href={view.moreHref}>
+              {view.moreLabel}
+            </Link>
+          </p>
+        )}
         <p className={statusNote}>{view.retentionNote}</p>
       </div>
     </CustomerWorkspaceShell>

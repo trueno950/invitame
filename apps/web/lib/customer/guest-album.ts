@@ -10,6 +10,7 @@ import type {
   GuestAlbumRead,
   GuestPhotoItem,
   GuestPhotoStatus,
+  InvitationResult,
   InvitationsClient,
 } from "../server/invitations-api.ts";
 
@@ -30,6 +31,12 @@ export const GUEST_ALBUM_OWNER_PATHS = {
 
 /** The query parameter that names the open tab. */
 export const GUEST_ALBUM_TAB_PARAM = "ver";
+
+/** The query parameter that carries the opaque cursor of the page the owner asked for (T3; S2). */
+export const GUEST_ALBUM_CURSOR_PARAM = "cursor";
+
+/** The widest cursor one address may carry; the API's own are far shorter, so a wider value is not one it wrote. */
+const PAGE_CURSOR_MAX_LENGTH = 1024;
 
 /** The three tabs of the screen, in the order the design shows them. */
 export const GUEST_ALBUM_TABS = ["por-revisar", "publicadas", "ocultas"] as const;
@@ -70,6 +77,13 @@ export interface GuestAlbumModerationView {
   readonly action: GuestAlbumRowAction;
   /** The screen's own note for the open tab when it holds no photo. */
   readonly emptyNote: string;
+  /**
+   * The server-rendered «Ver más» address of the next page, on the tab the query opened, or undefined when the API
+   * answered no cursor because this is the last page (T3; S2). It is a plain link, so paging needs no client script.
+   */
+  readonly moreHref: string | undefined;
+  /** The words of that link. */
+  readonly moreLabel: string;
   /** The retention of the photos nobody published or the owner took down again, in words (L11.6). */
   readonly retentionNote: string;
 }
@@ -133,12 +147,14 @@ function rowOf(photo: GuestPhotoItem, now: Date): GuestAlbumRow {
 }
 
 /**
- * The screen's view of one read (F8; L11.6). The rows keep the API's order — newest first — and each tab states its own
- * count, so the owner sees how many photos wait for review without opening that tab. A query naming another tab falls
- * back to the photos waiting for review, which is what the owner comes to the screen to do.
+ * The screen's view of one page (F8; L11.6, T3; S2). The rows keep the API's order — newest first — and each tab states
+ * the count of the whole album, so the owner sees how many photos wait for review without opening that tab. A query
+ * naming another tab falls back to the photos waiting for review, which is what the owner comes to the screen to do. The
+ * invitation `id` is only what the link to the next page names.
  */
 export function guestAlbumModerationView(
   read: GuestAlbumRead,
+  id: string,
   parameters: Record<string, string | string[] | undefined> = {},
   now: Date = new Date(),
 ): GuestAlbumModerationView {
@@ -157,8 +173,61 @@ export function guestAlbumModerationView(
     rows: read.photos.filter((photo) => photo.status === status).map((photo) => rowOf(photo, now)),
     action: TAB_ACTIONS[tab],
     emptyNote: TAB_EMPTY_NOTES[tab],
+    moreHref: moreHrefOf(id, read.nextCursor, tab),
+    moreLabel: GUEST_ALBUM_OWNER_COPY.more,
     retentionNote: GUEST_ALBUM_OWNER_COPY.retentionNote,
   };
+}
+
+/**
+ * The address of the next page (T3; S2): the screen it belongs to, the tab the owner has open, and the opaque cursor the
+ * API answered. Nothing here builds a cursor of its own — the API minted it and only it can read it.
+ */
+function moreHrefOf(id: string, nextCursor: string | null, tab: GuestAlbumTab): string | undefined {
+  if (nextCursor === null) {
+    return undefined;
+  }
+  const query = new URLSearchParams();
+
+  if (tab !== "por-revisar") {
+    query.set(GUEST_ALBUM_TAB_PARAM, tab);
+  }
+  query.set(GUEST_ALBUM_CURSOR_PARAM, nextCursor);
+
+  return `${GUEST_ALBUM_OWNER_PATHS.page(id)}?${query.toString()}`;
+}
+
+/**
+ * The cursor one request asks its page with (T3; S2), read from the address: an absent value, a repeated one, and
+ * anything too wide to be a cursor this API wrote all ask for the first page, which is what a stale or hand-edited
+ * link should show.
+ */
+export function requestedGuestAlbumCursor(
+  parameters: Record<string, string | string[] | undefined> = {},
+): string | undefined {
+  const cursor = parameters[GUEST_ALBUM_CURSOR_PARAM];
+
+  return typeof cursor === "string" && cursor.length >= 1 && cursor.length <= PAGE_CURSOR_MAX_LENGTH
+    ? cursor
+    : undefined;
+}
+
+/**
+ * Reads the page the address asks for (T3; S2). A cursor this API did not write is refused with its own failure: the
+ * screen then reads the first page, because a stale or hand-edited link is not an error the owner can act on. Any other
+ * failure is answered as it came, so an outage still reads as one.
+ */
+export async function readGuestAlbumPage(
+  api: Pick<InvitationsClient, "album">,
+  id: string,
+  cursor: string | undefined,
+): Promise<InvitationResult<GuestAlbumRead>> {
+  if (cursor === undefined) {
+    return api.album(id);
+  }
+  const read = await api.album(id, cursor);
+
+  return read.ok || read.failure !== "invalid-cursor" ? read : api.album(id);
 }
 
 /** The call the three moderation writes make. */

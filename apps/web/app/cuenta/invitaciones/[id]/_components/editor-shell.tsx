@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import {
+  Fragment,
   type MouseEvent,
   type ReactNode,
   useCallback,
@@ -996,7 +997,9 @@ export function EditorShell({
       default:
         return (
           <Panel heading={EDITOR_COPY.tabs.contenido} hint={EDITOR_COPY.contentHint}>
-            {readOnlyContent ?? (
+            {/* The read-only summary is a block the page rendered on the server, so it is not one of the children React
+                created here: the panel gives it its own stable key, and the tab renders a list of one (T3; S4). */}
+            {readOnlyContent === undefined ? (
               <ContentCards
                 cards={cards}
                 focus={focus}
@@ -1009,6 +1012,8 @@ export function EditorShell({
                 place={place}
                 values={values}
               />
+            ) : (
+              <Fragment key="read-only-content">{readOnlyContent}</Fragment>
             )}
           </Panel>
         );

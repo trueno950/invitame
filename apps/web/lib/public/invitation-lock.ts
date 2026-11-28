@@ -1,4 +1,9 @@
 import { guestText, type GuestTextKey } from "../i18n/guest-texts.ts";
+import {
+  DEFAULT_INVITATION_LANGUAGE,
+  type InvitationLanguage,
+  isInvitationLanguage,
+} from "../i18n/invitation-language.ts";
 import type { Locale } from "../i18n/locale.ts";
 import { isInvitationSlug } from "../server/invitations-api.ts";
 import type { PublicInvitationsClient } from "../server/public-invitations-api.ts";
@@ -36,6 +41,12 @@ export const UNLOCK_PASSWORD_MAX_LENGTH = 40;
 export interface InvitationLock {
   readonly displayName: string | null;
   /**
+   * The effective language of the invitation (T3; S3), which is not an invitation fact (L18.3, L2): the lock screen is
+   * read in it on the first visit, before this device chose anything. An absent field is an older body and reads as
+   * Spanish (L20).
+   */
+  readonly language: InvitationLanguage;
+  /**
    * The current address a previous one must move to before the lock screen (F11; L15.3), or null when the request already
    * names the current address. A locked guest who followed a renamed link is sent to the address the invitation is served
    * from first, because the cookie this device sets for it is scoped to that address (L18.2).
@@ -59,6 +70,15 @@ export function parseInvitationLockedBody(value: unknown): InvitationLock | unde
     return undefined;
   }
 
+  // The effective language the invitation stores (T3; S3). Spanish is both the absent value and the column's default, so
+  // a body written before the field reads exactly as the invitation that stores it; a value no invitation stores is not
+  // this contract, and the whole body is refused instead of drawing a screen in a language nobody chose.
+  const language = body.language === undefined ? DEFAULT_INVITATION_LANGUAGE : body.language;
+
+  if (!isInvitationLanguage(language)) {
+    return undefined;
+  }
+
   // An absent field is an API written before F13 carried it, and means "no redirect"; a value that is not a slug is not
   // this contract, so the whole body is refused instead of being followed (L20).
   const redirectTo = body.redirectTo === undefined ? null : body.redirectTo;
@@ -69,7 +89,7 @@ export function parseInvitationLockedBody(value: unknown): InvitationLock | unde
   const displayName = body.displayName;
 
   if (displayName === null) {
-    return { displayName: null, redirectTo };
+    return { displayName: null, language, redirectTo };
   }
   if (
     typeof displayName !== "string" ||
@@ -79,7 +99,7 @@ export function parseInvitationLockedBody(value: unknown): InvitationLock | unde
     return undefined;
   }
 
-  return { displayName, redirectTo };
+  return { displayName, language, redirectTo };
 }
 
 /**
@@ -170,9 +190,8 @@ export function lockScreenView(input: {
   readonly displayName: string | null;
   readonly notice?: LockScreenNotice;
   /**
-   * The locale the screen is read in (F14; L19.2). A locked page carries no invitation data at all — not even its
-   * language setting (L18.3) — so the page resolves the locale the guest chose on this device and draws the screen's
-   * four lines in it; absent reads as Spanish.
+   * The locale the screen is read in (F14; L19.2, T3; S3): the effective language the locked answer carried, with the
+   * guest's own choice when the invitation offers both languages. Absent reads as Spanish.
    */
   readonly locale?: Locale;
 }): LockScreenView | undefined {

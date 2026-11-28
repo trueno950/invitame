@@ -1,5 +1,6 @@
 import { cache } from "react";
 
+import type { InvitationLanguage } from "../../../../lib/i18n/invitation-language.ts";
 import type { PublicInvitation } from "../../../../lib/server/public-invitations-api.ts";
 import { readPublicInvitation } from "./public-api.ts";
 
@@ -15,7 +16,13 @@ import { readPublicInvitation } from "./public-api.ts";
  */
 export type PublicPageLoad =
   | { status: "ok"; invitation: PublicInvitation }
-  | { status: "locked"; displayName: string | null; redirectTo: string | null }
+  | {
+      status: "locked";
+      displayName: string | null;
+      redirectTo: string | null;
+      /** The effective language of the invitation, which is what the lock screen is read in first (T3; S3). */
+      language: InvitationLanguage;
+    }
   | { status: "not-found" }
   | { status: "unavailable" };
 
@@ -28,7 +35,12 @@ export const loadPublicInvitation = cache(async (slug: string): Promise<PublicPa
     }
 
     return result.failure === "locked"
-      ? { status: "locked", displayName: result.displayName, redirectTo: result.redirectTo }
+      ? {
+          status: "locked",
+          displayName: result.displayName,
+          redirectTo: result.redirectTo,
+          language: result.language,
+        }
       : { status: "not-found" };
   } catch {
     // Already logged by the server wrapper; an outage is not a missing invitation.

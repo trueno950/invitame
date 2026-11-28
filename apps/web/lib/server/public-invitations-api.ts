@@ -6,7 +6,7 @@ import {
   type GuestAlbumValue,
 } from "../invitation-features/guest-album.ts";
 import { type GiftRegistry, parseGiftRegistry } from "../invitation-features/gift-registry.ts";
-import { type InvitationLanguage, storedInvitationLanguage } from "../i18n/invitation-language.ts";
+import { storedInvitationLanguage } from "../i18n/invitation-language.ts";
 import {
   isE164Phone,
   type GuestbookEntryValue,
@@ -18,6 +18,7 @@ import { type MusicLink, musicServiceOf } from "../invitation-features/music.ts"
 import { parseOpeningAnimations } from "../invitation-features/opening-animation.ts";
 import { parseStoredPlaces, type StoredPlaces } from "../invitation-features/place-point.ts";
 import { isInvitationTimeZone } from "../invitation-features/time-zones.ts";
+import type { InvitationLanguage } from "../i18n/invitation-language.ts";
 import { parseInvitationLockedBody } from "../public/invitation-lock.ts";
 import {
   RSVP_COMPANIONS_MAX,
@@ -195,6 +196,11 @@ export type PublicInvitationResult =
       failure: "locked";
       displayName: string | null;
       redirectTo: string | null;
+      /**
+       * The effective language of the invitation (T3; S3), which is not an invitation fact: the lock screen is read in
+       * it on the first visit, before this device chose anything, and in Spanish when the body named none (L20).
+       */
+      language: InvitationLanguage;
     };
 
 /**
@@ -904,13 +910,14 @@ export interface PublicGuestbookSubmission {
 /**
  * The outcomes of one signature the page handles. Every accepted attempt — stored or dropped by the honeypot — is
  * `{ ok: true }`, so the page says thank you without learning which one it was. `closed` is the wall of a package that
- * does not grant the key or of an expired invitation.
+ * does not grant the key or of an expired invitation, and `full` the wall that already holds its cap of counted entries,
+ * which stored nothing (T3; S1).
  */
 export type PublicGuestbookSubmitResult =
   | { readonly ok: true }
   | {
       readonly ok: false;
-      readonly failure: "not-found" | "closed" | "rate-limited" | "invalid" | "locked";
+      readonly failure: "not-found" | "closed" | "full" | "rate-limited" | "invalid" | "locked";
     };
 
 /** One photo a guest uploads (F8; L11.3, L11.5): the bytes this server read and the optional name they typed. */
@@ -953,6 +960,8 @@ const RSVP_REFUSALS: Readonly<Record<string, { status: number; failure: string }
 const GUESTBOOK_REFUSALS: Readonly<Record<string, { status: number; failure: string }>> = {
   PUBLIC_INVITATION_NOT_FOUND: { status: 404, failure: "not-found" },
   GUESTBOOK_CLOSED: { status: 409, failure: "closed" },
+  // The wall holds its cap of counted entries and stored nothing (T3; S1).
+  GUESTBOOK_FULL: { status: 409, failure: "full" },
   GUESTBOOK_RATE_LIMITED: { status: 429, failure: "rate-limited" },
   INVALID_GUESTBOOK_ENTRY: { status: 400, failure: "invalid" },
   INVITATION_LOCKED: { status: 423, failure: "locked" },
@@ -1161,6 +1170,7 @@ export function createPublicInvitationsClient(options: ApiClientOptions): Public
           failure: "locked",
           displayName: lock.displayName,
           redirectTo: lock.redirectTo,
+          language: lock.language,
         };
       }
 

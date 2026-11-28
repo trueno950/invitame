@@ -36,12 +36,13 @@ describe("the locked answer of a public read (F13; L18.2, L18.3)", () => {
   it("carries the lock state and the one display name, and nothing else", () => {
     assert.deepEqual(
       parseInvitationLockedBody({ code: "INVITATION_LOCKED", displayName: "Ana y Luis" }),
-      { displayName: "Ana y Luis", redirectTo: null },
+      { displayName: "Ana y Luis", redirectTo: null, language: "es" },
     );
     // An invitation whose content names nobody still locks, and the screen shows its generic line.
     assert.deepEqual(parseInvitationLockedBody({ code: "INVITATION_LOCKED", displayName: null }), {
       displayName: null,
       redirectTo: null,
+      language: "es",
     });
   });
 
@@ -53,7 +54,7 @@ describe("the locked answer of a public read (F13; L18.2, L18.3)", () => {
       slug: SLUG,
     });
 
-    assert.deepEqual(parsed, { displayName: "Ana", redirectTo: null });
+    assert.deepEqual(parsed, { displayName: "Ana", redirectTo: null, language: "es" });
   });
 
   it("refuses a body that is not a locked answer: another code, no display name, a non-text name", () => {
@@ -76,6 +77,33 @@ describe("the locked answer of a public read (F13; L18.2, L18.3)", () => {
   });
 });
 
+// The effective language of the invitation the lock screen belongs to (T3; S3): a language is not an invitation fact, so
+// the locked answer may carry it and the screen is read in it on the first visit, before any choice on this device.
+describe("the language of a locked invitation (T3; S3)", () => {
+  it("carries the invitation's one language, and reads an absent field as Spanish (L20)", () => {
+    for (const language of ["es", "es-en", "en"] as const) {
+      assert.deepEqual(
+        parseInvitationLockedBody({ code: "INVITATION_LOCKED", displayName: null, language }),
+        { displayName: null, redirectTo: null, language },
+      );
+    }
+    assert.equal(
+      parseInvitationLockedBody({ code: "INVITATION_LOCKED", displayName: null })?.language,
+      "es",
+    );
+  });
+
+  it("refuses a language this deployment does not store instead of drawing a screen in it", () => {
+    for (const language of ["ES", "es-MX", "", 7, true, [], {}]) {
+      assert.equal(
+        parseInvitationLockedBody({ code: "INVITATION_LOCKED", displayName: null, language }),
+        undefined,
+        JSON.stringify(language),
+      );
+    }
+  });
+});
+
 // A locked guest may have arrived through an address the invitation no longer holds (F13; L18.2). The answer carries the
 // current one, and the page moves there before drawing the lock screen, so the cookie the guest sets for it lives at the
 // address the invitation is served from.
@@ -87,11 +115,11 @@ describe("the current address of a locked invitation (F13; L18.2)", () => {
         displayName: "Ana y Luis",
         redirectTo: "valentina-xv",
       }),
-      { displayName: "Ana y Luis", redirectTo: "valentina-xv" },
+      { displayName: "Ana y Luis", redirectTo: "valentina-xv", language: "es" },
     );
     assert.deepEqual(
       parseInvitationLockedBody({ code: "INVITATION_LOCKED", displayName: null, redirectTo: null }),
-      { displayName: null, redirectTo: null },
+      { displayName: null, redirectTo: null, language: "es" },
     );
   });
 
@@ -99,6 +127,7 @@ describe("the current address of a locked invitation (F13; L18.2)", () => {
     assert.deepEqual(parseInvitationLockedBody({ code: "INVITATION_LOCKED", displayName: null }), {
       displayName: null,
       redirectTo: null,
+      language: "es",
     });
   });
 

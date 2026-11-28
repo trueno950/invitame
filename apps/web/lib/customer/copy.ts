@@ -601,6 +601,11 @@ export const INVITATION_ERROR_COPY: Record<InvitationErrorCode, string> = {
   "collaboration-not-found": COLLABORATOR_COPY.acceptRefused,
   forbidden: "Esta acción solo la puede hacer el dueño de la invitación.",
   "guestbook-entry-not-found": "No encontramos ese mensaje en esta invitación.",
+  // Showing an entry again is refused by the cap of visible messages (T3; S1): one neutral sentence, no blame.
+  "guestbook-full":
+    "No se pudo mostrar el mensaje: el libro de firmas ya tiene el máximo de mensajes visibles. Oculta alguno para poder mostrarlo.",
+  // A cursor a hand-edited or stale address invented is not an error page: the first page is shown instead (T3; S2).
+  "invalid-cursor": "La lista cambió de página. Te mostramos la primera, vuelve a intentarlo.",
   "guest-photo-not-found": "No encontramos esa foto en el álbum de esta invitación.",
   "guest-not-confirmed":
     "Ese invitado todavía no confirma que asistirá, así que no podemos registrar su entrada.",
@@ -1508,6 +1513,8 @@ export const GUESTBOOK_NOTICE_COPY = {
   closed: "El libro de firmas ya cerró.",
   limited: "Recibimos muchos intentos desde tu conexión. Espera unos minutos e inténtalo de nuevo.",
   unavailable: "No pudimos guardar tu mensaje. Inténtalo de nuevo en unos minutos.",
+  /** The wall holds its cap of visible entries and stores no more (T3; S1). */
+  full: "El libro de firmas de esta invitación ya está lleno.",
   /** The invitation asks for its password, so the page comes back to its lock screen (F13; L18.2). */
   locked: LOCK_SCREEN_COPY.writeRefused,
 } as const;
@@ -1552,6 +1559,8 @@ export const GUEST_ALBUM_OWNER_COPY = {
   retentionNote:
     "Las fotos ocultas y las que nunca publiques se borran 30 días después de que llegaron o de que las ocultaste.",
   backToInvitation: "← Volver a la invitación",
+  /** The one paging control of the screen, which carries the cursor of the next page (T3; S2). */
+  more: "Ver más",
   unavailable: "No pudimos leer el álbum de fotos. Inténtalo de nuevo en unos minutos.",
   tabLabel: "Qué fotos ves",
   /** The relative date of one uploaded photo, as the card shows it under the name. */
@@ -1579,6 +1588,8 @@ export const GUESTBOOK_OWNER_COPY = {
   emptyHidden: "No has ocultado ningún mensaje.",
   note: "Ocultar un mensaje no lo borra: puedes mostrarlo otra vez cuando quieras.",
   backToInvitation: "← Volver a la invitación",
+  /** The one paging control of the screen, which carries the cursor of the next page (T3; S2). */
+  more: "Ver más",
   unavailable: "No pudimos leer el libro de firmas. Inténtalo de nuevo en unos minutos.",
   /** The relative date of one signature, as the screen shows it next to the name. */
   signedNow: "hace unos minutos",
