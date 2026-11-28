@@ -24,6 +24,11 @@ const AUTH_PATH = "/api/auth";
 const CODE_PATTERN = /\b(\d{6})\b/;
 const CODE_LIFETIME_MS = 300_000;
 const HOUR_MS = 60 * 60 * 1000;
+/**
+ * How far ahead of the real clock the expiry test freezes the process clock at: the stored expiry it
+ * moves into the past stays in the real future, where the cleanup below cannot reach it (S5).
+ */
+const FROZEN_CLOCK_SKEW_MS = 60 * 60 * 1000;
 
 /** Delivers at once unless the next send is held; a held send fails when released. */
 class HoldingEmailSender implements EmailSender {
@@ -205,23 +210,31 @@ describe("sign-in codes through createAuth on the Prisma schema (real PostgreSQL
   });
 
   // ADR 0004 consequences: code expiry and attempt limits on the stored Verification row (S15).
-  it("stores a 300-second expiry and refuses an expired code without creating a user or session", async () => {
+  it("stores a 300-second expiry and refuses an expired code without creating a user or session", async (t) => {
     const email = newEmail("expired");
-    const before = Date.now();
+    // The clock is frozen instead of bracketed with two real readings taken by this test, and it sits
+    // an hour ahead of the real one, so the expiry this test moves into the past is still in the real
+    // future. Both details answer the recorded flake (S5). Better Auth computes the stored lifetime
+    // from `Date.now()` inside the request, so the bracket had no tolerance and a wall-clock
+    // adjustment between its readings (an NTP correction, a resumed virtual machine) failed this test
+    // at random. And every `findVerificationValue` call deletes every `Verification` row of the table
+    // whose `expiresAt` has passed (`db/internal-adapter.mjs`, cleanup not disabled), so backdating
+    // into the real past let any parallel suite's auth request delete this row first, and the code was
+    // then refused as `INVALID_OTP` instead of `OTP_EXPIRED` in a full run while passing alone.
+    const frozenNow = Date.now() + FROZEN_CLOCK_SKEW_MS;
+    t.mock.timers.enable({ apis: ["Date"], now: frozenNow });
     assert.equal((await requestCode(email)).status, 200);
-    const after = Date.now();
     await tasks.drain();
     const code = codeFrom(sender.delivered.filter((message) => message.to === email).at(-1));
 
     const [row] = await verificationRows(email);
     assert.ok(row);
-    assert.ok(row.expiresAt.getTime() >= before + CODE_LIFETIME_MS);
-    assert.ok(row.expiresAt.getTime() <= after + CODE_LIFETIME_MS);
+    assert.equal(row.expiresAt.getTime(), frozenNow + CODE_LIFETIME_MS);
 
-    // The stored expiry, not a process clock, decides: move it one second into the past.
+    // The stored expiry, not a process clock, decides: move it one second before the frozen instant.
     await prisma.verification.update({
       where: { id: row.id },
-      data: { expiresAt: new Date(Date.now() - 1000) },
+      data: { expiresAt: new Date(frozenNow - 1000) },
     });
     const expired = await post("/sign-in/email-otp", { email, otp: code });
 
