@@ -69,13 +69,6 @@ function StepHeading({ id, title }: { id: string; title: string }): ReactElement
 }
 
 /**
- * The signed-out «Crear mi invitación» action (odd/tasks/start-without-account.md; S2). It is the placeholder hook point
- * for T3: the same button, rendered in the same place of the summary bar, but it never posts the create action, because
- * a draft needs an owner. T3 replaces this function with the save dialog (S4); until then it sends the visitor to
- * `/ingresar` instead of failing silently.
- */
-
-/**
  * `/crear` (odd/tasks/start-without-account.md; S2, S6; M4 T5, T8; T9, T10b; S8, S9, S10, S11): the public
  * «Paso a paso» chooser. A visitor picks the occasion, the design, the theme, then the package, each one a server URL
  * addressed by its own query (`paso`, `ocasion`, `diseno`, `tema`, `paquete`) and resolved against the catalog, so the
@@ -86,9 +79,9 @@ function StepHeading({ id, title }: { id: string; title: string }): ReactElement
  * draft is free (S6).
  *
  * The catalog comes from the anonymous public read for everyone, so a signed-in customer and a visitor without a
- * session see exactly the same designs and packages. A visitor with a section keeps the account header, the
+ * session see exactly the same designs and packages. A visitor with a session keeps the account header, the
  * «← Mis invitaciones» pill, and the create form it posts; a visitor without one sees the public header, and the same
- * summary bar with a placeholder action T3 replaces with the save dialog. The old account address redirects here.
+ * summary bar, whose «Crear mi invitación» opens the save dialog that signs the visitor in and then posts that form (S4). The old account address redirects here.
  */
 export default async function ChooserPage({ searchParams }: { searchParams: SearchParameters }) {
   await connection();

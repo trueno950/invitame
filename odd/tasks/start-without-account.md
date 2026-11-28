@@ -80,3 +80,12 @@ After the 6-digit code the visitor lands in the editor with the invitation alrea
   15 (`reducedMotion: "reduce"`: a click during the smooth scroll to a step anchor hit nothing). CI run 287 failed: `/crear`
   was not a reserved invitation address (API tests not rerun after T2) and a test change of the lock loop waited for a
   load a refusal never fires; both fixed in `4c1dab3`. CI run 288 green: quality, database, browser 39 passed, 0 skipped.
+- L8 — Independent verification of risk item 2 (security): the two public chooser routes answer an explicit
+  projection of published templates and active packages only (no schema, owner, status, audit or timestamp; the
+  class-level `@Public()` predates the feature and nothing was widened); creation still requires a session and posts
+  only `{templateVersionId, packageId}`; the dialog's email and code travel only in POST bodies to `/api/auth`, with no
+  return path; the old-address redirect stays same-origin `/crear` for hostile queries. No blockers. Its probes are kept
+  as regression tests (`public-chooser-projection.spec.ts`, `public-choice-boundaries.test.ts`); the stale T3
+  placeholder comment in `app/crear/page.tsx` was removed. Advisories kept as follow-ups: the class-level `@Public()`
+  makes a future handler on that controller public by default; the public reads have no pagination, rate limit or
+  `Cache-Control`, like the existing public price list.
