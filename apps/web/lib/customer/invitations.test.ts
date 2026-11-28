@@ -757,6 +757,41 @@ describe("creation choices", () => {
     ]);
   });
 
+  it("names every guest feature in Spanish and never prints a catalog key raw", () => {
+    // The seed's guest features of v2 reached the chooser's cards as raw keys («CO_HOSTS», «GUESTBOOK»). A key this
+    // deployment has no label for is left out, as on the landing, so the off WhatsApp reminders are never promised.
+    const [card] = packageChoices([
+      {
+        ...PACKAGE,
+        includedFeatureKeys: [
+          "ITINERARY",
+          "LODGING",
+          "GUESTBOOK",
+          "LIVESTREAM",
+          "OPENING_ANIMATION",
+          "PASSWORD_PROTECTION",
+          "ENGLISH_INVITATION",
+          "GUEST_ALBUM",
+          "CO_HOSTS",
+          "WHATSAPP_REMINDERS",
+          "UNKNOWN_FEATURE",
+        ],
+      },
+    ]);
+
+    assert.deepEqual(card?.features, [
+      "Itinerario",
+      "Hospedaje y transporte",
+      "Libro de firmas",
+      "Transmisión en vivo",
+      "Animación de apertura",
+      "Invitación con contraseña",
+      "Invitación en inglés",
+      "Álbum de fotos de invitados",
+      "Coanfitriones",
+    ]);
+  });
+
   it("orders the cards by price, cheapest first, so the table reads as a ladder", () => {
     // The API answers packages ordered by key (basic, deluxe, premium); the row is the price ladder instead, so
     // the recommended middle plan is not pushed to one end and a package with no price goes last.

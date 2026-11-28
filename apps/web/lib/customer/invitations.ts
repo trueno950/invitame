@@ -539,7 +539,11 @@ export function packageChoices(packages: readonly CreatorPackage[]): ChoiceCard[
           ? INVITATION_COPY.priceMissing
           : `${formatMxn(stored.currentPrice.amountMinor, stored.currentPrice.currency)} ${stored.currentPrice.currency}`,
       description: stored.description,
-      features: stored.includedFeatureKeys.map((key) => FEATURE_LABELS[key] ?? key),
+      // A key with no Spanish label is left out, as on the landing, instead of printing it raw.
+      features: stored.includedFeatureKeys.flatMap((key) => {
+        const label = FEATURE_LABELS[key];
+        return label === undefined ? [] : [label];
+      }),
       featured: stored.key === "premium",
     }));
 }

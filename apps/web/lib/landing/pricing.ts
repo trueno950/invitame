@@ -21,6 +21,17 @@ export const FEATURE_LABELS: Readonly<Record<string, string>> = {
   GIFT_REGISTRY: "Mesa de regalos",
   GUEST_LIST: "Lista de invitados",
   QR_PASS: "Pase con código QR",
+  // The guest features of v2 (odd/tasks/guest-features-v2.md). `WHATSAPP_REMINDERS` has no label on purpose: the
+  // reminders are built but turned off, so no card promises them until the owner turns them on.
+  ITINERARY: "Itinerario",
+  LODGING: "Hospedaje y transporte",
+  GUESTBOOK: "Libro de firmas",
+  LIVESTREAM: "Transmisión en vivo",
+  OPENING_ANIMATION: "Animación de apertura",
+  PASSWORD_PROTECTION: "Invitación con contraseña",
+  ENGLISH_INVITATION: "Invitación en inglés",
+  GUEST_ALBUM: "Álbum de fotos de invitados",
+  CO_HOSTS: "Coanfitriones",
 };
 
 /** The catalog the page read, or `undefined` when the read failed and the page renders its own fallbacks. */
