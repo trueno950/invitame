@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "chosen": "01-ventana-sobre-tu-eleccion.html",
+  "handoffs": {
+    "01-ventana-sobre-tu-eleccion.html": {
+      "status": "in_progress",
+      "queued": true,
+      "sentAt": "2026-11-28T21:25:35.134Z",
+      "startedAt": "2026-11-28T21:26:19.163Z",
+      "implementedAt": null,
+      "note": "Planning: public catalog read, public chooser, save dialog, e2e."
+    }
+  }
+}

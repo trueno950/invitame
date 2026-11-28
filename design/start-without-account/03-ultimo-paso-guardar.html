@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Empezar sin cuenta — Último paso «Guardar»</title>
+<style>
+  /* App tokens from apps/web/app/globals.css (design/system.md). */
+  :root {
+    --background:#fff7f5; --surface:#ffffff; --rose-50:#fdeef2; --rose-100:#f8d7e0; --ink:#3b1424; --muted:#6b3a4c;
+    --placeholder:#8a6070; --primary:#8c1c3a; --primary-deep:#6e1530; --on-primary:#ffffff; --field-border:#a06e7e;
+    --rose:#e9a3b5; --gold:#c29a54; --leaf:#8faf8c;
+    --radius-field:1rem; --radius-panel:1.6rem; --radius-card:2rem;
+    --font-display:"Cormorant Garamond","Iowan Old Style",Palatino,Georgia,serif;
+    --font-sans:"Jost","Avenir Next",Avenir,"Segoe UI",system-ui,sans-serif;
+    --shadow-paper:0 1px 2px rgba(110,21,48,.06),0 18px 44px -24px rgba(110,21,48,.28);
+    --shadow-button:0 1px 1px rgba(110,21,48,.18),0 8px 18px -10px rgba(140,28,58,.55);
+  }
+  /* Guest theme «Rosa empolvado y oro», colors from apps/web/lib/renderers/elegant-themes.ts. */
+  .inv { --t-bg:#faf0ee; --t-surface:#fffdfc; --t-soft:#f3dcdf; --t-ink:#2b1f22; --t-accent:#8a3e52; --t-d1:#c99a62; --t-d2:#e3b7be; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:#efe4e3; color:var(--ink); font-family:var(--font-sans); font-size:16px; line-height:1.5; }
+  :focus-visible { outline:3px solid var(--primary); outline-offset:3px; border-radius:6px; }
+  @media (prefers-reduced-motion: reduce) { * { transition:none !important; animation:none !important; } }
+  .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+
+  /* Artboard layout: a desktop window and a phone, side by side, with a caption above each. */
+  .board { display:grid; grid-template-columns:1000px 360px; gap:32px; align-items:start; padding:28px 24px 40px; }
+  .cap { margin:0 0 10px; color:#5b3a45; font-size:13px; font-weight:500; letter-spacing:.06em; text-transform:uppercase; }
+  .cap b { color:var(--ink); }
+  .window { overflow:hidden; border-radius:18px; background:var(--background); box-shadow:0 30px 60px -30px rgba(59,20,36,.45); }
+  .phone { overflow:hidden; width:360px; border-radius:36px; border:10px solid #2a1a20; background:var(--background); box-shadow:0 30px 60px -30px rgba(59,20,36,.5); }
+  .chrome { display:flex; align-items:center; gap:8px; padding:10px 14px; background:#f6ecec; border-bottom:1px solid var(--rose-100); font-size:12px; color:var(--muted); }
+  .chrome i { width:10px; height:10px; border-radius:50%; background:#e2c7cd; }
+  .chrome .url { margin-left:14px; padding:3px 12px; border-radius:999px; background:var(--surface); }
+
+  .topbar { display:flex; align-items:center; justify-content:space-between; padding:12px 28px; background:var(--surface); box-shadow:inset 0 -1px 0 var(--rose-100); }
+  .phone .topbar { padding:12px 16px; }
+  .wordmark { color:var(--primary); font-size:19px; font-weight:500; text-decoration:none; }
+  .wordmark em { font-family:var(--font-display); font-style:italic; font-size:24px; }
+  .topnav { display:flex; gap:16px; font-size:13px; }
+  .topnav a { color:var(--muted); text-decoration:none; }
+
+  h1, h2 { font-family:var(--font-display); font-weight:600; line-height:1.1; margin:0; }
+  .eyebrow { display:inline-flex; align-items:center; gap:6px; margin:0; padding:4px 12px; border-radius:999px; background:rgba(255,255,255,.85);
+    box-shadow:inset 0 0 0 1px rgba(194,154,84,.55); color:var(--primary); font-size:11px; font-weight:500; letter-spacing:.18em; text-transform:uppercase; }
+  .muted { color:var(--muted); }
+  .link { color:var(--primary); font-size:14px; font-weight:500; text-decoration:underline; text-decoration-color:var(--rose); text-decoration-thickness:2px; text-underline-offset:4px; }
+
+  /* Fields and buttons: the /ingresar form (copy from apps/web/lib/customer/copy.ts). */
+  label.field { display:block; margin:0 0 6px; font-size:14px; font-weight:500; }
+  input.text { width:100%; min-height:48px; padding:10px 16px; border:1.5px solid var(--field-border); border-radius:var(--radius-field);
+    background:var(--surface); color:var(--ink); font:inherit; }
+  input.text::placeholder { color:var(--placeholder); }
+  .btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:48px; padding:0 26px; border:0; border-radius:999px;
+    background:var(--primary); color:var(--on-primary); font:inherit; font-weight:500; box-shadow:var(--shadow-button); cursor:pointer; text-decoration:none; }
+  .btn:hover { background:var(--primary-deep); }
+  .btn.block { width:100%; }
+  .btn.ghost { background:var(--surface); color:var(--primary); box-shadow:inset 0 0 0 1.5px var(--field-border); }
+  .hint { margin:8px 0 0; color:var(--muted); font-size:13px; }
+
+  /* The chosen selection, as plain facts: label plus value, never color alone. */
+  .facts { display:grid; gap:0; margin:0; }
+  .facts div { display:flex; justify-content:space-between; gap:12px; padding:9px 0; border-bottom:1px solid var(--rose-100); font-size:14px; }
+  .facts div:last-child { border-bottom:0; }
+  .facts dt { color:var(--muted); }
+  .facts dd { margin:0; font-weight:500; text-align:right; }
+
+  /* Reassurance list: what happens next, said once. */
+  .promise { display:grid; gap:10px; margin:0; padding:0; list-style:none; font-size:14px; }
+  .promise li { display:flex; gap:10px; align-items:flex-start; }
+  .promise svg { flex:0 0 18px; margin-top:2px; }
+
+  /* Mini invitation «Arco y foto» with sample data (the chooser always says it is a sample). */
+  .inv { position:relative; overflow:hidden; border-radius:16px; background:var(--t-bg); color:var(--t-ink); text-align:center; }
+  .inv .arch { margin:18px auto 0; width:58%; aspect-ratio:3/4; border-radius:999px 999px 14px 14px; border:2px solid var(--t-d1);
+    background:radial-gradient(60% 50% at 50% 35%, #f6d9dc 0%, #e8bfc6 55%, #cf9aa6 100%); position:relative; }
+  .inv .arch::after { content:""; position:absolute; left:50%; top:30%; width:34%; aspect-ratio:1; transform:translateX(-50%); border-radius:50%; background:rgba(255,253,252,.55); }
+  .inv .arch::before { content:""; position:absolute; left:50%; bottom:12%; width:60%; height:26%; transform:translateX(-50%); border-radius:50% 50% 8px 8px; background:rgba(255,253,252,.45); }
+  .inv .kicker { margin:14px 0 0; color:var(--t-accent); font-size:10px; letter-spacing:.3em; text-transform:uppercase; }
+  .inv .name { margin:2px 0 0; font-family:Didot,"Bodoni 72",Georgia,serif; font-size:30px; font-weight:700; line-height:1.05; }
+  .inv .date { margin:6px 0 0; font-size:12px; }
+  .inv .rule { width:40%; height:1px; margin:10px auto; background:var(--t-d1); }
+  .inv .place { margin:0 0 16px; font-size:11px; color:var(--t-accent); }
+  .sample { position:absolute; top:10px; left:10px; padding:2px 8px; border-radius:999px; background:var(--surface); color:var(--muted);
+    font-size:10px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; box-shadow:inset 0 0 0 1px var(--rose-100); }
+  .panel { padding:22px; border-radius:var(--radius-panel); background:var(--surface); box-shadow:var(--shadow-paper); }
+
+  .page { padding:22px 40px 40px; }
+  .stepper { display:flex; align-items:center; gap:8px; margin:16px 0 22px; padding:10px 14px; list-style:none; border-radius:var(--radius-field);
+    background:var(--surface); box-shadow:inset 0 0 0 1.5px var(--rose-100); width:fit-content; }
+  .stepper li { display:flex; align-items:center; gap:7px; color:var(--muted); font-size:13px; font-weight:500; }
+  .stepper li + li::before { content:""; width:18px; height:2px; border-radius:2px; background:var(--rose-100); }
+  .num { display:grid; place-items:center; width:22px; height:22px; border-radius:50%; font-size:11px; font-weight:600; }
+  .done { color:var(--ink) !important; } .done .num { background:var(--primary); color:var(--on-primary); }
+  [aria-current="step"] { color:var(--primary) !important; font-weight:600 !important; }
+  [aria-current="step"] .num { box-shadow:inset 0 0 0 2.5px var(--primary); color:var(--primary); background:var(--surface); }
+  .split { display:grid; grid-template-columns:380px 1fr; gap:36px; align-items:start; }
+  .stage { padding:14px; border-radius:var(--radius-panel); background:var(--surface); box-shadow:inset 0 0 0 1.5px var(--gold); }
+  .stage .inv { width:100%; }
+  .stage-foot { display:flex; justify-content:space-between; margin-top:10px; font-size:13px; color:var(--muted); }
+  .p-step { display:flex; justify-content:space-between; align-items:center; margin:12px 16px 0; font-size:13px; color:var(--muted); }
+  .p-step b { color:var(--primary); }
+  .meter { display:flex; gap:4px; margin:6px 16px 0; } .meter i { flex:1; height:4px; border-radius:4px; background:var(--primary); } .meter i.off { background:var(--rose-100); }
+
+</style>
+</head>
+<body>
+<main class="board">
+<section aria-labelledby="d3"><p class="cap" id="d3"><b>Escritorio</b> · «Guardar» es el último paso del mismo selector</p>
+<div class="window"><div class="chrome"><i></i><i></i><i></i><span class="url">invitame.mx/crear?paso=guardar</span></div>
+<header class="topbar"><a class="wordmark" href="#">Invita<em>Me</em></a><nav class="topnav" aria-label="Principal"><a href="#">Diseños</a><a href="#">Precios</a><a href="#">Ingresar</a></nav></header>
+<div class="page">
+  <a class="link" href="#">← Volver al paquete</a>
+  <ol class="stepper" aria-label="Pasos para crear tu invitación">
+    <li class="done"><span class="num">✓</span>Diseño</li><li class="done"><span class="num">✓</span>Paleta</li>
+    <li class="done"><span class="num">✓</span>Paquete</li><li aria-current="step"><span class="num">4</span>Guardar</li>
+  </ol>
+  <div class="split">
+    <figure class="stage" style="margin:0"><div class="inv" aria-label="Muestra de la invitación Arco y foto en Rosa empolvado y oro"><span class="sample">Muestra</span>
+  <div class="arch" aria-hidden="true"></div><p class="kicker">Mis XV años</p><p class="name">Valentina</p>
+  <p class="date">Sábado 14 de marzo de 2027 · 8:00 p. m.</p><div class="rule" aria-hidden="true"></div><p class="place">Jardín Los Arcos · Guadalajara</p></div>
+      <figcaption class="stage-foot"><span>XV años · Premium · 90 días</span><a class="link" href="#">Ver completa</a></figcaption></figure>
+    <section aria-labelledby="t3">
+      <h1 id="t3" style="font-size:44px">Tu invitación está lista para empezar</h1>
+      <p class="muted" style="margin:10px 0 22px;font-size:16px;max-width:46ch">Escribe tu correo para guardarla. Te enviamos un código de 6 dígitos y, al escribirlo, abrimos el editor con tu diseño, tu paleta y tu paquete.</p>
+      <div class="panel" style="max-width:470px">
+        <label class="field" for="e3">Correo electrónico</label>
+        <input class="text" id="e3" type="email" autocomplete="email" placeholder="tu@correo.com">
+        <button class="btn block" type="button" style="margin-top:14px">Enviar código</button>
+        <p class="hint">¿Ya tienes cuenta? Usa el mismo correo: la invitación se suma a las tuyas.</p>
+      </div>
+      <div style="margin-top:22px;max-width:470px"><ul class="promise">
+  <li><svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8.2" fill="none" stroke="#c29a54" stroke-width="1.2"/><path d="M5.4 9.3l2.3 2.3 4.9-5" fill="none" stroke="#8c1c3a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Empiezas gratis. Pagas solo cuando decidas publicarla.</span></li>
+  <li><svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8.2" fill="none" stroke="#c29a54" stroke-width="1.2"/><path d="M5.4 9.3l2.3 2.3 4.9-5" fill="none" stroke="#8c1c3a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Se guarda sola mientras escribes, y puedes volver cuando quieras.</span></li>
+  <li><svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8.2" fill="none" stroke="#c29a54" stroke-width="1.2"/><path d="M5.4 9.3l2.3 2.3 4.9-5" fill="none" stroke="#8c1c3a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Sin contraseña: cada vez entras con un código a tu correo.</span></li>
+</ul></div>
+    </section>
+  </div>
+</div></div></section>
+<section aria-labelledby="p3"><p class="cap" id="p3"><b>Teléfono</b> · el correo primero, la muestra debajo</p>
+<div class="phone"><header class="topbar"><a class="wordmark" href="#">Invita<em>Me</em></a><a class="link" href="#">Ingresar</a></header>
+<p class="p-step"><a class="link" href="#">← Paquete</a><span>Paso <b>4 de 4</b> · Guardar</span></p>
+<div class="meter" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+<div style="padding:16px 16px 24px">
+  <h1 style="font-size:30px">Tu invitación está lista para empezar</h1>
+  <p class="muted" style="margin:8px 0 14px;font-size:14.5px">Escribe tu correo para guardarla. Te enviamos un código de 6 dígitos.</p>
+  <label class="field" for="e3p">Correo electrónico</label>
+  <input class="text" id="e3p" type="email" autocomplete="email" placeholder="tu@correo.com">
+  <button class="btn block" type="button" style="margin-top:12px">Enviar código</button>
+  <p class="hint">Empiezas gratis. Pagas solo cuando decidas publicarla.</p>
+  <figure class="stage" style="margin:18px 0 0"><div class="inv" aria-label="Muestra de la invitación Arco y foto en Rosa empolvado y oro"><span class="sample">Muestra</span>
+  <div class="arch" aria-hidden="true"></div><p class="kicker">Mis XV años</p><p class="name">Valentina</p>
+  <p class="date">Sábado 14 de marzo de 2027 · 8:00 p. m.</p><div class="rule" aria-hidden="true"></div><p class="place">Jardín Los Arcos · Guadalajara</p></div><figcaption class="stage-foot"><span>Arco y foto · Premium</span></figcaption></figure>
+</div></div></section>
+</main>
+</body>
+</html>

@@ -1,0 +1,27 @@
+{
+  "title": "Empezar sin cuenta",
+  "brief": "El visitante elige ocasión, diseño, paleta y paquete sin sesión, y la cuenta se pide al pulsar «Crear mi invitación»; al escribir el código entra directo al editor con su invitación ya creada.",
+  "artboards": [
+    {
+      "file": "01-ventana-sobre-tu-eleccion.html",
+      "title": "Ventana sobre tu elección",
+      "tradeoff": "No saca al cliente del selector y muestra su diseño mientras pone el correo; necesita JavaScript y una ventana accesible (foco, cerrar)",
+      "width": 1440,
+      "height": 920
+    },
+    {
+      "file": "02-ingreso-con-tu-eleccion.html",
+      "title": "Ingreso con tu elección a la vista",
+      "tradeoff": "Reutiliza /ingresar y funciona con el botón Atrás; se siente como cambiar de página y depende de recordar la elección",
+      "width": 1440,
+      "height": 940
+    },
+    {
+      "file": "03-ultimo-paso-guardar.html",
+      "title": "Último paso «Guardar» del selector",
+      "tradeoff": "La mayor continuidad: guardar es un paso más con la muestra grande; agrega un cuarto paso visible al contador",
+      "width": 1440,
+      "height": 1050
+    }
+  ]
+}
