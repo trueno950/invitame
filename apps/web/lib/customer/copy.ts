@@ -27,6 +27,8 @@ export const SAVE_CHOICE_COPY = {
   intro:
     "Te enviamos un código de 6 dígitos. Al escribirlo, abrimos tu invitación en el editor con todo lo que elegiste.",
   close: "Cerrar y seguir eligiendo",
+  /** The tag on the dialog's sample (artboard 01); the chooser's own stage keeps «Datos de ejemplo». */
+  sampleTag: "Muestra",
   progressLabel: "Pasos para guardar",
   progress: ["1 · Correo", "2 · Código", "3 · Editor"],
   free: "Empiezas gratis. Pagas solo cuando decidas publicarla.",

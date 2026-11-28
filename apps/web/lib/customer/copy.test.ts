@@ -8,6 +8,7 @@ import {
   PAYMENT_COPY,
   PLACE_PICKER_COPY,
   PUBLIC_INVITATION_COPY,
+  SAVE_CHOICE_COPY,
   SIGN_IN_CODE_POLICY,
   SIGN_IN_COPY,
 } from "./copy.ts";
@@ -154,5 +155,26 @@ describe("publish hint copy", () => {
 
   it("promises nothing about the price when the payment read failed", () => {
     assert.doesNotMatch(publishHintFor(undefined), NO_COST);
+  });
+});
+
+describe("save-choice dialog copy (odd/tasks/start-without-account.md; S4)", () => {
+  it("names every line the artboard and the spec quote", () => {
+    assert.equal(SAVE_CHOICE_COPY.trigger, "Crear mi invitación");
+    assert.equal(SAVE_CHOICE_COPY.eyebrow, "Tu elección está lista");
+    assert.equal(SAVE_CHOICE_COPY.title, "¿A qué correo te la guardamos?");
+    assert.equal(
+      SAVE_CHOICE_COPY.intro,
+      "Te enviamos un código de 6 dígitos. Al escribirlo, abrimos tu invitación en el editor con todo lo que elegiste.",
+    );
+    assert.deepEqual([...SAVE_CHOICE_COPY.progress], ["1 · Correo", "2 · Código", "3 · Editor"]);
+    assert.equal(SAVE_CHOICE_COPY.free, "Empiezas gratis. Pagas solo cuando decidas publicarla.");
+    assert.equal(SAVE_CHOICE_COPY.close, "Cerrar y seguir eligiendo");
+    assert.equal(SAVE_CHOICE_COPY.saveAndOpen, "Guardar y abrir el editor");
+  });
+
+  it("tags the dialog's sample «Muestra», as artboard 01 does, without renaming the chooser's own tag", () => {
+    assert.equal(SAVE_CHOICE_COPY.sampleTag, "Muestra");
+    assert.equal(INVITATION_COPY.sampleNote, "Datos de ejemplo");
   });
 });

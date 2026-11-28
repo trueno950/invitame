@@ -30,7 +30,8 @@ export function SaveChoiceDialog({
   facts: readonly ChosenFact[];
   /** The id of the page's create form, submitted once the visitor is signed in. */
   formId: string;
-  /** The server-rendered sample of the chosen design, hidden on a phone where the sheet has no room for it. */
+  /** The server-rendered sample of the chosen design, hidden on a phone where the sheet has no room for it; the
+   * choice itself is listed in words at every width. */
   sample: ReactNode;
   triggerClass: string;
 }): ReactElement {
@@ -106,7 +107,7 @@ export function SaveChoiceDialog({
               </p>
             </div>
 
-            <dl className="grid gap-x-4 rounded-field bg-rose-50 px-4 py-2 text-sm sm:hidden">
+            <dl className="grid gap-x-4 rounded-field bg-rose-50 px-4 py-2 text-sm">
               {facts.map((fact) => (
                 <div className="flex justify-between gap-3 py-1" key={fact.label}>
                   <dt className="text-muted">{fact.label}</dt>

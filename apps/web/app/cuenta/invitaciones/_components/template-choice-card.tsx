@@ -1,6 +1,6 @@
 import type { ReactElement } from "react";
 
-import { INVITATION_COPY } from "../../../../lib/customer/copy.ts";
+import { INVITATION_COPY, SAVE_CHOICE_COPY } from "../../../../lib/customer/copy.ts";
 import type {
   DesignChoice,
   OccasionChoice,
@@ -246,7 +246,7 @@ export function ChoiceSample({
         scaleClass="scale-[0.6154]"
       />
       <span className="absolute top-4 left-4 rounded-full bg-surface px-2 py-0.5 text-[0.625rem] font-semibold uppercase tracking-[0.08em] text-muted ring-1 ring-rose-100">
-        {INVITATION_COPY.sampleNote}
+        {SAVE_CHOICE_COPY.sampleTag}
       </span>
     </div>
   );
