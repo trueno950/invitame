@@ -60,3 +60,7 @@ fixed in one pass. Task IDs `T<n>`. Delivery: work-unit commits to `master`, CI 
   runs failed; after: 0 of 20. Native review `review-dcdd18d7edf0702b` approved; its two notes (the option's comment said
   `false`, the default path was untested) fixed in the follow-up commit, with the omitted-option assertion shown to fail
   against a flipped default.
+- L6 — CI run 285 (`f205c13`) failed one browser journey unrelated to that commit: `e2e/invitations.spec.ts` asserted
+  `?notice=archived` in the address, but the one-time notice drops it from the address after showing it, so the
+  assertion raced the cleanup. The journey now asserts the tab it returns to and the notice's visible sentence; locally
+  3 of 3 repeats and the full suite (36 passed, 0 skipped) are green.

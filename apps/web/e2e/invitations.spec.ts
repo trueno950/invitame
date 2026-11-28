@@ -1,6 +1,11 @@
 import type { Page } from "@playwright/test";
 
-import { AUTOSAVE_COPY, EDITOR_COPY, INVITATION_COPY } from "../lib/customer/copy.ts";
+import {
+  AUTOSAVE_COPY,
+  EDITOR_COPY,
+  INVITATION_COPY,
+  INVITATION_NOTICE_COPY,
+} from "../lib/customer/copy.ts";
 import {
   expect,
   openContentCard,
@@ -233,7 +238,10 @@ test.describe("customer invitation editor", () => {
     // Archiving navigates; it comes back to the tab it was pressed in, and the draft turns read-only (S4).
     await openEditorSection(page, "Publicar");
     await page.getByRole("button", { name: INVITATION_COPY.archive }).click();
-    await expect(page).toHaveURL(/\?notice=archived&seccion=publicar$/);
+    // The notice is one-time: the page shows it and then drops `?notice=` from the address so a reload does not repeat
+    // it, so the address is asserted only for the tab it came back to, and the notice by its visible sentence.
+    await expect(page).toHaveURL(/[?&]seccion=publicar(&|$)/);
+    await expect(page.getByText(INVITATION_NOTICE_COPY.archived)).toBeVisible();
     await expect(page.getByText(INVITATION_COPY.archivedNote)).toBeVisible();
     await expect(page.getByRole("tab")).toHaveCount(0);
     await expect(page.getByText("Archivada", { exact: true })).toBeVisible();
