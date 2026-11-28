@@ -44,9 +44,9 @@ After the 6-digit code the visitor lands in the editor with the invitation alrea
 | ID | Task | Specs | Route | Commit |
 | --- | --- | --- | --- | --- |
 | T1 | API public chooser catalog read | S3, S6 | worker | d6a599a |
-| T2 | Web public chooser at /crear, redirects, landing links, public header | S2, S6 | worker (after T1) | |
-| T3 | Web save dialog: email, code, create, accessibility | S4, S5, S6 | worker (after T2) | |
-| T4 | Browser journeys and full verification | S6 | worker (after T3) | |
+| T2 | Web public chooser at /crear, redirects, landing links, public header | S2, S6 | worker, finished inline | f5154f8, e08a8a5, 4c1dab3 |
+| T3 | Web save dialog: email, code, create, accessibility | S4, S5, S6 | inline | 60d711d, 9b3cb56 |
+| T4 | Browser journeys and full verification | S6 | inline | 60d711d, d1f11bc, 4c1dab3 |
 
 ## Log
 
@@ -69,3 +69,14 @@ After the 6-digit code the visitor lands in the editor with the invitation alrea
   catalog db-specs 126/126. Native review `review-7b3a9f07d0f1ad1a` approved; its suggestion R1-001 (the version
   `configuration` travels verbatim, already readable by any signed-in creator) is a follow-up: pin the allowed keys if
   configuration ever gains non-presentation data.
+- L6 — T2: the worker stalled twice while generating one tool call's arguments (a large write), the second time after
+  being told to move files and edit in small steps; the parent finished T2 inline from its partial work (`f5154f8`).
+  Gallery cards preselect their occasion (`/crear?ocasion=<category>`).
+- L7 — T3/T4: save dialog `60d711d`; the verifier (independent, because native review assess was unavailable) found
+  /ingresar unchanged with no props (0 differing lines), the flow safe (no email or code in a URL, the API still
+  authorizes creation), S5 met; its copy finding («Muestra») and the desktop choice list fixed in `9b3cb56`. The browser
+  suite exposed a shipped defect: package cards printed the v2 feature keys raw (`CO_HOSTS`, `GUESTBOOK`…); fixed in
+  `39e1e4b`, with `WHATSAPP_REMINDERS` left unlabeled on purpose because the reminders are off. New journeys pass 15 of
+  15 (`reducedMotion: "reduce"`: a click during the smooth scroll to a step anchor hit nothing). CI run 287 failed: `/crear`
+  was not a reserved invitation address (API tests not rerun after T2) and a test change of the lock loop waited for a
+  load a refusal never fires; both fixed in `4c1dab3`. CI run 288 green: quality, database, browser 39 passed, 0 skipped.
