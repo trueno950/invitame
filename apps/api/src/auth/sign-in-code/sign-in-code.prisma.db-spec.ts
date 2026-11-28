@@ -29,6 +29,8 @@ const HOUR_MS = 60 * 60 * 1000;
  * moves into the past stays in the real future, where the cleanup below cannot reach it (S5).
  */
 const FROZEN_CLOCK_SKEW_MS = 60 * 60 * 1000;
+/** The lifetime of another suite's two-factor challenge, which the frozen clock must not reach. */
+const TWO_FACTOR_CHALLENGE_MS = 600_000;
 
 /** Delivers at once unless the next send is held; a held send fails when released. */
 class HoldingEmailSender implements EmailSender {
@@ -91,6 +93,11 @@ describe("sign-in codes through createAuth on the Prisma schema (real PostgreSQL
     clientIp: { header: "x-forwarded-for", trustedProxies: [] },
     requireClientIp: false,
     requireProxySecret: false,
+    // S7: the expiry test below freezes this process's clock an hour ahead to prove an expiry, and
+    // Better Auth's verification cleanup would then delete every row that has expired by that clock —
+    // including the two-factor challenges of the suites running in parallel processes on this shared
+    // database. The row this test needs is expired by the frozen clock, not by the cleanup.
+    disableVerificationCleanup: true,
     log: () => {},
   });
   const runId = randomUUID();
@@ -221,6 +228,19 @@ describe("sign-in codes through createAuth on the Prisma schema (real PostgreSQL
     // whose `expiresAt` has passed (`db/internal-adapter.mjs`, cleanup not disabled), so backdating
     // into the real past let any parallel suite's auth request delete this row first, and the code was
     // then refused as `INVALID_OTP` instead of `OTP_EXPIRED` in a full run while passing alone.
+    //
+    // The same cleanup runs with the frozen clock, and this database is shared with the suites that
+    // run in parallel processes (S7): before the clock moves, this test plants the row another suite
+    // needs at that moment, a two-factor challenge that expires 600 seconds from now in real time, and
+    // checks afterwards that the frozen clock did not delete it.
+    const foreignIdentifier = `2fa-probe-${randomUUID()}`;
+    await prisma.verification.create({
+      data: {
+        identifier: foreignIdentifier,
+        value: "live-elsewhere",
+        expiresAt: new Date(Date.now() + TWO_FACTOR_CHALLENGE_MS),
+      },
+    });
     const frozenNow = Date.now() + FROZEN_CLOCK_SKEW_MS;
     t.mock.timers.enable({ apis: ["Date"], now: frozenNow });
     assert.equal((await requestCode(email)).status, 200);
@@ -242,6 +262,12 @@ describe("sign-in codes through createAuth on the Prisma schema (real PostgreSQL
     assert.equal(((await expired.json()) as { code: string }).code, "OTP_EXPIRED");
     assert.deepEqual(expired.headers.getSetCookie(), []);
     assert.equal(await prisma.user.count({ where: { email } }), 0);
+    assert.equal(
+      await prisma.verification.count({ where: { identifier: foreignIdentifier } }),
+      1,
+      "the frozen clock deletes no verification row another suite still needs (S7)",
+    );
+    await prisma.verification.deleteMany({ where: { identifier: foreignIdentifier } });
   });
 
   it("refuses the right code after 3 wrong attempts and stores no user or session", async () => {

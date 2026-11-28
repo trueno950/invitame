@@ -928,6 +928,49 @@ describe("administrator sign-in, enrollment gate, and second factor", () => {
     });
   });
 
+  // S7: Better Auth deletes every `Verification` row that has expired by the calling process's
+  // clock on each `findVerificationValue` (`db/internal-adapter.mjs`), across the whole database. A
+  // db-spec that freezes its clock ahead to prove an expiry must therefore be able to turn that
+  // cleanup off, and every runtime must keep it on.
+  describe("verification cleanup on a shared database (S7)", () => {
+    /** How many rows of `identifier` survive one `findVerificationValue` on an instance. */
+    async function survivingRows(disableVerificationCleanup: boolean): Promise<number> {
+      const rows: Record<string, Row[]> = { verification: [] };
+      const instance = createAuth({
+        secret: randomBytes(32).toString("base64url"),
+        baseURL: AUTH_BASE_URL,
+        trustedOrigins: [TRUSTED_ORIGIN],
+        database: memoryAdapter(rows),
+        signInCodes: new SignInCodeSender(new EmailDeliveryService(emailSender, runtime), tasks),
+        clientIp: { header: "x-forwarded-for", trustedProxies: [] },
+        requireClientIp: false,
+        requireProxySecret: false,
+        disableVerificationCleanup,
+        log: () => {},
+      });
+      const context = await instance.$context;
+      await context.internalAdapter.createVerificationValue({
+        identifier: "probe-expired",
+        value: "1",
+        expiresAt: new Date(Date.now() - 1000),
+      });
+
+      await context.internalAdapter.findVerificationValue("probe-elsewhere");
+
+      return (
+        await context.adapter.findMany({
+          model: "verification",
+          where: [{ field: "identifier", value: "probe-expired" }],
+        })
+      ).length;
+    }
+
+    it("deletes an expired verification row by default and keeps it when a suite turns it off", async () => {
+      assert.equal(await survivingRows(false), 0, "the runtime keeps cleaning expired rows up");
+      assert.equal(await survivingRows(true), 1, "a frozen clock deletes no other suite's row");
+    });
+  });
+
   describe("email codes for administrators in every enrollment state (S22)", () => {
     async function invalidCodeResponse(): Promise<{ status: number; body: string }> {
       const customer = await seedCustomer();

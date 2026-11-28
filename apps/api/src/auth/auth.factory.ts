@@ -127,6 +127,15 @@ export interface CreateAuthOptions {
    * development pass `false`, and always explicitly.
    */
   requireProxySecret?: boolean | undefined;
+  /**
+   * Better Auth deletes every `Verification` row that has expired by **this process's** clock, from
+   * the whole shared database, on every `findVerificationValue` call (`db/internal-adapter.mjs`,
+   * cleanup on unless disabled). A db-spec that freezes its clock ahead to prove an expiry therefore
+   * deletes rows parallel suites still need — their 600-second two-factor challenges (S7). Omitted
+   * means the cleanup stays on, as every runtime runs it, so expired codes and challenges do not
+   * accumulate; only such a suite passes `false`.
+   */
+  disableVerificationCleanup?: boolean | undefined;
   /** Receives privacy-safe warnings about rejected auth requests. */
   log: AuthRequestLog;
 }
@@ -152,6 +161,8 @@ export function createAuth(options: CreateAuthOptions): Auth {
     trustedOrigins: [...options.trustedOrigins],
     database: options.database,
     telemetry: { enabled: false },
+    // Only a suite that freezes the process clock ahead turns this off (the option explains why).
+    verification: { disableCleanup: options.disableVerificationCleanup === true },
     disabledPaths: [...DISABLED_AUTH_PATHS],
     // A session of a non-ACTIVE user, or of an administrator whose enrollment window has ended, is
     // deleted before any endpoint can use it; an un-enrolled administrator's session is hidden from
