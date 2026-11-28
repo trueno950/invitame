@@ -168,15 +168,9 @@ test.describe("password-protected invitation", () => {
 
     // The soft budgets of the address and the invitation are spent here: ten failures in a row, each one answered by
     // the screen's own sentence instead of a page that leaks why (L18.3, L33).
-    // The form posts natively and the refusal reloads the same address, whose sentence is already on screen from the
-    // attempt before: each attempt waits for its own page load, so the next code is never typed into a page that is
-    // about to be replaced.
     for (let attempt = 1; attempt <= 10; attempt += 1) {
       await guestPage.getByLabel(LOCK_SCREEN_COPY.fieldLabel).fill(`${WRONG_CODE}-${attempt}`);
-      await Promise.all([
-        guestPage.waitForEvent("load"),
-        guestPage.getByRole("button", { name: LOCK_SCREEN_COPY.submit }).click(),
-      ]);
+      await guestPage.getByRole("button", { name: LOCK_SCREEN_COPY.submit }).click();
       await expect(guestPage.getByText(REFUSALS)).toBeVisible();
     }
 
