@@ -33,7 +33,8 @@ export const GUESTBOOK_OWNER_ENTRIES_MAX = 500;
 
 /**
  * The most entries one invitation's guestbook may hold that count toward its cap (T1; S1): the visible ones. The wall
- * takes anonymous signatures, so the total is bounded apart from the per-address rate limit. A hidden entry takes no
+ * takes anonymous signatures, so the visible wall is bounded apart from the per-address rate limit; the stored rows are
+ * not, because hidden ones are kept and moderation frees their places (S1, L2). A hidden entry takes no
  * place, so the owner hiding one frees room for the next signature and nothing is ever deleted to make space; showing
  * it again when the wall is full is refused instead.
  *
