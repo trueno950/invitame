@@ -1,32 +1,79 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img" aria-label="Ilustración de bautizo con paloma, vela y rama de olivo">
-  <rect width="800" height="600" fill="#f6f6ee"/>
-  <circle cx="400" cy="290" r="200" fill="#e3e6d3"/>
-  <g fill="#a9b389" opacity=".7">
-    <ellipse cx="180" cy="150" rx="96" ry="40"/>
-    <ellipse cx="236" cy="108" rx="56" ry="28"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800" role="img" aria-label="Ilustración de bautizo: una vela encendida con moño de satén, una concha y una rama de olivo, a contraluz">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#efebe5"/>
+      <stop offset=".55" stop-color="#dcd5cb"/>
+      <stop offset="1" stop-color="#a59b8f"/>
+    </linearGradient>
+    <radialGradient id="glow" cx=".5" cy=".27" r=".45">
+      <stop offset="0" stop-color="#fff6df" stop-opacity="1"/>
+      <stop offset=".4" stop-color="#fbeed2" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#fbeed2" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="wax" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#cfc5b6"/>
+      <stop offset=".3" stop-color="#fbf7ef"/>
+      <stop offset=".6" stop-color="#ede5d8"/>
+      <stop offset="1" stop-color="#b4a998"/>
+    </linearGradient>
+    <linearGradient id="flame" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0" stop-color="#d9a85a"/>
+      <stop offset=".35" stop-color="#ffe3a6"/>
+      <stop offset="1" stop-color="#fffaf0"/>
+    </linearGradient>
+    <linearGradient id="ribbon" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fbf8f2"/>
+      <stop offset=".6" stop-color="#e4dbcf"/>
+      <stop offset="1" stop-color="#c2b6a6"/>
+    </linearGradient>
+    <linearGradient id="shell" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fbf8f2"/>
+      <stop offset="1" stop-color="#cdbfae"/>
+    </linearGradient>
+    <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="16"/></filter>
+    <filter id="shadow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="10"/></filter>
+    <filter id="near" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6"/></filter>
+  </defs>
+  <rect width="600" height="800" fill="url(#bg)"/>
+  <rect width="600" height="800" fill="url(#glow)"/>
+  <g fill="#fffaf0" filter="url(#soft)" opacity=".6">
+    <circle cx="110" cy="130" r="40"/>
+    <circle cx="500" cy="170" r="50"/>
+    <circle cx="460" cy="60" r="22"/>
+    <circle cx="70" cy="320" r="30"/>
   </g>
-  <g fill="#4b6134">
-    <ellipse cx="392" cy="330" rx="92" ry="44" transform="rotate(-8 392 330)"/>
-    <ellipse cx="318" cy="276" rx="66" ry="26" transform="rotate(-32 318 276)"/>
-    <circle cx="292" cy="306" r="30"/>
+  <path d="M0 600C160 584 440 584 600 600V800H0Z" fill="#cfc6b9"/>
+  <path d="M0 606C160 592 440 592 600 606" fill="none" stroke="#fbf7f0" stroke-width="6" opacity=".6" filter="url(#near)"/>
+  <ellipse cx="300" cy="604" rx="120" ry="18" fill="#6c6054" opacity=".4" filter="url(#shadow)"/>
+  <rect x="262" y="262" width="76" height="340" rx="6" fill="url(#wax)"/>
+  <ellipse cx="300" cy="262" rx="38" ry="8" fill="#f3ece1"/>
+  <path d="M300 262v-16" stroke="#5c5146" stroke-width="3" stroke-linecap="round"/>
+  <path d="M300 186c-14 22-18 40-12 52 4 8 20 8 24 0 6-12 2-30-12-52z" fill="url(#flame)"/>
+  <path d="M300 214c-5 10-6 18-3 23 2 3 4 3 6 0 3-5 2-13-3-23z" fill="#fffdf6"/>
+  <path d="M262 454c26 10 50 10 76 0v30c-26 10-50 10-76 0z" fill="url(#ribbon)"/>
+  <path d="M300 470c-34-30-78-30-82-10s44 26 82 10z" fill="url(#ribbon)" stroke="#bfb2a1" stroke-width="1.5"/>
+  <path d="M300 470c34-30 78-30 82-10s-44 26-82 10z" fill="url(#ribbon)" stroke="#bfb2a1" stroke-width="1.5"/>
+  <path d="M296 474c-16 30-30 70-26 104l18-12 10 16c-2-34 2-72 6-104z" fill="url(#ribbon)" stroke="#bfb2a1" stroke-width="1.5"/>
+  <path d="M304 474c14 28 24 64 22 96l-16-10-10 14c4-32 4-68 0-100z" fill="#e8dfd3" stroke="#bfb2a1" stroke-width="1.5"/>
+  <ellipse cx="300" cy="470" rx="11" ry="10" fill="#ede5d9" stroke="#bfb2a1" stroke-width="1.5"/>
+  <g transform="translate(430 600)">
+    <ellipse cx="0" cy="6" rx="62" ry="10" fill="#6c6054" opacity=".35" filter="url(#near)"/>
+    <path d="M-56 0C-56-46-30-74 0-74S56-46 56 0Z" fill="url(#shell)" stroke="#b4a594" stroke-width="2"/>
+    <path d="M0 0V-74M-20 0l-8-70M20 0l8-70M-38 0l-14-58M38 0l14-58" stroke="#c3b4a2" stroke-width="2" fill="none"/>
+    <path d="M-16 0h32l-6 14h-20z" fill="#e6dccf" stroke="#b4a594" stroke-width="2"/>
   </g>
-  <path d="M282 306l-30-6 24 20z" fill="#d7c9a3"/>
-  <g fill="none" stroke="#f6f6ee" stroke-width="6" stroke-linecap="round" opacity=".55">
-    <path d="M356 334q34-14 66 2"/>
+  <g transform="translate(150 610) rotate(-18)">
+    <path d="M0 0c40-20 90-24 140-10" fill="none" stroke="#7f816f" stroke-width="4" stroke-linecap="round"/>
+    <g fill="#9a9c87">
+      <ellipse cx="34" cy="-14" rx="22" ry="7" transform="rotate(-30 34 -14)"/>
+      <ellipse cx="44" cy="12" rx="22" ry="7" transform="rotate(26 44 12)"/>
+      <ellipse cx="80" cy="-24" rx="22" ry="7" transform="rotate(-24 80 -24)"/>
+      <ellipse cx="90" cy="2" rx="22" ry="7" transform="rotate(20 90 2)"/>
+      <ellipse cx="124" cy="-22" rx="18" ry="6" transform="rotate(-14 124 -22)"/>
+    </g>
   </g>
-  <g fill="none" stroke="#4b6134" stroke-width="7" stroke-linecap="round">
-    <path d="M250 486q92-42 190-14"/>
-    <path d="M560 470v-92"/>
-  </g>
-  <g fill="#a9b389">
-    <ellipse cx="322" cy="466" rx="34" ry="14" transform="rotate(-24 322 466)"/>
-    <ellipse cx="378" cy="452" rx="32" ry="13" transform="rotate(-12 378 452)"/>
-    <ellipse cx="430" cy="456" rx="28" ry="12" transform="rotate(8 430 456)"/>
-  </g>
-  <path d="M560 378c26-18 44-46 44-72 0-22-16-38-36-38-18 0-32 12-36 30-4-18-18-30-36-30-20 0-36 16-36 38 0 26 18 54 44 72z" fill="#c9a24e"/>
-  <circle cx="560" cy="308" r="14" fill="#f6f6ee"/>
-  <g fill="#d7c9a3">
-    <path d="M676 190l7 18 18 7-18 7-7 18-7-18-18-7 18-7z"/>
-    <path d="M156 388l5 14 14 5-14 5-5 14-5-14-14-5 14-5z"/>
+  <g fill="#fbf7ef" opacity=".8" filter="url(#near)">
+    <circle cx="520" cy="720" r="44"/>
+    <circle cx="70" cy="740" r="36"/>
   </g>
 </svg>

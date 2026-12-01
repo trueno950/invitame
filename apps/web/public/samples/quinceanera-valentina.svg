@@ -1,32 +1,81 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img" aria-label="Ilustración de XV años con un arco, una rosa de línea fina y ramas doradas">
-  <rect width="800" height="600" fill="#faf0ee"/>
-  <circle cx="400" cy="318" r="228" fill="#f3dcdf"/>
-  <circle cx="400" cy="318" r="228" fill="none" stroke="#e3b7be" stroke-width="2"/>
-  <path d="M262 520V322a138 138 0 0 1 276 0v198" fill="none" stroke="#c99a62" stroke-width="3" stroke-linecap="round"/>
-  <path d="M286 520V322a114 114 0 0 1 228 0v198" fill="none" stroke="#e3b7be" stroke-width="2" stroke-linecap="round"/>
-  <g fill="none" stroke="#8a3e52" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M400 300c-22-18-20-52 4-66 24 14 26 48 4 66-28 12-52-2-56-28 20-16 44-12 56 6"/>
-    <path d="M404 306v78"/>
-    <path d="M404 342c26-10 44-8 60 6"/>
-    <path d="M404 372c-24-8-42-4-54 10"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800" role="img" aria-label="Ilustración de XV años: una tiara de perlas sobre un cojín de satén marfil junto a una rosa, a contraluz">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f2ede7"/>
+      <stop offset=".55" stop-color="#ded5cc"/>
+      <stop offset="1" stop-color="#a69b90"/>
+    </linearGradient>
+    <radialGradient id="window" cx=".72" cy=".16" r=".7">
+      <stop offset="0" stop-color="#fffdf9" stop-opacity=".95"/>
+      <stop offset="1" stop-color="#fffdf9" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="satin" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#faf6f0"/>
+      <stop offset=".6" stop-color="#e0d6ca"/>
+      <stop offset="1" stop-color="#b8ac9e"/>
+    </linearGradient>
+    <linearGradient id="silver" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fdfbf6"/>
+      <stop offset=".4" stop-color="#cfc6b8"/>
+      <stop offset=".75" stop-color="#8e8578"/>
+      <stop offset="1" stop-color="#ece5d8"/>
+    </linearGradient>
+    <radialGradient id="pearl" cx=".35" cy=".3" r=".75">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset=".6" stop-color="#ebe4da"/>
+      <stop offset="1" stop-color="#b6ab9c"/>
+    </radialGradient>
+    <radialGradient id="petal" cx=".5" cy=".35" r=".7">
+      <stop offset="0" stop-color="#fbf6ef"/>
+      <stop offset="1" stop-color="#d8cbbb"/>
+    </radialGradient>
+    <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="16"/></filter>
+    <filter id="shadow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="10"/></filter>
+    <filter id="near" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6"/></filter>
+  </defs>
+  <rect width="600" height="800" fill="url(#bg)"/>
+  <rect width="600" height="800" fill="url(#window)"/>
+  <g fill="#fffdf9" filter="url(#soft)" opacity=".7">
+    <circle cx="480" cy="140" r="48"/>
+    <circle cx="120" cy="110" r="28"/>
+    <circle cx="80" cy="260" r="46"/>
+    <circle cx="360" cy="60" r="20"/>
   </g>
-  <g fill="#c99a62" opacity=".85">
-    <ellipse cx="452" cy="356" rx="26" ry="10" transform="rotate(-26 452 356)"/>
-    <ellipse cx="470" cy="376" rx="22" ry="8" transform="rotate(-12 470 376)"/>
-    <ellipse cx="356" cy="394" rx="24" ry="9" transform="rotate(22 356 394)"/>
-    <ellipse cx="342" cy="416" rx="20" ry="8" transform="rotate(34 342 416)"/>
-    <ellipse cx="438" cy="426" rx="18" ry="7" transform="rotate(-18 438 426)"/>
+  <g transform="translate(300 450) scale(1.18) translate(-300 -450)">
+  <ellipse cx="300" cy="560" rx="210" ry="40" fill="#6c6054" opacity=".35" filter="url(#shadow)"/>
+  <path d="M96 520C96 470 170 452 300 452S504 470 504 520 430 588 300 588 96 570 96 520Z" fill="url(#satin)"/>
+  <path d="M130 500C190 476 410 476 470 500" fill="none" stroke="#fffaf3" stroke-width="10" stroke-linecap="round" opacity=".7" filter="url(#near)"/>
+  <path d="M110 540C180 566 420 566 490 540" fill="none" stroke="#a89b8c" stroke-width="2" stroke-dasharray="3 7" opacity=".7"/>
+  <ellipse cx="300" cy="476" rx="138" ry="20" fill="#6c6054" opacity=".25" filter="url(#near)"/>
+  <path d="M166 470C170 432 192 412 210 402L232 430 256 372 278 412 300 322 322 412 344 372 368 430 390 402C408 412 430 432 434 470" fill="none" stroke="url(#silver)" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M166 470C230 452 370 452 434 470" fill="none" stroke="url(#silver)" stroke-width="9" stroke-linecap="round"/>
+  <path d="M300 334l12 26-12 22-12-22z" fill="#fdfbf8" stroke="#a69c8e" stroke-width="2"/>
+  <g fill="url(#pearl)">
+    <circle cx="300" cy="316" r="9"/>
+    <circle cx="256" cy="366" r="7"/>
+    <circle cx="344" cy="366" r="7"/>
+    <circle cx="210" cy="396" r="6"/>
+    <circle cx="390" cy="396" r="6"/>
+    <circle cx="232" cy="456" r="6"/>
+    <circle cx="266" cy="452" r="6"/>
+    <circle cx="300" cy="451" r="6"/>
+    <circle cx="334" cy="452" r="6"/>
+    <circle cx="368" cy="456" r="6"/>
   </g>
-  <g fill="none" stroke="#c99a62" stroke-width="2.5" stroke-linecap="round">
-    <path d="M180 476c34-40 76-62 122-68"/>
-    <path d="M620 476c-34-40-76-62-122-68"/>
+  <g fill="#ffffff" opacity=".95">
+    <path d="M300 296l3 9 9 3-9 3-3 9-3-9-9-3 9-3z"/>
+    <path d="M412 360l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/>
   </g>
-  <g fill="#e3b7be">
-    <circle cx="180" cy="476" r="7"/>
-    <circle cx="620" cy="476" r="7"/>
-    <circle cx="248" cy="404" r="5"/>
-    <circle cx="552" cy="404" r="5"/>
-    <circle cx="400" cy="238" r="6"/>
   </g>
-  <path d="M336 520h128" fill="none" stroke="#c99a62" stroke-width="3" stroke-linecap="round"/>
+  <g transform="translate(150 600) rotate(-14)">
+    <path d="M0 0c40-30 96-20 120 8" fill="none" stroke="#8d8f7c" stroke-width="5" stroke-linecap="round"/>
+    <ellipse cx="78" cy="-14" rx="24" ry="9" fill="#9fa08c" transform="rotate(-24 78 -14)"/>
+    <circle cx="0" cy="0" r="44" fill="url(#petal)"/>
+    <path d="M-30 6c-2-28 20-44 40-38 20 6 26 30 12 44-14 12-34 6-36-8-2-12 8-20 18-18" fill="none" stroke="#b9aa98" stroke-width="3" stroke-linecap="round"/>
+    <path d="M-40 -4c6 30 40 46 70 30" fill="none" stroke="#c7b9a7" stroke-width="3" stroke-linecap="round"/>
+  </g>
+  <g fill="#fbf6ef" opacity=".85" filter="url(#near)">
+    <ellipse cx="500" cy="690" rx="70" ry="54"/>
+    <ellipse cx="60" cy="740" rx="60" ry="40"/>
+  </g>
 </svg>
