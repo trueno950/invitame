@@ -1,35 +1,71 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img" aria-label="Ilustración de boda con dos anillos entrelazados, un arco y una rama de olivo">
-  <rect width="800" height="600" fill="#f5f2e8"/>
-  <circle cx="400" cy="312" r="224" fill="#e5e3ce"/>
-  <circle cx="400" cy="312" r="224" fill="none" stroke="#c7b98d" stroke-width="2"/>
-  <path d="M268 516V318a132 132 0 0 1 264 0v198" fill="none" stroke="#a8b48a" stroke-width="3" stroke-linecap="round"/>
-  <path d="M290 516V318a110 110 0 0 1 220 0v198" fill="none" stroke="#c7b98d" stroke-width="2" stroke-linecap="round"/>
-  <g fill="none" stroke="#4a5a34" stroke-width="4" stroke-linecap="round">
-    <circle cx="372" cy="300" r="48"/>
-    <circle cx="428" cy="300" r="48"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800" role="img" aria-label="Ilustración de boda: dos argollas doradas sobre seda marfil con flores blancas, a contraluz">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f1ece4"/>
+      <stop offset=".55" stop-color="#ddd5ca"/>
+      <stop offset="1" stop-color="#a89e91"/>
+    </linearGradient>
+    <radialGradient id="window" cx=".3" cy=".18" r=".7">
+      <stop offset="0" stop-color="#fffdf8" stop-opacity=".95"/>
+      <stop offset="1" stop-color="#fffdf8" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="silk" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f6f1ea"/>
+      <stop offset=".5" stop-color="#e2d9cd"/>
+      <stop offset="1" stop-color="#bfb4a6"/>
+    </linearGradient>
+    <linearGradient id="fold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fffaf2" stop-opacity=".9"/>
+      <stop offset="1" stop-color="#fffaf2" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fbf0d2"/>
+      <stop offset=".35" stop-color="#d6b97c"/>
+      <stop offset=".7" stop-color="#9c7c45"/>
+      <stop offset="1" stop-color="#e9d4a0"/>
+    </linearGradient>
+    <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="16"/></filter>
+    <filter id="shadow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="9"/></filter>
+    <filter id="near" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="7"/></filter>
+    <g id="blossom">
+      <ellipse cx="0" cy="-15" rx="10" ry="15"/>
+      <ellipse cx="0" cy="-15" rx="10" ry="15" transform="rotate(72)"/>
+      <ellipse cx="0" cy="-15" rx="10" ry="15" transform="rotate(144)"/>
+      <ellipse cx="0" cy="-15" rx="10" ry="15" transform="rotate(216)"/>
+      <ellipse cx="0" cy="-15" rx="10" ry="15" transform="rotate(288)"/>
+    </g>
+  </defs>
+  <rect width="600" height="800" fill="url(#bg)"/>
+  <rect width="600" height="800" fill="url(#window)"/>
+  <g fill="#fffdf8" filter="url(#soft)" opacity=".7">
+    <circle cx="110" cy="150" r="44"/>
+    <circle cx="470" cy="110" r="30"/>
+    <circle cx="520" cy="250" r="52"/>
+    <circle cx="250" cy="70" r="22"/>
   </g>
-  <g fill="none" stroke="#a8b48a" stroke-width="3" stroke-linecap="round">
-    <path d="M328 336c-8 10-10 22-8 34"/>
-    <path d="M472 336c8 10 10 22 8 34"/>
+  <path d="M0 470C120 430 220 452 300 470S500 500 600 446V800H0Z" fill="url(#silk)"/>
+  <path d="M0 540C140 500 260 540 340 560S520 560 600 520" fill="none" stroke="url(#fold)" stroke-width="22" filter="url(#near)"/>
+  <path d="M0 640C120 600 240 650 360 660S540 640 600 610V800H0Z" fill="#cfc5b8" opacity=".7"/>
+  <path d="M40 700C180 660 300 712 420 716" fill="none" stroke="#fffaf2" stroke-width="14" opacity=".55" filter="url(#near)"/>
+  <g transform="translate(300 440) scale(1.35) translate(-300 -440)">
+  <ellipse cx="300" cy="500" rx="150" ry="26" fill="#6e6255" opacity=".35" filter="url(#shadow)"/>
+  <ellipse cx="300" cy="420" rx="62" ry="70" fill="none" stroke="url(#gold)" stroke-width="14"/>
+  <path d="M252 382a62 70 0 0 1 76-26" fill="none" stroke="#fffaf0" stroke-width="3" stroke-linecap="round" opacity=".85"/>
+  <ellipse cx="316" cy="486" rx="78" ry="24" fill="none" stroke="url(#gold)" stroke-width="13"/>
+  <path d="M252 478a78 24 0 0 1 70-17" fill="none" stroke="#fffaf0" stroke-width="3" stroke-linecap="round" opacity=".8"/>
+  <g fill="#fbf7f0">
+    <use href="#blossom" transform="translate(140 476) rotate(-12)"/>
+    <use href="#blossom" transform="translate(178 506) rotate(20) scale(.8)"/>
+    <use href="#blossom" transform="translate(470 470) rotate(10) scale(.9)"/>
   </g>
-  <g fill="none" stroke="#4a5a34" stroke-width="3" stroke-linecap="round">
-    <path d="M282 470c44-34 92-48 142-44"/>
-    <path d="M518 470c-44-34-92-48-142-44"/>
+  <g fill="#c9ae74">
+    <circle cx="140" cy="476" r="5"/>
+    <circle cx="178" cy="506" r="4"/>
+    <circle cx="470" cy="470" r="4.5"/>
   </g>
-  <g fill="#a8b48a" opacity=".9">
-    <ellipse cx="316" cy="452" rx="26" ry="10" transform="rotate(-24 316 452)"/>
-    <ellipse cx="356" cy="436" rx="24" ry="9" transform="rotate(-14 356 436)"/>
-    <ellipse cx="484" cy="452" rx="26" ry="10" transform="rotate(24 484 452)"/>
-    <ellipse cx="444" cy="436" rx="24" ry="9" transform="rotate(14 444 436)"/>
   </g>
-  <g fill="#c7b98d">
-    <circle cx="400" cy="300" r="6"/>
-    <circle cx="262" cy="236" r="5"/>
-    <circle cx="538" cy="236" r="5"/>
-    <circle cx="400" cy="208" r="4"/>
-    <circle cx="332" cy="204" r="4"/>
-    <circle cx="468" cy="204" r="4"/>
+  <g fill="#fbf7f0" opacity=".85" filter="url(#near)">
+    <use href="#blossom" transform="translate(500 640) rotate(30) scale(1.9)"/>
+    <use href="#blossom" transform="translate(70 610) rotate(-8) scale(1.5)"/>
   </g>
-  <path d="M352 516h96" fill="none" stroke="#a8b48a" stroke-width="3" stroke-linecap="round"/>
-  <path d="M340 500h120" fill="none" stroke="#c7b98d" stroke-width="2" stroke-linecap="round"/>
 </svg>
