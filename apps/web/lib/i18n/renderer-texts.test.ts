@@ -8,6 +8,7 @@ import {
   rendererAgeLabel,
   rendererAgeUnit,
   rendererClockTime,
+  rendererDateParts,
   rendererLongDate,
   rendererText,
   rendererTextKeys,
@@ -169,5 +170,34 @@ describe("the renderer age", () => {
     assert.equal(rendererAgeUnit("es", 7), "años");
     assert.equal(rendererAgeUnit("en", 1), "year");
     assert.equal(rendererAgeUnit("en", 7), "years");
+  });
+});
+
+describe("the stationery date of the ornamental layout", () => {
+  it("splits a Spanish date into its weekday, day, month, and year", () => {
+    assert.deepEqual(rendererDateParts("es", "2026-09-12"), {
+      weekday: "sábado",
+      day: "12",
+      month: "septiembre",
+      year: "2026",
+    });
+    assert.deepEqual(
+      rendererDateParts(undefined, "2026-09-12"),
+      rendererDateParts("es", "2026-09-12"),
+    );
+  });
+
+  it("splits an English date in its own words", () => {
+    assert.deepEqual(rendererDateParts("en", "2026-09-12"), {
+      weekday: "Saturday",
+      day: "12",
+      month: "September",
+      year: "2026",
+    });
+  });
+
+  it("answers nothing for a value that is not a calendar day", () => {
+    assert.equal(rendererDateParts("es", "2027-02-30"), undefined);
+    assert.equal(rendererDateParts("es", "not-a-date"), undefined);
   });
 });

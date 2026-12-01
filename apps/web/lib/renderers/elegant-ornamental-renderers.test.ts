@@ -882,3 +882,53 @@ describe("gift registry gating in the ornamental layouts (F7; S7)", () => {
     });
   }
 });
+
+describe("the polished ornamental card (elegant polish)", () => {
+  for (const layout of LAYOUTS) {
+    it(`${layout.key} sets the date as stationery and reads the whole date once`, () => {
+      const html = render(layout, ELEGANT_THEMES[0]);
+      const lockup = /<p[^>]*data-date-lockup=""[\s\S]*?<\/p>/.exec(html)?.[0] ?? "";
+      const date = layout.full.date as string;
+      const [year, , day] = date.split("-");
+
+      assert.match(
+        lockup,
+        new RegExp(`<time[^>]*class="sr-only"[^>]*>[^<]* de [^<]* de ${year}</time>`),
+      );
+      assert.match(lockup, new RegExp(`aria-hidden="true"[\\s\\S]*>${Number(day)}<`));
+      assert.match(lockup, new RegExp(`>${year}<`));
+    });
+
+    it(`${layout.key} writes the stationery date in English for an English page`, () => {
+      const html = renderToStaticMarkup(
+        createElement(layout.Renderer, {
+          configuration: { componentKey: layout.key, theme: ELEGANT_THEMES[0] },
+          content: layout.full,
+          // The case type omits the optional locale every elegant renderer accepts (F14; L19.2).
+          ...({ locale: "en" } as object),
+        }),
+      );
+      const lockup = /<p[^>]*data-date-lockup=""[\s\S]*?<\/p>/.exec(html)?.[0] ?? "";
+
+      assert.match(
+        lockup,
+        /(January|February|March|April|May|June|July|August|September|October|November|December)/,
+      );
+      assert.match(lockup, /(Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)/);
+      assert.doesNotMatch(lockup, / de /);
+    });
+
+    it(`${layout.key} sets the names, places, and details in the text face, not the display face`, () => {
+      const html = render(layout, ELEGANT_THEMES[0]);
+
+      for (const line of html.matchAll(/<span[^>]*data-name-line=""[^>]*>/g)) {
+        assert.match(line[0], /--font-cormorant-garamond/);
+        assert.doesNotMatch(line[0], /--inv-display/);
+      }
+      const details =
+        /<section[^>]*data-section="details"[\s\S]*?<\/section>/.exec(html)?.[0] ?? "";
+      assert.match(details, /--font-cormorant-garamond/);
+      assert.doesNotMatch(details, /--inv-display/);
+    });
+  }
+});

@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "chosen": "01-arco-pulido.html",
+  "handoffs": {
+    "01-arco-pulido.html": {
+      "status": "implemented",
+      "queued": false,
+      "implementedAt": "2026-12-01T00:00:00.000Z",
+      "note": "Implemented in arch-layout.ts on feat/elegant-polish: engraved hero without a photo, text face, one sheet, itinerary, accent RSVP."
+    },
+    "02-ornamental-pulido.html": {
+      "status": "implemented",
+      "queued": false,
+      "implementedAt": "2026-12-01T00:00:00.000Z",
+      "note": "Implemented in ornamental-layout.ts on feat/elegant-polish: text face, stationery date (es/en), finialed titles, centered cameo, soft RSVP panel."
+    }
+  }
+}

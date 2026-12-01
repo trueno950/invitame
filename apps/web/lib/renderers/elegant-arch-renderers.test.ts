@@ -676,3 +676,64 @@ describe("gift registry gating in the arch layouts (F7; S7)", () => {
     });
   }
 });
+
+describe("the polished arch (elegant polish)", () => {
+  const TEXT_FACE = "--font-cormorant-garamond";
+
+  for (const layout of LAYOUTS) {
+    it(`${layout.key} sets the name in the theme's ink on an engraving when there is no photo`, () => {
+      for (const theme of ELEGANT_THEMES) {
+        const html = render(layout, theme, layout.minimal);
+        const lockup = tagWith(html, "data-lockup");
+
+        assert.match(html, /data-arch-engraving=""/, `${theme} engraving`);
+        assert.doesNotMatch(html, /data-arch-scrim/, `${theme} no scrim without a photo`);
+        assert.match(lockup, /text-\(color:--inv-ink\)/, `${theme} name in ink`);
+        assert.doesNotMatch(lockup, /--inv-on-accent/, `${theme} no white name on the light wash`);
+      }
+    });
+
+    it(`${layout.key} keeps the engraving away from the photo`, () => {
+      const html = render(layout, ELEGANT_THEMES[0]);
+
+      assert.doesNotMatch(html, /data-arch-engraving/);
+      assert.match(html, /data-arch-scrim=""/);
+    });
+
+    it(`${layout.key} sets places, names, details, and the message in the text face`, () => {
+      const html = render(layout, ELEGANT_THEMES[0]);
+      const textFaced = (pattern: RegExp) =>
+        new RegExp(`style="[^"]*${TEXT_FACE}[^"]*"[^>]*>${pattern.source}`);
+
+      assert.match(html, textFaced(/[^<]*Parroquia|[^<]*Misa|[^<]*Ceremonia|Parroquia/));
+      for (const line of layout.nameLines) {
+        assert.match(html, textFaced(new RegExp(line.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))));
+      }
+      // The display face is kept for the names, the seal, and the signature only.
+      assert.doesNotMatch(
+        /<section[^>]*data-section="details"[\s\S]*?<\/section>/.exec(html)?.[0] ?? "",
+        /--inv-display/,
+      );
+    });
+
+    it(`${layout.key} closes on the accent with the on-accent white`, () => {
+      const rsvp = tagWith(render(layout, ELEGANT_THEMES[0]), 'data-section="rsvp"');
+
+      assert.match(rsvp, /bg-\(--inv-accent\)/);
+      assert.match(rsvp, /text-\(color:--inv-on-accent\)/);
+    });
+
+    it(`${layout.key} draws ceremony and reception as one itinerary, in order`, () => {
+      const html = render(layout, ELEGANT_THEMES[0]);
+      const itinerary =
+        /<div[^>]*data-itinerary=""[\s\S]*?<\/section><\/div>/.exec(html)?.[0] ?? "";
+
+      assert.ok(itinerary.indexOf('data-section="ceremony"') >= 0, "ceremony in the itinerary");
+      assert.ok(
+        itinerary.indexOf('data-section="ceremony"') <
+          itinerary.indexOf('data-section="reception"'),
+        "ceremony before reception",
+      );
+    });
+  }
+});

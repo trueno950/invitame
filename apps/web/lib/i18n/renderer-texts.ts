@@ -1,4 +1,4 @@
-import { formatClockTime, formatLongDate } from "./format.ts";
+import { type DateParts, formatClockTime, formatDateParts, formatLongDate } from "./format.ts";
 import { DEFAULT_LOCALE, type Locale } from "./locale.ts";
 
 import { formatLongDate as formatSpanishLongDate } from "../renderers/invitation-fields.ts";
@@ -289,6 +289,22 @@ export function rendererLongDate(locale: Locale | undefined, isoDate: string): s
     instant === undefined ? undefined : formatLongDate(locale as Locale, instant, RENDERER_ZONE);
 
   return formatted ?? formatSpanishLongDate(isoDate);
+}
+
+/**
+ * The stationery date of a renderer's own content, split into its weekday, day, month, and year in the rendered
+ * locale: «sábado», «12», «septiembre», «2026». It answers nothing for a value that is not a real calendar day or
+ * that this runtime cannot format, so the layout falls back to `rendererLongDate`.
+ */
+export function rendererDateParts(
+  locale: Locale | undefined,
+  isoDate: string,
+): DateParts | undefined {
+  const instant = calendarInstant(isoDate);
+
+  return instant === undefined
+    ? undefined
+    : formatDateParts(locale ?? DEFAULT_LOCALE, instant, RENDERER_ZONE);
 }
 
 /**
