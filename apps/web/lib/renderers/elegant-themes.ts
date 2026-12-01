@@ -212,6 +212,17 @@ export interface ThemeFont {
 }
 
 /** Great Vibes, the one script face the elegant line licenses (S4): SIL OFL, latin, single weight 400. */
+/**
+ * The text face of the whole elegant line: every place, name list, detail, and message is set in Cormorant Garamond,
+ * which the app already loads, so a theme's display face is kept for what it was chosen for — the names, the
+ * monogram, and the signature. An all-caps display face such as Cinzel Decorative set a message as a sign; a text
+ * serif with a true italic reads as stationery in every theme.
+ */
+export const ELEGANT_TEXT_FONT: ThemeFont = {
+  fontVariable: "--font-cormorant-garamond",
+  fontFallback: '"Iowan Old Style", "Palatino Linotype", Georgia, serif',
+};
+
 const GREAT_VIBES: ThemeFont = {
   fontVariable: "--font-great-vibes",
   fontFallback: '"Snell Roundhand", "Apple Chancery", cursive',

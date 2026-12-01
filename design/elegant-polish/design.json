@@ -1,0 +1,20 @@
+{
+  "title": "Pulido de la línea elegante — Arco y foto y Ornamental",
+  "brief": "Antes y después de los dos layouts de la línea elegante (bodas, XV años y bautizo formal) en el tema «Azul medianoche y oro», el peor caso tipográfico de la línea. Cada tablero pone la captura real del renderer actual a 390 px junto a la misma invitación pulida y una lista de cambios. Se conservan la estructura, los siete colores por tema, el bloque de funcionalidades y las secciones ocultables. Cambian la tipografía (la fuente del tema solo para nombres, monograma y horas, y Cormorant Garamond, que la app ya carga, para el texto), el hero sin foto, la papelería de las secciones, la fecha, las horas y la confirmación. Arte original.",
+  "artboards": [
+    {
+      "file": "01-arco-pulido.html",
+      "title": "Arco y foto — pulido",
+      "tradeoff": "Hace que el arco sin foto se vea terminado: un grabado claro con el nombre en tinta, una hoja de papel con doble filete en lugar de tarjetas de app y ceremonia y recepción en una línea de tiempo. El costo es que el arco sin foto ya no comparte el velo oscuro con el arco con foto, así que el renderer tiene dos tratamientos del nombre (tinta sobre el grabado y blanco sobre el velo) que hay que probar por separado.",
+      "width": 1440,
+      "height": 2400
+    },
+    {
+      "file": "02-ornamental-pulido.html",
+      "title": "Ornamental — pulido",
+      "tradeoff": "Refina la papelería: texto en Cormorant en lugar de las mayúsculas del tema, fecha con el día en grande entre filetes, camafeo centrado, encabezados con remate y esquinas más grandes. El costo es que la fecha de papelería parte la fecha en día, mes y año, así que el renderer necesita un formateador por partes en cada idioma (español e inglés) y no solo la fecha larga actual.",
+      "width": 1440,
+      "height": 2500
+    }
+  ]
+}

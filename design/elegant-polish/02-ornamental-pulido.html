@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ornamental — antes y después del pulido</title>
+<style>
+  /*
+   * Pulido de «Ornamental» (boda, tema «Azul medianoche y oro»). Izquierda: captura real del renderer actual a
+   * 390 px. Centro: la misma invitación pulida con los siete colores del tema. Derecha: qué cambia y por qué.
+   */
+  @font-face { font-family: "Cinzel Decorative"; src: url("../../apps/web/app/fonts/cinzel-decorative/cinzel-decorative-latin-normal.woff2") format("woff2"); font-weight: 400; }
+  @font-face { font-family: "Cormorant Garamond"; src: url("../../apps/web/app/fonts/cormorant-garamond/cormorant-garamond-latin-normal.woff2") format("woff2"); font-weight: 300 700; font-style: normal; }
+  @font-face { font-family: "Cormorant Garamond"; src: url("../../apps/web/app/fonts/cormorant-garamond/cormorant-garamond-latin-italic.woff2") format("woff2"); font-weight: 300 700; font-style: italic; }
+  @font-face { font-family: "Great Vibes"; src: url("../../apps/web/app/fonts/great-vibes/great-vibes-latin-normal.woff2") format("woff2"); font-weight: 400; }
+  @font-face { font-family: "Jost"; src: url("../../apps/web/app/fonts/jost/jost-latin-normal.woff2") format("woff2"); font-weight: 400 500; }
+
+  :root {
+    --bg: #eef1f5; --surface: #ffffff; --soft: #dde3ec; --ink: #101a2b; --accent: #1e3355;
+    --dec-1: #c6a15b; --dec-2: #8fa3be; --on-accent: #ffffff;
+    --display: "Cinzel Decorative", Copperplate, Georgia, serif;
+    --text: "Cormorant Garamond", "Iowan Old Style", Georgia, serif;
+    --script: "Great Vibes", "Snell Roundhand", cursive;
+    --sans: "Jost", "Avenir Next", "Gill Sans", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #e6e3df; font-family: var(--sans); color: #2a2a2a; }
+  .board { display: grid; grid-template-columns: 390px 390px 1fr; gap: 56px; padding: 48px 56px; align-items: start; width: 1440px; }
+  .col-title { font: 500 12px/1 var(--sans); letter-spacing: .22em; text-transform: uppercase; color: #6b6660; margin: 0 0 16px; }
+  .before img { width: 390px; display: block; border-radius: 4px; box-shadow: 0 1px 2px rgb(0 0 0 / .08); }
+
+  /* ---------- La invitación pulida ---------- */
+  .page { background: var(--bg); padding: 22px 16px 30px; }
+  .card { position: relative; background: var(--surface); color: var(--ink); padding: 54px 30px 46px; text-align: center;
+    box-shadow: 0 1px 0 rgb(16 26 43 / .05), 0 24px 50px -28px rgb(16 26 43 / .4); }
+  .card * { margin: 0; }
+  .card::before { content: ""; position: absolute; inset: 10px; border: 1px solid var(--dec-1); pointer-events: none; }
+  .card::after { content: ""; position: absolute; inset: 14px; border: 1px solid color-mix(in srgb, var(--dec-2) 70%, transparent); pointer-events: none; }
+  .corner { position: absolute; width: 46px; height: 46px; color: var(--dec-1); z-index: 1; }
+  .corner.tl { top: 6px; left: 6px; } .corner.tr { top: 6px; right: 6px; transform: scaleX(-1); }
+  .corner.bl { bottom: 6px; left: 6px; transform: scaleY(-1); } .corner.br { bottom: 6px; right: 6px; transform: scale(-1); }
+
+  .kicker { font: 500 10px/1 var(--sans); letter-spacing: .36em; text-transform: uppercase; color: var(--accent); }
+  .label { font: 500 9.5px/1.2 var(--sans); letter-spacing: .26em; text-transform: uppercase; color: var(--accent); }
+
+  .crest { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 22px; color: var(--dec-1); }
+  .crest svg.laurel { width: 30px; height: 58px; }
+  .mono { position: relative; width: 62px; height: 62px; border-radius: 50%; display: grid; place-items: center;
+    font: 400 21px/1 var(--display); color: var(--accent); border: 1px solid var(--dec-1); }
+  .mono::after { content: ""; position: absolute; inset: 4px; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--dec-2) 70%, transparent); }
+
+  .names { margin-top: 14px; font: 400 52px/1.02 var(--script); color: var(--ink); animation: ink 1.1s ease-out both .15s; }
+  .names .join { display: block; font: italic 500 20px/1 var(--text); color: var(--dec-1); margin: 4px 0 2px; }
+
+  /* Fecha de papelería: el día manda, mes y año lo flanquean entre filetes. */
+  .date { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; margin: 26px 4px 0; }
+  .date .side { border-top: 1px solid var(--dec-2); border-bottom: 1px solid var(--dec-2); padding: 7px 0 6px;
+    font: 500 10px/1 var(--sans); letter-spacing: .28em; text-transform: uppercase; color: var(--accent); }
+  .date .day { font: 400 44px/1 var(--display); color: var(--accent); }
+  .date + .weekday { margin-top: 8px; font: italic 500 16px/1 var(--text); color: color-mix(in srgb, var(--ink) 75%, var(--surface)); }
+
+  /* Camafeo sin foto: óvalo centrado con el astro del tema, sin círculos sueltos. */
+  .cameo { width: 168px; height: 212px; margin: 30px auto 0; position: relative; }
+  .cameo svg { width: 100%; height: 100%; display: block; }
+
+  .section { margin-top: 38px; }
+  .heading { display: flex; align-items: center; justify-content: center; gap: 12px; color: var(--dec-1); margin-bottom: 20px; }
+  .heading span { font: 500 10px/1 var(--sans); letter-spacing: .32em; text-transform: uppercase; color: var(--accent); }
+  .heading::before, .heading::after { content: ""; width: 34px; height: 7px;
+    background: radial-gradient(circle at 50% 50%, currentColor 2.4px, transparent 2.6px) right / 7px 7px no-repeat,
+                linear-gradient(currentColor, currentColor) left center / 26px 1px no-repeat; }
+  .heading::after { transform: scaleX(-1); }
+
+  .rows { display: grid; gap: 16px; }
+  .rows dd { margin-top: 6px; font: 500 21px/1.25 var(--text); }
+  .rows dd i { font: italic 500 18px/1 var(--text); color: var(--dec-1); }
+
+  .place + .place { margin-top: 26px; }
+  .place .name { margin-top: 7px; font: 600 23px/1.15 var(--text); }
+  .place address { margin-top: 6px; font: 400 13px/1.5 var(--sans); font-style: normal; color: color-mix(in srgb, var(--ink) 72%, var(--surface)); }
+  .place .time { margin-top: 10px; display: inline-flex; align-items: baseline; gap: 6px; color: var(--accent); }
+  .place .time b { font: 400 18px/1 var(--display); font-weight: 400; }
+  .place .time small { font: italic 500 14px/1 var(--text); color: var(--dec-1); }
+
+  .pair { display: grid; grid-template-columns: 1fr 1fr; }
+  .pair > div + div { border-left: 1px solid var(--dec-2); }
+  .pair .v { margin-top: 8px; font: 500 19px/1.25 var(--text); padding: 0 8px; }
+
+  .message .t { font: italic 500 22px/1.4 var(--text); text-wrap: balance; }
+  .message .tag { margin-top: 14px; font: 500 12px/1 var(--sans); letter-spacing: .08em; color: var(--accent); }
+  .message .sig { margin-top: 12px; font: 400 36px/1.1 var(--script); color: var(--accent); }
+
+  .rsvp { margin-top: 38px; padding: 22px 18px; background: var(--soft); position: relative; }
+  .rsvp::before { content: ""; position: absolute; inset: 5px; border: 1px solid var(--surface); }
+  .rsvp .who { margin-top: 10px; font: 500 21px/1.3 var(--text); position: relative; }
+  .rsvp .who b { display: block; margin-top: 2px; font: 400 17px/1.3 var(--display); letter-spacing: .08em; color: var(--accent); }
+
+  .finale { margin-top: 34px; color: var(--dec-1); display: flex; justify-content: center; }
+
+  @keyframes ink { from { opacity: 0; filter: blur(3px); transform: translateY(6px); } to { opacity: 1; filter: none; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .names { animation: none; } }
+
+  .notes { font: 400 15px/1.6 var(--sans); color: #3a3632; max-width: 470px; }
+  .notes h2 { font: 600 28px/1.15 "Cormorant Garamond", Georgia, serif; margin: 0 0 8px; color: #1d1b19; }
+  .notes > p { margin: 0 0 24px; color: #5d5852; }
+  .notes ol { margin: 0; padding-left: 20px; }
+  .notes li { margin-bottom: 14px; }
+  .notes li b { color: #1d1b19; }
+  .notes .keep { margin-top: 28px; padding-top: 18px; border-top: 1px solid #cfcac3; font-size: 14px; color: #5d5852; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <!-- Esquina de grabado original: una voluta y tres hojas. -->
+    <symbol id="corner" viewBox="0 0 46 46" fill="none" stroke="currentColor" stroke-linecap="round">
+      <path d="M8 40V18c0-6 4-10 10-10h22" stroke-width="1"/>
+      <path d="M8 26c5 0 9-3 9-8 0-3-2-5-5-5s-4 2-4 4 1.5 3 3 3" stroke-width=".9"/>
+      <path d="M24 8c1-3 4-5 7-4-1 3-4 5-7 4zM30 8c1.5-2.5 4.5-3.5 7-2-1.5 2.5-4.5 3.5-7 2z" fill="currentColor" stroke="none" opacity=".85"/>
+      <path d="M8 24c-3-1-5-4-4-7 3 1 5 4 4 7z" fill="currentColor" stroke="none" opacity=".85"/>
+    </symbol>
+    <symbol id="laurel" viewBox="0 0 30 58" fill="currentColor">
+      <path d="M22 56C10 46 8 30 14 6" fill="none" stroke="currentColor" stroke-width=".9"/>
+      <ellipse cx="9" cy="44" rx="5" ry="2.2" transform="rotate(-35 9 44)"/>
+      <ellipse cx="7" cy="34" rx="5" ry="2.2" transform="rotate(-55 7 34)"/>
+      <ellipse cx="8" cy="24" rx="5" ry="2.2" transform="rotate(-70 8 24)"/>
+      <ellipse cx="11" cy="14" rx="4.6" ry="2" transform="rotate(-80 11 14)"/>
+      <ellipse cx="18" cy="40" rx="4.6" ry="2" transform="rotate(30 18 40)"/>
+      <ellipse cx="16" cy="29" rx="4.6" ry="2" transform="rotate(15 16 29)"/>
+      <ellipse cx="16" cy="18" rx="4.2" ry="1.9" transform="rotate(0 16 18)"/>
+    </symbol>
+  </defs>
+</svg>
+<div class="board">
+  <div class="before">
+    <p class="col-title">Antes · renderer actual</p>
+    <img src="antes/ornamental.png" alt="Captura del renderer Ornamental actual, boda, tema Azul medianoche y oro, a 390 px">
+  </div>
+
+  <div>
+    <p class="col-title">Después · propuesta</p>
+    <div class="page">
+      <article class="card" aria-label="Invitación de boda de Ana Sofía y Daniel">
+        <svg class="corner tl" aria-hidden="true"><use href="#corner"/></svg>
+        <svg class="corner tr" aria-hidden="true"><use href="#corner"/></svg>
+        <svg class="corner bl" aria-hidden="true"><use href="#corner"/></svg>
+        <svg class="corner br" aria-hidden="true"><use href="#corner"/></svg>
+
+        <p class="kicker">Nuestra boda</p>
+        <div class="crest" aria-hidden="true">
+          <svg class="laurel"><use href="#laurel"/></svg>
+          <div class="mono">A·D</div>
+          <svg class="laurel" style="transform:scaleX(-1)"><use href="#laurel"/></svg>
+        </div>
+        <h1 class="names">Ana Sofía<span class="join">y</span>Daniel</h1>
+
+        <div class="date" aria-label="sábado 12 de septiembre de 2026">
+          <span class="side" aria-hidden="true">Septiembre</span>
+          <time class="day" datetime="2026-09-12">12</time>
+          <span class="side" aria-hidden="true">2026</span>
+        </div>
+        <p class="weekday" aria-hidden="true">sábado</p>
+
+        <div class="cameo" aria-hidden="true">
+          <svg viewBox="0 0 168 212" fill="none">
+            <ellipse cx="84" cy="106" rx="80" ry="102" fill="#dde3ec"/>
+            <ellipse cx="84" cy="106" rx="80" ry="102" stroke="#c6a15b" stroke-width="1"/>
+            <ellipse cx="84" cy="106" rx="72" ry="94" stroke="#ffffff" stroke-width="1"/>
+            <ellipse cx="84" cy="106" rx="66" ry="88" stroke="#8fa3be" stroke-width=".7" stroke-dasharray="1 4" stroke-linecap="round"/>
+            <g transform="translate(84 106)" stroke="#c6a15b" stroke-linecap="round">
+              <path d="M0-30V30M-30 0H30" stroke-width="1"/>
+              <path d="M-12-12 12 12M12-12-12 12" stroke-width=".8" opacity=".75"/>
+              <circle r="4.5" fill="#ffffff" stroke-width="1"/>
+              <circle r="16" stroke-width=".6" opacity=".7"/>
+            </g>
+          </svg>
+        </div>
+
+        <section class="section" aria-labelledby="o-family">
+          <h2 id="o-family" class="heading"><span>La familia</span></h2>
+          <dl class="rows">
+            <div><dt class="label">Familia de Ana Sofía</dt><dd>Roberto Sánchez <i>y</i> Elena Vargas</dd></div>
+            <div><dt class="label">Familia de Daniel</dt><dd>Jorge Medina <i>y</i> Lucía Peña</dd></div>
+            <div><dt class="label">Padrinos</dt><dd>Andrés Reyes <i>y</i> Camila Reyes</dd></div>
+          </dl>
+        </section>
+
+        <section class="section" aria-labelledby="o-day">
+          <h2 id="o-day" class="heading"><span>Ceremonia y recepción</span></h2>
+          <div class="place">
+            <p class="label">Ceremonia</p>
+            <p class="name">Parroquia de Santa Ana</p>
+            <address>Av. Juárez 120, Centro, Querétaro</address>
+            <p class="time"><b><time datetime="17:00">17:00</time></b><small>horas</small></p>
+          </div>
+          <div class="place">
+            <p class="label">Recepción</p>
+            <p class="name">Hacienda San Gabriel</p>
+            <address>Camino a la Hacienda 8, Querétaro</address>
+            <p class="time"><b><time datetime="19:30">19:30</time></b><small>horas</small></p>
+          </div>
+        </section>
+
+        <section class="section" aria-labelledby="o-details">
+          <h2 id="o-details" class="heading"><span>Detalles</span></h2>
+          <div class="pair">
+            <div><p class="label">Vestimenta</p><p class="v">Formal</p></div>
+            <div><p class="label">Mesa de regalos</p><p class="v">Mesa de regalos · Código 4471 2205</p></div>
+          </div>
+        </section>
+
+        <section class="section message" aria-labelledby="o-msg">
+          <h2 id="o-msg" class="heading"><span>Mensaje</span></h2>
+          <p class="t">Nos encantaría celebrar contigo el comienzo de nuestra vida juntos.</p>
+          <p class="tag">#AnaYDaniel</p>
+          <p class="sig">Ana Sofía y Daniel</p>
+        </section>
+
+        <section class="rsvp" aria-labelledby="o-rsvp">
+          <h2 id="o-rsvp" class="label" style="position:relative">Confirma tu asistencia</h2>
+          <p class="who">con Ana Sofía <b>55 1234 5678</b></p>
+        </section>
+
+        <div class="finale" aria-hidden="true">
+          <svg width="130" height="30" viewBox="0 0 130 30" fill="none" stroke="currentColor" stroke-linecap="round">
+            <path d="M6 15h40M84 15h40" stroke-width=".8"/>
+            <path d="M65 2v26M52 15h26" stroke-width="1"/><path d="M56 6l18 18M74 6 56 24" stroke-width=".7" opacity=".7"/>
+            <circle cx="65" cy="15" r="3.2" fill="#ffffff"/>
+          </svg>
+        </div>
+      </article>
+    </div>
+  </div>
+
+  <div class="notes">
+    <h2>Ornamental, pulido</h2>
+    <p>Sigue siendo la papelería impresa: tarjeta con doble filete, laurel, nombre en script y camafeo. Lo que cambia es la ejecución.</p>
+    <ol>
+      <li><b>Texto en Cormorant Garamond, no en la fuente del tema.</b> Familia, lugares, detalles y mensaje dejan las mayúsculas de Cinzel. La fuente del tema queda para el monograma, el día y las horas.</li>
+      <li><b>Fecha de papelería.</b> El día en grande, entre mes y año con filetes, y el día de la semana debajo. Ya no se corta en «DE / 2026».</li>
+      <li><b>Monograma con doble anillo</b> entre dos laureles simétricos. El nombre en script crece y entra con un trazo suave, solo CSS.</li>
+      <li><b>Camafeo sin foto centrado:</b> óvalo con triple filete y el astro del tema, sin los círculos descentrados de hoy. Con foto, la foto llena el óvalo igual que ahora.</li>
+      <li><b>Encabezados con remate</b> (filete y punto dorado) en lugar de reglas de ancho completo entre cada dato. Hay menos líneas y más aire.</li>
+      <li><b>Horas como «17:00 horas»</b> en lugar de «17:00 H».</li>
+      <li><b>Esquinas de grabado más grandes</b> y un doble marco oro y azul que le da cuerpo a la tarjeta.</li>
+      <li><b>La confirmación en un recuadro suave</b>, para que se distinga como lo último que hay que hacer.</li>
+    </ol>
+    <p class="keep">No cambia: los colores por tema, Great Vibes como firma de todos los temas (decisión ya registrada en <code>ORNAMENTAL_NAME_FONT</code>), el bloque de funcionalidades, las secciones ocultables ni el HTML semántico. El mismo pulido de tipografía llega a XV años y al bautizo formal, que comparten este layout.</p>
+  </div>
+</div>
+</body>
+</html>

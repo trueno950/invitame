@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arco y foto — antes y después del pulido</title>
+<style>
+  /*
+   * Pulido de «Arco y foto» (boda, tema «Azul medianoche y oro»). Izquierda: captura real del renderer actual a
+   * 390 px. Centro: la misma invitación pulida, con los siete colores del tema y sin colores nuevos. Derecha: qué
+   * cambia y por qué. Se usa el tema de Cinzel Decorative porque es el peor caso tipográfico de la línea.
+   */
+  @font-face { font-family: "Cinzel Decorative"; src: url("../../apps/web/app/fonts/cinzel-decorative/cinzel-decorative-latin-normal.woff2") format("woff2"); font-weight: 400; }
+  @font-face { font-family: "Cormorant Garamond"; src: url("../../apps/web/app/fonts/cormorant-garamond/cormorant-garamond-latin-normal.woff2") format("woff2"); font-weight: 300 700; font-style: normal; }
+  @font-face { font-family: "Cormorant Garamond"; src: url("../../apps/web/app/fonts/cormorant-garamond/cormorant-garamond-latin-italic.woff2") format("woff2"); font-weight: 300 700; font-style: italic; }
+  @font-face { font-family: "Jost"; src: url("../../apps/web/app/fonts/jost/jost-latin-normal.woff2") format("woff2"); font-weight: 400 500; }
+
+  :root {
+    /* midnight-gold, copiado de apps/web/lib/renderers/elegant-themes.ts */
+    --bg: #eef1f5; --surface: #ffffff; --soft: #dde3ec; --ink: #101a2b; --accent: #1e3355;
+    --dec-1: #c6a15b; --dec-2: #8fa3be; --on-accent: #ffffff;
+    --display: "Cinzel Decorative", Copperplate, Georgia, serif;
+    --text: "Cormorant Garamond", "Iowan Old Style", Georgia, serif;
+    --sans: "Jost", "Avenir Next", "Gill Sans", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #e6e3df; font-family: var(--sans); color: #2a2a2a; }
+  .board { display: grid; grid-template-columns: 390px 390px 1fr; gap: 56px; padding: 48px 56px; align-items: start; width: 1440px; }
+  .col-title { font: 500 12px/1 var(--sans); letter-spacing: .22em; text-transform: uppercase; color: #6b6660; margin: 0 0 16px; }
+  .before img { width: 390px; display: block; border-radius: 4px; box-shadow: 0 1px 2px rgb(0 0 0 / .08); }
+
+  /* ---------- La invitación pulida ---------- */
+  .inv { background: var(--bg); color: var(--ink); padding: 0 0 28px; font-family: var(--sans); overflow: hidden; }
+  .inv * { margin: 0; }
+  .kicker { font: 500 10px/1 var(--sans); letter-spacing: .34em; text-transform: uppercase; }
+  .label { font: 500 9.5px/1.2 var(--sans); letter-spacing: .26em; text-transform: uppercase; color: var(--accent); }
+
+  /* Hero sin foto: un grabado claro, no un velo oscuro sobre un degradado. El nombre va en tinta. */
+  .arch { position: relative; height: 520px; margin: 0 0 0; border-radius: 0 0 28px 28px; overflow: hidden;
+    background: radial-gradient(120% 70% at 50% 18%, var(--surface) 0%, var(--bg) 62%, var(--soft) 100%); }
+  .arch svg.engraving { position: absolute; inset: 0; width: 100%; height: 100%;
+    /* Las líneas se desvanecen antes del nombre: ningún ornamento pasa por debajo del texto. */
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 44%, transparent 60%); mask-image: linear-gradient(to bottom, #000 0%, #000 44%, transparent 60%); }
+  .arch .lockup { position: absolute; inset: auto 24px 70px; text-align: center; color: var(--ink);
+    animation: rise .9s cubic-bezier(.2,.7,.2,1) both .1s; }
+  .arch .kicker { color: var(--accent); }
+  .names { font: 400 38px/1.05 var(--display); margin-top: 18px; letter-spacing: .01em; }
+  .names .join { display: block; font: italic 500 22px/1 var(--text); color: var(--dec-1); margin: 10px 0 8px; letter-spacing: 0; text-transform: none; }
+  .date { margin-top: 20px; font: italic 500 19px/1 var(--text); color: var(--accent); }
+  .date b { font: 400 13px/1 var(--display); font-style: normal; letter-spacing: .12em; margin: 0 6px; vertical-align: 1px; }
+
+  .seal { position: relative; z-index: 2; width: 76px; height: 76px; margin: -38px auto 0; border-radius: 50%;
+    background: var(--accent); color: var(--on-accent); display: grid; place-items: center;
+    font: 400 24px/1 var(--display); box-shadow: 0 6px 18px -6px rgb(16 26 43 / .45); }
+  .seal::before { content: ""; position: absolute; inset: 5px; border-radius: 50%; border: 1px solid var(--dec-1); }
+  .seal span { padding-bottom: 2px; }
+
+  /* Una sola hoja de papel con doble filete, no tarjetas sueltas. */
+  .sheet { position: relative; margin: 22px 18px 0; background: var(--surface); padding: 34px 26px 30px;
+    box-shadow: 0 1px 0 rgb(16 26 43 / .04), 0 18px 40px -24px rgb(16 26 43 / .35); }
+  .sheet::before { content: ""; position: absolute; inset: 8px; border: 1px solid var(--dec-2); pointer-events: none; }
+  .sheet::after { content: ""; position: absolute; inset: 11px; border: 1px solid color-mix(in srgb, var(--dec-1) 55%, transparent); pointer-events: none; }
+  .sheet > section { position: relative; z-index: 1; }
+
+  .divider { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 28px 0; color: var(--dec-1); }
+  .divider::before, .divider::after { content: ""; height: 1px; width: 64px; background: currentColor; opacity: .7; }
+  .divider svg { width: 12px; height: 12px; }
+
+  .heading { text-align: center; font: 500 10px/1 var(--sans); letter-spacing: .32em; text-transform: uppercase; color: var(--accent); margin-bottom: 20px; }
+
+  .family { display: grid; gap: 18px; text-align: center; }
+  .family dd { margin-top: 6px; font: 500 21px/1.25 var(--text); color: var(--ink); }
+  .family dd i { font: italic 500 18px/1 var(--text); color: var(--dec-1); padding: 0 2px; }
+
+  /* Itinerario: el orden del día sí es una secuencia, por eso la línea de tiempo. */
+  .itinerary { display: grid; gap: 0; }
+  .stop { display: grid; grid-template-columns: 74px 1fr; column-gap: 18px; position: relative; padding-bottom: 26px; }
+  .stop:last-child { padding-bottom: 0; }
+  .stop .time { text-align: right; font: 400 19px/1 var(--display); color: var(--accent); padding-top: 2px; }
+  .stop .time small { display: block; margin-top: 5px; font: italic 500 13px/1 var(--text); color: var(--dec-1); letter-spacing: 0; }
+  .stop .body { position: relative; padding-left: 18px; border-left: 1px solid var(--dec-2); }
+  .stop:last-child .body { border-left-color: transparent; }
+  .stop .body::before { content: ""; position: absolute; left: -5px; top: 4px; width: 9px; height: 9px; border-radius: 50%;
+    background: var(--surface); border: 1px solid var(--dec-1); }
+  .stop:last-child .body::after { content: ""; position: absolute; left: -1px; top: 0; height: 8px; border-left: 1px solid var(--dec-2); }
+  .stop .place { margin-top: 7px; font: 600 22px/1.15 var(--text); color: var(--ink); }
+  .stop address { margin-top: 6px; font: 400 13px/1.5 var(--sans); font-style: normal; color: color-mix(in srgb, var(--ink) 72%, var(--surface)); }
+
+  .details { display: grid; grid-template-columns: 1fr 1fr; text-align: center; }
+  .details > div + div { border-left: 1px solid var(--dec-2); }
+  .details p.v { margin-top: 8px; font: 500 19px/1.25 var(--text); color: var(--ink); padding: 0 8px; }
+  .details p.v small { display: block; margin-top: 4px; font: 400 12px/1.4 var(--sans); letter-spacing: .06em; color: var(--accent); }
+
+  /* Recuadro de funcionalidades: el bloque real no cambia; aquí solo se marca su lugar. */
+  .features-slot { margin: 22px 18px 0; padding: 14px; text-align: center; border: 1px dashed var(--dec-2); color: var(--accent); font: 400 12px/1.4 var(--sans); }
+
+  .message { text-align: center; padding: 4px 6px 0; }
+  .message .quote { font: 400 46px/0.6 var(--display); color: var(--dec-1); display: block; height: 22px; }
+  .message p.t { font: italic 500 22px/1.38 var(--text); color: var(--ink); text-wrap: balance; }
+  .message .tag { margin-top: 14px; font: 500 12px/1 var(--sans); letter-spacing: .08em; color: var(--accent); }
+  .message .sig i { font: italic 500 18px/1 var(--text); color: var(--dec-1); letter-spacing: 0; }
+  .message .sig { margin-top: 16px; font: 400 17px/1.2 var(--display); color: var(--accent); letter-spacing: .04em; }
+
+  /* El cierre: confirmar asistencia es la acción, por eso es la única superficie con el acento. */
+  .rsvp { margin: 22px 18px 0; background: var(--accent); color: var(--on-accent); text-align: center; padding: 26px 22px 24px; position: relative; }
+  .rsvp::before { content: ""; position: absolute; inset: 7px; border: 1px solid color-mix(in srgb, var(--dec-1) 70%, transparent); }
+  .rsvp .label { color: var(--on-accent); opacity: .9; }
+  .rsvp p.who { margin-top: 10px; font: 500 21px/1.3 var(--text); }
+  .rsvp p.who b { display: block; font: 400 17px/1.3 var(--display); letter-spacing: .08em; margin-top: 2px; }
+
+  .footer-orn { display: flex; justify-content: center; margin-top: 26px; color: var(--dec-1); }
+
+  @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .arch .lockup { animation: none; } }
+
+  /* ---------- Notas ---------- */
+  .notes { font: 400 15px/1.6 var(--sans); color: #3a3632; max-width: 470px; }
+  .notes h2 { font: 600 28px/1.15 "Cormorant Garamond", Georgia, serif; margin: 0 0 8px; color: #1d1b19; }
+  .notes > p { margin: 0 0 24px; color: #5d5852; }
+  .notes ol { margin: 0; padding-left: 20px; }
+  .notes li { margin-bottom: 14px; }
+  .notes li b { color: #1d1b19; }
+  .notes .keep { margin-top: 28px; padding-top: 18px; border-top: 1px solid #cfcac3; font-size: 14px; color: #5d5852; }
+</style>
+</head>
+<body>
+<div class="board">
+  <div class="before">
+    <p class="col-title">Antes · renderer actual</p>
+    <img src="antes/arco.png" alt="Captura del renderer Arco y foto actual, boda, tema Azul medianoche y oro, a 390 px">
+  </div>
+
+  <div>
+    <p class="col-title">Después · propuesta</p>
+    <article class="inv" aria-label="Invitación de boda de Ana Sofía y Daniel">
+      <section class="arch" aria-labelledby="hero">
+        <!-- Grabado original: tres arcos concéntricos, el astro del tema y un rayado fino de luz. -->
+        <svg class="engraving" viewBox="0 0 390 520" aria-hidden="true" fill="none">
+          <defs>
+            <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(90)">
+              <path d="M0 0v6" stroke="#8fa3be" stroke-width=".5" opacity=".35"/>
+            </pattern>
+          </defs>
+          <path d="M40 520V196a155 155 0 0 1 310 0v324" stroke="#8fa3be" stroke-width="1"/>
+          <path d="M56 520V200a139 139 0 0 1 278 0v320" stroke="#c6a15b" stroke-width=".8" opacity=".8"/>
+          <path d="M96 520V210a99 99 0 0 1 198 0v310" fill="url(#hatch)" opacity=".5"/>
+          <path d="M96 520V210a99 99 0 0 1 198 0v310" stroke="#8fa3be" stroke-width=".7" opacity=".8"/>
+          <g transform="translate(195 132)" stroke="#c6a15b" stroke-width="1" stroke-linecap="round">
+            <path d="M0-34V34M-34 0H34" />
+            <path d="M-13-13 13 13M13-13-13 13" opacity=".7"/>
+            <circle r="5" fill="#ffffff"/>
+            <circle r="15" stroke-width=".6" opacity=".7"/>
+          </g>
+          <g fill="#c6a15b"><circle cx="118" cy="104" r="1.6"/><circle cx="272" cy="104" r="1.6"/><circle cx="150" cy="70" r="1.2"/><circle cx="240" cy="70" r="1.2"/></g>
+        </svg>
+        <div class="lockup">
+          <p class="kicker">Nuestra boda</p>
+          <h1 id="hero" class="names">Ana Sofía<span class="join">y</span>Daniel</h1>
+          <p class="date"><time datetime="2026-09-12">sábado 12 de septiembre de 2026</time></p>
+        </div>
+      </section>
+      <div class="seal" aria-hidden="true"><span>A·D</span></div>
+
+      <div class="sheet">
+        <section aria-labelledby="family">
+          <h2 id="family" class="heading">Con la bendición de</h2>
+          <dl class="family">
+            <div><dt class="label">Familia de Ana Sofía</dt><dd>Roberto Sánchez <i>y</i> Elena Vargas</dd></div>
+            <div><dt class="label">Familia de Daniel</dt><dd>Jorge Medina <i>y</i> Lucía Peña</dd></div>
+            <div><dt class="label">Padrinos</dt><dd>Andrés Reyes <i>y</i> Camila Reyes</dd></div>
+          </dl>
+        </section>
+
+        <div class="divider" aria-hidden="true"><svg viewBox="0 0 12 12"><path d="M6 0 12 6 6 12 0 6z" fill="currentColor"/></svg></div>
+
+        <section aria-labelledby="day">
+          <h2 id="day" class="heading">El día</h2>
+          <div class="itinerary">
+            <div class="stop">
+              <p class="time"><time datetime="17:00">17:00</time><small>horas</small></p>
+              <div class="body">
+                <p class="label">Ceremonia</p>
+                <p class="place">Parroquia de Santa Ana</p>
+                <address>Av. Juárez 120, Centro, Querétaro</address>
+              </div>
+            </div>
+            <div class="stop">
+              <p class="time"><time datetime="19:30">19:30</time><small>horas</small></p>
+              <div class="body">
+                <p class="label">Recepción</p>
+                <p class="place">Hacienda San Gabriel</p>
+                <address>Camino a la Hacienda 8, Querétaro</address>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <div class="divider" aria-hidden="true"><svg viewBox="0 0 12 12"><path d="M6 0 12 6 6 12 0 6z" fill="currentColor"/></svg></div>
+
+        <section aria-labelledby="details">
+          <h2 id="details" class="heading">Detalles</h2>
+          <div class="details">
+            <div><p class="label">Vestimenta</p><p class="v">Formal</p></div>
+            <div><p class="label">Mesa de regalos</p><p class="v">Mesa de regalos · Código 4471 2205</p></div>
+          </div>
+        </section>
+      </div>
+
+      <div class="features-slot">Bloque de funcionalidades (cuenta regresiva, cómo llegar, calendario) sin cambios</div>
+
+      <div class="sheet">
+        <section class="message" aria-labelledby="msg">
+          <h2 id="msg" class="heading" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Mensaje</h2>
+          <span class="quote" aria-hidden="true">“</span>
+          <p class="t">Nos encantaría celebrar contigo el comienzo de nuestra vida juntos.</p>
+          <p class="tag">#AnaYDaniel</p>
+          <p class="sig">Ana Sofía <i>y</i> Daniel</p>
+        </section>
+      </div>
+
+      <section class="rsvp" aria-labelledby="rsvp">
+        <h2 id="rsvp" class="label">Confirma tu asistencia</h2>
+        <p class="who">con Ana Sofía <b>55 1234 5678</b></p>
+      </section>
+
+      <div class="footer-orn" aria-hidden="true">
+        <svg width="120" height="28" viewBox="0 0 120 28" fill="none" stroke="currentColor" stroke-linecap="round">
+          <path d="M8 14h36M76 14h36" stroke-width=".8"/>
+          <path d="M60 2v24M48 14h24" stroke-width="1"/><path d="M52 6l16 16M68 6 52 22" stroke-width=".7" opacity=".7"/>
+          <circle cx="60" cy="14" r="3" fill="#eef1f5"/>
+        </svg>
+      </div>
+    </article>
+  </div>
+
+  <div class="notes">
+    <h2>Arco y foto, pulido</h2>
+    <p>Misma estructura que ya elegiste: arco, sello, familia, lugares, detalles, mensaje y confirmación. Cambia la ejecución, no la dirección.</p>
+    <ol>
+      <li><b>Dos fuentes con oficios distintos.</b> La del tema (aquí Cinzel Decorative) queda solo para nombres, monograma, horas y firma. Todo texto largo pasa a Cormorant Garamond, que la app ya carga, así que no se suma ninguna fuente. Se acaban el mensaje en mayúsculas y la «Q» rara.</li>
+      <li><b>Arco sin foto claro y grabado.</b> Se quitan el degradado gris y el velo oscuro. En su lugar van tres arcos de línea fina, el astro del tema y el nombre en tinta. Con foto, el velo actual se queda igual, porque ese contraste ya está medido.</li>
+      <li><b>Sello con el color de acento</b> y filete dorado, para que lea como un lacre y no como un botón.</li>
+      <li><b>Una hoja de papel, no tarjetas de app.</b> Doble filete (azul y oro), separadores de rombo y sombra de papel en lugar de bordes redondeados con sombra genérica.</li>
+      <li><b>Ceremonia y recepción como línea de tiempo.</b> Es una secuencia real, así que la hora va a la izquierda y el trazo las une. Desaparece la recepción desplazada que parecía un error.</li>
+      <li><b>Detalles legibles.</b> El valor va en tipo de texto y en caja normal, con el texto tal como lo escribe el cliente. Pasa de cuatro líneas en mayúsculas a dos.</li>
+      <li><b>La confirmación cierra con el acento.</b> Es la única superficie de color sólido, porque es lo único que el invitado tiene que hacer.</li>
+      <li><b>Entrada suave del nombre.</b> Solo CSS, sin script, y se apaga con «reducir movimiento».</li>
+    </ol>
+    <p class="keep">No cambia: los siete colores por tema, el bloque de funcionalidades, el velo con foto, el HTML semántico ni las secciones que se pueden ocultar.</p>
+  </div>
+</div>
+</body>
+</html>

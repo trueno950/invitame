@@ -22,32 +22,41 @@ import {
   titleStyle,
 } from "../themed/theme.ts";
 import { ElegantOrnament } from "./elegant-ornament.ts";
+import { TEXT_ITALIC_STYLE, TEXT_STRONG_STYLE, TEXT_STYLE } from "./elegant-text.ts";
 
 /*
  * The one arch layout of the elegant line (E3c; S3, S4), «Arco y foto»: the photo opens the invitation in
- * an arch, the name sits over a measured scrim, and the rest of the invitation reads as elegant cards. The
+ * an arch, the name sits over a measured scrim, and the rest of the invitation reads as sheets of stationery
+ * with a double rule — the family, the day as one itinerary, and the details on the first; the message on
+ * its own; and the confirmation closing on the theme's accent (design/elegant-polish). The
  * three occasions share this component because they share one visual direction; each keeps its own folder,
  * parser, and copy, and passes the same typed view model here.
  *
  * Every color, the display font, and the ornament come from the theme through CSS variables, so one layout
  * serves all eight themes. The name is the on-accent white over a scrim of the theme's ink at
- * `ARCH_SCRIM_INK_PERCENT`; without a photo the arch shows a theme-colored wash with the theme's ornament in
- * its upper half, where the name never reaches. Decoration lives in its own zones — never inside the flow of
+ * `ARCH_SCRIM_INK_PERCENT`; without a photo the arch is a light engraving with the theme's ornament in its
+ * upper half and the name in the theme's ink, and the engraving fades out before it reaches the name. The
+ * theme's display face sets only the names, the seal, and the signature; every text a guest reads at length
+ * is set in the line's shared text face (`elegant-text.ts`). Decoration lives in its own zones — never inside the flow of
  * a text section — and no client script is involved.
  */
 
 const h = createElement;
 
 /** The smallest text of the arch, at the tracked sizes the board uses. */
-const KICKER = "text-[0.62rem] font-medium uppercase tracking-[0.3em]";
+const KICKER = "text-[0.62rem] font-medium uppercase tracking-[0.32em]";
 const SECTION_TITLE =
-  "text-center text-[0.7rem] font-semibold uppercase tracking-[0.24em] text-(color:--inv-accent)";
-const CARD =
-  "rounded-[1.25rem] border border-(--inv-decoration-two) bg-(--inv-surface) px-5 py-5 shadow-sm";
-const ROW_LABEL = "text-[0.6rem] font-medium uppercase tracking-[0.16em] text-(color:--inv-accent)";
-const VALUE = "mt-1 text-lg leading-tight break-words text-(color:--inv-ink)";
+  "text-center text-[0.66rem] font-medium uppercase tracking-[0.3em] text-(color:--inv-accent)";
+const ROW_LABEL = "text-[0.6rem] font-medium uppercase tracking-[0.24em] text-(color:--inv-accent)";
 
-/** The scrim: the theme's ink, strongest under the name and fading towards the top of the arch. */
+/** One sheet of paper: the surface, a double rule inset in it, and a paper shadow of the theme's ink. */
+const SHEET = "relative bg-(--inv-surface) px-5 py-8";
+const SHEET_STYLE: CSSProperties = {
+  boxShadow:
+    "0 1px 0 color-mix(in srgb, var(--inv-ink) 5%, transparent), 0 18px 40px -24px color-mix(in srgb, var(--inv-ink) 45%, transparent)",
+};
+
+/** The scrim over a photo: the theme's ink, strongest under the name and fading towards the top of the arch. */
 const SCRIM_STYLE: CSSProperties = {
   backgroundImage: [
     `linear-gradient(to top, color-mix(in srgb, var(--inv-ink) ${ARCH_SCRIM_INK_PERCENT}%, transparent) 0%`,
@@ -58,10 +67,19 @@ const SCRIM_STYLE: CSSProperties = {
   ].join(", "),
 };
 
-/** The wash that stands in for the photo: the theme's surfaces, light at the top. */
+/**
+ * The light that stands in for the photo: the surface at the top of the arch, settling into the theme's soft
+ * color. The name sits on it in the theme's ink, which reaches 4.5:1 on every one of these colors.
+ */
 const WASH_STYLE: CSSProperties = {
   backgroundImage:
-    "linear-gradient(180deg, var(--inv-surface) 0%, var(--inv-soft) 58%, var(--inv-background) 100%)",
+    "radial-gradient(120% 70% at 50% 18%, var(--inv-surface) 0%, var(--inv-background) 62%, var(--inv-soft) 100%)",
+};
+
+/** The engraving fades out above the name, so no line of it ever runs behind a letter. */
+const ENGRAVING_STYLE: CSSProperties = {
+  maskImage: "linear-gradient(to bottom, #000 0%, #000 42%, transparent 58%)",
+  WebkitMaskImage: "linear-gradient(to bottom, #000 0%, #000 42%, transparent 58%)",
 };
 
 /** One row of the family card: a Spanish label and its names, one per line. */
@@ -148,12 +166,15 @@ function nameLockup(
 
   names.forEach((name, index) => {
     if (index > 0) {
+      // The join is set in the italic of the text face, as a stationer joins two names.
       children.push(
         h(
           "span",
           {
             key: `join-${index}`,
-            className: "my-1 block text-[0.42em] tracking-[0.24em]",
+            "data-name-join": "",
+            className: "my-1 block text-[0.56em] leading-none",
+            style: TEXT_ITALIC_STYLE,
           },
           join,
         ),
@@ -162,10 +183,133 @@ function nameLockup(
     children.push(h("span", { key: `name-${index}`, className: "block break-words" }, name));
   });
 
-  return h("h1", { id, className: "mt-2", style: titleStyle(theme) }, children);
+  return h("h1", { id, className: "mt-3", style: titleStyle(theme) }, children);
 }
 
-/** The little church or glass of a place card: decoration, so it is hidden from assistive technology. */
+/**
+ * The engraving of an arch without a photo: three nested arches in fine line, the outer two in the theme's two
+ * decoration colors. It is decoration for a screen reader, and it fades out before the name.
+ */
+function ArchEngraving(): ReactElement {
+  return h(
+    "svg",
+    {
+      "aria-hidden": "true",
+      focusable: "false",
+      "data-arch-engraving": "",
+      viewBox: "0 0 390 512",
+      preserveAspectRatio: "xMidYMin slice",
+      fill: "none",
+      className: "absolute inset-0 size-full",
+      style: ENGRAVING_STYLE,
+    },
+    h("path", {
+      key: "outer",
+      d: "M40 512V196a155 155 0 0 1 310 0v316",
+      stroke: "var(--inv-decoration-two)",
+      strokeWidth: 1,
+    }),
+    h("path", {
+      key: "middle",
+      d: "M56 512V200a139 139 0 0 1 278 0v312",
+      stroke: "var(--inv-decoration-one)",
+      strokeWidth: 0.8,
+    }),
+    h("path", {
+      key: "inner",
+      d: "M96 512V210a99 99 0 0 1 198 0v302",
+      stroke: "var(--inv-decoration-two)",
+      strokeWidth: 0.7,
+      strokeDasharray: "1 5",
+      strokeLinecap: "round",
+    }),
+  );
+}
+
+/** The small lozenge between two blocks of the sheet, flanked by hairlines: decoration, hidden from a reader. */
+function lozengeDivider(key: string): ReactElement {
+  return h(
+    "span",
+    {
+      key,
+      "aria-hidden": "true",
+      "data-divider": "",
+      className:
+        "my-7 flex items-center justify-center gap-3 text-(color:--inv-decoration-one) before:h-px before:w-16 before:bg-current after:h-px after:w-16 after:bg-current",
+    },
+    h(
+      "svg",
+      { viewBox: "0 0 12 12", className: "block size-2.5", focusable: "false" },
+      h("path", { d: "M6 0 12 6 6 12 0 6z", fill: "currentColor" }),
+    ),
+  );
+}
+
+/** One stop of the day: the hour on the left, then the label, the place, and the address along the line. */
+function placeStop(
+  idPrefix: string,
+  place: ArchPlace,
+  last: boolean,
+  locale: Locale | undefined,
+): ReactElement {
+  return h(
+    "section",
+    {
+      key: place.key,
+      "data-section": place.key,
+      "aria-labelledby": `${idPrefix}-${place.key}`,
+      className: `grid grid-cols-[3.6rem_1fr] gap-x-3 ${last ? "" : "pb-6"}`,
+    },
+    // The hour, and the little church or glass under it, on the left of the line.
+    h(
+      "div",
+      { className: "flex flex-col items-end gap-2" },
+      h(
+        "p",
+        {
+          className: "text-lg leading-none text-(color:--inv-accent)",
+          style: TEXT_STRONG_STYLE,
+        },
+        h("time", { dateTime: place.time }, rendererClockTime(locale, place.time)),
+      ),
+      h(
+        "span",
+        { className: "block text-(color:--inv-decoration-one)" },
+        h(PlaceIcon, { place: place.key }),
+      ),
+    ),
+    h(
+      "div",
+      {
+        className: `relative pl-4 ${last ? "" : "border-l border-(--inv-decoration-two)"}`,
+      },
+      // The bead of the line: an open ring on the hour's baseline, so the stops read as one sequence.
+      h("span", {
+        "aria-hidden": "true",
+        className:
+          "absolute top-0.5 -left-[5px] size-[9px] rounded-full border border-(--inv-decoration-one) bg-(--inv-surface)",
+      }),
+      h("h2", { id: `${idPrefix}-${place.key}`, className: `${ROW_LABEL} pt-0.5` }, place.label),
+      h(
+        "p",
+        {
+          className: "mt-1.5 text-[1.4rem] leading-tight break-words text-(color:--inv-ink)",
+          style: TEXT_STRONG_STYLE,
+        },
+        place.place,
+      ),
+      h(
+        "address",
+        {
+          className: "mt-1 text-sm leading-relaxed break-words not-italic text-(color:--inv-ink)",
+        },
+        place.address,
+      ),
+    ),
+  );
+}
+
+/** The little church or glass of a place: decoration, so it is hidden from assistive technology. */
 function PlaceIcon({ place }: { place: ArchPlaceKey }): ReactElement {
   return h(
     "svg",
@@ -179,7 +323,7 @@ function PlaceIcon({ place }: { place: ArchPlaceKey }): ReactElement {
       strokeLinecap: "round",
       strokeLinejoin: "round",
       "data-place-icon": place,
-      className: "block size-8",
+      className: "block size-6",
     },
     place === "ceremony"
       ? [
@@ -197,56 +341,23 @@ function PlaceIcon({ place }: { place: ArchPlaceKey }): ReactElement {
   );
 }
 
-/** One place card: its drawing, its label, the place, the address, and the hour. */
-function placeCard(
-  theme: ElegantTheme,
-  idPrefix: string,
-  place: ArchPlace,
-  offset: boolean,
-  locale: Locale | undefined,
-): ReactElement {
-  return h(
-    "section",
-    {
-      "data-section": place.key,
-      "aria-labelledby": `${idPrefix}-${place.key}`,
-      className: offset ? "mt-4 ml-4" : undefined,
-    },
-    h(
-      "div",
-      { className: CARD },
-      h(
-        "span",
-        { className: "block text-(color:--inv-decoration-one)" },
-        h(PlaceIcon, { place: place.key }),
-      ),
-      h("h2", { id: `${idPrefix}-${place.key}`, className: `${ROW_LABEL} mt-3` }, place.label),
-      h(
-        "p",
-        {
-          className: "mt-1 text-2xl leading-tight break-words text-(color:--inv-ink)",
-          style: displayFontStyle(theme),
-        },
-        place.place,
-      ),
-      h(
-        "address",
-        {
-          className:
-            "mt-1 text-sm leading-relaxed break-words not-italic text-(color:--inv-accent)",
-        },
-        place.address,
-      ),
-      h(
-        "p",
-        {
-          className:
-            "mt-3 inline-block rounded-full bg-(--inv-soft) px-3 py-1 text-sm font-medium text-(color:--inv-accent)",
-        },
-        h("time", { dateTime: place.time }, rendererClockTime(locale, place.time)),
-      ),
-    ),
-  );
+/** The double rule of a sheet: two hairlines inset past its padding, the outer one in each decoration color. */
+function sheetRules(): ReactElement[] {
+  return [
+    h("span", {
+      key: "rule-outer",
+      "aria-hidden": "true",
+      "data-sheet-rule": "outer",
+      className: "pointer-events-none absolute inset-2 border border-(--inv-decoration-two)",
+    }),
+    h("span", {
+      key: "rule-inner",
+      "aria-hidden": "true",
+      "data-sheet-rule": "inner",
+      className:
+        "pointer-events-none absolute inset-[11px] border border-[color-mix(in_srgb,var(--inv-decoration-one)_55%,transparent)]",
+    }),
+  ];
 }
 
 export function ArchLayout({
@@ -273,11 +384,13 @@ export function ArchLayout({
   const idPrefix = useId();
   const texts = rendererTextsFor(locale);
   const monogram = monogramOf(names);
+  const hasPhoto = mainPhoto !== undefined;
   // A row of names the customer switched off arrives empty, and an empty row draws nothing (S8.3).
   const shownFamily = family.filter((row) => row.values.length > 0);
+  const places = [ceremony, reception].filter((place): place is ArchPlace => place !== undefined);
 
-  // After the two place cards and the details and before the message: the ceremony, the reception, and how
-  // to reach them, then what a guest can act on (S4).
+  // After the day and the details and before the message: the ceremony, the reception, and how to reach them,
+  // then what a guest can act on (S4).
   const featuresBlock =
     features === undefined
       ? null
@@ -288,13 +401,118 @@ export function ArchLayout({
           ...(locale === undefined ? {} : { locale }),
         });
 
+  // The first sheet holds the family, the day, and the details, with a lozenge between each pair of blocks.
+  const sheetBlocks: ReactElement[] = [];
+  const addBlock = (block: ReactElement) => {
+    if (sheetBlocks.length > 0) {
+      sheetBlocks.push(lozengeDivider(`divider-${sheetBlocks.length}`));
+    }
+    sheetBlocks.push(block);
+  };
+
+  if (shownFamily.length > 0) {
+    addBlock(
+      h(
+        "section",
+        {
+          key: "family",
+          "data-section": "family",
+          "aria-labelledby": `${idPrefix}-family`,
+          className: "relative text-center",
+        },
+        h("h2", { id: `${idPrefix}-family`, className: SECTION_TITLE }, texts["invitation.family"]),
+        h(
+          "dl",
+          { className: "mt-5 flex flex-col gap-4" },
+          shownFamily.map((row) =>
+            h(
+              "div",
+              { key: `${row.key}-row` },
+              h("dt", { key: `${row.key}-label`, className: ROW_LABEL }, row.label),
+              h(
+                "dd",
+                { key: `${row.key}-value`, className: "m-0 mt-1.5 text-(color:--inv-ink)" },
+                row.values.map((value, line) =>
+                  h(
+                    "span",
+                    {
+                      key: `${row.key}-line-${line}`,
+                      "data-name-line": "",
+                      className: "block text-[1.3rem] leading-snug break-words",
+                      style: TEXT_STYLE,
+                    },
+                    value,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  if (places.length > 0) {
+    addBlock(
+      h(
+        "div",
+        { key: "day", "data-itinerary": "", className: "relative" },
+        places.map((place, index) =>
+          placeStop(idPrefix, place, index === places.length - 1, locale),
+        ),
+      ),
+    );
+  }
+
+  if (details.length > 0) {
+    addBlock(
+      h(
+        "section",
+        {
+          key: "details",
+          "data-section": "details",
+          "aria-labelledby": `${idPrefix}-details`,
+          className: "relative text-center",
+        },
+        h(
+          "h2",
+          { id: `${idPrefix}-details`, className: SECTION_TITLE },
+          texts["invitation.details"],
+        ),
+        // One detail under the other: a gift registry line is free text, and two columns broke it into four lines.
+        h(
+          "div",
+          { className: "mt-5 flex flex-col gap-4" },
+          details.map((detail, index) =>
+            h(
+              "div",
+              {
+                key: detail.key,
+                className: index === 0 ? undefined : "border-t border-(--inv-decoration-two) pt-4",
+              },
+              h("p", { className: ROW_LABEL }, detail.label),
+              h(
+                "p",
+                {
+                  className: "mt-1.5 text-[1.2rem] leading-snug break-words text-(color:--inv-ink)",
+                  style: TEXT_STYLE,
+                },
+                detail.value,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   return h(
     "article",
     {
       "aria-label": ariaLabel,
       "data-component-key": componentKey,
       "data-theme": themeKey,
-      className: `${INVITATION_ROOT} gap-5 px-5 py-6`,
+      className: `${INVITATION_ROOT} gap-6 px-5 py-6`,
       style: themeStyle(theme),
     },
     // The theme background paints the page, not only the centred column: the guest `<main>` is `isolate`, so
@@ -304,8 +522,9 @@ export function ArchLayout({
       "data-invitation-background": "",
       className: BACKGROUND_LAYER,
     }),
-    // The arch takes the whole width of the sheet, so it hangs outside the root's padding. Without a photo
-    // the wash carries the theme's ornament in its upper half; the name only ever reaches the scrim below.
+    // The arch takes the whole width of the sheet, so it hangs outside the root's padding. With a photo, the
+    // name is the on-accent white over the measured scrim; without one, the arch is a light engraving with the
+    // theme's ornament at the top and the name in the theme's ink, where no line of the engraving reaches.
     h(
       "section",
       {
@@ -316,68 +535,82 @@ export function ArchLayout({
       h(
         "figure",
         {
-          className:
-            "relative m-0 h-[32rem] overflow-hidden rounded-t-[10rem] rounded-b-2xl bg-(--inv-soft)",
+          className: hasPhoto
+            ? "relative m-0 h-[32rem] overflow-hidden rounded-t-[10rem] rounded-b-2xl bg-(--inv-soft)"
+            : "relative m-0 h-[32rem] overflow-hidden rounded-b-[1.75rem] bg-(--inv-soft)",
         },
-        mainPhoto === undefined
-          ? h("div", {
-              key: "wash",
-              "aria-hidden": "true",
-              "data-hero-wash": "",
-              className: "absolute inset-0",
-              style: WASH_STYLE,
-            })
-          : h("img", {
+        hasPhoto
+          ? h("img", {
               key: "photo",
               "data-hero-photo": "",
               src: mainPhoto,
               alt: photoAlt,
               decoding: "async",
               className: "absolute inset-0 size-full object-cover",
+            })
+          : h("div", {
+              key: "wash",
+              "aria-hidden": "true",
+              "data-hero-wash": "",
+              className: "absolute inset-0",
+              style: WASH_STYLE,
             }),
-        mainPhoto === undefined
-          ? h(
+        hasPhoto ? null : h(ArchEngraving, { key: "engraving" }),
+        hasPhoto
+          ? null
+          : h(
               "div",
               {
                 key: "ornament",
                 "aria-hidden": "true",
                 className:
-                  "pointer-events-none absolute inset-x-12 top-10 h-44 text-(color:--inv-decoration-one)",
+                  "pointer-events-none absolute inset-x-28 top-16 h-28 text-(color:--inv-decoration-one)",
               },
               h(ElegantOrnament, { ornament: theme.ornament }),
-            )
+            ),
+        hasPhoto
+          ? h("span", {
+              key: "scrim",
+              "aria-hidden": "true",
+              "data-arch-scrim": "",
+              className: "absolute inset-0",
+              style: SCRIM_STYLE,
+            })
           : null,
-        h("span", {
-          key: "scrim",
-          "aria-hidden": "true",
-          "data-arch-scrim": "",
-          className: "absolute inset-0",
-          style: SCRIM_STYLE,
-        }),
-        h("span", {
-          key: "inset",
-          "aria-hidden": "true",
-          className:
-            "pointer-events-none absolute inset-3 rounded-t-[8.75rem] rounded-b-xl border border-(--inv-decoration-two)",
-        }),
+        hasPhoto
+          ? h("span", {
+              key: "inset",
+              "aria-hidden": "true",
+              className:
+                "pointer-events-none absolute inset-3 rounded-t-[8.75rem] rounded-b-xl border border-(--inv-decoration-two)",
+            })
+          : null,
         h(
           "div",
           {
             key: "lockup",
             "data-lockup": "",
-            className: "absolute inset-x-7 bottom-8 text-center text-(color:--inv-on-accent)",
+            className: hasPhoto
+              ? "absolute inset-x-7 bottom-12 text-center text-(color:--inv-on-accent)"
+              : "absolute inset-x-7 bottom-16 text-center text-(color:--inv-ink)",
           },
-          h("p", { className: KICKER }, kicker),
+          h("p", { className: hasPhoto ? KICKER : `${KICKER} text-(color:--inv-accent)` }, kicker),
           nameLockup(theme, `${idPrefix}-hero`, names, texts["invitation.nameJoin"]),
           h(
             "p",
-            { className: `${KICKER} mt-4` },
+            {
+              className: hasPhoto
+                ? "mt-5 text-[1.15rem] leading-snug"
+                : "mt-5 text-[1.15rem] leading-snug text-(color:--inv-accent)",
+              style: TEXT_ITALIC_STYLE,
+            },
             h("time", { dateTime: date }, rendererLongDate(locale, date)),
           ),
         ),
       ),
     ),
-    // The wax seal overlaps the arch, as a stamp would; it is decoration for a screen reader.
+    // The wax seal overlaps the arch, as a stamp would; it is decoration for a screen reader. The initials are
+    // the on-accent white on the accent, the one pairing every theme measures at 4.5:1.
     monogram === ""
       ? null
       : h(
@@ -386,113 +619,49 @@ export function ArchLayout({
             "data-seal": "",
             "aria-hidden": "true",
             className:
-              "relative z-10 mx-auto -mt-9 grid size-[4.5rem] place-items-center rounded-full bg-(--inv-surface) text-3xl leading-none text-(color:--inv-accent) shadow-md",
+              "relative z-10 mx-auto -mt-[3.75rem] grid size-[4.75rem] place-items-center rounded-full bg-(--inv-accent) text-[1.6rem] leading-none text-(color:--inv-on-accent) shadow-md",
             style: displayFontStyle(theme),
           },
           h("span", {
             key: "ring",
             className:
-              "pointer-events-none absolute inset-[5px] rounded-full border border-(--inv-decoration-two)",
+              "pointer-events-none absolute inset-[5px] rounded-full border border-(--inv-decoration-one)",
           }),
-          h("span", { key: "monogram", className: "pb-1" }, monogram),
+          h("span", { key: "monogram", className: "pb-0.5" }, monogram),
         ),
-    shownFamily.length === 0
+    sheetBlocks.length === 0
       ? null
       : h(
-          "section",
-          { "data-section": "family", "aria-labelledby": `${idPrefix}-family` },
-          h(
-            "h2",
-            { id: `${idPrefix}-family`, className: SECTION_TITLE },
-            texts["invitation.family"],
-          ),
-          h(
-            "div",
-            {
-              className:
-                "mt-3 rounded-[1.25rem] border border-(--inv-decoration-two) bg-(--inv-surface) shadow-sm",
-            },
-            h(
-              "dl",
-              { className: "flex flex-col" },
-              shownFamily.flatMap((row, index) => [
-                h(
-                  "div",
-                  {
-                    key: `${row.key}-row`,
-                    className: `grid grid-cols-[5.5rem_1fr] gap-3 px-5 py-4 ${index === 0 ? "" : "border-t border-(--inv-decoration-two)"}`,
-                  },
-                  h("dt", { key: `${row.key}-label`, className: ROW_LABEL }, row.label),
-                  h(
-                    "dd",
-                    { key: `${row.key}-value`, className: "m-0 text-(color:--inv-ink)" },
-                    row.values.map((value, line) =>
-                      h(
-                        "span",
-                        {
-                          key: `${row.key}-line-${line}`,
-                          "data-name-line": "",
-                          className: "block text-lg leading-snug",
-                        },
-                        value,
-                      ),
-                    ),
-                  ),
-                ),
-              ]),
-            ),
-          ),
-        ),
-    ceremony === undefined ? null : placeCard(theme, idPrefix, ceremony, false, locale),
-    reception === undefined ? null : placeCard(theme, idPrefix, reception, true, locale),
-    details.length === 0
-      ? null
-      : h(
-          "section",
-          { "data-section": "details", "aria-labelledby": `${idPrefix}-details` },
-          h(
-            "h2",
-            { id: `${idPrefix}-details`, className: SECTION_TITLE },
-            texts["invitation.details"],
-          ),
-          h(
-            "div",
-            {
-              className: `${CARD} mt-3 ${details.length > 1 ? "grid grid-cols-2 gap-4" : ""}`,
-            },
-            details.map((detail, index) =>
-              h(
-                "div",
-                {
-                  key: detail.key,
-                  className:
-                    index === 0 ? undefined : "border-l border-(--inv-decoration-two) pl-4",
-                },
-                h("p", { className: ROW_LABEL }, detail.label),
-                h("p", { className: VALUE, style: displayFontStyle(theme) }, detail.value),
-              ),
-            ),
-          ),
+          "div",
+          { "data-sheet": "", className: SHEET, style: SHEET_STYLE },
+          ...sheetRules(),
+          ...sheetBlocks,
         ),
     featuresBlock,
     message === undefined
       ? null
       : h(
-          "section",
-          { "data-section": "message", "aria-labelledby": `${idPrefix}-message` },
+          "div",
+          { "data-sheet": "", className: SHEET, style: SHEET_STYLE },
+          ...sheetRules(),
           h(
-            "h2",
-            { id: `${idPrefix}-message`, className: SECTION_TITLE },
-            texts["invitation.message"],
-          ),
-          h(
-            "div",
-            { className: "mt-3 rounded-[1.5rem] bg-(--inv-soft) px-5 py-6 text-center" },
+            "section",
+            {
+              "data-section": "message",
+              "aria-labelledby": `${idPrefix}-message`,
+              className: "relative text-center",
+            },
+            h(
+              "h2",
+              { id: `${idPrefix}-message`, className: SECTION_TITLE },
+              texts["invitation.message"],
+            ),
             h(
               "p",
               {
-                className: "text-lg leading-relaxed text-(color:--inv-ink)",
-                style: displayFontStyle(theme),
+                className:
+                  "mt-4 text-[1.35rem] leading-snug text-balance break-words text-(color:--inv-ink)",
+                style: TEXT_ITALIC_STYLE,
               },
               message.text,
             ),
@@ -500,36 +669,57 @@ export function ArchLayout({
               ? null
               : h(
                   "p",
-                  { className: "mt-3 text-sm font-medium text-(color:--inv-accent)" },
+                  {
+                    className:
+                      "mt-4 text-xs font-medium tracking-[0.08em] text-(color:--inv-accent)",
+                  },
                   message.hashtag,
                 ),
             h(
               "p",
               {
-                className: "mt-4 text-2xl text-(color:--inv-accent)",
+                className: "mt-4 text-xl text-(color:--inv-accent)",
                 style: displayFontStyle(theme),
               },
               message.signature,
             ),
           ),
         ),
+    // The closing action: confirming attendance is what a guest has to do, so it is the one block set on the
+    // accent, with the on-accent white every theme measures at 4.5:1.
     rsvpContact === undefined
       ? null
       : h(
           "section",
-          { "data-section": "rsvp", "aria-labelledby": `${idPrefix}-rsvp` },
+          {
+            "data-section": "rsvp",
+            "aria-labelledby": `${idPrefix}-rsvp`,
+            className:
+              "relative bg-(--inv-accent) px-6 py-7 text-center text-(color:--inv-on-accent)",
+          },
+          h("span", {
+            "aria-hidden": "true",
+            className:
+              "pointer-events-none absolute inset-[7px] border border-[color-mix(in_srgb,var(--inv-decoration-one)_70%,transparent)]",
+          }),
           h(
-            "div",
-            { className: `${CARD} text-center` },
-            h("h2", { id: `${idPrefix}-rsvp`, className: ROW_LABEL }, texts["invitation.rsvp"]),
-            h(
-              "p",
-              { className: "mt-2 text-lg font-medium break-words text-(color:--inv-ink)" },
-              rsvpContact,
-            ),
+            "h2",
+            {
+              id: `${idPrefix}-rsvp`,
+              className: "relative text-[0.6rem] font-medium uppercase tracking-[0.26em]",
+            },
+            texts["invitation.rsvp"],
+          ),
+          h(
+            "p",
+            {
+              className: "relative mt-3 text-[1.3rem] leading-snug break-words",
+              style: TEXT_STYLE,
+            },
+            rsvpContact,
           ),
         ),
-    // The closing rule of the theme: its own ornament in a strip below the last card, where no text sits.
+    // The closing rule of the theme: its own ornament in a strip below the last block, where no text sits.
     h(DecorationZone, {
       theme: themeKey,
       part: "footer",

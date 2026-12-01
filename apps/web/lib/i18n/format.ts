@@ -14,8 +14,24 @@ const LONG_DATE_OPTIONS: Intl.DateTimeFormatOptions = { dateStyle: "long" };
 
 const CLOCK_OPTIONS: Intl.DateTimeFormatOptions = { hour: "numeric", minute: "2-digit" };
 
+const DATE_PARTS_OPTIONS: Intl.DateTimeFormatOptions = {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+};
+
 const longDates = new Map<string, Intl.DateTimeFormat>();
 const clocks = new Map<string, Intl.DateTimeFormat>();
+const dateParts = new Map<string, Intl.DateTimeFormat>();
+
+/** The four words of one calendar day, as a stationer sets them apart: «sábado», «12», «septiembre», «2026». */
+export interface DateParts {
+  readonly weekday: string;
+  readonly day: string;
+  readonly month: string;
+  readonly year: string;
+}
 
 function formatterOf(
   cache: Map<string, Intl.DateTimeFormat>,
@@ -72,4 +88,34 @@ export function formatLongDate(locale: Locale, value: Date, timeZone: string): s
 /** The clock of one instant in the invitation's zone, in the rendered locale: «5:00 p.m.» or «5:00 PM». */
 export function formatClockTime(locale: Locale, value: Date, timeZone: string): string | undefined {
   return format(clocks, locale, value, timeZone, CLOCK_OPTIONS);
+}
+
+/**
+ * The weekday, day, month, and year of one instant in the invitation's zone, each in the rendered locale's own words,
+ * for a layout that sets them apart. A value this runtime cannot format, or one missing a part, answers nothing.
+ */
+export function formatDateParts(
+  locale: Locale,
+  value: Date,
+  timeZone: string,
+): DateParts | undefined {
+  if (!(value instanceof Date) || Number.isNaN(value.getTime())) {
+    return undefined;
+  }
+  const formatter = formatterOf(dateParts, locale, timeZone, DATE_PARTS_OPTIONS);
+
+  if (formatter === undefined) {
+    return undefined;
+  }
+  try {
+    const parts = new Map(formatter.formatToParts(value).map((part) => [part.type, part.value]));
+    const weekday = parts.get("weekday");
+    const day = parts.get("day");
+    const month = parts.get("month");
+    const year = parts.get("year");
+
+    return weekday && day && month && year ? { weekday, day, month, year } : undefined;
+  } catch {
+    return undefined;
+  }
 }

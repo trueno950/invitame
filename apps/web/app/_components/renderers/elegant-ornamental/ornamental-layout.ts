@@ -5,6 +5,7 @@ import type { InvitationFeatures } from "../../../../lib/invitation-features/inv
 import type { Locale } from "../../../../lib/i18n/locale.ts";
 import {
   rendererClockTime,
+  rendererDateParts,
   rendererLongDate,
   rendererTextsFor,
 } from "../../../../lib/i18n/renderer-texts.ts";
@@ -21,6 +22,7 @@ import type {
   ArchPlace,
 } from "../elegant-arch/arch-layout.ts";
 import { ElegantOrnament } from "../elegant-arch/elegant-ornament.ts";
+import { TEXT_ITALIC_STYLE, TEXT_STRONG_STYLE, TEXT_STYLE } from "../elegant-arch/elegant-text.ts";
 import { DecorationZone } from "../illustrations/decoration.ts";
 import {
   BACKGROUND_LAYER,
@@ -49,12 +51,13 @@ const h = createElement;
 
 /** The smallest text of the card, at the tracked sizes the board uses. */
 const KICKER = "text-[0.66rem] font-medium uppercase tracking-[0.3em] text-(color:--inv-accent)";
+/** A block's title, finialed by two short hairlines of the theme's first decoration color (S5). */
 const SECTION_TITLE =
-  "text-[0.7rem] font-semibold uppercase tracking-[0.24em] text-(color:--inv-accent)";
-const ROW_LABEL =
-  "text-[0.62rem] font-medium uppercase tracking-[0.18em] text-(color:--inv-accent)";
+  "flex items-center justify-center gap-3 text-[0.66rem] font-medium uppercase tracking-[0.3em] text-(color:--inv-accent) before:h-px before:w-8 before:bg-(--inv-decoration-one) after:h-px after:w-8 after:bg-(--inv-decoration-one)";
+const ROW_LABEL = "text-[0.6rem] font-medium uppercase tracking-[0.24em] text-(color:--inv-accent)";
 const DIVIDER = "border-t border-(--inv-decoration-two)";
-const BLOCK = `mt-7 pt-5 ${DIVIDER}`;
+/** A block of the card: air above it, and its own finialed title instead of a rule across the card. */
+const BLOCK = "mt-11";
 
 /** The textured paper: two soft washes and a fine fibre, all of them theme colors (S3). */
 const PAPER_STYLE: CSSProperties = {
@@ -162,7 +165,9 @@ function nameLockup(
           "span",
           {
             key: `join-${index}`,
-            className: "my-1 block text-[0.42em] tracking-[0.24em]",
+            "data-name-join": "",
+            className: "my-1 block text-[0.4em] leading-none text-(color:--inv-accent)",
+            style: TEXT_ITALIC_STYLE,
           },
           join,
         ),
@@ -210,10 +215,16 @@ function monogram(theme: ElegantTheme, initials: string): ReactElement | null {
         key: "initials",
         "data-monogram-initial": "",
         className:
-          "grid size-16 shrink-0 place-items-center rounded-full border border-(--inv-decoration-one) bg-(--inv-surface) leading-none text-(color:--inv-accent)",
-        style: { ...displayFontStyle(theme), fontSize: "1.75rem" },
+          "relative grid size-16 shrink-0 place-items-center rounded-full border border-(--inv-decoration-one) bg-(--inv-surface) leading-none text-(color:--inv-accent)",
+        style: { ...displayFontStyle(theme), fontSize: "1.6rem" },
       },
       initials,
+      h("span", {
+        key: "ring",
+        "aria-hidden": "true",
+        className:
+          "pointer-events-none absolute inset-1 rounded-full border border-(--inv-decoration-two)",
+      }),
     ),
     h(
       "span",
@@ -229,11 +240,65 @@ function monogram(theme: ElegantTheme, initials: string): ReactElement | null {
   );
 }
 
+/**
+ * The stationery date under the name: the day large in the theme's display face, between the month and the year
+ * set small on hairlines, and the weekday under it. A reader hears the whole long date once; the parts are drawn
+ * for the eye. A date this runtime cannot split keeps the long date on one line.
+ */
+function dateLockup(theme: ElegantTheme, date: string, locale: Locale | undefined): ReactElement {
+  const parts = rendererDateParts(locale, date);
+  const longDate = rendererLongDate(locale, date);
+
+  if (parts === undefined) {
+    return h(
+      "p",
+      { className: "mt-5 text-[1.2rem] text-(color:--inv-ink)", style: TEXT_ITALIC_STYLE },
+      h("time", { dateTime: date }, longDate),
+    );
+  }
+
+  const side =
+    "border-y border-(--inv-decoration-two) py-1.5 text-[0.62rem] font-medium uppercase tracking-[0.26em] text-(color:--inv-accent)";
+
+  return h(
+    "p",
+    { "data-date-lockup": "", className: "mt-6" },
+    h("time", { dateTime: date, className: "sr-only" }, longDate),
+    h(
+      "span",
+      {
+        "aria-hidden": "true",
+        className: "grid grid-cols-[1fr_auto_1fr] items-center gap-3",
+      },
+      h("span", { key: "month", className: side }, parts.month),
+      h(
+        "span",
+        {
+          key: "day",
+          className: "text-[2.6rem] leading-none text-(color:--inv-accent)",
+          style: displayFontStyle(theme),
+        },
+        parts.day,
+      ),
+      h("span", { key: "year", className: side }, parts.year),
+    ),
+    h(
+      "span",
+      {
+        "aria-hidden": "true",
+        className: "mt-2 block text-base text-(color:--inv-ink)",
+        style: TEXT_ITALIC_STYLE,
+      },
+      parts.weekday,
+    ),
+  );
+}
+
 /** One row of the family block: its Spanish label and its names, one per line, centered. */
-function familyRow(theme: ElegantTheme, row: ArchNameRow, first: boolean): ReactElement {
+function familyRow(row: ArchNameRow, first: boolean): ReactElement {
   return h(
     "div",
-    { key: `${row.key}-row`, className: first ? "pt-1" : `${DIVIDER} mt-4 pt-4` },
+    { key: `${row.key}-row`, className: first ? undefined : "mt-4" },
     h("dt", { key: `${row.key}-label`, className: ROW_LABEL }, row.label),
     h(
       "dd",
@@ -244,8 +309,8 @@ function familyRow(theme: ElegantTheme, row: ArchNameRow, first: boolean): React
           {
             key: `${row.key}-line-${line}`,
             "data-name-line": "",
-            className: "block text-lg leading-snug break-words text-(color:--inv-ink)",
-            style: displayFontStyle(theme),
+            className: "block text-[1.28rem] leading-snug break-words text-(color:--inv-ink)",
+            style: TEXT_STYLE,
           },
           value,
         ),
@@ -256,7 +321,6 @@ function familyRow(theme: ElegantTheme, row: ArchNameRow, first: boolean): React
 
 /** One place of the day: its label, the place, the address, and the hour. */
 function placeBlock(
-  theme: ElegantTheme,
   idPrefix: string,
   place: ArchPlace,
   className: string,
@@ -273,23 +337,23 @@ function placeBlock(
     h(
       "p",
       {
-        className: "mt-2 text-2xl leading-tight break-words text-(color:--inv-ink)",
-        style: displayFontStyle(theme),
+        className: "mt-2 text-[1.45rem] leading-tight break-words text-(color:--inv-ink)",
+        style: TEXT_STRONG_STYLE,
       },
       place.place,
     ),
     h(
       "address",
       {
-        className: "mt-1 text-sm leading-relaxed break-words not-italic text-(color:--inv-accent)",
+        className: "mt-1 text-sm leading-relaxed break-words not-italic text-(color:--inv-ink)",
       },
       place.address,
     ),
     h(
       "p",
       {
-        className: "mt-2 text-base text-(color:--inv-accent)",
-        style: displayFontStyle(theme),
+        className: "mt-2 text-lg text-(color:--inv-accent)",
+        style: TEXT_STRONG_STYLE,
       },
       h("time", { dateTime: place.time }, rendererClockTime(locale, place.time)),
     ),
@@ -399,17 +463,7 @@ export function OrnamentalLayout({
           h("p", { className: KICKER }, kicker),
           monogram(theme, initials),
           nameLockup(themeKey, `${idPrefix}-name`, names, texts["invitation.nameJoin"]),
-          // The date lockup: the day in the theme's display face, tracked, as stationery sets it under the
-          // name. A display face loaded at one weight is never emboldened, and the pair is the theme's ink on
-          // its surface, so every theme keeps AA contrast (measured 5.31:1 or better).
-          h(
-            "p",
-            {
-              className: "mt-4 text-[1.1rem] tracking-[0.14em] text-(color:--inv-ink)",
-              style: displayFontStyle(theme),
-            },
-            h("time", { dateTime: date }, rendererLongDate(locale, date)),
-          ),
+          dateLockup(theme, date, locale),
         ),
         h("div", { key: "rule", className: "mt-6" }, h(FoilRule)),
         h(
@@ -454,7 +508,7 @@ export function OrnamentalLayout({
                     "aria-hidden": "true",
                     "data-decoration": "",
                     className:
-                      "pointer-events-none absolute inset-x-[22%] top-[18%] h-[46%] text-(color:--inv-decoration-one)",
+                      "pointer-events-none absolute inset-x-[26%] top-[27%] h-[46%] text-(color:--inv-decoration-one)",
                   },
                   h(ElegantOrnament, { ornament: theme.ornament }),
                 )
@@ -463,7 +517,13 @@ export function OrnamentalLayout({
               key: "frame",
               "aria-hidden": "true",
               className:
-                "pointer-events-none absolute inset-[6px] rounded-[inherit] border border-(color:--inv-decoration-two)",
+                "pointer-events-none absolute inset-[6px] rounded-[inherit] border border-(--inv-surface)",
+            }),
+            h("span", {
+              key: "dots",
+              "aria-hidden": "true",
+              className:
+                "pointer-events-none absolute inset-[12px] rounded-[inherit] border border-dotted border-(--inv-decoration-two)",
             }),
           ),
         ),
@@ -484,11 +544,13 @@ export function OrnamentalLayout({
               h(
                 "dl",
                 { className: "mt-4 flex flex-col" },
-                shownFamily.map((row, index) => familyRow(theme, row, index === 0)),
+                shownFamily.map((row, index) => familyRow(row, index === 0)),
               ),
             ),
-        ceremony === undefined ? null : placeBlock(theme, idPrefix, ceremony, BLOCK, locale),
-        reception === undefined ? null : placeBlock(theme, idPrefix, reception, BLOCK, locale),
+        ceremony === undefined ? null : placeBlock(idPrefix, ceremony, BLOCK, locale),
+        reception === undefined
+          ? null
+          : placeBlock(idPrefix, reception, ceremony === undefined ? BLOCK : "mt-8", locale),
         details.length === 0
           ? null
           : h(
@@ -511,15 +573,15 @@ export function OrnamentalLayout({
                     "div",
                     {
                       key: detail.key,
-                      className: index === 0 ? undefined : DIVIDER,
+                      className: index === 0 ? undefined : `${DIVIDER} pt-4`,
                     },
                     h("dt", { className: ROW_LABEL }, detail.label),
                     h(
                       "dd",
                       {
                         className:
-                          "m-0 mt-1 text-lg leading-snug break-words text-(color:--inv-ink)",
-                        style: displayFontStyle(theme),
+                          "m-0 mt-1.5 text-[1.2rem] leading-snug break-words text-(color:--inv-ink)",
+                        style: TEXT_STYLE,
                       },
                       detail.value,
                     ),
@@ -545,8 +607,8 @@ export function OrnamentalLayout({
               h(
                 "p",
                 {
-                  className: "mt-3 italic leading-relaxed text-(color:--inv-ink)",
-                  style: { ...displayFontStyle(theme), fontSize: "1.05rem" },
+                  className: "mt-4 text-[1.32rem] leading-snug text-balance text-(color:--inv-ink)",
+                  style: TEXT_ITALIC_STYLE,
                 },
                 message.text,
               ),
@@ -554,7 +616,10 @@ export function OrnamentalLayout({
                 ? null
                 : h(
                     "p",
-                    { className: "mt-3 text-sm font-medium text-(color:--inv-accent)" },
+                    {
+                      className:
+                        "mt-4 text-xs font-medium tracking-[0.08em] text-(color:--inv-accent)",
+                    },
                     message.hashtag,
                   ),
               h(
@@ -573,12 +638,26 @@ export function OrnamentalLayout({
               {
                 "data-section": "rsvp",
                 "aria-labelledby": `${idPrefix}-rsvp`,
-                className: BLOCK,
+                // The closing action sits on the theme's soft color inside a rule of the card's own surface, so it
+                // reads as the one thing left to do.
+                className: `${BLOCK} relative bg-(--inv-soft) px-5 py-6`,
               },
-              h("h2", { id: `${idPrefix}-rsvp`, className: ROW_LABEL }, texts["invitation.rsvp"]),
+              h("span", {
+                "aria-hidden": "true",
+                className: "pointer-events-none absolute inset-[5px] border border-(--inv-surface)",
+              }),
+              h(
+                "h2",
+                { id: `${idPrefix}-rsvp`, className: `${ROW_LABEL} relative` },
+                texts["invitation.rsvp"],
+              ),
               h(
                 "p",
-                { className: "mt-2 text-lg font-medium break-words text-(color:--inv-ink)" },
+                {
+                  className:
+                    "relative mt-2 text-[1.3rem] leading-snug break-words text-(color:--inv-ink)",
+                  style: TEXT_STYLE,
+                },
                 rsvpContact,
               ),
             ),
