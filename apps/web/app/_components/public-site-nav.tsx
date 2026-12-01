@@ -25,11 +25,17 @@ export function PublicSiteNav() {
         <Wordmark />
       </Link>
       <div className="ml-auto flex items-center gap-4">
-        {nav.links.map((link) => (
-          <Link className={textButton} href={`/${link.href}`} key={link.href}>
-            {link.label}
-          </Link>
-        ))}
+        {/*
+          The section links leave a phone's header at the landing's own breakpoint (720 px), so a 390 px header keeps
+          the wordmark and «Ingresar» on one line instead of scrolling the page sideways.
+        */}
+        <div className="hidden items-center gap-4 min-[721px]:flex">
+          {nav.links.map((link) => (
+            <Link className={textButton} href={`/${link.href}`} key={link.href}>
+              {link.label}
+            </Link>
+          ))}
+        </div>
         {/*
           Not prefetched: `/ingresar` reads the session through `proxy.ts`, so a prefetch would run that read in the
           background, exactly like the account header's links.
