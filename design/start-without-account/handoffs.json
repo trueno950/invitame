@@ -3,12 +3,12 @@
   "chosen": "01-ventana-sobre-tu-eleccion.html",
   "handoffs": {
     "01-ventana-sobre-tu-eleccion.html": {
-      "status": "in_progress",
+      "status": "implemented",
       "queued": true,
       "sentAt": "2026-11-28T21:25:35.134Z",
       "startedAt": "2026-11-28T21:26:19.163Z",
-      "implementedAt": null,
-      "note": "Planning: public catalog read, public chooser, save dialog, e2e."
+      "implementedAt": "2026-11-28T23:17:58.560Z",
+      "note": "On master (CI 288 green, 39 browser tests). /crear is public; signed out, «Crear mi invitación» opens this dialog (bottom sheet on phones) and lands in the editor. The local dev API runs older code, so no preview URL is given."
     }
   }
 }
