@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Baby shower pulido · Clásica</title>
+<style>
+  @font-face { font-family: "Fredoka"; src: url("../../apps/web/app/fonts/fredoka/fredoka-latin-normal.woff2") format("woff2"); font-weight: 300 700; }
+  @font-face { font-family: "Jost"; src: url("../../apps/web/app/fonts/jost/jost-latin-normal.woff2") format("woff2"); font-weight: 300 700; }
+  :root {
+    --bg: #f6f1e7; --surface: #ffffff; --soft: #e3d8c0; --ink: #2f2a1c; --accent: #3f5b20;
+    --d1: #d18a4f; --d2: #b6c4a0; --on: #ffffff;
+    --display: "Fredoka", "Avenir Next Rounded", sans-serif;
+    --stitch: color-mix(in srgb, var(--accent) 40%, transparent);
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { font-family: "Jost", sans-serif; background: #2b2b2b; color: #eee; padding: 32px; }
+  h1.board { font: 600 22px "Jost"; margin-bottom: 6px; }
+  p.lead { color: #bbb; max-width: 72ch; margin-bottom: 28px; line-height: 1.5; }
+  .pair { display: grid; grid-template-columns: 390px 390px 1fr; gap: 28px; align-items: start; }
+  .label { font: 600 12px "Jost"; letter-spacing: .14em; text-transform: uppercase; color: #9c9; margin-bottom: 8px; }
+  .before img { width: 390px; display: block; border-radius: 12px; }
+  .notes { color: #ccc; line-height: 1.55; font-size: 14px; }
+  .notes li { margin-bottom: 6px; }
+
+  .inv { width: 390px; background: var(--bg); color: var(--ink); padding: 16px 16px 0; border-radius: 12px; overflow: hidden; }
+  .scene-wrap { height: 164px; overflow: hidden; position: relative; margin: 0 4px; background: var(--bg); }
+  .scene-wrap img { position: absolute; left: -24px; top: -258px; width: 390px; clip-path: inset(258px 44px 0 24px); }
+  .kick { font-size: 11px; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; color: var(--accent); }
+  .title { font-family: var(--display); font-weight: 600; }
+
+  /* Announcement card: a blanket with a scalloped hem and a stitched border. */
+  .announce { position: relative; margin-top: 10px; background: var(--surface); padding: 26px 20px 30px; text-align: center; border-radius: 22px 22px 0 0; }
+  .announce::before { content: ""; position: absolute; inset: 8px 8px 2px; border: 1.5px dashed var(--stitch); border-bottom: 0; border-radius: 16px 16px 0 0; }
+  .hem { height: 16px; background: radial-gradient(circle at 12px 0, var(--surface) 12px, transparent 12.5px) 0 0/24px 16px repeat-x; }
+  .announce .name { font-size: 52px; line-height: 1.05; color: var(--accent); margin-top: 6px; }
+  .heart { display: flex; align-items: center; gap: 10px; justify-content: center; margin-top: 12px; color: var(--d1); }
+  .heart::before, .heart::after { content: ""; width: 44px; border-top: 1.5px dashed var(--stitch); }
+
+  .sec-title { text-align: center; margin: 28px 0 12px; }
+  .sheet { position: relative; background: var(--surface); border-radius: 20px; padding: 20px 18px; }
+  .sheet::before { content: ""; position: absolute; inset: 7px; border: 1.5px dashed var(--stitch); border-radius: 14px; pointer-events: none; }
+  .when { display: grid; grid-template-columns: 104px 1fr; gap: 12px; }
+  .leaf { border-radius: 12px; overflow: hidden; text-align: center; box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--accent) 30%, transparent), 0 4px 0 var(--soft); background: var(--surface); }
+  .leaf .m { background: var(--accent); color: var(--on); font-size: 11px; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; padding: 5px 0; }
+  .leaf .d { font-family: var(--display); font-weight: 600; font-size: 44px; line-height: 1; padding-top: 6px; }
+  .leaf .w { font-size: 13px; font-style: italic; }
+  .leaf .y { font-size: 11px; letter-spacing: .14em; color: var(--accent); font-weight: 600; padding: 2px 0 8px; }
+  .clock { background: var(--soft); border-radius: 12px; display: grid; place-content: center; justify-items: center; gap: 6px; }
+  .clock b { font-size: 22px; font-weight: 600; }
+  .clock small, .tag small, .place small { font-size: 10.5px; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; color: var(--accent); }
+  .place { display: grid; grid-template-columns: 30px 1fr; gap: 10px; margin-top: 18px; }
+  .place svg { width: 26px; height: 32px; margin-top: 2px; }
+  .place p.n { font-size: 18px; font-weight: 600; line-height: 1.2; margin-top: 2px; }
+  .place p.a { font-size: 14.5px; line-height: 1.4; margin-top: 2px; }
+  .tags { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 18px; }
+  .tag { position: relative; background: color-mix(in srgb, var(--soft) 60%, var(--surface)); border-radius: 6px 14px 14px 6px; padding: 12px 12px 12px 26px; }
+  .tag::before { content: ""; position: absolute; left: 9px; top: 50%; width: 8px; height: 8px; margin-top: -4px; border-radius: 50%; background: var(--surface); box-shadow: 0 0 0 1.5px var(--stitch); }
+  .tag p { font-size: 15px; font-weight: 500; line-height: 1.3; margin-top: 3px; }
+  .tag.wide { grid-column: 1 / -1; }
+  .tag.wide p { color: var(--accent); }
+
+  /* Photo on a clothesline. */
+  .line { position: relative; height: 290px; margin-top: 8px; }
+  .line svg.rope { position: absolute; left: -16px; top: 0; width: 390px; height: 60px; }
+  .hung { position: absolute; left: 50%; top: 26px; width: 272px; margin-left: -136px; background: var(--surface); padding: 10px 10px 12px; transform: rotate(-1.5deg); box-shadow: 0 10px 22px rgba(47,42,28,.16); }
+  .hung img { display: block; width: 100%; aspect-ratio: 4/3; object-fit: cover; }
+  .hung figcaption { text-align: center; font-family: var(--display); font-weight: 600; color: var(--accent); margin-top: 8px; font-size: 17px; }
+  .peg { position: absolute; top: -14px; width: 12px; height: 34px; border-radius: 3px; background: var(--d1); box-shadow: inset -3px 0 0 color-mix(in srgb, var(--d1) 70%, #000); }
+  .peg.l { left: 44px; } .peg.r { right: 44px; }
+
+  .strip { height: 46px; margin: 24px -16px 0; background: var(--d2); }
+  .msg { position: relative; background: var(--soft); border-radius: 22px; padding: 24px 22px; text-align: center; font-size: 18px; line-height: 1.55; }
+  .msg::before { content: ""; position: absolute; inset: 7px; border: 1.5px dashed color-mix(in srgb, var(--accent) 35%, transparent); border-radius: 16px; }
+  .rsvp { position: relative; background: var(--accent); color: var(--on); border-radius: 22px; padding: 24px 22px; text-align: center; font-size: 19px; font-weight: 500; line-height: 1.4; }
+  .rsvp::before { content: ""; position: absolute; inset: 7px; border: 1.5px dashed color-mix(in srgb, var(--on) 55%, transparent); border-radius: 16px; }
+  .footer { height: 56px; margin: 28px -16px 0; background: linear-gradient(var(--bg), var(--bg)) top/100% 12px no-repeat, var(--accent); }
+</style>
+</head>
+<body>
+  <h1 class="board">Baby shower pulido · antes / después (Safari bebé)</h1>
+  <p class="lead">La ilustración del tema se queda. Debajo, la invitación se vuelve textil de cuarto de bebé: costuras pespunteadas, una mantita con dobladillo festoneado para el anuncio, etiquetas colgantes para los anfitriones y la revelación, y la foto colgada de un tendedero con pinzas. Fuera la tabla de seis renglones y la fecha repetida. Todos los colores salen de las variables del tema.</p>
+  <section class="pair">
+    <div class="before"><p class="label">Clásica · antes</p><img src="antes/clasica.png" alt="Clásica antes"></div>
+    <div>
+      <p class="label">Clásica · después</p>
+      <div class="inv">
+        <div class="scene-wrap"><img src="antes/clasica.png" alt=""></div>
+        <div class="announce">
+          <p class="kick">Baby shower de</p>
+          <p class="title name">Sofía</p>
+          <div class="heart"><svg width="16" height="14" viewBox="0 0 16 14"><path d="M8 13S1 8.6 1 4.4A3.4 3.4 0 0 1 8 3a3.4 3.4 0 0 1 7 1.4C15 8.6 8 13 8 13z" fill="currentColor"/></svg></div>
+        </div>
+        <div class="hem"></div>
+
+        <p class="kick sec-title">Los detalles</p>
+        <div class="sheet">
+          <div class="when">
+            <div class="leaf"><p class="m">Marzo</p><p class="d">13</p><p class="w">sábado</p><p class="y">2027</p></div>
+            <div class="clock">
+              <svg width="30" height="30" viewBox="0 0 34 34"><circle cx="17" cy="17" r="15" fill="var(--surface)" stroke="var(--accent)" stroke-width="2"/><path d="M17 8v9l6 4" stroke="var(--d1)" stroke-width="2.5" stroke-linecap="round" fill="none"/></svg>
+              <b>12:00 h</b><small>Hora</small>
+            </div>
+          </div>
+          <div class="place">
+            <svg viewBox="0 0 26 32"><path d="M13 31S2 19 2 12a11 11 0 0 1 22 0c0 7-11 19-11 19z" fill="var(--accent)"/><circle cx="13" cy="12" r="4.5" fill="var(--surface)"/></svg>
+            <div><small>Lugar</small><p class="n">Jardín Las Palmas</p><p class="a">Av. de los Cedros 88, Col. Jardines, Ciudad de México</p></div>
+          </div>
+          <div class="tags">
+            <div class="tag"><small>Anfitriones</small><p>Mariana y Lucía Ruiz</p></div>
+            <div class="tag"><small>Revelación de género</small><p>¡Habrá revelación!</p></div>
+            <div class="tag wide"><small>Mesa de regalos</small><p>Mesa de regalos · Código 5123 4471</p></div>
+          </div>
+        </div>
+
+        <p class="kick sec-title">La foto</p>
+        <div class="line">
+          <svg class="rope" viewBox="0 0 390 60" preserveAspectRatio="none"><path d="M0 8Q195 52 390 8" fill="none" stroke="var(--accent)" stroke-width="1.5" opacity=".55"/></svg>
+          <figure class="hung"><span class="peg l"></span><span class="peg r"></span><img src="../../apps/web/public/samples/baby-shower-sofia.svg" alt=""><figcaption>¡Te esperamos!</figcaption></figure>
+        </div>
+
+        <div class="strip"></div>
+        <p class="kick sec-title">Mensaje</p>
+        <div class="msg">¡Te esperamos para celebrar la llegada de Sofía! Habrá comida, pastel y sorpresas.</div>
+        <p class="kick sec-title">Confirma tu asistencia</p>
+        <div class="rsvp">Confirma con Mariana al 55 1234 5678</div>
+        <div class="footer"></div>
+      </div>
+    </div>
+    <ul class="notes">
+      <li><b>Anuncio en una mantita:</b> tarjeta blanca con costura pespunteada y dobladillo festoneado, el nombre en el color de acento y un corazoncito. Reemplaza el bloque verde rectangular.</li>
+      <li><b>La fecha aparece una sola vez,</b> como hoja de calendario junto a un reloj. Es la misma fecha por partes del Cuento y el Ornamental, en español e inglés.</li>
+      <li><b>El lugar</b> va con un pin y la dirección alineada a la izquierda. Ya no se rompe en un renglón angosto a la derecha.</li>
+      <li><b>Etiquetas colgantes</b> para anfitriones, revelación y mesa de regalos, en lugar de los renglones tipo tabla.</li>
+      <li><b>La foto cuelga de un tendedero</b> con dos pinzas.</li>
+      <li>El mensaje va en un panel con costura y la confirmación en el color de acento con costura blanca.</li>
+    </ul>
+  </section>
+</body>
+</html>

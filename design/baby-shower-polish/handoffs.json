@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "chosen": "01-clasica-pulida.html",
+  "handoffs": {
+    "01-clasica-pulida.html": {
+      "status": "implemented",
+      "queued": false,
+      "implementedAt": "2026-12-01T00:00:00.000Z",
+      "note": "Implemented on feat/baby-shower-polish: stitched blanket announcement, calendar leaf and clock (shared themed/calendar-leaf.ts), place pin, hang tags, clothesline photo, stitched message and accent RSVP, neutral sample."
+    }
+  }
+}

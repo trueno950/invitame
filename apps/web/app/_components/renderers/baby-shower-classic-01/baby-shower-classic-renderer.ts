@@ -5,11 +5,7 @@ import {
   showsGiftRegistry,
 } from "../../../../lib/invitation-features/invitation-features.ts";
 import type { Locale } from "../../../../lib/i18n/locale.ts";
-import {
-  rendererClockTime,
-  rendererLongDate,
-  rendererTextsFor,
-} from "../../../../lib/i18n/renderer-texts.ts";
+import { rendererTextsFor } from "../../../../lib/i18n/renderer-texts.ts";
 import {
   parseBabyShowerClassicConfiguration,
   parseBabyShowerClassicContent,
@@ -18,8 +14,15 @@ import { BABY_SHOWER_THEME } from "../../../../lib/renderers/baby-shower-themes.
 import { hiddenFieldSet } from "../../../../lib/renderers/invitation-fields.ts";
 import { InvitationFeaturesBlock } from "../../invitation-features/invitation-features-block.ts";
 import { DecorationZone } from "../illustrations/decoration.ts";
+import { calendarLeaf, clockTile } from "../themed/calendar-leaf.ts";
 import { CelebrationMotif } from "../themed/celebration-motif.ts";
-import { BACKGROUND_LAYER, INVITATION_ROOT, themeStyle, titleStyle } from "../themed/theme.ts";
+import {
+  BACKGROUND_LAYER,
+  displayFontStyle,
+  INVITATION_ROOT,
+  themeStyle,
+  titleStyle,
+} from "../themed/theme.ts";
 
 /*
  * The `baby-shower-classic-01` invitation — «Clásica» (T7c; S13), following the full-page form of
@@ -29,6 +32,11 @@ import { BACKGROUND_LAYER, INVITATION_ROOT, themeStyle, titleStyle } from "../th
  * `node --test` strips types but does not compile JSX. Every color comes from the theme through CSS
  * variables on the root, and every title uses the theme's display font at the single weight it is loaded
  * with, never a synthetic bold.
+ *
+ * The polish (design/baby-shower-polish/01-clasica-pulida.html) dresses it as nursery textile: stitched
+ * borders throughout, the name announced on a blanket with a scalloped hem, the date once as a calendar leaf
+ * beside a clock, the place under a pin, the hosts, the reveal, and the registry on hang tags, and the photo
+ * pegged to a clothesline.
  *
  * Decoration (I3a; S4): the theme opens the page as a paper-cut diorama above the band, cuts a torn strip
  * before the message, and closes it with a footer strip; a theme without an illustration keeps the motif
@@ -53,28 +61,57 @@ export interface BabyShowerClassicRendererProps {
 const h = createElement;
 
 const SECTION_TITLE =
-  "text-center text-xs font-medium uppercase tracking-[0.16em] text-(color:--inv-accent)";
-const ROW =
-  "flex items-baseline justify-between gap-3 rounded-xl bg-(--inv-surface) px-4 py-3 text-sm text-(color:--inv-ink)";
-const ROW_SOFT =
-  "flex items-baseline justify-between gap-3 rounded-xl bg-(--inv-soft) px-4 py-3 text-sm text-(color:--inv-ink)";
-const ROW_LABEL =
-  "shrink-0 text-[0.7rem] font-medium uppercase tracking-[0.12em] whitespace-nowrap text-(color:--inv-accent)";
-const ROW_VALUE = "min-w-0 text-right font-medium break-words";
-const CARD = "rounded-2xl bg-(--inv-surface) px-5 py-4 shadow-sm";
+  "text-center text-xs font-medium uppercase tracking-[0.18em] text-(color:--inv-accent)";
+const SMALL_LABEL =
+  "block text-[0.65rem] font-medium uppercase tracking-[0.18em] text-(color:--inv-accent)";
 
-/** The place cards and optional rows of a celebration layout, kept to one shape so they compare at a glance. */
-function labelRow(
+/** The running stitch of the nursery textile: a dashed seam inset from a panel's edge. */
+const STITCH =
+  "pointer-events-none absolute inset-[7px] rounded-[1rem] border-[1.5px] border-dashed border-(color:--inv-accent)/40";
+
+/** The scalloped hem of the announcement blanket: half-circles of the paper under the card. */
+const HEM_STYLE = {
+  background:
+    "radial-gradient(circle at 12px 0, var(--inv-surface) 12px, transparent 12.5px) 0 0 / 24px 16px repeat-x",
+};
+
+/** A stitched seam inside a panel, drawn as decoration. */
+function stitch(className = STITCH): ReactElement {
+  return h("span", { "aria-hidden": "true", "data-stitch": "", className });
+}
+
+/** A hang tag: a small label over its value, with the tag's punched hole on the left edge. */
+function hangTag(
   key: string,
   label: string,
-  value: ReactElement | string,
-  emphasis = false,
+  value: string,
+  wide = false,
+  accentValue = false,
 ): ReactElement {
   return h(
     "div",
-    { key, className: emphasis ? ROW_SOFT : ROW },
-    h("span", { className: ROW_LABEL }, label),
-    h("span", { className: ROW_VALUE }, value),
+    {
+      key,
+      "data-hang-tag": "",
+      className: `relative rounded-[0.375rem_0.875rem_0.875rem_0.375rem] py-3 pr-3 pl-7 ${wide ? "col-span-2" : ""}`,
+      style: { backgroundColor: "color-mix(in srgb, var(--inv-soft) 60%, var(--inv-surface))" },
+    },
+    h("span", {
+      "aria-hidden": "true",
+      className:
+        "absolute top-1/2 left-2.5 size-2 -translate-y-1/2 rounded-full bg-(--inv-surface)",
+      style: { boxShadow: "0 0 0 1.5px color-mix(in srgb, var(--inv-accent) 40%, transparent)" },
+    }),
+    h("span", { className: SMALL_LABEL }, label),
+    h(
+      "span",
+      {
+        className: `mt-1 block text-[0.95rem] font-medium leading-snug break-words ${
+          accentValue ? "text-(color:--inv-accent)" : "text-(color:--inv-ink)"
+        }`,
+      },
+      value,
+    ),
   );
 }
 
@@ -152,24 +189,53 @@ export function BabyShowerClassicRenderer({
       h(
         "div",
         {
-          className: "rounded-2xl bg-(--inv-accent) px-5 py-7 text-(color:--inv-on-accent)",
+          "data-announcement": "",
+          className: "relative rounded-t-[1.375rem] bg-(--inv-surface) px-5 pt-7 pb-7",
         },
+        stitch(
+          "pointer-events-none absolute inset-x-2 top-2 bottom-0.5 rounded-t-[1rem] border-[1.5px] border-b-0 border-dashed border-(color:--inv-accent)/40",
+        ),
         h(
           "p",
-          { className: "text-[0.7rem] font-medium uppercase tracking-[0.18em]" },
+          {
+            className:
+              "text-[0.7rem] font-medium uppercase tracking-[0.2em] text-(color:--inv-accent)",
+          },
           data.babyName === undefined ? texts["babyShower.kicker"] : texts["babyShower.kickerOf"],
         ),
         h(
           "h1",
-          { id: `${idPrefix}-hero`, className: "mt-1 break-words", style: titleStyle(theme) },
+          {
+            id: `${idPrefix}-hero`,
+            className: "mt-1.5 break-words text-(color:--inv-accent)",
+            style: titleStyle(theme),
+          },
           headline,
         ),
         h(
-          "p",
-          { className: "mt-2 text-sm" },
-          h("time", { dateTime: data.date }, rendererLongDate(locale, data.date)),
+          "span",
+          {
+            "aria-hidden": "true",
+            className:
+              "mt-3 flex items-center justify-center gap-2.5 text-(color:--inv-decoration-one)",
+          },
+          h("span", {
+            className: "w-11 border-t-[1.5px] border-dashed border-(color:--inv-accent)/40",
+          }),
+          h(
+            "svg",
+            { focusable: "false", viewBox: "0 0 16 14", className: "h-3.5 w-4" },
+            h("path", {
+              d: "M8 13S1 8.6 1 4.4A3.4 3.4 0 0 1 8 3a3.4 3.4 0 0 1 7 1.4C15 8.6 8 13 8 13z",
+              fill: "currentColor",
+            }),
+          ),
+          h("span", {
+            className: "w-11 border-t-[1.5px] border-dashed border-(color:--inv-accent)/40",
+          }),
         ),
       ),
+      h("div", { "aria-hidden": "true", "data-hem": "", className: "h-4", style: HEM_STYLE }),
     ),
     h(
       "section",
@@ -177,40 +243,63 @@ export function BabyShowerClassicRenderer({
       h("h2", { id: `${idPrefix}-details`, className: SECTION_TITLE }, texts["babyShower.details"]),
       h(
         "div",
-        { className: "mt-3 flex flex-col gap-2" },
+        { className: "relative mt-3 rounded-[1.25rem] bg-(--inv-surface) px-[1.125rem] py-5" },
+        stitch(),
         h(
           "div",
-          { className: ROW },
+          { className: "relative grid grid-cols-[6.5rem_1fr] gap-3" },
+          calendarLeaf(locale, data.date, texts["label.date"], theme),
+          clockTile(locale, data.time, texts["label.time"]),
+        ),
+        h(
+          "div",
+          { "data-place": "", className: "relative mt-5 grid grid-cols-[1.75rem_1fr] gap-2.5" },
           h(
-            "b",
-            { className: "text-(color:--inv-accent)" },
-            h("time", { dateTime: data.date }, rendererLongDate(locale, data.date)),
+            "svg",
+            {
+              "aria-hidden": "true",
+              focusable: "false",
+              viewBox: "0 0 26 32",
+              className: "mt-0.5 h-8 w-6.5",
+            },
+            h("path", {
+              d: "M13 31S2 19 2 12a11 11 0 0 1 22 0c0 7-11 19-11 19z",
+              fill: "var(--inv-accent)",
+            }),
+            h("circle", { cx: 13, cy: 12, r: 4.5, fill: "var(--inv-surface)" }),
           ),
           h(
-            "span",
-            { className: "whitespace-nowrap" },
-            h("time", { dateTime: data.time }, rendererClockTime(locale, data.time)),
+            "div",
+            { className: "min-w-0" },
+            h("span", { className: SMALL_LABEL }, texts["label.place"]),
+            h(
+              "p",
+              { className: "mt-0.5 text-lg font-medium leading-tight break-words" },
+              data.location,
+            ),
+            h(
+              "p",
+              { className: "mt-1 text-[0.95rem] leading-snug break-words" },
+              h("span", { className: "sr-only" }, `${texts["label.address"]}: `),
+              data.address,
+            ),
           ),
         ),
-        labelRow("location", texts["label.place"], data.location),
-        labelRow("address", texts["label.address"], data.address),
-        labelRow("hosts", texts["label.hosts"], data.hosts, true),
-        data.genderReveal === true
-          ? labelRow(
-              "gender-reveal",
-              texts["label.genderReveal"],
-              texts["babyShower.genderRevealValue"],
-              true,
-            )
-          : null,
-        giftRegistry === undefined
-          ? null
-          : h(
-              "div",
-              { key: "gift-registry", className: ROW_SOFT },
-              h("span", { className: ROW_LABEL }, texts["label.giftRegistry"]),
-              h("span", { className: `${ROW_VALUE} text-(color:--inv-accent)` }, giftRegistry),
-            ),
+        h(
+          "div",
+          { className: "relative mt-5 grid grid-cols-2 gap-2.5" },
+          hangTag("hosts", texts["label.hosts"], data.hosts, data.genderReveal !== true),
+          data.genderReveal === true
+            ? hangTag(
+                "gender-reveal",
+                texts["label.genderReveal"],
+                texts["babyShower.genderRevealValue"],
+              )
+            : null,
+          giftRegistry === undefined
+            ? null
+            : hangTag("gift-registry", texts["label.giftRegistry"], giftRegistry, true, true),
+        ),
       ),
     ),
     featuresBlock,
@@ -221,20 +310,59 @@ export function BabyShowerClassicRenderer({
           { "data-section": "photo", "aria-labelledby": `${idPrefix}-photo` },
           h("h2", { id: `${idPrefix}-photo`, className: SECTION_TITLE }, texts["babyShower.photo"]),
           h(
-            "figure",
-            { className: `${CARD} mt-3` },
-            h("img", {
-              src: data.mainPhoto,
-              alt: photoAlt,
-              decoding: "async",
-              className: "aspect-[4/3] w-full rounded-xl object-cover",
-            }),
+            "div",
+            { "data-clothesline": "", className: "relative mt-2 pt-6" },
             h(
-              "figcaption",
+              "svg",
               {
-                className: "mt-2 text-center text-sm font-medium text-(color:--inv-accent)",
+                "aria-hidden": "true",
+                focusable: "false",
+                viewBox: "0 0 390 60",
+                preserveAspectRatio: "none",
+                className:
+                  "pointer-events-none absolute inset-x-[-1.25rem] top-0 h-14 w-[calc(100%+2.5rem)]",
               },
-              texts["babyShower.expect"],
+              h("path", {
+                d: "M0 8Q195 52 390 8",
+                fill: "none",
+                stroke: "var(--inv-accent)",
+                strokeWidth: 1.5,
+                opacity: 0.55,
+                vectorEffect: "non-scaling-stroke",
+              }),
+            ),
+            h(
+              "figure",
+              {
+                className:
+                  "relative mx-auto w-[min(100%,17rem)] rotate-[-1.5deg] bg-(--inv-surface) px-2.5 pt-2.5 pb-3 shadow-lg",
+              },
+              ["left-11", "right-11"].map((position) =>
+                h("span", {
+                  key: position,
+                  "aria-hidden": "true",
+                  "data-peg": "",
+                  className: `absolute -top-3.5 ${position} h-8 w-3 rounded-[3px] bg-(--inv-decoration-one)`,
+                  style: {
+                    boxShadow:
+                      "inset -3px 0 0 color-mix(in srgb, var(--inv-decoration-one) 70%, var(--inv-ink))",
+                  },
+                }),
+              ),
+              h("img", {
+                src: data.mainPhoto,
+                alt: photoAlt,
+                decoding: "async",
+                className: "block aspect-[4/3] w-full object-cover",
+              }),
+              h(
+                "figcaption",
+                {
+                  className: "mt-2 text-center text-base text-(color:--inv-accent)",
+                  style: displayFontStyle(theme),
+                },
+                texts["babyShower.expect"],
+              ),
             ),
           ),
         ),
@@ -254,12 +382,18 @@ export function BabyShowerClassicRenderer({
             texts["invitation.message"],
           ),
           h(
-            "p",
-            {
-              className:
-                "mt-3 rounded-3xl bg-(--inv-soft) px-5 py-4 text-center text-lg leading-relaxed text-(color:--inv-ink)",
-            },
-            data.message,
+            "div",
+            { className: "relative mt-3 rounded-[1.375rem] bg-(--inv-soft) px-6 py-6" },
+            stitch(
+              "pointer-events-none absolute inset-[7px] rounded-[1rem] border-[1.5px] border-dashed border-(color:--inv-accent)/35",
+            ),
+            h(
+              "p",
+              {
+                className: "relative text-center text-lg leading-relaxed text-(color:--inv-ink)",
+              },
+              data.message,
+            ),
           ),
         ),
     hidden.has("rsvpContact")
@@ -269,11 +403,20 @@ export function BabyShowerClassicRenderer({
           { "data-section": "rsvp", "aria-labelledby": `${idPrefix}-rsvp` },
           h("h2", { id: `${idPrefix}-rsvp`, className: SECTION_TITLE }, texts["invitation.rsvp"]),
           h(
-            "p",
+            "div",
             {
-              className: `mt-3 ${CARD} text-center text-lg font-medium text-(color:--inv-ink)`,
+              "data-rsvp-panel": "",
+              className:
+                "relative mt-3 rounded-[1.375rem] bg-(--inv-accent) px-6 py-6 text-(color:--inv-on-accent)",
             },
-            data.rsvpContact,
+            stitch(
+              "pointer-events-none absolute inset-[7px] rounded-[1rem] border-[1.5px] border-dashed border-(color:--inv-on-accent)/55",
+            ),
+            h(
+              "p",
+              { className: "relative text-center text-lg font-medium leading-snug break-words" },
+              data.rsvpContact,
+            ),
           ),
         ),
     h(DecorationZone, {
