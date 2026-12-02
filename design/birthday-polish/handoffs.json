@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "chosen": "01-cumple-pulido.html",
+  "handoffs": {
+    "01-cumple-pulido.html": {
+      "status": "implemented",
+      "queued": false,
+      "implementedAt": "2026-12-01T00:00:00.000Z",
+      "note": "Implemented on feat/birthday-polish: map sheet with pins and a pennant, taped photos, starburst age and barcode stub, chapter medallions, calendar leaf (es/en), neutral birthday sample."
+    }
+  }
+}

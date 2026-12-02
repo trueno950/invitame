@@ -18,7 +18,14 @@ import { BIRTHDAY_THEME } from "../../../../lib/renderers/birthday-themes.ts";
 import { hiddenFieldSet } from "../../../../lib/renderers/invitation-fields.ts";
 import { InvitationFeaturesBlock } from "../../invitation-features/invitation-features-block.ts";
 import { Motif } from "../birthday/motif.ts";
-import { DISPLAY_FONT, INVITATION_ROOT, themeStyle, titleStyle } from "../birthday/theme.ts";
+import { photoTape } from "../birthday/paper.ts";
+import {
+  DISPLAY_FONT,
+  displayFontStyle,
+  INVITATION_ROOT,
+  themeStyle,
+  titleStyle,
+} from "../birthday/theme.ts";
 import { DecorationZone } from "../illustrations/decoration.ts";
 
 /*
@@ -27,6 +34,10 @@ import { DecorationZone } from "../illustrations/decoration.ts";
  * is the destination, «La ruta de la fiesta» as numbered stops, and the message as the treasure at the end of
  * the trail. A server component with no client script: `.ts` + `createElement` because `node --test` strips
  * types but does not compile JSX. Every color comes from the theme through CSS variables on the root.
+ *
+ * The polish (design/birthday-polish/01-cumple-pulido.html): the kicker is a pennant, the compass carries
+ * cardinal ticks and a needle, the photo is taped on, and the route is one map sheet — a dashed trail winds
+ * between numbered pins and the last pin marks the spot — instead of three white cards.
  *
  * Decoration (I3a; S4): the theme opens the page as a paper-cut diorama above the hero, cuts a torn strip
  * between the route and what follows, and closes it with a footer strip; a theme without an illustration keeps
@@ -50,13 +61,31 @@ export interface BirthdayMapRendererProps {
 
 const h = createElement;
 
-const CARD = "rounded-2xl bg-(--inv-surface) p-4 shadow-sm";
-const STOP_LABEL = "text-xs font-medium uppercase tracking-[0.12em] text-(color:--inv-accent)";
-const STOP_VALUE = "mt-1 text-xl font-medium leading-tight text-(color:--inv-ink)";
+const STOP_LABEL =
+  "text-[0.7rem] font-medium uppercase tracking-[0.16em] text-(color:--inv-accent)";
+const STOP_VALUE = "mt-0.5 text-xl font-medium leading-tight text-(color:--inv-ink)";
+
+/** The pennant the kicker hangs on: swallow-tailed at both ends. */
+const PENNANT_CLIP = "polygon(0 0, 100% 0, 94% 50%, 100% 100%, 0 100%, 6% 50%)";
+
+/** The map sheet of the route: the soft color washed toward the paper, with a printed inner border. */
+const MAP_SHEET_STYLE = {
+  backgroundColor: "color-mix(in srgb, var(--inv-soft) 70%, var(--inv-surface))",
+  boxShadow: "inset 0 0 0 1.5px color-mix(in srgb, var(--inv-accent) 25%, transparent)",
+};
+
+/** The scroll rods of the message: a rolled paper edge, lit from above. */
+const SCROLL_ROD_STYLE = {
+  backgroundImage:
+    "linear-gradient(to bottom, color-mix(in srgb, var(--inv-decoration-two) 80%, var(--inv-surface)), color-mix(in srgb, var(--inv-accent) 55%, var(--inv-decoration-two)))",
+};
+
+/** The compass ticks on the four diagonals, between the cardinal letters. */
+const COMPASS_DIAGONALS = "M134 34l-5 5M34 134l5-5M134 134l-5-5M34 34l5 5";
 const SECTION_TITLE = "mb-4 text-center text-2xl font-medium text-(color:--inv-ink)";
 
 /** The artboard's scroll rods: one rolled lip above the message and one below it. */
-const SCROLL_RODS = ["-top-1.5", "-bottom-1.5"] as const;
+const SCROLL_RODS = ["-top-2", "-bottom-2"] as const;
 
 /** The four cardinal knobs of the compass rose, lettered as the rendered locale letters them. */
 const COMPASS_POINTS: ReadonlyArray<{
@@ -99,8 +128,27 @@ function Compass({
         r: 72,
         fill: "none",
         stroke: "var(--inv-accent)",
+        strokeWidth: 3,
+      }),
+      h("circle", {
+        cx: 84,
+        cy: 84,
+        r: 58,
+        fill: "none",
+        stroke: "var(--inv-decoration-two)",
+        strokeWidth: 1.5,
+        strokeDasharray: "2 5",
+      }),
+      h("path", {
+        d: COMPASS_DIAGONALS,
+        stroke: "var(--inv-accent)",
         strokeWidth: 2,
-        strokeDasharray: "4 6",
+      }),
+      // The needle points north, above the age.
+      h("path", {
+        "data-compass-needle": "",
+        d: "M84 32l6 11H78z",
+        fill: "var(--inv-decoration-one)",
       }),
       // The cardinal knobs are the surface-colored knockouts behind the letters: they punch through the dashed
       // ring, so no letter sits on a dash (the updated artboard draws them the same way).
@@ -239,8 +287,10 @@ export function BirthdayMapRenderer({
         h(
           "p",
           {
+            "data-pennant": "",
             className:
-              "rounded-full border-2 border-dashed border-(--inv-accent) bg-(--inv-surface) px-4 py-1.5 text-sm font-medium text-(color:--inv-accent)",
+              "bg-(--inv-accent) px-7 py-1.5 text-sm font-medium text-(color:--inv-on-accent)",
+            style: { clipPath: PENNANT_CLIP },
           },
           texts["birthday.kicker"],
         ),
@@ -260,13 +310,14 @@ export function BirthdayMapRenderer({
               "figure",
               {
                 className:
-                  "relative mt-6 w-[min(100%,18rem)] rotate-[-2deg] rounded-2xl bg-(--inv-surface) p-2.5 shadow-lg",
+                  "relative mt-8 w-[min(100%,17rem)] rotate-[-2deg] bg-(--inv-surface) px-2.5 pt-2.5 pb-3.5 shadow-lg",
               },
+              ...photoTape(),
               h("img", {
                 src: data.mainPhoto,
                 alt: `${texts["invitation.photoAlt"]} ${data.celebrantName}`,
                 decoding: "async",
-                className: "aspect-square w-full rounded-lg object-cover",
+                className: "block aspect-square w-full object-cover",
               }),
               h(
                 "figcaption",
@@ -289,35 +340,72 @@ export function BirthdayMapRenderer({
       ),
       h(
         "div",
-        { className: "relative" },
+        {
+          "data-map-sheet": "",
+          className: "relative rounded-3xl px-4 py-6",
+          style: MAP_SHEET_STYLE,
+        },
         h("span", {
           "aria-hidden": "true",
           className:
-            "pointer-events-none absolute top-6 bottom-6 left-[2.1rem] border-l-2 border-dashed border-(--inv-accent)",
+            "pointer-events-none absolute inset-2 rounded-2xl border-[1.5px] border-dashed border-(color:--inv-accent)/35",
         }),
+        // The trail winds from the first pin to the last, behind them.
+        h(
+          "svg",
+          {
+            "aria-hidden": "true",
+            focusable: "false",
+            "data-map-trail": "",
+            viewBox: "0 0 60 300",
+            preserveAspectRatio: "none",
+            className:
+              "pointer-events-none absolute top-10 bottom-10 left-6 h-[calc(100%-5rem)] w-14",
+          },
+          h("path", {
+            d: "M20 0C50 50-6 100 20 150S50 250 20 300",
+            fill: "none",
+            stroke: "var(--inv-accent)",
+            strokeWidth: 2.5,
+            strokeDasharray: "6 7",
+            opacity: 0.55,
+            vectorEffect: "non-scaling-stroke",
+          }),
+        ),
         h(
           "ol",
-          { className: "relative flex flex-col gap-4" },
+          { className: "relative flex flex-col gap-6" },
           stops.map((stop, index) =>
             h(
               "li",
-              { key: stop.label, className: `relative flex gap-4 ${CARD}` },
+              { key: stop.label, className: "grid grid-cols-[2.75rem_1fr] items-start gap-3" },
               h(
                 "span",
                 {
                   "aria-hidden": "true",
+                  "data-map-pin": "",
                   className:
-                    "grid size-9 shrink-0 place-content-center rounded-full bg-(--inv-accent) text-sm font-medium text-(color:--inv-on-accent)",
-                  style: DISPLAY_FONT,
+                    "ml-1 grid size-9 rotate-[-45deg] place-content-center rounded-[50%_50%_50%_0] bg-(--inv-accent)",
+                  style: {
+                    boxShadow: "0 3px 0 color-mix(in srgb, var(--inv-accent) 55%, var(--inv-ink))",
+                  },
                 },
-                String(index + 1),
+                h(
+                  "span",
+                  {
+                    className: "rotate-45 text-base leading-none text-(color:--inv-on-accent)",
+                    style: displayFontStyle(theme),
+                  },
+                  // The last stop is the destination: the map marks it with an X.
+                  index === stops.length - 1 ? "✕" : String(index + 1),
+                ),
               ),
               h(
                 "div",
                 { className: "min-w-0" },
                 h("p", { className: STOP_LABEL }, stop.label),
                 h("p", { className: STOP_VALUE }, stop.value),
-                stop.extra ? h("p", { className: "mt-0.5 text-sm" }, stop.extra) : null,
+                stop.extra ? h("p", { className: "mt-1 text-sm leading-snug" }, stop.extra) : null,
               ),
             ),
           ),
@@ -351,16 +439,14 @@ export function BirthdayMapRenderer({
           ),
           h(
             "div",
-            { className: "relative rounded-3xl bg-(--inv-soft) px-5 py-4" },
+            { className: "relative mx-2 bg-(--inv-soft) px-5 py-6" },
             SCROLL_RODS.map((position) =>
               h("span", {
                 key: position,
                 "aria-hidden": "true",
                 "data-scroll-rod": "",
-                className: `absolute inset-x-3.5 ${position} h-2.5 rounded-full`,
-                style: {
-                  backgroundColor: "color-mix(in srgb, var(--inv-accent) 30%, var(--inv-soft))",
-                },
+                className: `absolute -inset-x-2.5 ${position} h-4 rounded-full`,
+                style: SCROLL_ROD_STYLE,
               }),
             ),
             h(

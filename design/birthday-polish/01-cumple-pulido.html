@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cumpleaños pulido · Mapa, Cartel y Cuento</title>
+<style>
+  @font-face { font-family: "Lilita One"; src: url("../../apps/web/app/fonts/lilita-one/lilita-one-latin-normal.woff2") format("woff2"); }
+  @font-face { font-family: "Jost"; src: url("../../apps/web/app/fonts/jost/jost-latin-normal.woff2") format("woff2"); font-weight: 300 700; }
+  :root {
+    --bg: #f1f6e8; --surface: #ffffff; --soft: #ddebc6; --ink: #1f2d16; --accent: #3b6a1c;
+    --d1: #e07a1f; --d2: #a3c06b; --on: #ffffff;
+    --display: "Lilita One", "Arial Rounded MT Bold", sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { font-family: "Jost", sans-serif; background: #2b2b2b; color: #eee; padding: 32px; }
+  h1.board { font: 600 22px "Jost"; margin-bottom: 6px; }
+  p.lead { color: #bbb; max-width: 70ch; margin-bottom: 28px; line-height: 1.5; }
+  .pairs { display: grid; gap: 48px; }
+  .pair { display: grid; grid-template-columns: 390px 390px 1fr; gap: 28px; align-items: start; }
+  .label { font: 600 12px "Jost"; letter-spacing: .14em; text-transform: uppercase; color: #9c9; margin-bottom: 8px; }
+  .before img { width: 390px; display: block; border-radius: 12px; }
+  .notes { color: #ccc; line-height: 1.55; font-size: 14px; }
+  .notes li { margin-bottom: 6px; }
+
+  /* The mock invitation column: 358px wide, like the preview shell at 390px. */
+  .inv { width: 390px; background: var(--bg); color: var(--ink); padding: 16px; border-radius: 12px; overflow: hidden; }
+  .inv .col { width: 358px; }
+  .scene { display: block; width: 358px; height: 182px; object-fit: cover; object-position: -16px -236px; }
+  .scene-wrap { width: 358px; height: 182px; overflow: hidden; position: relative; }
+  .scene-wrap img { position: absolute; left: -16px; top: -236px; width: 390px; clip-path: inset(236px 32px 0 16px); }
+  .scene-wrap { background: var(--bg); }
+  .display { font-family: var(--display); }
+  .center { text-align: center; }
+
+  /* ---------- MAPA ---------- */
+  .map { background-image: radial-gradient(color-mix(in srgb, var(--accent) 14%, transparent) 1.2px, transparent 1.3px); background-size: 22px 22px; }
+  .flag { display: inline-block; margin-top: 28px; background: var(--accent); color: var(--on); font-weight: 500; font-size: 14px; padding: 7px 26px; clip-path: polygon(0 0, 100% 0, 94% 50%, 100% 100%, 0 100%, 6% 50%); }
+  .map h2.name { font-family: var(--display); font-size: 60px; line-height: 1.05; margin-top: 10px; }
+  .compass { position: relative; width: 168px; height: 168px; margin: 22px auto 0; }
+  .compass svg { overflow: visible; }
+  .compass svg { position: absolute; inset: 0; }
+  .compass .age { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+  .compass b { font-family: var(--display); font-size: 68px; line-height: .9; color: var(--accent); font-weight: 400; }
+  .compass small { font-size: 11px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; }
+  .polaroid { position: relative; width: 272px; margin: 34px auto 0; background: var(--surface); padding: 10px 10px 14px; transform: rotate(-2deg); box-shadow: 0 10px 24px rgba(31,45,22,.18); }
+  .polaroid img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
+  .tape { position: absolute; top: -12px; width: 86px; height: 24px; background: color-mix(in srgb, var(--d2) 70%, transparent); }
+  .tape.l { left: -14px; transform: rotate(-24deg); }
+  .tape.r { right: -14px; transform: rotate(22deg); }
+  .sticker { position: absolute; right: -14px; bottom: -16px; width: 80px; height: 80px; border-radius: 50%; background: var(--d1); color: var(--on); display: grid; place-content: center; text-align: center; font-size: 11px; font-weight: 600; line-height: 1.15; transform: rotate(10deg); border: 3px dashed var(--surface); }
+  .route-title { font-family: var(--display); font-size: 26px; text-align: center; margin: 44px 0 14px; }
+  .sheet { position: relative; background: color-mix(in srgb, var(--soft) 70%, var(--surface)); border-radius: 22px; padding: 22px 18px 22px 18px; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 25%, transparent); }
+  .sheet::before { content: ""; position: absolute; inset: 7px; border-radius: 16px; border: 1.5px dashed color-mix(in srgb, var(--accent) 35%, transparent); pointer-events: none; }
+  .trail { position: absolute; left: 24px; top: 40px; width: 60px; height: calc(100% - 80px); }
+  .stop { position: relative; display: grid; grid-template-columns: 44px 1fr; gap: 14px; align-items: start; padding: 8px 0; }
+  .stop + .stop { margin-top: 18px; }
+  .pin { width: 38px; height: 38px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: var(--accent); display: grid; place-content: center; box-shadow: 0 3px 0 color-mix(in srgb, var(--accent) 55%, #000); margin-left: 3px; }
+  .pin span { transform: rotate(45deg); font-family: var(--display); color: var(--on); font-size: 17px; }
+  .pin.x { background: var(--d1); box-shadow: 0 3px 0 color-mix(in srgb, var(--d1) 60%, #000); }
+  .stop .lbl { font-size: 11px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--accent); }
+  .stop .val { font-family: var(--display); font-size: 23px; line-height: 1.1; margin-top: 3px; }
+  .stop .extra { font-size: 14px; margin-top: 3px; line-height: 1.4; }
+  .msg-title { font-family: var(--display); font-size: 26px; text-align: center; margin: 44px 0 16px; }
+  .scroll { position: relative; margin: 0 8px; background: var(--soft); padding: 26px 22px; text-align: center; font-size: 18px; line-height: 1.55; }
+  .scroll::before, .scroll::after { content: ""; position: absolute; left: -10px; right: -10px; height: 16px; border-radius: 999px; background: linear-gradient(to bottom, color-mix(in srgb, var(--d2) 80%, #fff), color-mix(in srgb, var(--accent) 60%, var(--d2))); box-shadow: 0 2px 0 color-mix(in srgb, var(--accent) 40%, transparent); }
+  .scroll::before { top: -8px; } .scroll::after { bottom: -8px; }
+  .footer-strip { height: 52px; margin: 40px -16px -16px; background: linear-gradient(var(--bg), var(--bg)) top/100% 10px no-repeat, var(--d2); border-radius: 0; }
+
+  /* ---------- CARTEL ---------- */
+  .band { position: relative; background: var(--accent); color: var(--on); text-align: center; padding: 30px 20px 150px; margin-top: 0; border-radius: 0 0 44px 44px; }
+    .band .kick { font-size: 13px; font-weight: 600; letter-spacing: .24em; text-transform: uppercase; opacity: .9; }
+  .band .name { font-family: var(--display); font-size: 64px; line-height: 1; margin-top: 8px; }
+  .agebadge { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 14px; }
+  .burst { width: 76px; height: 76px; background: var(--d1); clip-path: polygon(50% 0,61% 13%,77% 7%,79% 24%,95% 27%,88% 42%,100% 54%,86% 63%,90% 80%,73% 80%,65% 96%,52% 86%,38% 98%,31% 82%,14% 84%,16% 67%,1% 58%,12% 45%,4% 29%,21% 25%,23% 8%,39% 13%); display: grid; place-content: center; font-family: var(--display); font-size: 44px; color: var(--on); }
+  .agebadge p { text-align: left; font-size: 17px; line-height: 1.15; font-weight: 500; }
+  .poster-photo { position: relative; width: 250px; margin: -128px auto 0; background: var(--surface); padding: 10px 10px 12px; transform: rotate(2.5deg); box-shadow: 0 14px 28px rgba(31,45,22,.25); }
+  .poster-photo img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
+  .poster-photo figcaption { font-family: var(--display); color: var(--accent); text-align: center; margin-top: 8px; font-size: 18px; }
+  .ticket-label { text-align: center; font-size: 12px; font-weight: 600; letter-spacing: .24em; text-transform: uppercase; color: var(--accent); margin: 40px 0 12px; }
+  .ticket { display: grid; grid-template-columns: 1fr 92px; filter: drop-shadow(0 6px 14px rgba(31,45,22,.14)); }
+  .ticket .body, .ticket .stub { --notch: radial-gradient(circle at 100% 50%, transparent 11px, #000 11.5px); }
+  .ticket .body { background: var(--surface); padding: 18px 18px 18px 20px; border-radius: 16px 0 0 16px; -webkit-mask: radial-gradient(circle at 100% 0, transparent 10px, #000 10.5px) top/100% 51% no-repeat, radial-gradient(circle at 100% 100%, transparent 10px, #000 10.5px) bottom/100% 51% no-repeat; }
+  .ticket .stub { background: var(--soft); border-radius: 0 16px 16px 0; display: grid; place-content: center; text-align: center; position: relative; -webkit-mask: radial-gradient(circle at 0 0, transparent 10px, #000 10.5px) top/100% 51% no-repeat, radial-gradient(circle at 0 100%, transparent 10px, #000 10.5px) bottom/100% 51% no-repeat; border-left: 2px dashed color-mix(in srgb, var(--accent) 45%, transparent); }
+  .ticket .lbl { font-size: 11px; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; color: var(--accent); }
+  .ticket .val { font-family: var(--display); font-size: 22px; line-height: 1.1; margin: 3px 0 12px; }
+  .ticket .addr { font-size: 14px; line-height: 1.4; }
+  .stub b { font-family: var(--display); font-weight: 400; font-size: 30px; color: var(--accent); line-height: 1; }
+  .stub small { font-size: 12px; font-weight: 500; }
+  .bars { margin: 10px auto 0; width: 56px; height: 22px; background: repeating-linear-gradient(90deg, var(--ink) 0 2px, transparent 2px 4px, var(--ink) 4px 5px, transparent 5px 8px); opacity: .55; }
+  .bubble { position: relative; background: var(--soft); border-radius: 22px 22px 22px 6px; padding: 22px 20px 18px; font-size: 18px; line-height: 1.5; margin-top: 14px; }
+  .bubble::before { content: "“"; position: absolute; top: -26px; left: 14px; font-family: var(--display); font-size: 64px; color: var(--d1); }
+  .sign { font-family: var(--display); font-size: 20px; margin-top: 12px; }
+
+  /* ---------- CUENTO ---------- */
+  .book { background: var(--surface); border-radius: 28px 28px 22px 22px; overflow: hidden; box-shadow: 0 14px 30px rgba(31,45,22,.14); position: relative; }
+  .book::after { content: ""; position: absolute; inset: 196px 10px 10px; border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent); border-radius: 14px; pointer-events: none; }
+  .book .inner { padding: 22px 24px 30px; position: relative; }
+  .arch { width: 196px; margin: 0 auto; padding: 7px; border-radius: 999px 999px 18px 18px; background: var(--surface); box-shadow: 0 0 0 2px var(--d2), 0 0 0 7px var(--surface), 0 0 0 8.5px color-mix(in srgb, var(--accent) 35%, transparent); }
+  .arch img { display: block; width: 100%; aspect-ratio: 4/5; object-fit: cover; border-radius: 999px 999px 12px 12px; }
+  .once { font-style: italic; font-size: 17px; text-align: center; margin-top: 26px; line-height: 1.4; }
+  .book .name { font-family: var(--display); font-size: 58px; color: var(--accent); text-align: center; line-height: 1.05; margin: 2px 0 4px; }
+  .book .sentence { text-align: center; font-size: 16px; line-height: 1.5; }
+  .book .sentence b { color: var(--accent); }
+  .fleuron { display: flex; align-items: center; gap: 10px; justify-content: center; margin: 26px 0; color: var(--accent); }
+  .fleuron::before, .fleuron::after { content: ""; width: 54px; height: 1.5px; background: currentColor; }
+  .chap { display: grid; grid-template-columns: 40px 1fr; gap: 12px; align-items: center; margin-top: 26px; }
+  .medal { width: 40px; height: 40px; border-radius: 50%; background: var(--accent); color: var(--on); display: grid; place-content: center; font-family: var(--display); font-size: 17px; box-shadow: 0 0 0 3px var(--surface), 0 0 0 4.5px var(--d2); }
+  .chap .lbl { font-size: 11px; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; color: var(--accent); }
+  .chap h3 { font-family: var(--display); font-weight: 400; font-size: 24px; line-height: 1.1; }
+  .when { display: grid; grid-template-columns: 112px 1fr; gap: 14px; margin-top: 14px; align-items: stretch; }
+  .leaf { background: var(--surface); border-radius: 12px; overflow: hidden; text-align: center; box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--accent) 30%, transparent), 0 4px 0 color-mix(in srgb, var(--soft) 100%, transparent); }
+  .leaf .m { background: var(--accent); color: var(--on); font-size: 11px; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; padding: 5px 0; }
+  .leaf .d { font-family: var(--display); font-size: 46px; line-height: 1; padding-top: 6px; color: var(--ink); }
+  .leaf .w { font-size: 13px; font-style: italic; padding: 2px 0 2px; }
+  .leaf .y { font-size: 11px; letter-spacing: .14em; color: var(--accent); padding-bottom: 7px; font-weight: 600; }
+  .clock { background: var(--soft); border-radius: 12px; display: grid; place-content: center; justify-items: center; gap: 6px; }
+  .clock svg { width: 34px; height: 34px; }
+  .clock b { font-family: var(--display); font-weight: 400; font-size: 30px; line-height: 1; }
+  .clock small { font-size: 11px; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; color: var(--accent); }
+  .place { margin-top: 14px; padding-left: 52px; }
+  .place p.n { font-family: var(--display); font-size: 22px; }
+  .place p.a { font-size: 15px; line-height: 1.45; margin-top: 2px; }
+  .quote { position: relative; margin-top: 16px; padding: 4px 0 0 52px; font-style: italic; font-size: 19px; line-height: 1.5; }
+  .quote::before { content: "“"; position: absolute; left: 0; top: -14px; font-family: var(--display); font-size: 68px; color: var(--d1); font-style: normal; line-height: 1; }
+  .theend { font-family: var(--display); text-align: center; font-size: 20px; margin-top: 30px; color: var(--accent); }
+</style>
+</head>
+<body>
+  <h1 class="board">Cumpleaños pulido · antes / después (tema Dinosaurios)</h1>
+  <p class="lead">Las ilustraciones del tema se quedan como están; lo que cambia es todo lo que va debajo. Fuera las tarjetas blancas genéricas: ahora cada layout dibuja su propio objeto (un mapa, un boleto y un libro). La foto de ejemplo pasa a tonos neutros para que no choque con ningún tema. Todos los colores vienen de las variables del tema, así que funciona igual en los ocho.</p>
+
+  <div class="pairs">
+    <!-- MAPA -->
+    <section class="pair">
+      <div class="before"><p class="label">Mapa · antes</p><img src="antes/mapa.png" alt="Mapa antes"></div>
+      <div>
+        <p class="label">Mapa · después</p>
+        <div class="inv map"><div class="col">
+          <div class="scene-wrap"><img src="antes/mapa.png" alt=""></div>
+          <div class="center"><span class="flag">¡Te invitamos a una aventura!</span></div>
+          <h2 class="name center">Mateo</h2>
+          <div class="compass">
+            <svg viewBox="0 0 168 168" aria-hidden="true">
+              <circle cx="84" cy="84" r="80" fill="var(--surface)"/>
+              <circle cx="84" cy="84" r="80" fill="none" stroke="var(--accent)" stroke-width="3"/>
+              <g stroke="var(--accent)" stroke-width="2">
+                <path d="M84 10v8M84 150v8M10 84h8M150 84h8"/>
+                <path d="M136 32l-5 5M32 136l5-5M136 136l-5-5M32 32l5 5" opacity=".5"/>
+              </g>
+              <circle cx="84" cy="84" r="66" fill="none" stroke="var(--d2)" stroke-width="1.5" stroke-dasharray="2 5"/>
+              <g fill="var(--surface)"><circle cx="84" cy="4" r="11"/><circle cx="84" cy="164" r="11"/><circle cx="164" cy="84" r="11"/><circle cx="4" cy="84" r="11"/></g>
+              <g fill="var(--accent)" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="central" font-family="Jost">
+                <text x="84" y="5">N</text><text x="84" y="163">S</text><text x="163" y="84">E</text><text x="5" y="84">O</text>
+              </g>
+              <path d="M84 26l6 11h-12z" fill="var(--d1)"/>
+            </svg>
+            <p class="age"><b>7</b><small>años</small></p>
+          </div>
+          <figure class="polaroid"><span class="tape l"></span><span class="tape r"></span><img src="../../apps/web/public/samples/birthday-mateo.svg" alt=""><figcaption class="sticker">¡Gran<br>expedición!</figcaption></figure>
+          <h3 class="route-title">La ruta de la fiesta</h3>
+          <div class="sheet">
+            <svg class="trail" viewBox="0 0 60 300" preserveAspectRatio="none" aria-hidden="true"><path d="M20 0C50 50 -6 100 20 150S50 250 20 300" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-dasharray="6 7" opacity=".55" vector-effect="non-scaling-stroke"/></svg>
+            <div class="stop"><div class="pin"><span>1</span></div><div><p class="lbl">¿Cuándo?</p><p class="val">5 de diciembre de 2026</p></div></div>
+            <div class="stop"><div class="pin"><span>2</span></div><div><p class="lbl">¿A qué hora?</p><p class="val">16:30 h</p></div></div>
+            <div class="stop"><div class="pin x"><span>✕</span></div><div><p class="lbl">¿Dónde?</p><p class="val">Jardín Los Arcos</p><p class="extra">Av. de las Flores 214, Col. Del Valle, Ciudad de México</p></div></div>
+          </div>
+          <h3 class="msg-title">Mensaje</h3>
+          <div class="scroll">¡Ven a celebrar conmigo! Habrá juegos, pastel y muchas sorpresas.</div>
+          <div class="footer-strip"></div>
+        </div></div>
+      </div>
+      <ul class="notes">
+        <li><b>Banderín</b> en lugar de la píldora punteada: es la entrada de la aventura.</li>
+        <li><b>Brújula de verdad:</b> marcas cardinales, aguja en el color de acento y el anillo interior punteado.</li>
+        <li><b>Foto con cinta adhesiva</b> en lugar de una sombra plana.</li>
+        <li><b>La ruta es un mapa:</b> una hoja con borde punteado, un sendero que serpentea entre pines numerados y una ✕ en el destino. Ya no son tres tarjetas blancas.</li>
+        <li>Los valores de la ruta van en la fuente del tema y el pergamino lleva rodillos de verdad.</li>
+      </ul>
+    </section>
+
+    <!-- CARTEL -->
+    <section class="pair">
+      <div class="before"><p class="label">Cartel · antes</p><img src="antes/cartel.png" alt="Cartel antes"></div>
+      <div>
+        <p class="label">Cartel · después</p>
+        <div class="inv"><div class="col">
+          <div class="scene-wrap" style="height:166px"><img src="antes/cartel.png" alt="" style="top:-244px;clip-path:inset(244px 32px 0 16px)"></div>
+          <div class="band">
+            <p class="kick">¡Es mi fiesta!</p>
+            <p class="name">Mateo</p>
+            <div class="agebadge"><span class="burst">7</span><p>años<br>de risas</p></div>
+          </div>
+          <figure class="poster-photo"><span class="tape l"></span><span class="tape r"></span><img src="../../apps/web/public/samples/birthday-mateo.svg" alt=""><figcaption>¡Mateo!</figcaption></figure>
+          <p class="ticket-label">Tu boleto de entrada</p>
+          <div class="ticket">
+            <div class="body">
+              <p class="lbl">Fecha</p><p class="val">5 de diciembre de 2026</p>
+              <p class="lbl">Lugar</p><p class="val" style="margin-bottom:4px">Jardín Los Arcos</p>
+              <p class="addr">Av. de las Flores 214, Col. Del Valle, Ciudad de México</p>
+            </div>
+            <div class="stub"><b>16:30</b><small>horas</small><span class="bars"></span></div>
+          </div>
+          <p class="ticket-label">Mensaje</p>
+          <div class="bubble">¡Ven a celebrar conmigo! Habrá juegos, pastel y muchas sorpresas.</div>
+          <p class="sign">— Mateo</p>
+          <div class="footer-strip"></div>
+        </div></div>
+      </div>
+      <ul class="notes">
+        <li><b>La banda sigue debajo de la ilustración</b>, con el nombre más grande y más aire.</li>
+        <li><b>La edad va en una estrella</b> del segundo color del tema: es el sello del cartel.</li>
+        <li>La foto lleva cinta y se inclina hacia el otro lado que la del Mapa.</li>
+        <li><b>Un boleto de verdad:</b> muescas en los costados, perforación, talón con la hora grande en la fuente del tema y un código de barras decorativo.</li>
+        <li>La burbuja del mensaje abre con unas comillas grandes.</li>
+      </ul>
+    </section>
+
+    <!-- CUENTO -->
+    <section class="pair">
+      <div class="before"><p class="label">Cuento · antes</p><img src="antes/cuento.png" alt="Cuento antes"></div>
+      <div>
+        <p class="label">Cuento · después</p>
+        <div class="inv"><div class="col">
+          <div class="book">
+            <div class="scene-wrap" style="height:166px;width:100%"><img src="antes/cuento.png" alt="" style="top:-254px;left:-30px;width:418px;clip-path:inset(254px 64px 0 30px)"></div>
+            <div class="inner">
+              <div class="arch"><img src="../../apps/web/public/samples/birthday-mateo.svg" alt=""></div>
+              <p class="once">Había una vez alguien muy especial llamado</p>
+              <p class="name">Mateo</p>
+              <p class="sentence">y en este capítulo de su historia cumple <b>7 años</b>. ¡Queremos que seas parte del cuento!</p>
+              <div class="fleuron">★</div>
+              <div class="chap"><span class="medal">I</span><div><p class="lbl">Capítulo 1 · Detalles</p><h3>El gran día</h3></div></div>
+              <div class="when">
+                <div class="leaf"><p class="m">Diciembre</p><p class="d">5</p><p class="w">sábado</p><p class="y">2026</p></div>
+                <div class="clock">
+                  <svg viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="15" fill="var(--surface)" stroke="var(--accent)" stroke-width="2"/><path d="M17 8v9l6 4" stroke="var(--d1)" stroke-width="2.5" stroke-linecap="round" fill="none"/></svg>
+                  <b>16:30 h</b><small>Hora</small>
+                </div>
+              </div>
+              <div class="chap"><span class="medal">II</span><div><p class="lbl">Capítulo 2 · Lugar</p><h3>Jardín Los Arcos</h3></div></div>
+              <div class="place"><p class="a">Av. de las Flores 214, Col. Del Valle, Ciudad de México</p></div>
+              <div class="chap"><span class="medal">III</span><div><p class="lbl">Capítulo 3 · Mensaje</p></div></div>
+              <p class="quote">¡Ven a celebrar conmigo! Habrá juegos, pastel y muchas sorpresas.</p>
+              <p class="theend">…y la fiesta continúa contigo.</p>
+            </div>
+          </div>
+        </div></div>
+      </div>
+      <ul class="notes">
+        <li><b>Página de libro:</b> la hoja lleva un filete interior, como un margen impreso.</li>
+        <li>El arco de la foto tiene doble marco.</li>
+        <li><b>Capítulos con medallón</b> en números romanos, en lugar de solo la etiqueta.</li>
+        <li><b>La fecha es una hoja de calendario</b> (mes, día grande, día de la semana y año) junto a un reloj con la hora. Reemplaza las dos píldoras verdes genéricas. Usa la misma fecha por partes que el Ornamental, en español e inglés.</li>
+        <li>El mensaje abre con comillas grandes en lugar de la barra lateral.</li>
+      </ul>
+    </section>
+  </div>
+</body>
+</html>

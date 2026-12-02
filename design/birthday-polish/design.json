@@ -1,0 +1,13 @@
+{
+  "title": "Pulido de cumpleaños — Mapa, Cartel y Cuento",
+  "brief": "Antes y después de los tres layouts de cumpleaños infantil en el tema Dinosaurios. Cada par pone la captura real del renderer a 390 px junto a la invitación pulida y una lista de cambios. Las ilustraciones del tema, la estructura, los siete colores, el bloque de funcionalidades y las secciones ocultables se conservan. Cambia lo que va debajo de la ilustración: cada layout dibuja su objeto (un mapa, un boleto, un libro) en lugar de tarjetas genéricas, y la foto de ejemplo pasa a tonos neutros.",
+  "artboards": [
+    {
+      "file": "01-cumple-pulido.html",
+      "title": "Mapa, Cartel y Cuento — pulido",
+      "tradeoff": "Cada layout gana un objeto propio: la ruta como hoja de mapa con pines, el boleto con talón y código de barras, y la fecha como hoja de calendario. El costo es que el Cuento parte la fecha en mes, día y día de la semana, así que reutiliza el formateador por partes del Ornamental y lee la fecha larga solo para lectores de pantalla. Los datos (fechas, lugares) se quedan en la fuente de texto porque varios temas usan una fuente caligráfica.",
+      "width": 1400,
+      "height": 5200
+    }
+  ]
+}

@@ -542,3 +542,106 @@ describe("the birthday layouts and the gift registry (F7; S7)", () => {
     });
   }
 });
+
+describe("the polished birthday layouts (birthday polish)", () => {
+  const [MAP, POSTER, STORY] = LAYOUTS;
+
+  /** A data value set in the theme's display face: the polish keeps dates and places in the text face. */
+  const DISPLAY_DATE = /font-family:var\(--inv-display\)[^"]*"[^>]*><time dateTime="2026-12-05"/;
+
+  it("map hangs the kicker on a pennant and draws the route as one map sheet", () => {
+    const html = render(MAP, "dinosaurs");
+    const pins = [...html.matchAll(/data-map-pin[^>]*><span[^>]*>([^<]+)<\/span>/g)].map(
+      (match) => match[1],
+    );
+
+    assert.match(html, /data-pennant[^>]*>¡Te invitamos a una aventura!</);
+    assert.match(html, /data-map-sheet/);
+    assert.match(html, /<svg[^>]*aria-hidden="true"[^>]*data-map-trail/);
+    // The pins count the stops and the last one marks the destination.
+    assert.deepEqual(pins, ["1", "2", "✕"]);
+    assert.match(html, /data-compass-needle/);
+  });
+
+  it("map and poster tape the photo on, and the story frames it in a double arch", () => {
+    for (const layout of [MAP, POSTER]) {
+      const html = render(layout, "dinosaurs");
+
+      assert.equal([...html.matchAll(/data-photo-tape/g)].length, 2, layout.key);
+    }
+    assert.match(render(STORY, "dinosaurs"), /data-photo-arch/);
+    // An omitted photo section takes its tape with it.
+    const noPhoto = renderToStaticMarkup(
+      createElement(BirthdayMapRenderer, {
+        configuration: { componentKey: MAP.key, theme: "dinosaurs" },
+        content: CONTENT,
+        hiddenFields: ["mainPhoto"],
+      }),
+    );
+
+    assert.doesNotMatch(noPhoto, /data-photo-tape/);
+  });
+
+  it("poster stamps the age on a starburst and prints a barcode on the stub", () => {
+    const html = render(POSTER, "dinosaurs");
+
+    assert.match(html, /aria-label="Cumple 7 años"/);
+    assert.match(html, /data-age-burst[^>]*>7</);
+    assert.match(html, /data-time-stub[\s\S]*data-barcode/);
+    assert.match(html, /data-quote-mark/);
+  });
+
+  it("story opens each chapter with its numbered medallion", () => {
+    const html = render(STORY, "dinosaurs");
+    const numerals = [...html.matchAll(/data-chapter-medallion[^>]*>([^<]+)</g)].map(
+      (match) => match[1],
+    );
+
+    assert.deepEqual(numerals, ["I", "II", "III"]);
+    assert.match(html, /data-story-clock[\s\S]*16:30 h/);
+  });
+
+  it("story sets the date as a calendar leaf and reads the long date once", () => {
+    const html = render(STORY, "dinosaurs");
+    const leaf = /data-calendar-leaf[\s\S]*?data-story-clock/.exec(html)?.[0] ?? "";
+
+    assert.match(
+      leaf,
+      /<time dateTime="2026-12-05" class="sr-only">5 de diciembre de 2026<\/time>/,
+    );
+    assert.match(leaf, /class="sr-only">Fecha</);
+    assert.match(
+      leaf,
+      /aria-hidden="true"[\s\S]*>diciembre<[\s\S]*>5<[\s\S]*>sábado<[\s\S]*>2026</,
+    );
+  });
+
+  it("story writes the calendar leaf in English for an English page", () => {
+    const html = renderToStaticMarkup(
+      createElement(STORY.Renderer, {
+        configuration: { componentKey: STORY.key, theme: "dinosaurs" },
+        content: CONTENT,
+        ...({ locale: "en" } as object),
+      }),
+    );
+
+    assert.match(html, />December</);
+    assert.match(html, />Saturday</);
+    assert.match(html, /class="sr-only">December 5, 2026</);
+  });
+
+  it("keeps dates and places in the text face, even for a script theme", () => {
+    for (const layout of LAYOUTS) {
+      for (const theme of ["dinosaurs", "fairytale-princess"]) {
+        const html = render(layout, theme);
+
+        assert.doesNotMatch(html, DISPLAY_DATE, `${layout.key} ${theme} date`);
+        assert.doesNotMatch(
+          html,
+          /font-family:var\(--inv-display\)[^"]*"[^>]*>Calle Reforma/,
+          `${layout.key} ${theme} address`,
+        );
+      }
+    }
+  });
+});

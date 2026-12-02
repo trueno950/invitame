@@ -5,6 +5,7 @@ import type { Locale } from "../../../../lib/i18n/locale.ts";
 import {
   rendererAgeUnit,
   rendererClockTime,
+  rendererDateParts,
   rendererLongDate,
   rendererTextsFor,
 } from "../../../../lib/i18n/renderer-texts.ts";
@@ -16,7 +17,13 @@ import { BIRTHDAY_THEME } from "../../../../lib/renderers/birthday-themes.ts";
 import { hiddenFieldSet } from "../../../../lib/renderers/invitation-fields.ts";
 import { InvitationFeaturesBlock } from "../../invitation-features/invitation-features-block.ts";
 import { Motif } from "../birthday/motif.ts";
-import { DISPLAY_FONT, INVITATION_ROOT, themeStyle, titleStyle } from "../birthday/theme.ts";
+import {
+  DISPLAY_FONT,
+  displayFontStyle,
+  INVITATION_ROOT,
+  themeStyle,
+  titleStyle,
+} from "../birthday/theme.ts";
 import { DecorationZone } from "../illustrations/decoration.ts";
 
 /*
@@ -25,6 +32,10 @@ import { DecorationZone } from "../illustrations/decoration.ts";
  * celebrant introduced as the hero of a story, and the details and the message as numbered chapters. A
  * server component with no client script: `.ts` + `createElement` because `node --test` strips types but
  * does not compile JSX.
+ *
+ * The polish (design/birthday-polish/01-cumple-pulido.html): the arch photo has a double frame, every
+ * chapter opens with a numbered medallion, the date is a tear-off calendar leaf beside a clock, and the
+ * message opens with a large quotation mark instead of a side rule.
  *
  * Decoration (I3a; S4): the theme's paper-cut diorama opens the page sheet above the photo, a torn strip
  * separates the chapters that hold the details from the message, and a footer strip closes the sheet; a theme
@@ -48,9 +59,42 @@ export interface BirthdayStoryRendererProps {
 
 const h = createElement;
 
-const CHAPTER = "text-xs font-medium uppercase tracking-[0.16em] text-(color:--inv-accent)";
-const CHAPTER_TITLE = "mt-1 text-2xl font-medium leading-tight text-(color:--inv-ink)";
-const WHEN_LABEL = "block text-[0.7rem] uppercase tracking-[0.12em]";
+const CHAPTER = "text-[0.7rem] font-medium uppercase tracking-[0.18em] text-(color:--inv-accent)";
+const CHAPTER_TITLE = "mt-0.5 text-2xl leading-tight text-(color:--inv-ink)";
+const WHEN_LABEL =
+  "block text-[0.65rem] font-medium uppercase tracking-[0.18em] text-(color:--inv-accent)";
+
+/** The medallion each chapter opens with: its number, set as a book sets a chapter. */
+function ChapterMedallion({ numeral }: { readonly numeral: string }): ReactElement {
+  return h(
+    "span",
+    {
+      "aria-hidden": "true",
+      "data-chapter-medallion": "",
+      className:
+        "grid size-10 shrink-0 place-content-center rounded-full bg-(--inv-accent) text-base leading-none text-(color:--inv-on-accent)",
+      style: {
+        ...DISPLAY_FONT,
+        boxShadow: "0 0 0 3px var(--inv-surface), 0 0 0 4.5px var(--inv-decoration-two)",
+      },
+    },
+    numeral,
+  );
+}
+
+/** A chapter heading: the medallion beside the chapter label and, when it has one, its title. */
+function chapterHeading(
+  numeral: string,
+  label: ReactElement,
+  title: ReactElement | null,
+): ReactElement {
+  return h(
+    "div",
+    { className: "grid grid-cols-[2.5rem_1fr] items-center gap-3" },
+    h(ChapterMedallion, { numeral }),
+    h("div", { className: "min-w-0" }, label, title),
+  );
+}
 
 /** The chapter marker: a hairline with a small star in the middle, hidden from assistive technology. */
 function Divider(): ReactElement {
@@ -72,6 +116,76 @@ function Divider(): ReactElement {
       d: "M60 1l3 5 6 1-4.5 4 1 6-5.5-3-5.5 3 1-6L51 7l6-1z",
       fill: "var(--inv-accent)",
     }),
+  );
+}
+
+/**
+ * The date as a tear-off calendar leaf: the month on an accent band, the day large, the weekday and the year
+ * under it. Assistive technology reads the long date once; a date the runtime cannot split keeps that line.
+ */
+function calendarLeaf(
+  locale: Locale | undefined,
+  date: string,
+  label: string,
+  theme: (typeof BIRTHDAY_THEME)[keyof typeof BIRTHDAY_THEME],
+): ReactElement {
+  const parts = rendererDateParts(locale, date);
+  const longDate = rendererLongDate(locale, date);
+
+  if (parts === undefined) {
+    return h(
+      "div",
+      { className: "rounded-xl bg-(--inv-soft) px-3 py-3" },
+      h("small", { className: WHEN_LABEL }, label),
+      h(
+        "b",
+        { className: "text-base font-medium leading-snug" },
+        h("time", { dateTime: date }, longDate),
+      ),
+    );
+  }
+
+  return h(
+    "div",
+    {
+      "data-calendar-leaf": "",
+      className: "overflow-hidden rounded-xl bg-(--inv-surface) text-center",
+      style: {
+        boxShadow:
+          "0 0 0 1.5px color-mix(in srgb, var(--inv-accent) 30%, transparent), 0 4px 0 var(--inv-soft)",
+      },
+    },
+    h("small", { className: "sr-only" }, label),
+    h("time", { dateTime: date, className: "sr-only" }, longDate),
+    h(
+      "span",
+      { "aria-hidden": "true", className: "block" },
+      h(
+        "span",
+        {
+          className:
+            "block bg-(--inv-accent) py-1 text-[0.65rem] font-medium uppercase tracking-[0.18em] text-(color:--inv-on-accent)",
+        },
+        parts.month,
+      ),
+      h(
+        "span",
+        {
+          className: "block pt-1.5 text-5xl leading-none text-(color:--inv-ink)",
+          style: displayFontStyle(theme),
+        },
+        parts.day,
+      ),
+      h("span", { className: "block text-sm italic" }, parts.weekday),
+      h(
+        "span",
+        {
+          className:
+            "block pb-2 text-[0.7rem] font-medium tracking-[0.14em] text-(color:--inv-accent)",
+        },
+        parts.year,
+      ),
+    ),
   );
 }
 
@@ -155,8 +269,13 @@ export function BirthdayStoryRenderer({
             : h(
                 "div",
                 {
+                  "data-photo-arch": "",
                   className:
-                    "mx-auto h-64 w-52 overflow-hidden rounded-t-[6.5rem] rounded-b-lg border-[6px] border-(--inv-soft)",
+                    "mx-auto h-64 w-52 overflow-hidden rounded-t-[6.5rem] rounded-b-lg border-[6px] border-(--inv-surface)",
+                  style: {
+                    boxShadow:
+                      "0 0 0 2px var(--inv-decoration-two), 0 0 0 7px var(--inv-surface), 0 0 0 8.5px color-mix(in srgb, var(--inv-accent) 35%, transparent)",
+                  },
                 },
                 h("img", {
                   src: data.mainPhoto,
@@ -201,43 +320,74 @@ export function BirthdayStoryRenderer({
       h(
         "section",
         { "data-section": "details", "aria-labelledby": `${idPrefix}-details` },
-        h(
-          "h2",
-          { id: `${idPrefix}-details`, className: CHAPTER },
-          texts["birthday.chapterDetails"],
-        ),
-        h("h3", { className: CHAPTER_TITLE, style: DISPLAY_FONT }, texts["birthday.bigDay"]),
-        h(
-          "div",
-          { className: "mt-3 flex gap-3" },
+        chapterHeading(
+          "I",
           h(
-            "div",
-            { className: "flex-1 rounded-2xl bg-(--inv-soft) px-4 py-3" },
-            h("small", { className: WHEN_LABEL }, texts["label.date"]),
-            h(
-              "b",
-              { className: "text-base font-medium leading-snug" },
-              h("time", { dateTime: data.date }, rendererLongDate(locale, data.date)),
-            ),
+            "h2",
+            { id: `${idPrefix}-details`, className: CHAPTER },
+            texts["birthday.chapterDetails"],
           ),
           h(
+            "h3",
+            { className: CHAPTER_TITLE, style: displayFontStyle(theme) },
+            texts["birthday.bigDay"],
+          ),
+        ),
+        h(
+          "div",
+          { className: "mt-4 grid grid-cols-[7rem_1fr] gap-3" },
+          calendarLeaf(locale, data.date, texts["label.date"], theme),
+          h(
             "div",
-            { className: "w-28 shrink-0 rounded-2xl bg-(--inv-soft) px-4 py-3" },
-            h("small", { className: WHEN_LABEL }, texts["label.time"]),
+            {
+              "data-story-clock": "",
+              className:
+                "grid place-content-center justify-items-center gap-1.5 rounded-xl bg-(--inv-soft) px-3 py-3 text-center",
+            },
+            h(
+              "svg",
+              {
+                "aria-hidden": "true",
+                focusable: "false",
+                viewBox: "0 0 34 34",
+                className: "size-8",
+              },
+              h("circle", {
+                cx: 17,
+                cy: 17,
+                r: 15,
+                fill: "var(--inv-surface)",
+                stroke: "var(--inv-accent)",
+                strokeWidth: 2,
+              }),
+              h("path", {
+                d: "M17 8v9l6 4",
+                fill: "none",
+                stroke: "var(--inv-decoration-one)",
+                strokeWidth: 2.5,
+                strokeLinecap: "round",
+              }),
+            ),
             h(
               "b",
-              { className: "text-base font-medium leading-snug" },
+              {
+                className: "text-xl font-medium leading-none text-(color:--inv-ink)",
+              },
               h("time", { dateTime: data.time }, rendererClockTime(locale, data.time)),
             ),
+            h("small", { className: WHEN_LABEL }, texts["label.time"]),
           ),
         ),
       ),
       h(
         "section",
         { "data-section": "place", "aria-labelledby": `${idPrefix}-place`, className: "mt-7" },
-        h("h2", { id: `${idPrefix}-place`, className: CHAPTER }, texts["birthday.chapterPlace"]),
-        h("h3", { className: CHAPTER_TITLE, style: DISPLAY_FONT }, data.location),
-        h("p", { className: "mt-1 text-base text-(color:--inv-ink)" }, data.address),
+        chapterHeading(
+          "II",
+          h("h2", { id: `${idPrefix}-place`, className: CHAPTER }, texts["birthday.chapterPlace"]),
+          h("h3", { className: CHAPTER_TITLE, style: displayFontStyle(theme) }, data.location),
+        ),
+        h("p", { className: "mt-2 pl-[3.25rem] text-base text-(color:--inv-ink)" }, data.address),
       ),
       featuresBlock,
       h(DecorationZone, {
@@ -254,18 +404,34 @@ export function BirthdayStoryRenderer({
               "aria-labelledby": `${idPrefix}-message`,
               className: "mt-7",
             },
-            h(
-              "h2",
-              { id: `${idPrefix}-message`, className: CHAPTER },
-              texts["birthday.chapterMessage"],
+            chapterHeading(
+              "III",
+              h(
+                "h2",
+                { id: `${idPrefix}-message`, className: CHAPTER },
+                texts["birthday.chapterMessage"],
+              ),
+              null,
             ),
             h(
-              "p",
-              {
-                className:
-                  "mt-2 border-l-[3px] border-(--inv-accent) pl-4 text-xl italic leading-relaxed text-(color:--inv-ink)",
-              },
-              data.message,
+              "div",
+              { className: "relative mt-3 pl-[3.25rem]" },
+              h(
+                "span",
+                {
+                  "aria-hidden": "true",
+                  "data-quote-mark": "",
+                  className:
+                    "pointer-events-none absolute top-0 left-1 text-6xl leading-none text-(color:--inv-decoration-one)",
+                  style: DISPLAY_FONT,
+                },
+                "“",
+              ),
+              h(
+                "p",
+                { className: "text-xl italic leading-relaxed text-(color:--inv-ink)" },
+                data.message,
+              ),
             ),
           ),
       h(
