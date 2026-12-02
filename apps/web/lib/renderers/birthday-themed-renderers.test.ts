@@ -598,12 +598,12 @@ describe("the polished birthday layouts (birthday polish)", () => {
     );
 
     assert.deepEqual(numerals, ["I", "II", "III"]);
-    assert.match(html, /data-story-clock[\s\S]*16:30 h/);
+    assert.match(html, /data-clock-tile[\s\S]*16:30 h/);
   });
 
   it("story sets the date as a calendar leaf and reads the long date once", () => {
     const html = render(STORY, "dinosaurs");
-    const leaf = /data-calendar-leaf[\s\S]*?data-story-clock/.exec(html)?.[0] ?? "";
+    const leaf = /data-calendar-leaf[\s\S]*?data-clock-tile/.exec(html)?.[0] ?? "";
 
     assert.match(
       leaf,
