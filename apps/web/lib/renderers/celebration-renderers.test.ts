@@ -588,3 +588,68 @@ describe("gift registry gating in the celebration layouts (F7; S7)", () => {
     });
   }
 });
+
+describe("the polished baby shower (baby shower polish)", () => {
+  function shower(content: Record<string, unknown> = {}, extra: object = {}): string {
+    return renderToStaticMarkup(
+      createElement(BabyShowerClassicRenderer, {
+        configuration: { componentKey: "baby-shower-classic-01", theme: "baby-safari" },
+        content: { ...BABY_SHOWER_CONTENT, ...content },
+        ...extra,
+      }),
+    );
+  }
+
+  it("announces the name on a stitched blanket with a scalloped hem", () => {
+    const html = shower();
+    const hero = /data-section="hero"[\s\S]*?data-section="details"/.exec(html)?.[0] ?? "";
+
+    assert.match(hero, /data-announcement/);
+    assert.match(hero, /data-stitch/);
+    assert.match(hero, /data-hem/);
+    // The date lives once, in the details: the hero no longer repeats it.
+    assert.doesNotMatch(hero, /13 de marzo de 2027/);
+  });
+
+  it("sets the date once as a calendar leaf beside a clock", () => {
+    const html = shower();
+
+    assert.equal([...html.matchAll(/13 de marzo de 2027/g)].length, 1, "one long date");
+    assert.match(html, /<time dateTime="2027-03-13" class="sr-only">13 de marzo de 2027<\/time>/);
+    assert.match(html, /data-calendar-leaf[\s\S]*>marzo<[\s\S]*>13<[\s\S]*>sábado<[\s\S]*>2027</);
+    assert.match(html, /data-clock-tile[\s\S]*12:00 h/);
+  });
+
+  it("writes the calendar leaf in English for an English page", () => {
+    const html = shower({}, { locale: "en" });
+
+    assert.match(html, />March</);
+    assert.match(html, />Saturday</);
+    assert.match(html, /class="sr-only">March 13, 2027</);
+  });
+
+  it("puts the place under a pin and the hosts, reveal, and registry on hang tags", () => {
+    const html = shower();
+    const tags = [...html.matchAll(/data-hang-tag/g)].length;
+
+    assert.match(html, /data-place[\s\S]*Jardín Las Palmas[\s\S]*Av\. de los Cedros 88/);
+    assert.equal(tags, 3, "hosts, gender reveal, and gift registry");
+    assert.equal(
+      [...shower({ genderReveal: false, giftRegistry: undefined }).matchAll(/data-hang-tag/g)]
+        .length,
+      1,
+      "only the hosts",
+    );
+  });
+
+  it("pegs the photo to a clothesline and stitches the RSVP panel on the accent", () => {
+    const html = shower();
+
+    assert.match(html, /data-clothesline/);
+    assert.equal([...html.matchAll(/data-peg/g)].length, 2, "two pegs");
+    assert.match(
+      html,
+      /data-rsvp-panel[^>]*bg-\(--inv-accent\)[^>]*text-\(color:--inv-on-accent\)/,
+    );
+  });
+});

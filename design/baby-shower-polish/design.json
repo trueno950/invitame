@@ -1,0 +1,13 @@
+{
+  "title": "Pulido de baby shower — Clásica",
+  "brief": "Antes y después del único layout de baby shower en el tema Safari bebé, con la captura real del renderer a 390 px junto a la invitación pulida y una lista de cambios. Se conservan la ilustración del tema, las secciones, los siete colores, el bloque de funcionalidades y las secciones ocultables. Debajo de la ilustración, la invitación pasa a textil de cuarto de bebé: costuras pespunteadas, el anuncio en una mantita, la fecha una sola vez, etiquetas colgantes y la foto en un tendedero.",
+  "artboards": [
+    {
+      "file": "01-clasica-pulida.html",
+      "title": "Clásica — pulida",
+      "tradeoff": "Quita la tabla de seis renglones y la fecha repetida. A cambio, la fecha vive solo en los detalles como hoja de calendario (compartida con el Cuento de cumpleaños), y el anuncio ya no repite la fecha bajo el nombre.",
+      "width": 1400,
+      "height": 2100
+    }
+  ]
+}
