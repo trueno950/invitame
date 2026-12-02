@@ -34,6 +34,8 @@ const OPEN: PublicRsvpFeature = {
 };
 
 const CLOSED_BY_TIME = new Date("2026-12-02T00:00:00.000Z");
+/** A fixed instant before the deadline, so an open block stays open whatever day the suite runs. */
+const BEFORE_DEADLINE = new Date("2026-11-30T12:00:00.000Z");
 
 function form(entries: Record<string, string>): FormData {
   const data = new FormData();
@@ -81,7 +83,7 @@ function fakeClient(result: PublicRsvpSubmitResult | Error = { ok: true }) {
 
 describe("publicRsvpBlock", () => {
   it("offers the form only when the invitation accepts open answers", () => {
-    assert.deepEqual(publicRsvpBlock(OPEN, SLUG, ACTION), {
+    assert.deepEqual(publicRsvpBlock(OPEN, SLUG, ACTION, BEFORE_DEADLINE), {
       slug: SLUG,
       partyLimit: 4,
       deadline: OPEN.deadline,
@@ -91,7 +93,11 @@ describe("publicRsvpBlock", () => {
 
     // A guest list replaces the open form with personal links (S4), and a package without RSVP has neither.
     for (const mode of ["guest-list", null] as const) {
-      assert.equal(publicRsvpBlock({ ...OPEN, mode }, SLUG, ACTION), undefined, String(mode));
+      assert.equal(
+        publicRsvpBlock({ ...OPEN, mode }, SLUG, ACTION, BEFORE_DEADLINE),
+        undefined,
+        String(mode),
+      );
     }
   });
 
@@ -109,7 +115,7 @@ describe("publicRsvpBlock", () => {
   });
 
   it("keeps the action it was given, so the form posts to the server action", () => {
-    assert.equal(publicRsvpBlock(OPEN, SLUG, ACTION)?.action, ACTION);
+    assert.equal(publicRsvpBlock(OPEN, SLUG, ACTION, BEFORE_DEADLINE)?.action, ACTION);
   });
 
   it("closes the block on an expired invitation, without naming a deadline that may still be ahead (S2, T5)", () => {
