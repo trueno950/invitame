@@ -1,0 +1,13 @@
+{
+  "title": "Pulido de bautizo — Clásica",
+  "brief": "Antes y después del layout clásico de bautizo en el tema Paloma y olivo, con la captura real del renderer a 390 px junto a la invitación pulida y una lista de cambios. Se conservan la ilustración del tema, las secciones, los siete colores, el bloque de funcionalidades y las secciones ocultables. Debajo de la ilustración, la invitación pasa a recuerdo de bautizo: certificado con doble filete, padres y padrinos sobre línea de firma, el día como línea de tiempo y la foto en ventana en arco.",
+  "artboards": [
+    {
+      "file": "01-clasica-pulida.html",
+      "title": "Clásica — pulida",
+      "tradeoff": "Quita la tabla y las dos tarjetas idénticas. A cambio, la ceremonia y la recepción comparten una hoja, y el texto largo (fecha, lugares, mensaje) usa la cara de texto Cormorant de la línea elegante en lugar de la fuente del tema, porque temas como Luz de estrella titulan en mayúsculas.",
+      "width": 1400,
+      "height": 2200
+    }
+  ]
+}

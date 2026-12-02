@@ -653,3 +653,64 @@ describe("the polished baby shower (baby shower polish)", () => {
     );
   });
 });
+
+describe("the polished baptism (baptism classic polish)", () => {
+  function baptism(theme = "dove-olive", content: Record<string, unknown> = {}): string {
+    return renderToStaticMarkup(
+      createElement(BaptismClassicRenderer, {
+        configuration: { componentKey: "baptism-classic-01", theme },
+        content: { ...BAPTISM_CONTENT, ...content },
+      }),
+    );
+  }
+
+  it("names the child on a keepsake certificate with a sprig in each corner", () => {
+    const hero = /data-section="hero"[\s\S]*?data-section="details"/.exec(baptism())?.[0] ?? "";
+
+    assert.match(hero, /data-certificate/);
+    assert.equal([...hero.matchAll(/data-certificate-corner/g)].length, 4, "four corners");
+    assert.match(hero, /11 de abril de 2027/);
+  });
+
+  it("writes the parents and godparents over a signature line", () => {
+    const html = baptism();
+
+    assert.equal([...html.matchAll(/data-family-line/g)].length, 2);
+    assert.match(html, /data-family-line[\s\S]*Padres[\s\S]*Diego y Valentina Ortiz/);
+  });
+
+  it("puts the ceremony and the reception on one sheet as a timeline", () => {
+    const html = baptism();
+    const sheet = /data-day-sheet[\s\S]*?data-section="reception"[\s\S]*?<\/section>/.exec(
+      html,
+    )?.[0];
+
+    assert.ok(sheet, "both places share one sheet");
+    assert.match(sheet, /data-section="ceremony"[\s\S]*11:00 h[\s\S]*data-section="reception"/);
+    assert.equal([...sheet.matchAll(/data-bead/g)].length, 2, "one bead per stop");
+  });
+
+  it("frames the photo in an arched window and sets the RSVP on the accent", () => {
+    const html = baptism();
+
+    assert.match(html, /data-photo-window/);
+    assert.match(
+      html,
+      /data-rsvp-panel[^>]*bg-\(--inv-accent\)[^>]*text-\(color:--inv-on-accent\)/,
+    );
+  });
+
+  it("keeps the date, the places, and the message out of a display face set in capitals", () => {
+    // «Luz de estrella» sets its titles in Cinzel Decorative: only names may carry it.
+    const html = baptism("star-light");
+
+    for (const text of ["11 de abril de 2027", "Parroquia San Miguel", "Un día para recordar"]) {
+      assert.doesNotMatch(
+        html,
+        new RegExp(`font-family:var\\(--inv-display\\)[^"]*"[^>]*>(?:<time[^>]*>)?${text}`),
+        text,
+      );
+    }
+    assert.match(html, /--font-cormorant-garamond[^"]*"[^>]*>Parroquia San Miguel/);
+  });
+});

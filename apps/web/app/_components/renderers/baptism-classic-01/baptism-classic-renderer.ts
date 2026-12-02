@@ -18,6 +18,7 @@ import { BAPTISM_THEME } from "../../../../lib/renderers/baptism-themes.ts";
 import { hiddenFieldSet } from "../../../../lib/renderers/invitation-fields.ts";
 import type { InvitationTheme } from "../../../../lib/renderers/theme-tokens.ts";
 import { InvitationFeaturesBlock } from "../../invitation-features/invitation-features-block.ts";
+import { TEXT_ITALIC_STYLE, TEXT_STRONG_STYLE } from "../elegant-arch/elegant-text.ts";
 import { DecorationZone } from "../illustrations/decoration.ts";
 import { CelebrationMotif } from "../themed/celebration-motif.ts";
 import {
@@ -36,6 +37,11 @@ import {
  * invitation has them. A server component with no client script: `.ts` + `createElement` because
  * `node --test` strips types but does not compile JSX. Every color comes from the theme through CSS
  * variables on the root, and the display font is used at the single weight it is loaded with.
+ *
+ * The polish (design/baptism-classic-polish/01-clasica-pulida.html) makes it a christening keepsake: the
+ * name on a certificate with a double rule and sprigs in its corners, the parents and godparents written over
+ * a signature line, the ceremony and the reception on one sheet as a timeline, and the photo in an arched
+ * window.
  *
  * Decoration (I3a, I3e; S4): the theme opens the page as a paper-cut diorama above the band, cuts a torn strip
  * between the two place cards and the features block, and closes it with a footer strip; a theme without an
@@ -60,20 +66,86 @@ export interface BaptismClassicRendererProps {
 const h = createElement;
 
 const SECTION_TITLE =
-  "text-center text-xs font-medium uppercase tracking-[0.16em] text-(color:--inv-accent)";
-const ROW_SOFT =
-  "flex items-baseline justify-between gap-3 rounded-xl bg-(--inv-soft) px-4 py-3 text-sm text-(color:--inv-ink)";
-const ROW_LABEL =
-  "shrink-0 text-[0.7rem] font-medium uppercase tracking-[0.12em] whitespace-nowrap text-(color:--inv-accent)";
-const ROW_VALUE = "min-w-0 text-right font-medium break-words";
-const CARD = "rounded-2xl bg-(--inv-surface) px-5 py-4 text-center shadow-sm";
-const TIME_CHIP =
-  "mt-3 inline-block rounded-full bg-(--inv-soft) px-3 py-1 text-sm font-medium text-(color:--inv-accent)";
-const CARD_TITLE =
-  "text-[0.7rem] font-medium uppercase tracking-[0.16em] text-(color:--inv-accent)";
+  "text-center text-xs font-medium uppercase tracking-[0.2em] text-(color:--inv-accent)";
+const SMALL_LABEL =
+  "text-[0.65rem] font-medium uppercase tracking-[0.2em] text-(color:--inv-accent)";
 
-/** One of the two places of the day: «Ceremonia» or «Recepción», with its own address and time. */
-function placeCard(
+/** The certificate's two rules: the outer one in the accent, the inner one in the second decoration color. */
+const CERTIFICATE_RULES = [
+  { key: "outer", className: "inset-2 border-(color:--inv-accent)/35" },
+  { key: "inner", className: "inset-3.5 border-(--inv-decoration-two)" },
+] as const;
+
+/** The certificate's corners, each a mirror of the same sprig. */
+const CORNERS = [
+  { key: "top-left", className: "top-1 left-1" },
+  { key: "top-right", className: "top-1 right-1 -scale-x-100" },
+  { key: "bottom-left", className: "bottom-1 left-1 -scale-y-100" },
+  { key: "bottom-right", className: "right-1 bottom-1 -scale-100" },
+] as const;
+
+/** A small olive sprig, drawn in the first decoration color. */
+function corner(key: string, className: string): ReactElement {
+  return h(
+    "svg",
+    {
+      key,
+      "aria-hidden": "true",
+      focusable: "false",
+      "data-certificate-corner": "",
+      viewBox: "0 0 30 30",
+      className: `pointer-events-none absolute size-7.5 text-(color:--inv-decoration-one) ${className}`,
+    },
+    h("path", {
+      d: "M4 26C4 14 10 6 26 4",
+      fill: "none",
+      stroke: "currentColor",
+      strokeWidth: 1.5,
+    }),
+    h("ellipse", {
+      cx: 10,
+      cy: 12,
+      rx: 5,
+      ry: 2.4,
+      transform: "rotate(-50 10 12)",
+      fill: "currentColor",
+    }),
+    h("ellipse", {
+      cx: 17,
+      cy: 7,
+      rx: 5,
+      ry: 2.4,
+      transform: "rotate(-25 17 7)",
+      fill: "currentColor",
+    }),
+  );
+}
+
+/** One person line of the family: the role over a name written on a signature line. */
+function familyLine(
+  theme: InvitationTheme,
+  key: string,
+  label: string,
+  value: string,
+): ReactElement {
+  return h(
+    "div",
+    { key, "data-family-line": "" },
+    h("p", { className: SMALL_LABEL }, label),
+    h(
+      "p",
+      {
+        className:
+          "mx-auto mt-1 w-[86%] border-b border-(color:--inv-accent)/35 pb-2 text-2xl leading-tight break-words text-(color:--inv-ink)",
+        style: displayFontStyle(theme),
+      },
+      value,
+    ),
+  );
+}
+
+/** One stop of the day: the hour on the left, the place right of a beaded line. */
+function placeStop(
   theme: InvitationTheme,
   key: string,
   idPrefix: string,
@@ -85,25 +157,40 @@ function placeCard(
 ): ReactElement {
   return h(
     "section",
-    { "data-section": key, "aria-labelledby": `${idPrefix}-${key}` },
+    {
+      key,
+      "data-section": key,
+      "aria-labelledby": `${idPrefix}-${key}`,
+      className: "grid grid-cols-[5rem_1fr]",
+    },
+    h(
+      "p",
+      {
+        className:
+          "pt-3 pr-3 text-right text-[1.3rem] leading-tight whitespace-nowrap text-(color:--inv-accent)",
+        style: TEXT_STRONG_STYLE,
+      },
+      h("time", { dateTime: time }, rendererClockTime(locale, time)),
+    ),
     h(
       "div",
-      { className: CARD },
-      h("h2", { id: `${idPrefix}-${key}`, className: CARD_TITLE }, label),
+      { className: "relative min-w-0 border-l border-(color:--inv-accent)/35 pl-4" },
+      h("span", {
+        "aria-hidden": "true",
+        "data-bead": "",
+        className: "absolute top-1 -left-[5px] size-[9px] rounded-full bg-(--inv-surface)",
+        style: { boxShadow: "0 0 0 1.5px var(--inv-accent)" },
+      }),
+      h("h2", { id: `${idPrefix}-${key}`, className: SMALL_LABEL }, label),
       h(
         "p",
         {
-          className: "mt-2 text-xl leading-tight break-words text-(color:--inv-ink)",
-          style: displayFontStyle(theme),
+          className: "mt-1 text-[1.4rem] leading-tight break-words text-(color:--inv-ink)",
+          style: TEXT_STRONG_STYLE,
         },
         place,
       ),
-      h("p", { className: "mt-1 text-sm text-(color:--inv-ink)" }, address),
-      h(
-        "p",
-        null,
-        h("time", { dateTime: time, className: TIME_CHIP }, rendererClockTime(locale, time)),
-      ),
+      h("p", { className: "mt-1 text-sm leading-snug text-(color:--inv-ink)" }, address),
     ),
   );
 }
@@ -142,32 +229,55 @@ export function BaptismClassicRenderer({
   const familyRows = [
     ...(hidden.has("parents")
       ? []
-      : [
-          h(
-            "div",
-            { key: "parents", className: ROW_SOFT },
-            h("span", { className: ROW_LABEL }, texts["label.parents"]),
-            h("span", { className: ROW_VALUE }, data.parents),
-          ),
-        ]),
+      : [familyLine(theme, "parents", texts["label.parents"], data.parents)]),
     ...(hidden.has("godparents")
       ? []
-      : [
-          h(
-            "div",
-            { key: "godparents", className: ROW_SOFT },
-            h("span", { className: ROW_LABEL }, texts["label.godparents"]),
-            h("span", { className: ROW_VALUE }, data.godparents),
-          ),
-        ]),
+      : [familyLine(theme, "godparents", texts["label.godparents"], data.godparents)]),
     ...(giftRegistry === undefined
       ? []
       : [
           h(
-            "div",
-            { key: "gift-registry", className: ROW_SOFT },
-            h("span", { className: ROW_LABEL }, texts["label.giftRegistry"]),
-            h("span", { className: `${ROW_VALUE} text-(color:--inv-accent)` }, giftRegistry),
+            "p",
+            { key: "gift-registry", "data-gift-registry": "" },
+            h(
+              "span",
+              {
+                className:
+                  "inline-block rounded-2xl bg-(--inv-soft) px-5 py-2 text-sm font-medium break-words text-(color:--inv-accent)",
+              },
+              h("span", { className: `${SMALL_LABEL} block` }, texts["label.giftRegistry"]),
+              giftRegistry,
+            ),
+          ),
+        ]),
+  ];
+  const stops = [
+    ...(hidden.has("ceremonyPlace")
+      ? []
+      : [
+          placeStop(
+            theme,
+            "ceremony",
+            idPrefix,
+            texts["label.ceremony"],
+            data.ceremonyPlace,
+            data.ceremonyAddress,
+            data.ceremonyTime,
+            locale,
+          ),
+        ]),
+    ...(hidden.has("receptionPlace")
+      ? []
+      : [
+          placeStop(
+            theme,
+            "reception",
+            idPrefix,
+            texts["label.reception"],
+            data.receptionPlace,
+            data.receptionAddress,
+            data.receptionTime,
+            locale,
           ),
         ]),
   ];
@@ -208,20 +318,65 @@ export function BaptismClassicRenderer({
       },
       h(
         "div",
-        { className: "rounded-2xl bg-(--inv-accent) px-5 py-7 text-(color:--inv-on-accent)" },
-        h(
-          "p",
-          { className: "text-[0.7rem] font-medium uppercase tracking-[0.18em]" },
-          texts["baptism.kicker"],
+        {
+          "data-certificate": "",
+          className: "relative bg-(--inv-surface) px-7 pt-9 pb-8",
+        },
+        CERTIFICATE_RULES.map(({ key, className }) =>
+          h("span", {
+            key,
+            "aria-hidden": "true",
+            className: `pointer-events-none absolute border ${className}`,
+          }),
         ),
+        CORNERS.map(({ key, className }) => corner(key, className)),
+        h("p", { className: SMALL_LABEL }, texts["baptism.kicker"]),
         h(
           "h1",
-          { id: `${idPrefix}-hero`, className: "mt-1 break-words", style: titleStyle(theme) },
+          {
+            id: `${idPrefix}-hero`,
+            className: "mt-2 break-words text-(color:--inv-accent)",
+            style: titleStyle(theme),
+          },
           data.celebrantName,
         ),
         h(
+          "span",
+          {
+            "aria-hidden": "true",
+            className:
+              "my-3.5 flex items-center justify-center gap-2.5 text-(color:--inv-decoration-one)",
+          },
+          h("span", { className: "w-11 border-t border-(color:--inv-accent)/35" }),
+          h(
+            "svg",
+            { focusable: "false", viewBox: "0 0 22 12", className: "h-3 w-5.5" },
+            h("path", { d: "M1 6h20", stroke: "currentColor", strokeWidth: 1.3 }),
+            h("ellipse", {
+              cx: 7,
+              cy: 3.6,
+              rx: 3.6,
+              ry: 1.7,
+              transform: "rotate(-25 7 3.6)",
+              fill: "currentColor",
+            }),
+            h("ellipse", {
+              cx: 13,
+              cy: 8.4,
+              rx: 3.6,
+              ry: 1.7,
+              transform: "rotate(-25 13 8.4)",
+              fill: "currentColor",
+            }),
+          ),
+          h("span", { className: "w-11 border-t border-(color:--inv-accent)/35" }),
+        ),
+        h(
           "p",
-          { className: "mt-2 text-sm" },
+          {
+            className: "text-xl text-(color:--inv-ink)",
+            style: TEXT_ITALIC_STYLE,
+          },
           h("time", { dateTime: data.date }, rendererLongDate(locale, data.date)),
         ),
       ),
@@ -236,31 +391,22 @@ export function BaptismClassicRenderer({
             { id: `${idPrefix}-details`, className: SECTION_TITLE },
             texts["invitation.family"],
           ),
-          h("div", { className: "mt-3 flex flex-col gap-2" }, familyRows),
+          h("div", { className: "mt-4 grid gap-5 text-center" }, familyRows),
         ),
-    hidden.has("ceremonyPlace")
+    stops.length === 0
       ? null
-      : placeCard(
-          theme,
-          "ceremony",
-          idPrefix,
-          texts["label.ceremony"],
-          data.ceremonyPlace,
-          data.ceremonyAddress,
-          data.ceremonyTime,
-          locale,
-        ),
-    hidden.has("receptionPlace")
-      ? null
-      : placeCard(
-          theme,
-          "reception",
-          idPrefix,
-          texts["label.reception"],
-          data.receptionPlace,
-          data.receptionAddress,
-          data.receptionTime,
-          locale,
+      : h(
+          "div",
+          {
+            "data-day-sheet": "",
+            className: "relative flex flex-col gap-6 bg-(--inv-surface) px-[1.125rem] py-6",
+          },
+          h("span", {
+            "aria-hidden": "true",
+            className:
+              "pointer-events-none absolute inset-[7px] border border-(--inv-decoration-two)",
+          }),
+          stops,
         ),
     // The torn strip separates the two place cards from what follows, as in the other themed layouts.
     h(DecorationZone, {
@@ -277,17 +423,30 @@ export function BaptismClassicRenderer({
           h("h2", { id: `${idPrefix}-photo`, className: SECTION_TITLE }, texts["babyShower.photo"]),
           h(
             "figure",
-            { className: `${CARD} mt-3` },
-            h("img", {
-              src: data.mainPhoto,
-              alt: `${texts["invitation.photoAlt"]} ${data.celebrantName}`,
-              decoding: "async",
-              className: "aspect-[4/3] w-full rounded-xl object-cover",
-            }),
+            { className: "mt-4" },
+            h(
+              "div",
+              {
+                "data-photo-window": "",
+                className:
+                  "mx-auto w-[min(100%,14.5rem)] rounded-t-full rounded-b-[0.625rem] bg-(--inv-surface) p-2",
+                style: {
+                  boxShadow:
+                    "0 0 0 1px color-mix(in srgb, var(--inv-accent) 35%, transparent), 0 0 0 6px var(--inv-surface), 0 0 0 7px var(--inv-decoration-two)",
+                },
+              },
+              h("img", {
+                src: data.mainPhoto,
+                alt: `${texts["invitation.photoAlt"]} ${data.celebrantName}`,
+                decoding: "async",
+                className: "block aspect-[4/5] w-full rounded-t-full rounded-b-md object-cover",
+              }),
+            ),
             h(
               "figcaption",
               {
-                className: "mt-2 text-center text-sm font-medium text-(color:--inv-accent)",
+                className: "mt-4 text-center text-lg text-(color:--inv-accent)",
+                style: TEXT_ITALIC_STYLE,
               },
               texts["baptism.photoCaption"],
             ),
@@ -306,8 +465,8 @@ export function BaptismClassicRenderer({
           h(
             "p",
             {
-              className:
-                "mt-3 rounded-3xl bg-(--inv-soft) px-5 py-4 text-center text-lg leading-relaxed text-(color:--inv-ink)",
+              className: "mt-3 px-2 text-center text-[1.4rem] leading-snug text-(color:--inv-ink)",
+              style: TEXT_ITALIC_STYLE,
             },
             data.message,
           ),
@@ -319,9 +478,21 @@ export function BaptismClassicRenderer({
           { "data-section": "rsvp", "aria-labelledby": `${idPrefix}-rsvp` },
           h("h2", { id: `${idPrefix}-rsvp`, className: SECTION_TITLE }, texts["invitation.rsvp"]),
           h(
-            "p",
-            { className: `mt-3 ${CARD} text-center text-lg font-medium text-(color:--inv-ink)` },
-            data.rsvpContact,
+            "div",
+            {
+              "data-rsvp-panel": "",
+              className: "relative mt-3 bg-(--inv-accent) px-6 py-6 text-(color:--inv-on-accent)",
+            },
+            h("span", {
+              "aria-hidden": "true",
+              className:
+                "pointer-events-none absolute inset-[7px] border border-(color:--inv-on-accent)/50",
+            }),
+            h(
+              "p",
+              { className: "relative text-center text-lg font-medium leading-snug break-words" },
+              data.rsvpContact,
+            ),
           ),
         ),
     h(DecorationZone, {
