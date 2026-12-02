@@ -18,7 +18,14 @@ import { BIRTHDAY_THEME } from "../../../../lib/renderers/birthday-themes.ts";
 import { hiddenFieldSet } from "../../../../lib/renderers/invitation-fields.ts";
 import { InvitationFeaturesBlock } from "../../invitation-features/invitation-features-block.ts";
 import { Motif } from "../birthday/motif.ts";
-import { DISPLAY_FONT, INVITATION_ROOT, themeStyle, titleStyle } from "../birthday/theme.ts";
+import { photoTape } from "../birthday/paper.ts";
+import {
+  DISPLAY_FONT,
+  displayFontStyle,
+  INVITATION_ROOT,
+  themeStyle,
+  titleStyle,
+} from "../birthday/theme.ts";
 import { DecorationZone } from "../illustrations/decoration.ts";
 
 /*
@@ -27,6 +34,10 @@ import { DecorationZone } from "../illustrations/decoration.ts";
  * polaroid of the celebrant overlapping it, the details as an admission ticket with a time stub, and the
  * message as a speech bubble. A server component with no client script: `.ts` + `createElement` because
  * `node --test` strips types but does not compile JSX.
+ *
+ * The polish (design/birthday-polish/01-cumple-pulido.html): the age is stamped on a paper starburst, the
+ * polaroid is taped on, the ticket stub sets the time large over a decorative barcode, and the message bubble
+ * opens with a large quotation mark.
  *
  * Decoration (I3a; S4): the accent band opens with the theme's paper-cut diorama, a torn strip separates the
  * message from what precedes it, and a footer strip closes the page; a theme without an illustration keeps the
@@ -56,6 +67,17 @@ const TICKET_LABEL =
   "text-[0.7rem] font-medium uppercase tracking-[0.14em] text-(color:--inv-accent)";
 
 const TICKET_VALUE = "text-lg font-medium leading-tight text-(color:--inv-ink)";
+
+/** The starburst the age is stamped on: a paper seal of twenty-two points. */
+const STARBURST_CLIP =
+  "polygon(50% 0,61% 13%,77% 7%,79% 24%,95% 27%,88% 42%,100% 54%,86% 63%,90% 80%,73% 80%,65% 96%,52% 86%,38% 98%,31% 82%,14% 84%,16% 67%,1% 58%,12% 45%,4% 29%,21% 25%,23% 8%,39% 13%)";
+
+/** The stub's barcode: thin and thick ink bars, printed faintly. */
+const BARCODE_STYLE = {
+  backgroundImage:
+    "repeating-linear-gradient(90deg, var(--inv-ink) 0 2px, transparent 2px 4px, var(--inv-ink) 4px 5px, transparent 5px 8px)",
+  opacity: 0.5,
+};
 
 /** The ticket notches of the artboard, centered on the perforation at the stub's top and bottom edges. */
 const TICKET_NOTCHES = ["-top-2", "-bottom-2"] as const;
@@ -156,12 +178,10 @@ export function BirthdayPosterRenderer({
                   "b",
                   {
                     "aria-hidden": "true",
-                    className: "text-7xl leading-none",
-                    style: {
-                      ...DISPLAY_FONT,
-                      color: "transparent",
-                      WebkitTextStroke: "3px var(--inv-on-accent)",
-                    },
+                    "data-age-burst": "",
+                    className:
+                      "grid size-20 shrink-0 place-content-center bg-(--inv-surface) text-5xl leading-none text-(color:--inv-accent)",
+                    style: { ...displayFontStyle(theme), clipPath: STARBURST_CLIP },
                   },
                   String(data.age),
                 ),
@@ -184,9 +204,11 @@ export function BirthdayPosterRenderer({
       : h(
           "figure",
           {
-            className: "-mt-32 w-[15.5rem] self-center bg-(--inv-surface) px-3 pt-3 pb-3 shadow-xl",
+            className:
+              "relative -mt-32 w-[15.5rem] self-center bg-(--inv-surface) px-3 pt-3 pb-3 shadow-xl",
             style: { transform: "rotate(3deg)" },
           },
+          ...photoTape(),
           h("img", {
             src: data.mainPhoto,
             alt: `${texts["invitation.photoAlt"]} ${data.celebrantName}`,
@@ -197,8 +219,8 @@ export function BirthdayPosterRenderer({
           h(
             "figcaption",
             {
-              className:
-                "mt-2 break-words px-1 text-center text-base font-medium text-(color:--inv-accent)",
+              className: "mt-2 break-words px-1 text-center text-lg text-(color:--inv-accent)",
+              style: displayFontStyle(theme),
             },
             texts["birthday.posterNameCheer"].replace("{name}", data.celebrantName),
           ),
@@ -240,7 +262,11 @@ export function BirthdayPosterRenderer({
                 "dd",
                 { className: TICKET_VALUE },
                 data.location,
-                h("small", { className: "mt-0.5 block text-sm font-normal" }, data.address),
+                h(
+                  "small",
+                  { className: "mt-1 block text-sm font-normal leading-snug" },
+                  data.address,
+                ),
               ),
             ),
           ),
@@ -250,7 +276,7 @@ export function BirthdayPosterRenderer({
               "aria-label": `${texts["label.time"]}: ${rendererClockTime(locale, data.time)}`,
               "data-time-stub": "",
               className:
-                "relative grid shrink-0 place-content-center rounded-r-2xl whitespace-nowrap border-l-4 border-dotted border-(color:--inv-ink)/35 bg-(--inv-soft) px-3 py-3 text-center",
+                "relative grid shrink-0 place-content-center justify-items-center gap-0.5 rounded-r-2xl whitespace-nowrap border-l-2 border-dashed border-(color:--inv-accent)/45 bg-(--inv-soft) px-4 py-4 text-center",
             },
             // The admission-ticket notches ride on the perforation, so they follow the stub's own width.
             TICKET_NOTCHES.map((position) =>
@@ -265,8 +291,8 @@ export function BirthdayPosterRenderer({
               "b",
               {
                 "aria-hidden": "true",
-                className: "whitespace-nowrap text-base leading-none text-(color:--inv-accent)",
-                style: DISPLAY_FONT,
+                className: "whitespace-nowrap text-3xl leading-none text-(color:--inv-accent)",
+                style: displayFontStyle(theme),
               },
               rendererWallClock(locale, data.time),
             ),
@@ -275,6 +301,12 @@ export function BirthdayPosterRenderer({
               { "aria-hidden": "true", className: "text-xs font-medium" },
               texts["birthday.ticketHours"],
             ),
+            h("span", {
+              "aria-hidden": "true",
+              "data-barcode": "",
+              className: "mt-2 block h-5 w-14",
+              style: BARCODE_STYLE,
+            }),
           ),
         ),
       ),
@@ -298,7 +330,7 @@ export function BirthdayPosterRenderer({
               "div",
               {
                 className:
-                  "relative mt-3 rounded-3xl bg-(--inv-soft) px-5 py-4 text-lg leading-relaxed text-(color:--inv-ink)",
+                  "relative mt-6 rounded-3xl bg-(--inv-soft) px-5 pt-6 pb-4 text-lg leading-relaxed text-(color:--inv-ink)",
               },
               h("span", {
                 "aria-hidden": "true",
@@ -309,6 +341,17 @@ export function BirthdayPosterRenderer({
                   clipPath: "polygon(0 0, 100% 0, 0 100%)",
                 },
               }),
+              h(
+                "span",
+                {
+                  "aria-hidden": "true",
+                  "data-quote-mark": "",
+                  className:
+                    "pointer-events-none absolute -top-7 left-4 text-6xl leading-none text-(color:--inv-decoration-one)",
+                  style: DISPLAY_FONT,
+                },
+                "“",
+              ),
               h("p", null, data.message),
             ),
             h(
