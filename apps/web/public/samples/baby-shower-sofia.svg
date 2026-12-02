@@ -1,26 +1,67 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img" aria-label="Ilustración de baby shower con globos y estrellas">
-  <rect width="800" height="600" fill="#fdf6ec"/>
-  <circle cx="400" cy="300" r="210" fill="#f7e3c3"/>
-  <path d="M120 470q50-60 120-60t120 60z" fill="#e0a83c" opacity=".55"/>
-  <path d="M440 470q50-60 120-60t120 60z" fill="#b3763a" opacity=".45"/>
-  <g fill="#8a5a12">
-    <circle cx="400" cy="330" r="96"/>
-    <circle cx="316" cy="238" r="36"/>
-    <circle cx="484" cy="238" r="36"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img" aria-label="Ilustración de baby shower: un par de zapatitos tejidos y una sonaja de madera sobre una manta suave, a contraluz">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f3efe8"/>
+      <stop offset=".55" stop-color="#e3dcd1"/>
+      <stop offset="1" stop-color="#bdb2a4"/>
+    </linearGradient>
+    <radialGradient id="window" cx=".3" cy=".15" r=".7">
+      <stop offset="0" stop-color="#fffaf2" stop-opacity=".95"/>
+      <stop offset="1" stop-color="#fffaf2" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="blanket" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f6f1e9"/>
+      <stop offset="1" stop-color="#d6cbbd"/>
+    </linearGradient>
+    <linearGradient id="knit" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fbf8f2"/>
+      <stop offset=".6" stop-color="#eae2d5"/>
+      <stop offset="1" stop-color="#c9bcaa"/>
+    </linearGradient>
+    <linearGradient id="wood" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e9cfa6"/>
+      <stop offset=".6" stop-color="#c99f6c"/>
+      <stop offset="1" stop-color="#a87d4c"/>
+    </linearGradient>
+    <pattern id="rib" width="10" height="10" patternUnits="userSpaceOnUse">
+      <path d="M0 5c2.5-4 5-4 5 0s2.5 4 5 0" fill="none" stroke="#bfae96" stroke-width="1.6"/>
+    </pattern>
+    <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="16"/></filter>
+    <filter id="shadow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="10"/></filter>
+    <filter id="near" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5"/></filter>
+    <g id="bootie">
+      <path d="M-70 10c-6-40 4-80 30-96 20-12 46-8 52 14 8 30 4 52 30 60 30 8 56 14 60 38 4 22-20 36-60 36H-40c-20 0-28-20-30-52z" fill="url(#knit)" stroke="#a89880" stroke-width="2.5"/>
+      <path d="M-70 10c-6-40 4-80 30-96 20-12 46-8 52 14 8 30 4 52 30 60 30 8 56 14 60 38 4 22-20 36-60 36H-40c-20 0-28-20-30-52z" fill="url(#rib)" opacity=".7"/>
+      <path d="M-60-60c20-10 48-10 66 2" fill="none" stroke="#d9cdbb" stroke-width="12" stroke-linecap="round"/>
+      <path d="M-30 32c40 6 90 8 130 0" fill="none" stroke="#c4b6a2" stroke-width="2" stroke-dasharray="4 6"/>
+      <circle cx="-10" cy="-30" r="9" fill="#f4eee4" stroke="#c4b6a2" stroke-width="2"/>
+    </g>
+  </defs>
+  <rect width="800" height="600" fill="url(#bg)"/>
+  <rect width="800" height="600" fill="url(#window)"/>
+  <g fill="#fffaf2" filter="url(#soft)" opacity=".6">
+    <circle cx="120" cy="110" r="46"/>
+    <circle cx="660" cy="90" r="34"/>
+    <circle cx="720" cy="230" r="50"/>
   </g>
-  <ellipse cx="400" cy="356" rx="54" ry="40" fill="#fdf6ec" opacity=".8"/>
-  <g fill="#fdf6ec">
-    <circle cx="362" cy="302" r="10"/>
-    <circle cx="438" cy="302" r="10"/>
-    <circle cx="400" cy="344" r="12"/>
+  <path d="M0 360C180 330 600 330 800 360V600H0Z" fill="url(#blanket)"/>
+  <path d="M0 372C180 344 600 344 800 372" fill="none" stroke="#c9bcaa" stroke-width="2" stroke-dasharray="6 8"/>
+  <path d="M40 470C220 440 560 450 760 480" fill="none" stroke="#fffaf2" stroke-width="16" opacity=".5" filter="url(#near)"/>
+  <ellipse cx="380" cy="490" rx="270" ry="34" fill="#5f5448" opacity=".3" filter="url(#shadow)"/>
+  <use href="#bootie" transform="translate(270 400) rotate(-6) scale(1.35)"/>
+  <use href="#bootie" transform="translate(440 430) rotate(4) scale(1.4)"/>
+  <g transform="translate(640 420) rotate(-18) scale(1.25)">
+    <ellipse cx="0" cy="40" rx="64" ry="12" fill="#5f5448" opacity=".25" filter="url(#near)"/>
+    <circle cx="0" cy="-10" r="48" fill="none" stroke="url(#wood)" stroke-width="16"/>
+    <path d="M-34-40a48 48 0 0 1 40-18" fill="none" stroke="#fbf1de" stroke-width="3" stroke-linecap="round" opacity=".8"/>
+    <g fill="url(#wood)" stroke="#a87d4c" stroke-width="1.5">
+      <circle cx="-44" cy="20" r="11"/>
+      <circle cx="-26" cy="34" r="11"/>
+      <circle cx="-4" cy="40" r="11"/>
+    </g>
   </g>
-  <g fill="#e0a83c">
-    <path d="M170 170l9 24 24 9-24 9-9 24-9-24-24-9 24-9z"/>
-    <path d="M636 210l7 18 18 7-18 7-7 18-7-18-18-7 18-7z"/>
-    <path d="M216 388l6 16 16 6-16 6-6 16-6-16-16-6 16-6z"/>
-  </g>
-  <g fill="none" stroke="#8a5a12" stroke-width="5" stroke-linecap="round" opacity=".45">
-    <path d="M614 402q-34-40-84-46"/>
-    <path d="M96 300q40-26 88-20"/>
+  <g fill="#fbf7ef" opacity=".8" filter="url(#near)">
+    <circle cx="80" cy="540" r="40"/>
+    <circle cx="740" cy="560" r="36"/>
   </g>
 </svg>
