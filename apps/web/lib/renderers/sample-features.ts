@@ -161,7 +161,8 @@ const OCCASIONS: Readonly<Record<string, OccasionSample>> = {
     moments: [
       { time: "18:00", title: "Misa de acción de gracias", at: 0 },
       { time: "20:30", title: "Recepción y cena", at: 1 },
-      { time: "22:00", title: "Baile y brindis" },
+      { time: "22:00", title: "Vals de XV años" },
+      { time: "22:30", title: "Brindis y fiesta" },
     ],
   },
   wedding: {

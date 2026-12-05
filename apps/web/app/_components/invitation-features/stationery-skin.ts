@@ -351,7 +351,7 @@ const CHOICE =
   "group relative grid min-h-[3.9rem] cursor-pointer grid-cols-[1.9rem_1fr] items-center gap-2.5 border border-[color-mix(in_srgb,var(--inv-decoration-one)_45%,transparent)] bg-[color-mix(in_srgb,var(--inv-surface)_92%,var(--inv-soft))] px-3 py-2.5 has-checked:border-(--inv-accent) has-checked:bg-[color-mix(in_srgb,var(--inv-accent)_9%,var(--inv-surface))] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-(--inv-accent)";
 const CHOICE_INPUT = "absolute inset-0 size-full cursor-pointer appearance-none opacity-0";
 const CHOICE_GLYPH =
-  "flex size-[1.9rem] items-center justify-center rounded-full border border-(color:--inv-accent)/40 text-(color:--inv-accent) opacity-40 transition-opacity group-has-checked:border-(--inv-accent) group-has-checked:opacity-100";
+  "flex size-[1.9rem] items-center justify-center rounded-full border border-(color:--inv-accent)/40 text-(color:--inv-accent) opacity-40 transition-opacity motion-reduce:transition-none group-has-checked:border-(--inv-accent) group-has-checked:opacity-100";
 const CHOICE_TEXT = "text-[0.95rem] leading-tight font-medium text-(color:--inv-ink)";
 
 const REPLY_FRAME =
@@ -775,8 +775,10 @@ export const STATIONERY: FeaturesPresentation = {
           {
             className:
               "flex size-10 -rotate-6 items-center justify-center rounded-full border border-[color-mix(in_srgb,var(--inv-decoration-two)_80%,transparent)] text-[0.4rem] leading-tight font-medium tracking-[0.1em] uppercase text-(color:--inv-accent)",
+            "aria-hidden": "true",
           },
-          "Boda",
+          // A postmark carries no words, so the stamp reads the same for a boda, a XV años and in English.
+          "✻",
         ),
       ),
   },
