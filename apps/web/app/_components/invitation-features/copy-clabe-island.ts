@@ -4,6 +4,7 @@ import { createElement, type ReactElement, useEffect, useRef, useState } from "r
 
 import { guestText } from "../../../lib/i18n/guest-texts.ts";
 import type { Locale } from "../../../lib/i18n/locale.ts";
+import { EDITORIAL_COPY_LABEL } from "./editorial-skin.ts";
 import { STATIONERY_COPY_LABEL } from "./stationery-skin.ts";
 
 /**
@@ -29,6 +30,8 @@ export interface CopyClabeIslandProps {
   readonly locale: Locale;
   /** Draw the button as the stamped label of the stationery line (S2), instead of the default pill. */
   readonly stamped?: boolean;
+  /** Draw the button as the outlined action of the editorial line (S2), instead of the default pill. */
+  readonly outlined?: boolean;
 }
 
 /** Select the CLABE text on screen, so the guest can press the browser's own copy command. */
@@ -61,6 +64,7 @@ export function CopyClabeIsland({
   clabeId,
   locale,
   stamped = false,
+  outlined = false,
 }: CopyClabeIslandProps): ReactElement {
   const [copied, setCopied] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -108,10 +112,12 @@ export function CopyClabeIsland({
         type: "button",
         onClick: () => void copy(),
         "aria-describedby": `${clabeId}-status`,
-        ...(stamped ? { "data-copy-stamp": "" } : {}),
+        ...(stamped ? { "data-copy-stamp": "" } : outlined ? { "data-copy-outline": "" } : {}),
         className: stamped
           ? STATIONERY_COPY_LABEL
-          : "mt-3 inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border-[1.5px] border-(--inv-accent) px-5 text-sm font-medium text-(color:--inv-accent)",
+          : outlined
+            ? EDITORIAL_COPY_LABEL
+            : "mt-3 inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border-[1.5px] border-(--inv-accent) px-5 text-sm font-medium text-(color:--inv-accent)",
       },
       copied
         ? guestText(locale, "giftRegistry.copied")

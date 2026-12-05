@@ -66,10 +66,12 @@ import { guestPassDataUrl } from "../../../lib/server/guest-pass-qr.ts";
 import { DISPLAY_FONT } from "../renderers/themed/theme.ts";
 import { CompanionRowsIsland } from "./companion-rows-island.ts";
 import { CopyClabeIsland } from "./copy-clabe-island.ts";
+import { EDITORIAL } from "./editorial-skin.ts";
 import { LivestreamPlayerIsland } from "./livestream-player-island.ts";
 import { CountdownIsland } from "./countdown-island.ts";
 import { type MapMarker, PlaceMapIsland } from "./place-map-island.ts";
 import {
+  type FeatureLook,
   type FeatureSkin,
   type FeaturesPresentation,
   plainLook,
@@ -102,8 +104,9 @@ export interface InvitationFeaturesBlockProps {
   /** The locale the guest page renders (F14; L19.2); absent reads as Spanish. */
   readonly locale?: Locale;
   /**
-   * The presentation skin the layout asks for (S2): the inserts of the «Papelería en capas» suite, or, absent, exactly
-   * the markup every other layout has always rendered. The data, the links, the forms, and the islands never change.
+   * The presentation skin the layout asks for (S2): the inserts of the «Papelería en capas» suite, the chapters of
+   * «Editorial de lujo», or, absent, exactly the markup every other layout has always rendered. The data, the links,
+   * the forms, and the islands never change.
    */
   readonly skin?: FeatureSkin | undefined;
 }
@@ -290,6 +293,7 @@ const DEFAULT_PRESENTATION: FeaturesPresentation = {
     className: extra === undefined ? ACTION : `${ACTION} ${extra}`,
     attrs: {},
     style: {},
+    arrow: null,
   }),
   form: {
     className: FORM,
@@ -327,6 +331,7 @@ const DEFAULT_PRESENTATION: FeaturesPresentation = {
     listClassName: TIMELINE,
     rowClassName: TIMELINE_ROW,
     timeClassName: TIMELINE_TIME,
+    timeStyle: {},
     railClassName: TIMELINE_RAIL,
     lineClassName: TIMELINE_LINE,
     bodyClassName: "flex flex-col",
@@ -335,6 +340,7 @@ const DEFAULT_PRESENTATION: FeaturesPresentation = {
     placeClassName: TIMELINE_PLACE,
     placeStyle: {},
     linkClassName: TIMELINE_LINK,
+    linkArrow: null,
     fold: () => null,
     dot: (options) =>
       options.index === 0
@@ -351,6 +357,7 @@ const DEFAULT_PRESENTATION: FeaturesPresentation = {
     rowStyle: () => ({}),
     nameClassName: STORE_NAME,
     nameStyle: {},
+    monogram: undefined,
     referenceClassName: STORE_REFERENCE,
     referenceStyle: {},
     storeLink: plainLook(STORE_LINK),
@@ -361,11 +368,13 @@ const DEFAULT_PRESENTATION: FeaturesPresentation = {
     valueClassName: TRANSFER_VALUE,
     clabeClassName: TRANSFER_CLABE,
     stampedCopy: false,
+    outlinedCopy: false,
   },
   lodging: {
     listClassName: "mt-3 flex flex-col gap-2.5",
     cardClassName: "rounded-2xl bg-(--inv-soft) p-4",
     cardStyle: () => ({}),
+    figure: undefined,
     bodyClassName: "",
     nameClassName: HOTEL_NAME,
     nameStyle: {},
@@ -389,6 +398,11 @@ const DEFAULT_PRESENTATION: FeaturesPresentation = {
     titleClassName: MUSIC_TITLE,
     titleStyle: {},
     disc: () => null,
+    strip: undefined,
+    action: plainLook(ACTION),
+  },
+  whatsapp: {
+    action: plainLook(ACTION),
   },
   gallery: {
     gridClassName: "mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3",
@@ -401,6 +415,7 @@ const DEFAULT_PRESENTATION: FeaturesPresentation = {
     labelClassName: PASS_LABEL,
     valueClassName: PASS_VALUE,
     tableValueClassName: PASS_TABLE_VALUE,
+    valueStyle: DISPLAY_FONT,
     tearClassName: PASS_TEAR,
     imageClassName: "h-auto w-full rounded-lg p-1 ring-1 ring-(--inv-soft)",
     gridClassName: "mt-3 grid grid-cols-[7.5rem_1fr] items-center gap-4",
@@ -453,9 +468,28 @@ const DEFAULT_PRESENTATION: FeaturesPresentation = {
   },
 };
 
+/** The presentation table of every skin a layout may ask for, keyed by the name the layout passes. */
+const PRESENTATIONS: Readonly<Record<FeatureSkin, FeaturesPresentation>> = {
+  stationery: STATIONERY,
+  editorial: EDITORIAL,
+};
+
 /** The presentation table of the skin a layout asked for, which is the default one unless it names a skin. */
 function presentationOf(skin: FeatureSkin | undefined): FeaturesPresentation {
-  return skin === "stationery" ? STATIONERY : DEFAULT_PRESENTATION;
+  return skin === undefined ? DEFAULT_PRESENTATION : PRESENTATIONS[skin];
+}
+
+/**
+ * The children of one action: its words and, when the skin marks an outbound step, the arrow it draws beside them. A
+ * skin that draws no arrow adds no child, which is what keeps the default look's actions byte for byte as they were.
+ */
+function actionContent(look: FeatureLook, label: ReactNode): ReactNode[] {
+  return arrowContent(look.arrow, label);
+}
+
+/** The same pair of children for the one link a skin styles with a class instead of a whole look (a stop's directions). */
+function arrowContent(arrow: ReactElement | null, label: ReactNode): ReactNode[] {
+  return arrow === null ? [label] : [label, arrow];
 }
 
 /** The check of an included section's badge: decorative, because the badge's own label is the text that must be read. */
@@ -591,7 +625,7 @@ function previewMarkedSection(
           ...unlock.style,
         },
         previewLockIcon(),
-        mark.unlockActionLabel,
+        ...actionContent(unlock, mark.unlockActionLabel),
       ),
     );
   }
@@ -780,11 +814,19 @@ function rsvpSection(
   const attendingLegend = guestText(locale, "rsvp.attendingLegend");
   const attendingYes = guestText(
     locale,
-    skin.kind === "stationery" ? "skin.attendingYes" : "rsvp.attendingYes",
+    skin.kind === "stationery"
+      ? "skin.attendingYes"
+      : skin.kind === "editorial"
+        ? "skin.editorialYes"
+        : "rsvp.attendingYes",
   );
   const attendingNo = guestText(
     locale,
-    skin.kind === "stationery" ? "skin.attendingNo" : "rsvp.attendingNo",
+    skin.kind === "stationery"
+      ? "skin.attendingNo"
+      : skin.kind === "editorial"
+        ? "skin.editorialNo"
+        : "rsvp.attendingNo",
   );
   const submit = skin.action(true, "self-start border-0");
   const replyFrame = skin.form.frame();
@@ -971,7 +1013,7 @@ function rsvpSection(
               h(
                 "button",
                 { type: "submit", ...submit.attrs, className: submit.className, ...submit.style },
-                guestText(locale, "rsvp.submit"),
+                ...actionContent(submit, guestText(locale, "rsvp.submit")),
               ),
             ),
           ),
@@ -1008,11 +1050,19 @@ function guestRsvpSection(
   const attendingLegend = guestText(locale, "rsvp.attendingLegend");
   const attendingYes = guestText(
     locale,
-    skin.kind === "stationery" ? "skin.attendingYes" : "rsvp.attendingYes",
+    skin.kind === "stationery"
+      ? "skin.attendingYes"
+      : skin.kind === "editorial"
+        ? "skin.editorialYes"
+        : "rsvp.attendingYes",
   );
   const attendingNo = guestText(
     locale,
-    skin.kind === "stationery" ? "skin.attendingNo" : "rsvp.attendingNo",
+    skin.kind === "stationery"
+      ? "skin.attendingNo"
+      : skin.kind === "editorial"
+        ? "skin.editorialNo"
+        : "rsvp.attendingNo",
   );
   const replyFrame = skin.form.frame();
   const submit = skin.action(true, "self-start border-0");
@@ -1140,7 +1190,7 @@ function guestRsvpSection(
               h(
                 "button",
                 { type: "submit", ...submit.attrs, className: submit.className, ...submit.style },
-                guestText(locale, "guestPage.submit"),
+                ...actionContent(submit, guestText(locale, "guestPage.submit")),
               ),
             ),
           ),
@@ -1235,7 +1285,11 @@ function guestPassSection(
         "div",
         { key: "table" },
         h("dt", { className: skin.pass.labelClassName }, guestText(locale, "guestPage.passTable")),
-        h("dd", { className: skin.pass.tableValueClassName, style: DISPLAY_FONT }, pass.tableLabel),
+        h(
+          "dd",
+          { className: skin.pass.tableValueClassName, style: skin.pass.valueStyle },
+          pass.tableLabel,
+        ),
       ),
     );
   }
@@ -1244,7 +1298,11 @@ function guestPassSection(
       "div",
       { key: "people" },
       h("dt", { className: skin.pass.labelClassName }, guestText(locale, "guestPage.passPeople")),
-      h("dd", { className: skin.pass.valueClassName, style: DISPLAY_FONT }, String(pass.people)),
+      h(
+        "dd",
+        { className: skin.pass.valueClassName, style: skin.pass.valueStyle },
+        String(pass.people),
+      ),
     ),
   );
 
@@ -1365,7 +1423,7 @@ function lodgingHotelCard(
           className: book.className,
           ...book.style,
         },
-        guestText(locale, "lodging.book"),
+        ...actionContent(book, guestText(locale, "lodging.book")),
       ),
     );
   }
@@ -1385,7 +1443,7 @@ function lodgingHotelCard(
           className: directions.className,
           ...directions.style,
         },
-        guestText(locale, "itinerary.directions"),
+        ...actionContent(directions, guestText(locale, "itinerary.directions")),
       ),
     );
   }
@@ -1427,6 +1485,11 @@ function lodgingHotelCard(
       : h("div", { key: "actions", className: skin.lodging.actionsClassName }, actions),
   ];
   const stamp = skin.lodging.stamp();
+  const figure = skin.lodging.figure?.({ index }) ?? null;
+  const cardBody =
+    figure === null && skin.kind !== "stationery"
+      ? cardFields
+      : h("div", { className: skin.lodging.bodyClassName }, ...cardFields);
 
   return h(
     "div",
@@ -1437,9 +1500,8 @@ function lodgingHotelCard(
       className: skin.lodging.cardClassName,
       style: skin.lodging.cardStyle(index),
     },
-    skin.kind === "stationery"
-      ? h("div", { className: skin.lodging.bodyClassName }, ...cardFields)
-      : cardFields,
+    ...(figure === null ? [] : [figure]),
+    cardBody,
     stamp,
   );
 }
@@ -1474,7 +1536,7 @@ function livestreamSection(
               className: open.className,
               ...open.style,
             },
-            guestText(locale, "livestream.open"),
+            ...actionContent(open, guestText(locale, "livestream.open")),
           ),
         )
       : h(LivestreamPlayerIsland, {
@@ -1482,6 +1544,7 @@ function livestreamSection(
           embedUrl,
           note: livestream.note,
           locale,
+          ...(skin.kind === undefined ? {} : { skin: skin.kind }),
         });
 
   return skin.card(
@@ -1535,7 +1598,11 @@ function itinerarySection(
           },
           h(
             "time",
-            { className: skin.itinerary.timeClassName, dateTime: moment.time },
+            {
+              className: skin.itinerary.timeClassName,
+              style: skin.itinerary.timeStyle,
+              dateTime: moment.time,
+            },
             moment.time,
           ),
           h(
@@ -1583,7 +1650,10 @@ function itinerarySection(
                     "aria-label": guestFormats(locale).itineraryDirectionsAria(moment.title),
                     className: skin.itinerary.linkClassName,
                   },
-                  guestText(locale, "itinerary.directions"),
+                  ...arrowContent(
+                    skin.itinerary.linkArrow,
+                    guestText(locale, "itinerary.directions"),
+                  ),
                 ),
           ),
         ),
@@ -1743,7 +1813,7 @@ function guestbookSection(
               h(
                 "button",
                 { type: "submit", ...submit.attrs, className: submit.className, ...submit.style },
-                guestText(locale, "guestbook.submit"),
+                ...actionContent(submit, guestText(locale, "guestbook.submit")),
               ),
             ),
           ),
@@ -1897,7 +1967,7 @@ function guestAlbumSection(
               h(
                 "button",
                 { type: "submit", ...submit.attrs, className: submit.className, ...submit.style },
-                guestText(locale, "album.upload"),
+                ...actionContent(submit, guestText(locale, "album.upload")),
               ),
             ),
           ),
@@ -1939,8 +2009,10 @@ function giftRegistrySection(
       : h(
           "ul",
           { "data-gift-stores": "", className: skin.gift.listClassName },
-          registry.stores.map((store, index) =>
-            h(
+          registry.stores.map((store, index) => {
+            const monogram = skin.gift.monogram?.(store.name) ?? null;
+
+            return h(
               "li",
               {
                 key: `${index}-${store.url}`,
@@ -1949,6 +2021,7 @@ function giftRegistrySection(
                 className: skin.gift.rowClassName,
                 style: skin.gift.rowStyle(index),
               },
+              monogram,
               h(
                 "div",
                 { className: "flex min-w-0 flex-col" },
@@ -1979,10 +2052,13 @@ function giftRegistrySection(
                   className: storeLink.className,
                   ...storeLink.style,
                 },
-                `${guestText(locale, "giftRegistry.viewStore")} ${GIFT_REGISTRY_VIEW_STORE_ARROW}`,
+                ...actionContent(
+                  storeLink,
+                  `${guestText(locale, "giftRegistry.viewStore")} ${GIFT_REGISTRY_VIEW_STORE_ARROW}`,
+                ),
               ),
-            ),
-          ),
+            );
+          }),
         );
 
   return skin.card(
@@ -2066,6 +2142,7 @@ function giftRegistrySection(
             clabeId,
             locale,
             ...(skin.gift.stampedCopy ? { stamped: true } : {}),
+            ...(skin.gift.outlinedCopy ? { outlined: true } : {}),
           }),
         ),
     registry.envelopes
@@ -2121,7 +2198,7 @@ function placeLinks(
         className: primary.className,
         ...primary.style,
       },
-      maps,
+      ...actionContent(primary, maps),
     ),
     h(
       "a",
@@ -2134,7 +2211,7 @@ function placeLinks(
         className: secondary.className,
         ...secondary.style,
       },
-      waze,
+      ...actionContent(secondary, waze),
     ),
   );
 }
@@ -2291,7 +2368,7 @@ export function InvitationFeaturesBlock({
               className: primary.className,
               ...primary.style,
             },
-            guestText(locale, "calendar.google"),
+            ...actionContent(primary, guestText(locale, "calendar.google")),
           ),
           calendarHref === undefined || calendarHref === ""
             ? null
@@ -2303,7 +2380,7 @@ export function InvitationFeaturesBlock({
                   className: secondary.className,
                   ...secondary.style,
                 },
-                guestText(locale, "calendar.download"),
+                ...actionContent(secondary, guestText(locale, "calendar.download")),
               ),
         ),
       ),
@@ -2311,7 +2388,7 @@ export function InvitationFeaturesBlock({
   }
 
   if (features.whatsapp !== null) {
-    const primary = skin.action(true);
+    const primary = skin.whatsapp.action;
 
     addSection(
       "whatsapp",
@@ -2337,7 +2414,7 @@ export function InvitationFeaturesBlock({
               className: primary.className,
               ...primary.style,
             },
-            guestText(locale, "whatsapp.action"),
+            ...actionContent(primary, guestText(locale, "whatsapp.action")),
           ),
         ),
       ),
@@ -2348,10 +2425,11 @@ export function InvitationFeaturesBlock({
     // One external link that names the service, never an embedded player: the guest page loads no third-party
     // script and the playlists a guest already owns keep their own session (S7). The cover the API stored is a plain
     // image the browser loads lazily from the provider's CDN, with no referrer (`referrerPolicy`), and no
-    // cover renders today's card unchanged (S2). The stationery line puts the same image on a record sleeve.
+    // cover renders today's card unchanged (S2). The elegant line hangs the same image on a record sleeve or on the
+    // slim strip of its artboard, which is presentation and nothing else.
     const cover = features.music.coverUrl;
     const title = features.music.title;
-    const primary = skin.action(true);
+    const primary = skin.music.action;
     const coverImage =
       cover === undefined
         ? null
@@ -2399,44 +2477,53 @@ export function InvitationFeaturesBlock({
             { key: "title", className: skin.music.titleClassName, style: skin.music.titleStyle },
             title,
           );
+    const openAction = h(
+      "a",
+      {
+        ...linkHref(features.music.url, preview),
+        target: "_blank",
+        rel: "noopener noreferrer",
+        ...primary.attrs,
+        className: primary.className,
+        ...primary.style,
+      },
+      ...actionContent(primary, musicButtonLabel(features.music.provider, locale)),
+    );
+    const strip = skin.music.strip;
 
     addSection(
       "music",
       skin.card(
         { key: "music", feature: "music", tab: guestText(locale, "skin.tab.music") },
         skin.heading.title(guestText(locale, "music.title")),
-        ...(sleeve === null
-          ? [coverImage]
-          : [
+        ...(strip === undefined
+          ? [
+              ...(sleeve === null
+                ? [coverImage]
+                : [
+                    h(
+                      "div",
+                      { key: "sleeve", "data-sleeve": "", className: sleeve },
+                      skin.music.disc(),
+                      h("div", { className: skin.music.sleeveInnerClassName }, inside),
+                    ),
+                  ]),
+              titleLine,
               h(
-                "div",
-                { key: "sleeve", "data-sleeve": "", className: sleeve },
-                skin.music.disc(),
-                h("div", { className: skin.music.sleeveInnerClassName }, inside),
+                "p",
+                { className: skin.text.hintClassName, style: skin.text.hintStyle },
+                guestText(locale, "music.hint"),
+              ),
+              h("div", { className: skin.text.actionsClassName }, openAction),
+            ]
+          : [
+              strip({ cover: coverImage, title, action: openAction }),
+              h(
+                "p",
+                { className: skin.text.hintClassName, style: skin.text.hintStyle },
+                guestText(locale, "music.hint"),
               ),
             ]),
-        titleLine,
-        h(
-          "p",
-          { className: skin.text.hintClassName, style: skin.text.hintStyle },
-          guestText(locale, "music.hint"),
-        ),
-        h(
-          "div",
-          { className: skin.text.actionsClassName },
-          h(
-            "a",
-            {
-              ...linkHref(features.music.url, preview),
-              target: "_blank",
-              rel: "noopener noreferrer",
-              ...primary.attrs,
-              className: primary.className,
-              ...primary.style,
-            },
-            musicButtonLabel(features.music.provider, locale),
-          ),
-        ),
       ),
     );
   }

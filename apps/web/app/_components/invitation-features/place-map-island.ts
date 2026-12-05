@@ -4,6 +4,7 @@ import { createElement, useEffect, useRef, useState } from "react";
 
 import { guestFormats, guestText } from "../../../lib/i18n/guest-texts.ts";
 import type { Locale } from "../../../lib/i18n/locale.ts";
+import { EDITORIAL_MAP } from "./editorial-skin.ts";
 import { type FeatureSkin, STATIONERY_MAP } from "./stationery-skin.ts";
 
 /**
@@ -195,17 +196,20 @@ export function PlaceMapIsland({
   // The box of the map holds the canvas and nothing else: its height is reserved from the first paint, and the
   // attribution sits below it, outside the clip, so it is always readable (S2). A box whose engine could not be
   // loaded keeps its canvas mounted for a later attempt, but the panel is no longer shown and it credits no tiles it
-  // never received: the «Cómo llegar» links are the whole map for that guest. The stationery line asks for the same
-  // box under the scalloped edge of its artboard, drawn with a mask and no extra element.
+  // never received: the «Cómo llegar» links are the whole map for that guest. The elegant line asks for the same box
+  // under the edge of its artboard — the scalloped sheet of the stationery suite, the clean illustrated card of the
+  // editorial line, drawn with a mask or a hairline and no extra element.
   const stationery = skin === "stationery";
-  const box = stationery ? STATIONERY_MAP.box : BOX;
+  const line = stationery ? STATIONERY_MAP : skin === "editorial" ? EDITORIAL_MAP : undefined;
+  const box = line?.box ?? BOX;
+  const boxStyle = line !== undefined && "boxStyle" in line ? line.boxStyle : undefined;
 
   return createElement(
     "div",
     {
       "data-place-map": "",
       ...(stationery ? { "data-scallop": "" } : {}),
-      className: stationery ? STATIONERY_MAP.wrapper : WRAPPER,
+      className: line?.wrapper ?? WRAPPER,
     },
     // The canvas is decorative: the links beside it and the line below are what a guest reads.
     createElement(
@@ -213,7 +217,7 @@ export function PlaceMapIsland({
       {
         "aria-hidden": "true",
         className: unavailable ? `${box} hidden` : box,
-        ...(stationery ? { style: STATIONERY_MAP.boxStyle } : {}),
+        ...(boxStyle === undefined ? {} : { style: boxStyle }),
       },
       createElement("div", { className: CANVAS, ref: canvas }),
     ),
@@ -228,7 +232,7 @@ export function PlaceMapIsland({
           createElement(
             "p",
             {
-              className: stationery ? STATIONERY_MAP.attribution : ATTRIBUTION,
+              className: line?.attribution ?? ATTRIBUTION,
               key: "attribution",
             },
             guestText(locale, "map.attribution"),

@@ -209,7 +209,8 @@ export const SPANISH_GUEST_TEXTS = {
   "opening.tap": "Toca para abrir",
 
   // The stationery skin of the shared block (S2): the small tab each insert hangs above its card, and the warm pair of
-  // answers of its reply card. They are words of this presentation only, so no other layout reads them.
+  // answers of its reply card. They are words of this presentation only, so no other layout reads them. The editorial
+  // line reuses the tabs as its chapter kickers and writes its own pair of answers.
   "skin.tab.countdown": "Faltan",
   "skin.tab.itinerary": "Programa",
   "skin.tab.giftRegistry": "Regalos",
@@ -227,6 +228,8 @@ export const SPANISH_GUEST_TEXTS = {
   "skin.tab.guestbook": "Firmas",
   "skin.attendingYes": "Acepta con gusto",
   "skin.attendingNo": "Declina con pesar",
+  "skin.editorialYes": "Sí, ahí estaré",
+  "skin.editorialNo": "No podré ir",
 
   // The label the fixed parts of the celebration carry, and the footer credit (A8).
   "event.place": "Lugar",
@@ -419,6 +422,8 @@ export const ENGLISH_GUEST_TEXTS: Readonly<Record<GuestTextKey, string>> = {
   "skin.tab.guestbook": "Signatures",
   "skin.attendingYes": "Joyfully accepts",
   "skin.attendingNo": "Regretfully declines",
+  "skin.editorialYes": "I'll be there",
+  "skin.editorialNo": "I won't be able to make it",
 
   "event.place": "Venue",
   "event.ceremony": "Ceremony",
