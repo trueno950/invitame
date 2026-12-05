@@ -121,7 +121,11 @@ export function DesignPanel({
             <DesignCard
               design={design}
               href={designHref(state, design)}
-              previewHref={previewPath(state, design.styles[0]?.versionId ?? "")}
+              previewHref={
+                design.styles[0] === undefined
+                  ? undefined
+                  : previewPath(state, design.styles[0].versionId)
+              }
               selected={design.componentKey === state.design?.componentKey}
             />
           </li>

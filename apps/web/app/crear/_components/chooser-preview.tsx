@@ -101,7 +101,7 @@ export function ChooserPreview({
       {preview === undefined ? (
         <p className={statusNote}>{INVITATION_COPY.chooseOccasionHint}</p>
       ) : (
-        <div className="relative flex min-h-0 flex-1 flex-col">
+        <div className="relative mx-auto flex min-h-0 w-full max-w-[30rem] flex-1 flex-col">
           <ExampleFrame
             componentKey={preview.design.componentKey}
             features={features}

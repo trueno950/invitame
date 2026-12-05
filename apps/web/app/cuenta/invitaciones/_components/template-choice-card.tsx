@@ -164,8 +164,8 @@ export function DesignCard({
 }: {
   design: DesignChoice;
   href: string;
-  /** The full example invitation of this design's first theme (S2). */
-  previewHref: string;
+  /** The full example invitation of this design's first theme (S2); absent when the design has no theme to show. */
+  previewHref: string | undefined;
   selected: boolean;
 }): ReactElement {
   const style = design.styles[0];
@@ -195,7 +195,9 @@ export function DesignCard({
           <DesignMiniature componentKey={design.componentKey} sample={style.sample} />
         )}
       </a>
-      <PreviewAction href={previewHref} label={INVITATION_COPY.previewFull} />
+      {previewHref === undefined ? null : (
+        <PreviewAction href={previewHref} label={INVITATION_COPY.previewFull} />
+      )}
     </div>
   );
 }
