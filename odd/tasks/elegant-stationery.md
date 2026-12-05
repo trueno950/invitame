@@ -66,3 +66,10 @@ production); local invitations created with them stop rendering.
   well, but insert headings set in a script display font with capitals and tracking are illegible («C O N F I R M A
   T U…»), the music sleeve is a mostly empty square with the vinyl cut off, and the RSVP chips show both the native
   radio and the icon. Follow-up T1b fixes them; T3 runs in parallel.
+- L5 — Verification: independent verify (Risk item 3) met S1–S7; default block output byte-identical on 38 feature
+  sets and 21 renderer cases vs b1ae621; skin forms identical; retirement complete (9 keys, 70 templates). Native review
+  of 6c14cd1 (skin) approved (a CRITICAL «style=""» claim refuted; the «Boda» postmark advisory fixed). Follow-ups fixed:
+  postmark without words, «Vals de XV años» in the XV sample plan, reduced motion on the chips. E2E 42/43 with the
+  known flaky editor-autosave wait in password-lock; that spec plus chooser-flow then passed 8/8 serially.
+  81c487f (layout, additive) and 07a1dc8 (retirement, not in production) are medium risk and over the reviewer budget;
+  not natively reviewed (covered by verify + tests).
