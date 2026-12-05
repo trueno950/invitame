@@ -148,7 +148,11 @@ export default async function TemplatePreviewPage({
   const options = planOptions(packageCards, current, (card) =>
     previewPlanHref(query, versionId, card.value),
   );
-  const sampleBlock = sampleFeaturesFor(target.template.category.key, origin);
+  const sampleBlock = sampleFeaturesFor(
+    target.template.category.key,
+    origin,
+    target.template.publishedVersion.componentKey,
+  );
   const features =
     sampleBlock === undefined
       ? undefined

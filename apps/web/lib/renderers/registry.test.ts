@@ -13,7 +13,7 @@ import { findRenderer, listRendererKeys } from "./registry.ts";
 // layout, the formal baptism and its ornamental direction, and the two «Papelería en capas» layouts of
 // weddings and XV años (E3c, E4b, T2; S4, S5, S1). The single `birthday-adventure-01` renderer was deleted
 // (S11), and the wedding and XV años templates of «Arco y foto» and «Ornamental» were removed with their
-// layouts (T3; S4).
+// layouts (T3; S4). «Editorial de lujo» joins «Papelería en capas» for the same two occasions (T2).
 const THEMED_KEYS = [
   "birthday-map-01",
   "birthday-poster-01",
@@ -22,14 +22,16 @@ const THEMED_KEYS = [
   "baptism-classic-01",
   "baptism-arch-01",
   "baptism-ornamental-01",
-  // «Papelería en capas» (T2; S1): the invitation as a suite of paper, the only elegant layout the catalog
-  // offers for weddings and XV años.
+  // The two premium directions the catalog offers for weddings and XV años (T2): the invitation as a suite of
+  // paper, and the invitation as a bridal-magazine spread.
+  "xv-editorial-01",
+  "wedding-editorial-01",
   "xv-stationery-01",
   "wedding-stationery-01",
 ] as const;
 
 describe("web renderer registry", () => {
-  it("lists exactly the nine themed layouts, in registration order", () => {
+  it("lists exactly the eleven themed layouts, in registration order", () => {
     assert.deepEqual(listRendererKeys(), [...THEMED_KEYS]);
     for (const key of THEMED_KEYS) {
       assert.equal(typeof findRenderer(key), "function", key);

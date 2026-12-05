@@ -738,7 +738,8 @@ describe("the chooser's two layouts share one markup (T4; S6, S7)", () => {
   });
 
   it("shows the full example invitation with the sample's features and the plan marks (S5, S6)", () => {
-    assert.match(page, /sampleFeaturesFor\(state\.occasion\.key, origin\)/);
+    // The design on screen is passed too, so an occasion with two designs previews its own layout's facts (T2).
+    assert.match(page, /sampleFeaturesFor\(state\.occasion\.key, origin, design\?\.componentKey\)/);
     assert.match(page, /previewMarksFor\(catalog\.packages, state\.package\?\.value/);
     assert.match(preview, /features=\{features\}/);
   });

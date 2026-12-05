@@ -36,10 +36,20 @@ import {
 import type { RendererProps } from "../renderers/registry.ts";
 import { RendererPropsError } from "../renderers/renderer-props-error.ts";
 import {
+  parseWeddingEditorialConfiguration,
+  parseWeddingEditorialContent,
+  WEDDING_EDITORIAL_COMPONENT_KEY,
+} from "../renderers/wedding-editorial-01.ts";
+import {
   parseWeddingStationeryConfiguration,
   parseWeddingStationeryContent,
   WEDDING_STATIONERY_COMPONENT_KEY,
 } from "../renderers/wedding-stationery-01.ts";
+import {
+  parseXVEditorialConfiguration,
+  parseXVEditorialContent,
+  XV_EDITORIAL_COMPONENT_KEY,
+} from "../renderers/xv-editorial-01.ts";
 import {
   parseXVStationeryConfiguration,
   parseXVStationeryContent,
@@ -110,6 +120,20 @@ const PROPS_CHECKS: ReadonlyMap<string, PropsCheck> = new Map<string, PropsCheck
     (props) => {
       parseBaptismOrnamentalConfiguration(props.configuration);
       parseBaptismOrnamentalContent(props.content, props.hiddenFields);
+    },
+  ],
+  [
+    XV_EDITORIAL_COMPONENT_KEY,
+    (props) => {
+      parseXVEditorialConfiguration(props.configuration);
+      parseXVEditorialContent(props.content, props.hiddenFields);
+    },
+  ],
+  [
+    WEDDING_EDITORIAL_COMPONENT_KEY,
+    (props) => {
+      parseWeddingEditorialConfiguration(props.configuration);
+      parseWeddingEditorialContent(props.content, props.hiddenFields);
     },
   ],
   [

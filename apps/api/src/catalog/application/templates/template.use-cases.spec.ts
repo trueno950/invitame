@@ -220,6 +220,8 @@ describe("ListRenderersUseCase", () => {
       { componentKey: "baptism-classic-01" },
       { componentKey: "baptism-arch-01" },
       { componentKey: "baptism-ornamental-01" },
+      { componentKey: "xv-editorial-01" },
+      { componentKey: "wedding-editorial-01" },
       { componentKey: "xv-stationery-01" },
       { componentKey: "wedding-stationery-01" },
     ]);

@@ -9,7 +9,9 @@ import { BaptismOrnamentalRenderer } from "../../app/_components/renderers/bapti
 import { BirthdayMapRenderer } from "../../app/_components/renderers/birthday-map-01/birthday-map-renderer.ts";
 import { BirthdayPosterRenderer } from "../../app/_components/renderers/birthday-poster-01/birthday-poster-renderer.ts";
 import { BirthdayStoryRenderer } from "../../app/_components/renderers/birthday-story-01/birthday-story-renderer.ts";
+import { WeddingEditorialRenderer } from "../../app/_components/renderers/wedding-editorial-01/wedding-editorial-renderer.ts";
 import { WeddingStationeryRenderer } from "../../app/_components/renderers/wedding-stationery-01/wedding-stationery-renderer.ts";
+import { XVEditorialRenderer } from "../../app/_components/renderers/xv-editorial-01/xv-editorial-renderer.ts";
 import { XVStationeryRenderer } from "../../app/_components/renderers/xv-stationery-01/xv-stationery-renderer.ts";
 import type { InvitationFeatures } from "../invitation-features/invitation-features.ts";
 import { BABY_SHOWER_CLASSIC_COMPONENT_KEY } from "./baby-shower-classic-01.ts";
@@ -19,7 +21,9 @@ import { BAPTISM_ORNAMENTAL_COMPONENT_KEY } from "./baptism-ornamental-01.ts";
 import { BIRTHDAY_MAP_COMPONENT_KEY } from "./birthday-map-01.ts";
 import { BIRTHDAY_POSTER_COMPONENT_KEY } from "./birthday-poster-01.ts";
 import { BIRTHDAY_STORY_COMPONENT_KEY } from "./birthday-story-01.ts";
+import { WEDDING_EDITORIAL_COMPONENT_KEY } from "./wedding-editorial-01.ts";
 import { WEDDING_STATIONERY_COMPONENT_KEY } from "./wedding-stationery-01.ts";
+import { XV_EDITORIAL_COMPONENT_KEY } from "./xv-editorial-01.ts";
 import { XV_STATIONERY_COMPONENT_KEY } from "./xv-stationery-01.ts";
 
 // The web renderer map (M3 T7; S2, S3, S6): the only place where a `componentKey` becomes code. The API owns
@@ -29,8 +33,9 @@ import { XV_STATIONERY_COMPONENT_KEY } from "./xv-stationery-01.ts";
 // resolved from a catalog string. Adding a renderer means reviewed code here, in the API registry, and a new
 // immutable `TemplateVersion` (AGENTS.md). Every layout here is themed (T6b, T7c; S7, S8, S13): the three
 // children's birthday layouts, the baby shower layout, the themed baptism layout, the formal baptism and its
-// ornamental direction, and the two «Papelería en capas» layouts of weddings and XV años each take their look
-// from an allow-listed theme, so one coded layout serves every palette, font, and ornament of its occasion.
+// ornamental direction, and the two premium directions of weddings and XV años each take their look from an
+// allow-listed theme, so one coded layout serves every palette, font, and ornament of its occasion: «Papelería
+// en capas» as a suite of paper and «Editorial de lujo» as a magazine spread (T2, S1).
 // The wedding and XV años templates of «Arco y foto» and «Ornamental» were removed with their layouts
 // (T3; S4); baptism keeps all three directions.
 
@@ -70,9 +75,11 @@ const RENDERERS: ReadonlyMap<string, RendererComponent> = new Map([
   [BAPTISM_CLASSIC_COMPONENT_KEY, BaptismClassicRenderer],
   [BAPTISM_ARCH_COMPONENT_KEY, BaptismArchRenderer],
   [BAPTISM_ORNAMENTAL_COMPONENT_KEY, BaptismOrnamentalRenderer],
-  // «Papelería en capas» (T2; S1): the invitation as a suite of paper, and the only elegant layout the catalog
-  // offers for weddings and XV años since T3 (S4). Same eight themes and the same content contracts as the
-  // removed wedding and XV años layouts, so no invitation content changed.
+  // «Papelería en capas» (T2; S1): the invitation as a suite of paper, and «Editorial de lujo» (T2): the same
+  // occasions read as a bridal-magazine spread. Both share the eight themes and the occasions' own content
+  // contracts, so an invitation can move between the two premium directions with no content migration.
+  [XV_EDITORIAL_COMPONENT_KEY, XVEditorialRenderer],
+  [WEDDING_EDITORIAL_COMPONENT_KEY, WeddingEditorialRenderer],
   [XV_STATIONERY_COMPONENT_KEY, XVStationeryRenderer],
   [WEDDING_STATIONERY_COMPONENT_KEY, WeddingStationeryRenderer],
 ]);

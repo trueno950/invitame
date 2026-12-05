@@ -37,7 +37,6 @@ export const SAMPLE_FEATURE_COMPONENT_KEYS: Readonly<Record<string, string>> = {
   quinceanera: "xv-stationery-01",
   wedding: "wedding-stationery-01",
 };
-
 /** The dimensions of each sample illustration, read from the `viewBox` of the file under `public/samples/`. */
 const SAMPLE_IMAGE_SIZES: Readonly<
   Record<string, { readonly width: number; readonly height: number }>
@@ -273,24 +272,39 @@ function sampleGiftRegistry(plan: OccasionSample): GiftRegistry {
   };
 }
 
-/** The celebration one sample content snapshot names, read through its layout's own parser, or undefined when that
- * parser refuses it — a drifted sample then answers no example instead of half of one. */
-function sampleFacts(componentKey: string, content: unknown): EventFacts | undefined {
-  try {
-    return eventFactsFor(componentKey, content);
-  } catch {
-    return undefined;
+/** The celebration one sample content snapshot names, read through a layout's own parser, or undefined when that
+ * parser refuses it — a drifted sample then answers no example instead of half of one. The design on screen is
+ * tried first, so a wedding or XV años spread previews its own layout's facts; the occasion's reference layout
+ * answers when the design has no facts function of its own. */
+function sampleFacts(componentKeys: readonly string[], content: unknown): EventFacts | undefined {
+  for (const componentKey of componentKeys) {
+    try {
+      const facts = eventFactsFor(componentKey, content);
+
+      if (facts !== undefined) {
+        return facts;
+      }
+    } catch {
+      // The next candidate, exactly as a drifted sample answers no example rather than breaking the page.
+    }
   }
+  return undefined;
 }
 
 /**
  * The example invitation of one occasion, or undefined when this deployment has no fixed sample for that key or the
  * page has no trustworthy origin to serve the sample photos from (S5). The key is compared by equality and never used
  * as a path, and a content snapshot its own layout would refuse answers undefined instead of a half-filled example.
+ *
+ * `designKey` is the `componentKey` of the design the page is showing. The facts then come from that design's own
+ * parser when it has one, and from the occasion's reference layout otherwise — so «Editorial de lujo» previews with
+ * its own layout's reading of the sample and «Papelería en capas» with its own, even though both occasions publish
+ * two designs over one content contract.
  */
 export function sampleFeaturesFor(
   categoryKey: string,
   origin: string,
+  designKey?: string,
 ): SampleFeatureBlock | undefined {
   const componentKey = Object.hasOwn(SAMPLE_FEATURE_COMPONENT_KEYS, categoryKey)
     ? SAMPLE_FEATURE_COMPONENT_KEYS[categoryKey]
@@ -322,7 +336,12 @@ export function sampleFeaturesFor(
     return undefined;
   }
 
-  const facts = sampleFacts(componentKey, content);
+  const facts = sampleFacts(
+    designKey === undefined || designKey === componentKey
+      ? [componentKey]
+      : [designKey, componentKey],
+    content,
+  );
 
   if (facts === undefined) {
     return undefined;

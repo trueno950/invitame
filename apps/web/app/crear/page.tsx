@@ -135,7 +135,7 @@ export default async function ChooserPage({ searchParams }: { searchParams: Sear
   const sampleBlock =
     preview === undefined || state.occasion === undefined || origin === undefined
       ? undefined
-      : sampleFeaturesFor(state.occasion.key, origin);
+      : sampleFeaturesFor(state.occasion.key, origin, design?.componentKey);
   const features =
     sampleBlock === undefined || catalog === undefined
       ? undefined

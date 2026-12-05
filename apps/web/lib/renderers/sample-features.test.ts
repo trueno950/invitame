@@ -4,6 +4,7 @@ import { describe, it } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { InvitationFeaturesBlock } from "../../app/_components/invitation-features/invitation-features-block.ts";
+import { WeddingEditorialRenderer } from "../../app/_components/renderers/wedding-editorial-01/wedding-editorial-renderer.ts";
 import { XVStationeryRenderer } from "../../app/_components/renderers/xv-stationery-01/xv-stationery-renderer.ts";
 import { eventFactsFor } from "../invitation-features/event-facts.ts";
 import { FEATURE_SECTION_IDS } from "../invitation-features/invitation-features.ts";
@@ -205,6 +206,55 @@ describe("the sample with the plan marks of the chooser (S5)", () => {
     assert.match(html, />Disponible en Deluxe</);
     assert.match(html, /href="\/crear\?paquete=pkg-deluxe"/);
     assert.match(html, />Agregar</);
+  });
+
+  it("reads the facts of the design on screen, not of another design of the occasion", () => {
+    // An occasion may publish two designs over one content contract (T2). The page passes the design it shows, so
+    // «Editorial de lujo» previews with its own layout's parser and «Papelería en capas» with its own.
+    const editorial = sampleFeaturesFor("wedding", ORIGIN, "wedding-editorial-01");
+    const stationery = sampleFeaturesFor("wedding", ORIGIN, "wedding-stationery-01");
+    const content = sampleContentFor("wedding", ORIGIN);
+
+    assert.ok(editorial !== undefined && stationery !== undefined);
+    assert.deepEqual(editorial.facts, eventFactsFor("wedding-editorial-01", content));
+    assert.deepEqual(stationery.facts, eventFactsFor("wedding-stationery-01", content));
+    // Both designs read the same content contract, so the sample's celebration is the same one either way.
+    assert.deepEqual(editorial.facts, stationery.facts);
+    assert.deepEqual(editorial.features, stationery.features);
+    // A design the page cannot name still previews the occasion's reference layout, never a broken example.
+    assert.deepEqual(sampleFeaturesFor("wedding", ORIGIN, "wedding-nope-01"), stationery);
+  });
+
+  it("renders the editorial example with the editorial layout's own chapters (T2; S1)", () => {
+    const sample = sampleFeaturesFor("wedding", ORIGIN, "wedding-editorial-01");
+    const content = sampleContentFor("wedding", ORIGIN);
+
+    assert.ok(sample !== undefined);
+
+    const html = renderToStaticMarkup(
+      createElement(WeddingEditorialRenderer, {
+        configuration: { componentKey: "wedding-editorial-01", theme: ELEGANT_THEMES[0] },
+        content,
+        features: sample.features,
+      }),
+    );
+
+    assert.deepEqual(
+      [...html.matchAll(/data-section="([^"]+)"/g)].map((match) => match[1]),
+      [
+        "cover",
+        "message",
+        "family",
+        "ceremony",
+        "reception",
+        "details",
+        "gifts",
+        "features",
+        "rsvp",
+        "closing",
+      ],
+    );
+    assert.match(html, /data-feature="countdown"/);
   });
 
   it("reaches the invitation through a themed renderer with no code change", () => {
