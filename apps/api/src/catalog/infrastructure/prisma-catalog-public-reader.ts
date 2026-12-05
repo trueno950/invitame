@@ -67,6 +67,8 @@ const CREATOR_PACKAGE_SELECT = {
   key: true,
   name: true,
   description: true,
+  // How many days a published invitation of this package stays live, so the chooser shows the plan's duration (S6).
+  durationDays: true,
   packageFeatures: {
     where: { included: true },
     orderBy: { feature: { key: "asc" } },
@@ -151,6 +153,7 @@ function toCreatorPackage(row: CreatorPackageRow): CreatorPackageSummary {
     description: row.description,
     currentPrice: current ? { amountMinor: current.amountMinor, currency: current.currency } : null,
     includedFeatureKeys: row.packageFeatures.map((link) => link.feature.key),
+    durationDays: row.durationDays,
   };
 }
 

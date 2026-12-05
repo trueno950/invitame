@@ -88,7 +88,8 @@ export interface CreatorTemplateSummary {
 
 /**
  * A package a creator may choose (S8, A5): it is ACTIVE, so it can be checked against a version. The feature
- * keys are the ones it actually includes (A1), and the price is the one in force, or null while none is set.
+ * keys are the ones it actually includes (A1), the price is the one in force or null while none is set, and the
+ * duration is how many days a published invitation of it stays live.
  */
 export interface CreatorPackageSummary {
   id: string;
@@ -97,6 +98,12 @@ export interface CreatorPackageSummary {
   description: string | null;
   currentPrice: { amountMinor: number; currency: string } | null;
   includedFeatureKeys: readonly string[];
+  /**
+   * How many days a published invitation of this package stays live, counted from its publication instant (S6). The
+   * chooser shows it as the plan's duration («30/90/180 días»), so it travels with the package instead of costing a
+   * second read.
+   */
+  durationDays: number;
 }
 
 /**

@@ -105,6 +105,7 @@ describe("PrismaCatalogPublicReader creator reads on PostgreSQL", () => {
     status?: PackageStatus;
     features?: Array<{ key: string; included: boolean }>;
     prices?: Array<{ amountMinor: number; currency?: string; retiredAt?: Date | null }>;
+    durationDays?: number;
   }
 
   async function newPackage(input: PackageInput) {
@@ -115,6 +116,7 @@ describe("PrismaCatalogPublicReader creator reads on PostgreSQL", () => {
         name: input.name ?? `Paquete ${input.key}`,
         description: input.description ?? null,
         status: input.status ?? "ACTIVE",
+        durationDays: input.durationDays ?? 30,
       },
     });
     packageIds.push(stored.id);
@@ -266,6 +268,7 @@ describe("PrismaCatalogPublicReader creator reads on PostgreSQL", () => {
         key: "aa-basic",
         name: "Básico",
         description: "Lo esencial",
+        durationDays: 90,
         features: [
           { key: "GALLERY", included: false },
           { key: "RSVP", included: true },
@@ -290,9 +293,12 @@ describe("PrismaCatalogPublicReader creator reads on PostgreSQL", () => {
         // The excluded feature is not an entitlement and never becomes a key (A1).
         includedFeatureKeys: [`${prefix}-RSVP`],
         currentPrice: { amountMinor: 19_900, currency: "MXN" },
+        // The package's own lifetime, not the column's default (S6).
+        durationDays: 90,
       });
       assert.equal(listed[1]?.currentPrice, null);
       assert.deepEqual(listed[1]?.includedFeatureKeys, []);
+      assert.equal(listed[1]?.durationDays, 30);
       assert.equal(free.status, "ACTIVE");
     });
   });

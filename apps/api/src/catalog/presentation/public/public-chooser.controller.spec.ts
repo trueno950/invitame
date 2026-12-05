@@ -78,6 +78,8 @@ interface PackageRow {
   featureKeys: Array<{ key: string; included: boolean }>;
   /** The prices in force, one per currency, ordered by currency. */
   currentPrices: Array<{ currency: string; amountMinor: number }>;
+  /** How many days a published invitation of this package stays live (S6). */
+  durationDays: number;
 }
 
 /** The renderer keys the in-code registry knows; a published version with another key cannot be rendered. */
@@ -162,6 +164,7 @@ class MemoryCatalogPublicReader implements CatalogPublicReader {
             .filter((feature) => feature.included)
             .map((feature) => feature.key)
             .sort(),
+          durationDays: stored.durationDays,
         };
       });
   }
@@ -187,6 +190,7 @@ function packageRow(overrides: Partial<PackageRow> & { key: string }): PackageRo
     status: "ACTIVE",
     featureKeys: [],
     currentPrices: [],
+    durationDays: 30,
     ...overrides,
   };
 }
@@ -352,6 +356,7 @@ describe(`public chooser catalog: GET ${TEMPLATES_PATH} and GET ${PACKAGES_PATH}
         key: "aa-basic",
         name: "Básico",
         description: "Lo esencial",
+        durationDays: 90,
         featureKeys: [
           { key: "RSVP", included: true },
           { key: "GALLERY", included: false },
@@ -495,6 +500,7 @@ describe(`public chooser catalog: GET ${TEMPLATES_PATH} and GET ${PACKAGES_PATH}
         assert.deepEqual(Object.keys(item).sort(), [
           "currentPrice",
           "description",
+          "durationDays",
           "id",
           "includedFeatureKeys",
           "key",
@@ -513,6 +519,13 @@ describe(`public chooser catalog: GET ${TEMPLATES_PATH} and GET ${PACKAGES_PATH}
       assert.equal(body[0]?.description, "Lo esencial");
       assert.equal(body[1]?.currentPrice, null);
       assert.deepEqual(body[1]?.includedFeatureKeys, []);
+    });
+
+    it("answers how many days a published invitation of each package stays live (S6)", async () => {
+      const body = await listed(PACKAGES_PATH);
+
+      assert.equal(body[0]?.durationDays, 90);
+      assert.equal(body[1]?.durationDays, 30);
     });
 
     it("excludes DRAFT and ARCHIVED packages", async () => {

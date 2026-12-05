@@ -387,6 +387,8 @@ export interface CreatorPackage {
   description: string | null;
   currentPrice: { amountMinor: number; currency: string } | null;
   includedFeatureKeys: string[];
+  /** How many days a published invitation of this package stays live, so the chooser states it (S6). */
+  durationDays: number;
 }
 
 /**
@@ -876,6 +878,15 @@ function parseCurrentPrice(value: unknown): CreatorPackage["currentPrice"] | und
     : { amountMinor: price.amountMinor, currency: price.currency };
 }
 
+/**
+ * How many days a published invitation of a package stays live (S6): the column's own rule, a positive whole
+ * number. A zero, a fractional value, or a text is not this contract, so the whole body is refused instead of a
+ * plan that says it lasts no time at all.
+ */
+function isDurationDays(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value > 0;
+}
+
 export function parseOwnedInvitation(value: unknown): OwnedInvitation | undefined {
   const summary = parseInvitationSummary(value);
   const owned = record(value);
@@ -1022,7 +1033,8 @@ export function parseCreatorPackage(value: unknown): CreatorPackage | undefined 
     !isInvitationId(stored.id) ||
     !isNonEmptyString(stored.key) ||
     !isNonEmptyString(stored.name) ||
-    !(typeof stored.description === "string" || stored.description === null)
+    !(typeof stored.description === "string" || stored.description === null) ||
+    !isDurationDays(stored.durationDays)
   ) {
     return undefined;
   }
@@ -1034,6 +1046,7 @@ export function parseCreatorPackage(value: unknown): CreatorPackage | undefined 
     description: stored.description,
     currentPrice: price,
     includedFeatureKeys: featureKeys,
+    durationDays: stored.durationDays,
   };
 }
 

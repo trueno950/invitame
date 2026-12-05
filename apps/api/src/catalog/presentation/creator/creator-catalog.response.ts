@@ -32,6 +32,11 @@ export interface CreatorPackageResponse {
   description: string | null;
   currentPrice: { amountMinor: number; currency: string } | null;
   includedFeatureKeys: string[];
+  /**
+   * How many days a published invitation of this package stays live (S6). It travels here because the chooser's plan
+   * step reads the signed-in route with the same parser as the anonymous one, so both bodies carry it.
+   */
+  durationDays: number;
 }
 
 export function toCreatorTemplateResponse(stored: CreatorTemplateSummary): CreatorTemplateResponse {
@@ -62,5 +67,6 @@ export function toCreatorPackageResponse(stored: CreatorPackageSummary): Creator
       : null,
     // A copy: the contract's list is `readonly`, the REST body is an ordinary array.
     includedFeatureKeys: [...stored.includedFeatureKeys],
+    durationDays: stored.durationDays,
   };
 }

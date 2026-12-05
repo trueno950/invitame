@@ -62,6 +62,7 @@ const PACKAGE: CreatorPackage = {
   description: "Una selección inicial.",
   currentPrice: { amountMinor: 19_900, currency: "MXN" },
   includedFeatureKeys: ["COUNTDOWN", "MAP"],
+  durationDays: 180,
 };
 
 interface Received {
@@ -182,6 +183,8 @@ describe("public chooser packages", () => {
         description: "Una selección inicial.",
         currentPrice: { amountMinor: 19_900, currency: "MXN" },
         includedFeatureKeys: ["COUNTDOWN", "MAP"],
+        // How long the invitation stays live once published, so the plan can show «180 días» (S6).
+        durationDays: 180,
         status: "ACTIVE",
       },
     ]);
