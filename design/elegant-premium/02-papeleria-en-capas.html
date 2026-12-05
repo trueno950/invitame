@@ -1,0 +1,2009 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Papelería en capas — invitación de boda y XV años</title>
+<style>
+  /*
+   * «Papelería en capas»: the invitation as a physical stationery suite seen from above.
+   * One artboard, 420 px canvas, 390 px invitation. Every feature is its own insert: paper,
+   * engraved rules, wax, ribbons, stamps, postcards and polaroids — no app cards.
+   * Colours come only from the real elegant themes (apps/web/lib/renderers/elegant-themes.ts);
+   * the canvas chrome uses the administration tokens of design/system.md.
+   */
+
+  /* ---------- Artboard canvas (system.md administration palette) ---------- */
+  :root {
+    --canvas: #f4f4f5;
+    --canvas-surface: #ffffff;
+    --canvas-border: #e4e4e7;
+    --canvas-ink: #18181b;
+    --canvas-muted: #52525b;
+    --canvas-sans: "Jost", "Avenir Next", "Gill Sans", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--canvas);
+    color: var(--canvas-ink);
+    font-family: var(--canvas-sans);
+    line-height: 1.4;
+  }
+  .canvas { width: 420px; margin: 0 auto; padding: 18px 0 34px; }
+  .chrome {
+    width: 390px; margin: 0 auto 14px; padding: 14px 14px 12px;
+    background: var(--canvas-surface); border: 1px solid var(--canvas-border); border-radius: 10px;
+  }
+  .chrome-kicker {
+    margin: 0 0 10px; font: 500 9.5px/1 var(--canvas-sans); letter-spacing: .22em;
+    text-transform: uppercase; color: var(--canvas-muted);
+  }
+  .segmented { display: grid; grid-template-columns: 1fr 1fr; width: 100%; border: 1px solid var(--canvas-border); border-radius: 8px; overflow: hidden; }
+  .seg-btn {
+    min-height: 44px; border: 0; background: transparent; color: var(--canvas-muted);
+    font: 500 12px/1 var(--canvas-sans); letter-spacing: .08em; cursor: pointer;
+  }
+  .seg-btn + .seg-btn { border-left: 1px solid var(--canvas-border); }
+  .seg-btn[aria-pressed="true"] { background: var(--canvas-ink); color: #fafafa; }
+  .themes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+  .theme-btn {
+    display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 10px;
+    background: transparent; border: 1px solid var(--canvas-border); border-radius: 8px;
+    color: var(--canvas-muted); font: 500 11px/1.1 var(--canvas-sans); cursor: pointer; text-align: left;
+  }
+  .theme-btn[aria-pressed="true"] { border-color: var(--canvas-ink); color: var(--canvas-ink); box-shadow: inset 0 0 0 1px var(--canvas-ink); }
+  .dots { display: inline-flex; flex: 0 0 auto; }
+  .dots i { width: 9px; height: 9px; border-radius: 50%; display: block; border: 1px solid rgb(0 0 0 / .18); }
+  .dots i + i { margin-left: -3px; }
+  .chrome :where(button, a):focus-visible { outline: 2px solid var(--canvas-ink); outline-offset: 2px; }
+
+  /* ---------- Theme roles (copied from elegant-themes.ts) ---------- */
+  .inv {
+    --inv-on-accent: #ffffff;
+    --text: "Cormorant Garamond", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+    --script: "Great Vibes", "Snell Roundhand", "Apple Chancery", cursive;
+    --sans: "Jost", "Avenir Next", "Gill Sans", system-ui, sans-serif;
+    --ink-soft: color-mix(in srgb, var(--inv-ink) 76%, var(--inv-surface));
+    --hair: color-mix(in srgb, var(--inv-dec-1) 62%, transparent);
+    --hair-soft: color-mix(in srgb, var(--inv-dec-2) 82%, transparent);
+    --paper-shadow: 0 1px 0 color-mix(in srgb, var(--inv-ink) 6%, transparent),
+                    0 14px 24px -16px color-mix(in srgb, var(--inv-ink) 38%, transparent);
+    /* Paper tooth: two offset dot grids, never a ruled grid, plus the theme's own warm cast. */
+    --paper-tex:
+      radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--inv-ink) 3%, transparent) .45px, transparent .8px) 0 0 / 3px 3px,
+      radial-gradient(circle at 2px 3px, color-mix(in srgb, var(--inv-dec-2) 12%, transparent) .5px, transparent .9px) 0 0 / 7px 7px,
+      radial-gradient(120% 70% at 18% 0%, color-mix(in srgb, var(--inv-dec-2) 16%, transparent), transparent 62%);
+
+    position: relative; width: 390px; margin: 0 auto; padding: 36px 0 30px;
+    background-color: var(--inv-background);
+    background-image:
+      radial-gradient(140% 60% at 50% 0%, color-mix(in srgb, var(--inv-surface) 66%, transparent), transparent 70%),
+      repeating-linear-gradient(45deg, color-mix(in srgb, var(--inv-ink) 1%, transparent) 0 1px, transparent 1px 6px);
+    color: var(--inv-ink);
+    overflow: hidden;
+  }
+  .inv[data-theme="champagne"] {
+    --inv-background: #f7f0df; --inv-surface: #fffcf2; --inv-soft: #efe2c6;
+    --inv-ink: #2a2318; --inv-accent: #6a4a16;
+    --inv-dec-1: #b08a3c; --inv-dec-2: #d8c48e;
+    --display: "Cormorant Garamond", "Iowan Old Style", Georgia, serif;
+    --numerals: "Cormorant Garamond", "Iowan Old Style", Georgia, serif;
+  }
+  .inv[data-theme="midnight"] {
+    --inv-background: #eef1f5; --inv-surface: #ffffff; --inv-soft: #dde3ec;
+    --inv-ink: #101a2b; --inv-accent: #1e3355;
+    --inv-dec-1: #c6a15b; --inv-dec-2: #8fa3be;
+    --display: "Cinzel Decorative", Copperplate, Georgia, serif;
+    --numerals: "Cinzel Decorative", Copperplate, Georgia, serif;
+  }
+  .inv[data-theme="burgundy"] {
+    --inv-background: #f8f0f0; --inv-surface: #fffcfc; --inv-soft: #eedcdc;
+    --inv-ink: #241417; --inv-accent: #6b1f33;
+    --inv-dec-1: #c09a5a; --inv-dec-2: #b0808c;
+    --display: "Great Vibes", "Snell Roundhand", "Apple Chancery", cursive;
+    --numerals: "Cormorant Garamond", "Iowan Old Style", Georgia, serif;
+  }
+  .inv[data-theme="olive"] {
+    --inv-background: #f5f2e8; --inv-surface: #fffdf7; --inv-soft: #e5e3ce;
+    --inv-ink: #23281c; --inv-accent: #4a5a34;
+    --inv-dec-1: #a8b48a; --inv-dec-2: #c7b98d;
+    --display: "Lora", "Iowan Old Style", Georgia, serif;
+    --numerals: "Lora", "Iowan Old Style", Georgia, serif;
+  }
+
+  /* ---------- Shared paper language ---------- */
+  .inv * { box-sizing: border-box; }
+  .paper { background-color: var(--inv-surface); background-image: var(--paper-tex); }
+  .label {
+    margin: 0; font: 500 9.5px/1.3 var(--sans); letter-spacing: .22em;
+    text-transform: uppercase; color: var(--inv-accent);
+  }
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
+  .inv :where(button, a, textarea, [tabindex]):focus-visible {
+    outline: 2px solid var(--inv-accent); outline-offset: 3px;
+  }
+  .inv ::selection { background: color-mix(in srgb, var(--inv-dec-2) 70%, transparent); }
+
+  .suite { position: relative; display: grid; gap: 18px; padding: 0 12px 6px; }
+  .insert {
+    position: relative; width: 100%; padding: 30px 20px 24px;
+    transform: rotate(var(--tilt, 0deg));
+    background-color: var(--inv-surface); background-image: var(--paper-tex);
+    box-shadow: var(--paper-shadow); color: var(--inv-ink);
+  }
+  .insert-title {
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    margin: 0 0 18px; font: 500 10px/1 var(--sans); letter-spacing: .3em;
+    text-transform: uppercase; color: var(--inv-accent); text-align: center;
+  }
+  .insert-title::before, .insert-title::after {
+    content: ""; width: 30px; height: 4px; flex: 0 0 auto;
+    background-image:
+      radial-gradient(circle, var(--inv-dec-1) 1.5px, transparent 1.7px),
+      linear-gradient(var(--inv-dec-1), var(--inv-dec-1));
+    background-size: 4px 4px, 100% 1px;
+    background-position: right center, left center;
+    background-repeat: no-repeat;
+  }
+  .insert-title::after { transform: scaleX(-1); }
+  .tab {
+    position: absolute; top: -10px; left: 16px; transform: rotate(-2.4deg);
+    background: var(--inv-soft); color: var(--inv-accent);
+    border: 1px solid color-mix(in srgb, var(--inv-dec-1) 55%, transparent);
+    padding: 4px 9px 3px; font: 500 8.5px/1 var(--sans); letter-spacing: .2em;
+    text-transform: uppercase; box-shadow: 0 2px 4px -2px color-mix(in srgb, var(--inv-ink) 35%, transparent);
+  }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 18px; }
+
+  /* One secondary stamp label + one primary ribbon per insert. */
+  .stamp-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    min-height: 44px; padding: 0 13px; border: 1px solid var(--inv-accent);
+    background: transparent; color: var(--inv-accent); cursor: pointer; border-radius: 2px;
+    font: 500 9.5px/1.15 var(--sans); letter-spacing: .17em; text-transform: uppercase;
+    box-shadow: inset 0 0 0 3px var(--inv-surface), inset 0 0 0 4px color-mix(in srgb, var(--inv-accent) 34%, transparent);
+  }
+  .stamp-btn:hover { background: color-mix(in srgb, var(--inv-accent) 7%, transparent); }
+  .stamp-btn:active { transform: translateY(1px); }
+  .ribbon-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    min-height: 44px; padding: 0 22px; border: 0; cursor: pointer;
+    background: var(--inv-accent); color: var(--inv-on-accent);
+    font: 500 10px/1.15 var(--sans); letter-spacing: .19em; text-transform: uppercase;
+    clip-path: polygon(0 0, 100% 0, calc(100% - 10px) 50%, 100% 100%, 0 100%, 10px 50%);
+    box-shadow: 0 8px 16px -10px color-mix(in srgb, var(--inv-ink) 65%, transparent);
+  }
+  .ribbon-btn:hover { background: color-mix(in srgb, var(--inv-accent) 86%, var(--inv-ink)); }
+  .ribbon-btn:active { transform: translateY(1px); }
+  .link-stamp {
+    display: inline-flex; align-items: center; min-height: 44px; padding: 0 2px;
+    background: none; border: 0; cursor: pointer; color: var(--inv-accent);
+    font: 500 9.5px/1.2 var(--sans); letter-spacing: .16em; text-transform: uppercase;
+    text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px;
+  }
+  .status {
+    margin: 10px 0 0; min-height: 14px; text-align: center;
+    font: 500 9.5px/1.3 var(--sans); letter-spacing: .12em; text-transform: uppercase;
+    color: var(--inv-accent);
+  }
+  [hidden] { display: none !important; }
+
+  /* ---------- 1 · Opening: sealed envelope ---------- */
+  .opening { position: relative; height: 330px; }
+  .opening-cap {
+    position: absolute; top: 4px; left: 0; right: 0; margin: 0; text-align: center;
+    font: 500 8.5px/1 var(--sans); letter-spacing: .3em; text-transform: uppercase;
+    color: color-mix(in srgb, var(--inv-ink) 70%, var(--inv-surface));
+  }
+  .envelope {
+    position: absolute; left: 50%; bottom: 58px; width: 292px; height: 196px;
+    transform: translateX(-50%); perspective: 900px;
+  }
+  .env-card {
+    position: absolute; top: -46px; left: 14px; right: 14px; height: 232px; z-index: 0;
+    display: grid; align-content: center; justify-items: center; gap: 7px;
+    padding: 0 16px; text-align: center;
+    border: 1px solid var(--inv-dec-1);
+    background-color: var(--inv-surface); background-image: var(--paper-tex);
+    box-shadow: 0 -1px 0 color-mix(in srgb, var(--inv-ink) 5%, transparent),
+                0 -10px 18px -16px color-mix(in srgb, var(--inv-ink) 45%, transparent);
+    transition: transform .8s cubic-bezier(.2, .7, .2, 1), z-index 0s linear .28s;
+  }
+  .env-card::before { content: ""; position: absolute; inset: 6px; border: 1px solid color-mix(in srgb, var(--inv-dec-2) 75%, transparent); }
+  .env-card-kicker { margin: 0; font: 500 8.5px/1 var(--sans); letter-spacing: .3em; text-transform: uppercase; color: var(--inv-accent); }
+  .env-card-names { margin: 0; font: 400 28px/1.1 var(--script); color: var(--inv-ink); }
+  .env-card-names span { display: block; font: italic 500 12px/1 var(--text); color: var(--inv-dec-1); margin: 4px 0; }
+  .env-card-flourish { width: 72px; height: 12px; color: var(--inv-dec-1); }
+  .envelope[data-open="true"] .env-card { transform: translateY(-58px); z-index: 6; }
+  .env-body {
+    position: absolute; inset: 0; z-index: 2; overflow: hidden;
+    background-color: var(--inv-surface); background-image: var(--paper-tex);
+    border: 1px solid color-mix(in srgb, var(--inv-dec-1) 50%, transparent);
+    box-shadow: 0 2px 0 color-mix(in srgb, var(--inv-ink) 5%, transparent),
+                0 18px 26px -20px color-mix(in srgb, var(--inv-ink) 55%, transparent);
+  }
+  .env-body::before, .env-body::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(to bottom right, transparent 49.5%,
+      color-mix(in srgb, var(--inv-soft) 55%, var(--inv-surface)) 50%);
+  }
+  .env-body::after {
+    background: linear-gradient(to bottom left, transparent 49.5%,
+      color-mix(in srgb, var(--inv-soft) 42%, var(--inv-surface)) 50%);
+  }
+  .env-address { position: absolute; left: 0; right: 0; bottom: 22px; z-index: 3; text-align: center; }
+  .env-to { margin: 0; font: 500 7.5px/1 var(--sans); letter-spacing: .28em; text-transform: uppercase; color: var(--inv-accent); }
+  .env-guest { margin: 6px 0 0; font: 400 21px/1.1 var(--script); color: var(--inv-ink); }
+  .env-flap {
+    position: absolute; left: 0; right: 0; top: 0; height: 106px; z-index: 4;
+    background: color-mix(in srgb, var(--inv-soft) 55%, var(--inv-surface));
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+    transform-origin: 50% 0; transition: transform .8s cubic-bezier(.2, .7, .2, 1);
+    filter: drop-shadow(0 1px 0 color-mix(in srgb, var(--inv-dec-1) 55%, transparent));
+  }
+  /* Opening: the flap folds back above the sheet, behind the card that rises in front. */
+  .envelope[data-open="true"] .env-flap { transform: rotateX(-172deg); }
+  .wax {
+    position: absolute; top: 78px; left: 50%; z-index: 5; width: 56px; height: 56px;
+    transform: translateX(-50%); display: grid; place-items: center;
+    border-radius: 47% 53% 46% 54% / 52% 48% 55% 45%;
+    background: radial-gradient(circle at 34% 30%,
+      color-mix(in srgb, var(--inv-accent) 62%, var(--inv-surface)) 0%,
+      var(--inv-accent) 46%,
+      color-mix(in srgb, var(--inv-accent) 78%, var(--inv-ink)) 100%);
+    color: var(--inv-on-accent);
+    box-shadow: 0 4px 9px -3px color-mix(in srgb, var(--inv-ink) 60%, transparent),
+                inset 0 0 0 1px color-mix(in srgb, var(--inv-ink) 30%, transparent);
+    transition: opacity .35s ease, transform .35s ease;
+  }
+  .wax::before { content: ""; position: absolute; inset: 5px; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--inv-on-accent) 46%, transparent); }
+  .wax span { font: 400 15px/1 var(--script); letter-spacing: .02em; }
+  .envelope[data-open="true"] .wax { opacity: 0; transform: translate(-50%, -14px) scale(.86) rotate(-12deg); }
+  .open-btn { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); }
+
+  /* ---------- 2 · Hero card ---------- */
+  .hero { padding: 40px 20px 30px; text-align: center; --tilt: -.5deg; }
+  .hero::before { content: ""; position: absolute; inset: 9px; border: 1px solid var(--inv-dec-1); pointer-events: none; }
+  .hero::after { content: ""; position: absolute; inset: 13px; border: 1px solid color-mix(in srgb, var(--inv-dec-1) 55%, var(--inv-surface)); pointer-events: none; }
+  .hero-inner { position: relative; z-index: 1; }
+  .corner { position: absolute; width: 44px; height: 44px; color: var(--inv-dec-1); z-index: 2; }
+  .corner.tl { top: 8px; left: 8px; }
+  .corner.tr { top: 8px; right: 8px; transform: scaleX(-1); }
+  .corner.bl { bottom: 8px; left: 8px; transform: scaleY(-1); }
+  .corner.br { bottom: 8px; right: 8px; transform: scale(-1); }
+  .hero-kicker { margin: 0; font: 500 9px/1 var(--sans); letter-spacing: .36em; text-transform: uppercase; color: var(--inv-accent); }
+  .crest { display: flex; align-items: flex-end; justify-content: center; gap: 10px; margin: 18px 0 0; color: var(--inv-dec-1); }
+  .crest .sprig { width: 30px; height: 66px; }
+  .crest .medallion {
+    position: relative; width: 62px; height: 62px; border-radius: 50%;
+    display: grid; place-items: center; color: var(--inv-accent);
+    border: 1px solid var(--inv-dec-1);
+    font: 400 17px/1 var(--display); letter-spacing: .04em;
+  }
+  .crest .medallion::after { content: ""; position: absolute; inset: 4px; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--inv-dec-2) 80%, transparent); }
+  .crest-glyph { display: flex; justify-content: center; margin-top: 10px; color: var(--inv-dec-1); }
+  .crest-glyph svg { width: 62px; height: 40px; }
+  .crest-xv { display: grid; justify-items: center; margin-top: 2px; color: var(--inv-dec-1); }
+  .crest-xv .crest-crown { width: 112px; height: 44px; }
+  .crest-xv .crest-butterfly { width: 24px; height: 19px; margin-bottom: -4px; color: var(--inv-dec-2); transform: rotate(9deg); }
+  .names { margin: 10px 0 0; font: 400 46px/1.02 var(--script); color: var(--inv-ink); }
+  .names .name { display: block; }
+  .names .join { display: block; margin: 4px 0 3px; font: italic 500 18px/1 var(--text); color: var(--inv-dec-1); }
+  .date-plate { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; margin: 22px 2px 0; }
+  .date-side {
+    padding: 7px 0 6px; border-top: 1px solid var(--inv-dec-2); border-bottom: 1px solid var(--inv-dec-2);
+    font: 500 9.5px/1 var(--sans); letter-spacing: .24em; text-transform: uppercase; color: var(--inv-accent);
+  }
+  .date-day { font: 400 44px/1 var(--numerals); color: var(--inv-accent); }
+  .hero-weekday { margin: 8px 0 0; font: italic 500 16px/1 var(--text); color: var(--ink-soft); }
+  .hero-rule { display: flex; justify-content: center; margin: 20px 0 0; color: var(--inv-dec-1); }
+  .hero-rule svg { width: 116px; height: 16px; }
+  .hero-place { margin: 12px 0 0; font: 500 10px/1.4 var(--sans); letter-spacing: .2em; text-transform: uppercase; color: var(--inv-accent); }
+  .hero-place span { color: var(--inv-ink); }
+  .only-xv, .only-boda { display: block; }
+  .inv[data-ocasion="boda"] .only-xv { display: none; }
+  .inv[data-ocasion="xv"] .only-boda { display: none; }
+
+  /* ---------- 3 · Message slip ---------- */
+  .message { padding: 28px 24px 26px; text-align: center; --tilt: .8deg; }
+  .message .tab { left: auto; right: 18px; transform: rotate(2.2deg); }
+  .message-quote { display: block; height: 20px; font: 400 46px/0.6 var(--display); color: var(--inv-dec-1); }
+  .message-text { margin: 8px 0 0; font: italic 500 21px/1.4 var(--text); color: var(--inv-ink); text-wrap: balance; }
+  .message-hashtag { margin: 14px 0 0; font: 500 11px/1 var(--sans); letter-spacing: .16em; color: var(--inv-accent); }
+  .message-sign { margin: 12px 0 0; font: 400 30px/1.1 var(--script); color: var(--inv-accent); }
+
+  /* ---------- 4 · Family ---------- */
+  .family { --tilt: -.7deg; }
+  .crest-pair { display: flex; align-items: center; justify-content: center; gap: 8px; margin: -4px 0 16px; color: var(--inv-dec-1); }
+  .crest-pair svg { width: 68px; height: 46px; }
+  .family-rows { display: grid; gap: 16px; margin: 0; }
+  .family-row { text-align: center; }
+  .family-row dt { margin: 0; }
+  .family-row dd { margin: 6px 0 0; font: 500 19px/1.3 var(--text); color: var(--inv-ink); }
+
+  /* ---------- 5 · Countdown plate ---------- */
+  .countdown { padding: 28px 18px 24px; --tilt: .6deg; background-color: color-mix(in srgb, var(--inv-soft) 46%, var(--inv-surface)); }
+  .countdown::before { content: ""; position: absolute; inset: 6px; border: 1px solid var(--inv-dec-1); opacity: .55; pointer-events: none; }
+  .calendar { width: 210px; margin: 0 auto 16px; }
+  .calendar-head { display: flex; align-items: baseline; justify-content: space-between; padding-bottom: 5px; border-bottom: 1px solid var(--inv-hair-soft); }
+  .calendar-month { font: 500 9px/1 var(--sans); letter-spacing: .24em; text-transform: uppercase; color: var(--inv-accent); }
+  .calendar-year { font: 400 11px/1 var(--numerals); color: var(--ink-soft); letter-spacing: .16em; }
+  .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 1px; margin-top: 6px; }
+  .calendar-grid .dow { padding: 2px 0; text-align: center; font: 500 7px/1 var(--sans); letter-spacing: .08em; color: color-mix(in srgb, var(--inv-ink) 72%, var(--inv-surface)); }
+  .calendar-grid .day { padding: 3px 0 2px; text-align: center; font: 400 10px/1 var(--numerals); color: var(--inv-ink); }
+  .calendar-grid .day.sel { background: var(--inv-accent); color: var(--inv-on-accent); border-radius: 50%; }
+  .count { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .unit {
+    padding: 10px 2px 8px; text-align: center;
+    background: color-mix(in srgb, var(--inv-surface) 80%, var(--inv-soft));
+    border: 1px solid color-mix(in srgb, var(--inv-dec-1) 45%, transparent);
+  }
+  .unit .num { display: block; font: 400 25px/1 var(--numerals); color: var(--inv-accent); letter-spacing: .01em;
+    text-shadow: 0 1px 0 color-mix(in srgb, var(--inv-surface) 90%, transparent); }
+  .unit .unit-label { display: block; margin-top: 5px; font: 500 8px/1 var(--sans); letter-spacing: .18em; text-transform: uppercase; color: var(--inv-ink); }
+  .countdown-date { margin: 14px 0 0; text-align: center; font: italic 500 15px/1.3 var(--text); color: var(--inv-ink); }
+  .countdown-date b { font: 500 10px/1 var(--sans); font-style: normal; letter-spacing: .18em; text-transform: uppercase; color: var(--inv-accent); }
+
+  /* ---------- 6 · Programme ---------- */
+  .program { --tilt: -.4deg; padding-bottom: 26px; }
+  .places { display: grid; gap: 14px; }
+  .place { text-align: center; }
+  .place-name { margin: 6px 0 0; font: 600 19px/1.2 var(--text); color: var(--inv-ink); }
+  .place address { margin: 4px 0 0; font: 400 12.5px/1.45 var(--sans); font-style: normal; color: var(--ink-soft); }
+  .place-time { margin: 6px 0 0; font: 400 15px/1 var(--numerals); color: var(--inv-accent); letter-spacing: .04em; }
+  .place-time small { font: italic 500 12px/1 var(--text); color: var(--ink-soft); letter-spacing: 0; margin-left: 4px; }
+  .fold {
+    position: relative; height: 22px; margin: 18px -20px 14px;
+    background: linear-gradient(to bottom,
+      color-mix(in srgb, var(--inv-ink) 7%, transparent) 0,
+      color-mix(in srgb, var(--inv-ink) 1%, transparent) 38%,
+      color-mix(in srgb, var(--inv-surface) 65%, transparent) 50%,
+      transparent 62%);
+  }
+  .fold::before { content: ""; position: absolute; left: 0; right: 0; top: 48%; height: 1px; background: color-mix(in srgb, var(--inv-dec-2) 80%, transparent); }
+  .stops { list-style: none; margin: 0; padding: 0; }
+  .stop { position: relative; display: grid; grid-template-columns: 60px 1fr; column-gap: 14px; padding-bottom: 14px; }
+  .stop:last-child { padding-bottom: 0; }
+  .stop-time { padding-top: 3px; text-align: right; font: 400 15px/1 var(--numerals); color: var(--inv-accent); }
+  .stop-body { position: relative; padding-left: 14px; border-left: 1px solid var(--inv-hair-soft); }
+  .stop:last-child .stop-body { border-left-color: transparent; }
+  .stop-icon {
+    position: absolute; left: -11px; top: 0; width: 21px; height: 21px; border-radius: 50%;
+    display: grid; place-items: center; background: var(--inv-surface);
+    border: 1px solid color-mix(in srgb, var(--inv-dec-1) 55%, transparent); color: var(--inv-accent);
+  }
+  .stop-icon svg { width: 13px; height: 13px; }
+  .stop-title { margin: 0; font: 600 17px/1.2 var(--text); color: var(--inv-ink); }
+  .stop-note { margin: 3px 0 0; font: 400 13.5px/1.35 var(--text); color: var(--ink-soft); }
+  .program-foot { margin: 18px 0 0; text-align: center; font: italic 500 13px/1.4 var(--text); color: var(--ink-soft); }
+
+  /* ---------- 7 · Map insert ---------- */
+  .map-card { padding-bottom: 0; --tilt: .9deg; }
+  .map-frame { filter: drop-shadow(0 10px 14px color-mix(in srgb, var(--inv-ink) 16%, transparent)); margin: 0 -20px; }
+  .map-sheet {
+    padding: 16px 16px 26px;
+    background-color: color-mix(in srgb, var(--inv-surface) 72%, var(--inv-soft));
+    background-image: var(--paper-tex);
+    -webkit-mask-image: radial-gradient(circle at 50% 100%, transparent 5.2px, #000 5.8px);
+    mask-image: radial-gradient(circle at 50% 100%, transparent 5.2px, #000 5.8px);
+    -webkit-mask-size: 12px 100%; mask-size: 12px 100%;
+    -webkit-mask-repeat: repeat-x; mask-repeat: repeat-x;
+  }
+  .map-svg { display: block; width: 100%; height: auto; }
+  .map-places { display: grid; gap: 12px; margin: 16px 0 0; }
+  .map-place { display: grid; grid-template-columns: 24px 1fr; column-gap: 10px; align-items: start; }
+  .map-pin { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%;
+    background: var(--inv-accent); color: var(--inv-on-accent); font: 500 10px/1 var(--sans); }
+  .map-place-name { margin: 2px 0 0; font: 600 16px/1.2 var(--text); color: var(--inv-ink); }
+  .map-place address { margin: 3px 0 0; font: 400 12px/1.45 var(--sans); font-style: normal; color: var(--ink-soft); }
+  .map-card .actions { margin: 18px -20px 0; padding: 0 16px 26px; }
+  .map-note { margin: 16px 0 0; text-align: center; font: italic 500 13px/1.4 var(--text); color: var(--ink-soft); }
+
+  /* ---------- 8 · Detalles ---------- */
+  .details { --tilt: -.6deg; }
+  .detail-block { text-align: center; }
+  .detail-block + .detail-block { margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--inv-hair-soft); }
+  .detail-value { margin: 7px 0 0; font: 500 22px/1.2 var(--text); color: var(--inv-ink); }
+  .detail-note { margin: 7px 0 0; font: 400 13px/1.45 var(--text); color: var(--ink-soft); }
+  .dress-art { display: flex; justify-content: center; align-items: flex-end; gap: 18px; margin-top: 12px; color: var(--inv-dec-1); }
+  .dress-art svg { width: 42px; height: 52px; }
+  .swatch-row { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 12px; }
+  .swatch { width: 26px; height: 26px; border-radius: 50%; overflow: hidden; background: color-mix(in srgb, var(--inv-dec-2) 75%, var(--inv-soft)); border: 1px solid color-mix(in srgb, var(--inv-dec-2) 90%, transparent); position: relative; }
+  .swatch::after { content: ""; position: absolute; left: 50%; top: -20%; width: 1.5px; height: 140%; background: var(--inv-accent); transform: rotate(45deg); }
+  .swatch-note { font: 500 9px/1.3 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--inv-accent); text-align: left; }
+
+  /* ---------- 9 · Gifts envelope ---------- */
+  .gifts { --tilt: .7deg; }
+  .gift-env { position: relative; margin: 4px -6px 0; padding: 22px 12px 18px; background: color-mix(in srgb, var(--inv-soft) 52%, var(--inv-surface)); border: 1px solid color-mix(in srgb, var(--inv-dec-1) 40%, transparent); }
+  .gift-env::before {
+    content: ""; position: absolute; left: 0; right: 0; top: 0; height: 34px;
+    background: linear-gradient(to bottom right, transparent 49.4%, color-mix(in srgb, var(--inv-soft) 80%, var(--inv-surface)) 50%);
+    border-bottom: 1px solid color-mix(in srgb, var(--inv-dec-1) 30%, transparent);
+  }
+  .store-tiles { position: relative; display: grid; gap: 10px; }
+  .store-tile {
+    display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px;
+    padding: 12px 14px; transform: rotate(-1.2deg);
+    background-color: var(--inv-surface); background-image: var(--paper-tex);
+    border: 1px solid color-mix(in srgb, var(--inv-dec-2) 85%, transparent);
+    box-shadow: 0 4px 10px -8px color-mix(in srgb, var(--inv-ink) 55%, transparent);
+  }
+  .store-tile:nth-child(2) { transform: rotate(1.1deg); }
+  .store-name { margin: 0; font: 500 10px/1 var(--sans); letter-spacing: .22em; text-transform: uppercase; color: var(--inv-accent); }
+  .store-code { margin: 5px 0 0; font: 500 18px/1.1 var(--text); color: var(--inv-ink); }
+  .store-tile .stamp-btn { padding: 0 10px; }
+  .envelope-note { margin: 14px 0 0; text-align: center; font: 400 13px/1.45 var(--text); color: var(--ink-soft); }
+  .transfer { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--inv-hair-soft); }
+  .transfer-data { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; }
+  .transfer-clabe { font: 500 14px/1.3 var(--sans); letter-spacing: .06em; color: var(--inv-ink); }
+  .transfer-holder { margin: 4px 0 0; font: italic 500 12.5px/1.3 var(--text); color: var(--ink-soft); }
+
+  /* ---------- 10 · Lodging postcards ---------- */
+  .lodging { --tilt: -.8deg; }
+  .postcards { display: grid; gap: 14px; }
+  .postcard {
+    position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 62px; gap: 10px;
+    padding: 14px 12px 14px 16px; transform: rotate(1.1deg);
+    background-color: var(--inv-surface); background-image: var(--paper-tex);
+    border: 1px solid color-mix(in srgb, var(--inv-dec-2) 85%, transparent);
+    box-shadow: 0 6px 12px -10px color-mix(in srgb, var(--inv-ink) 55%, transparent);
+  }
+  .postcard:nth-child(2) { transform: rotate(-1deg); }
+  .postcard::before { content: ""; position: absolute; right: 72px; top: 10px; bottom: 10px; width: 1px; background: color-mix(in srgb, var(--inv-dec-2) 70%, transparent); }
+  .postcard-side { position: relative; min-width: 0; padding-right: 4px; }
+  .hotel-art { display: block; margin-bottom: 8px; color: var(--inv-dec-1); }
+  .hotel-art svg { width: 100%; height: 46px; }
+  .hotel-name { margin: 0; font: 600 16px/1.2 var(--text); color: var(--inv-ink); }
+  .hotel-meta { margin: 4px 0 0; font: 400 11.5px/1.4 var(--sans); color: var(--ink-soft); }
+  .hotel-code { margin: 6px 0 0; font: 500 9px/1.2 var(--sans); letter-spacing: .16em; text-transform: uppercase; color: var(--inv-accent); }
+  .postcard-stamp { position: relative; display: grid; align-content: start; justify-items: center; gap: 6px; }
+  .stamp-box { width: 46px; height: 54px; display: grid; place-items: center; border: 1px dashed color-mix(in srgb, var(--inv-dec-1) 60%, transparent); color: var(--inv-accent); }
+  .stamp-box svg { width: 26px; height: 30px; }
+  .postmark { width: 50px; height: 50px; border: 1px solid color-mix(in srgb, var(--inv-dec-2) 80%, transparent); border-radius: 50%; display: grid; place-items: center; text-align: center; font: 500 6.5px/1.25 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--inv-accent); transform: rotate(-8deg); }
+  .postcard-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .postcard-actions .ribbon-btn, .postcard-actions .stamp-btn { max-width: 100%; white-space: normal; text-align: center; }
+  .postcard-actions .stamp-btn, .postcard-actions .ribbon-btn { padding: 0 10px; font-size: 8.5px; letter-spacing: .14em; }
+  .postcard-actions .ribbon-btn { padding: 0 16px; }
+  .shuttle { margin: 16px 0 0; padding-top: 14px; border-top: 1px solid var(--inv-hair-soft); font: italic 500 13px/1.45 var(--text); color: var(--ink-soft); text-align: center; }
+
+  /* ---------- 11 · Streaming frame ---------- */
+  .stream { --tilt: .5deg; }
+  .frame { padding: 9px; background: linear-gradient(150deg, var(--inv-dec-1), color-mix(in srgb, var(--inv-dec-1) 55%, var(--inv-surface)) 60%, var(--inv-dec-1)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--inv-ink) 12%, transparent); }
+  .frame-mat { padding: 8px; background: var(--inv-soft); }
+  .screen { position: relative; overflow: hidden; background: radial-gradient(120% 90% at 50% 15%, color-mix(in srgb, var(--inv-surface) 90%, var(--inv-soft)), color-mix(in srgb, var(--inv-soft) 80%, var(--inv-ink) 20%)); }
+  .screen svg { display: block; width: 100%; height: auto; }
+  .live-plate { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; background: var(--inv-accent); color: var(--inv-on-accent); font: 500 8.5px/1 var(--sans); letter-spacing: .18em; text-transform: uppercase; }
+  .live-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--inv-on-accent); }
+  .frame-plaque { margin: 14px auto 0; width: fit-content; padding: 6px 14px; border: 1px solid color-mix(in srgb, var(--inv-dec-1) 55%, transparent); font: 500 9px/1.3 var(--sans); letter-spacing: .18em; text-transform: uppercase; color: var(--inv-accent); text-align: center; }
+
+  /* ---------- 12 · Record sleeve ---------- */
+  .music { --tilt: -.5deg; }
+  .lp-wrap { position: relative; height: 214px; margin: 2px 0 4px; }
+  .vinyl {
+    position: absolute; left: 142px; top: 12px; width: 188px; height: 188px; border-radius: 50%;
+    background: radial-gradient(circle, color-mix(in srgb, var(--inv-ink) 85%, var(--inv-surface)) 0 30%,
+      color-mix(in srgb, var(--inv-ink) 92%, var(--inv-surface)) 31% 100%);
+    box-shadow: 0 8px 16px -10px color-mix(in srgb, var(--inv-ink) 70%, transparent);
+  }
+  .vinyl::before {
+    content: ""; position: absolute; inset: 10px; border-radius: 50%; opacity: .5;
+    background: repeating-radial-gradient(circle, transparent 0 3px, color-mix(in srgb, var(--inv-dec-2) 45%, transparent) 3px 3.6px);
+  }
+  .vinyl::after { content: ""; position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; background: var(--inv-soft); border: 1px solid color-mix(in srgb, var(--inv-dec-1) 60%, transparent); }
+  .lp {
+    position: absolute; left: 0; top: 0; width: 190px; height: 190px; z-index: 2;
+    display: grid; align-content: center; justify-items: center; text-align: center; padding: 16px;
+    background-color: color-mix(in srgb, var(--inv-dec-2) 34%, var(--inv-surface));
+    background-image: var(--paper-tex);
+    border: 1px solid color-mix(in srgb, var(--inv-dec-1) 60%, transparent);
+    box-shadow: 0 10px 18px -14px color-mix(in srgb, var(--inv-ink) 65%, transparent);
+  }
+  .lp-kicker { margin: 0; font: 500 8px/1 var(--sans); letter-spacing: .3em; text-transform: uppercase; color: var(--inv-accent); }
+  .lp-title { margin: 10px 0 8px; font: 400 34px/1.05 var(--script); color: var(--inv-ink); }
+  .lp-meta { margin: 0; font: 500 7.5px/1.6 var(--sans); letter-spacing: .18em; text-transform: uppercase; color: var(--inv-accent); }
+  .lp-wrap .lp-num { position: absolute; left: 10px; top: 14px; font: 400 9px/1 var(--numerals); color: var(--inv-accent); }
+  .tracks { list-style: none; margin: 6px 0 0; padding: 0; }
+  .track { display: grid; grid-template-columns: 20px 1fr auto; align-items: baseline; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--inv-hair-soft); }
+  .track:last-child { border-bottom: 0; }
+  .track-n { font: 400 10px/1 var(--numerals); color: var(--inv-dec-1); }
+  .track-title { font: 500 15px/1.25 var(--text); color: var(--inv-ink); }
+  .track-artist { font: 400 11px/1.2 var(--sans); color: var(--ink-soft); text-align: right; }
+
+  /* ---------- 13 · Gallery polaroids ---------- */
+  .gallery { --tilt: .6deg; padding-bottom: 30px; }
+  .polaroids { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 10px; padding: 2px 2px 0; }
+  .polaroid {
+    position: relative; display: block; width: 100%; padding: 7px 7px 0; border: 0; cursor: pointer;
+    background: var(--inv-surface); color: var(--inv-ink); text-align: center;
+    box-shadow: 0 5px 12px -8px color-mix(in srgb, var(--inv-ink) 60%, transparent);
+    transform: rotate(var(--rot, 0deg));
+  }
+  .polaroid:nth-child(1) { --rot: -1.8deg; }
+  .polaroid:nth-child(2) { --rot: 1.4deg; }
+  .polaroid:nth-child(3) { --rot: 1.1deg; }
+  .polaroid:nth-child(4) { --rot: -1.2deg; }
+  .polaroid:nth-child(5) { --rot: -0.7deg; }
+  .polaroid:nth-child(6) { --rot: 1.8deg; }
+  .polaroid:hover .photo, .polaroid:focus-visible .photo { filter: brightness(1.04); }
+  .tape {
+    position: absolute; top: -7px; left: 50%; width: 46px; height: 15px; transform: translateX(-50%) rotate(-3deg);
+    background: color-mix(in srgb, var(--inv-dec-2) 52%, var(--inv-surface));
+    opacity: .85;
+    box-shadow: 0 1px 2px color-mix(in srgb, var(--inv-ink) 16%, transparent);
+  }
+  .tape::after { content: ""; position: absolute; inset: 2px 4px; border-left: 1px solid color-mix(in srgb, var(--inv-surface) 55%, transparent); border-right: 1px solid color-mix(in srgb, var(--inv-surface) 55%, transparent); }
+  .photo { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 1 / 1; overflow: hidden; color: var(--inv-accent); }
+  .photo svg { width: 46%; height: 46%; }
+  .photo-a { background: radial-gradient(120% 100% at 22% 12%, color-mix(in srgb, var(--inv-dec-2) 58%, var(--inv-surface)), color-mix(in srgb, var(--inv-soft) 65%, var(--inv-surface))); }
+  .photo-b { background: linear-gradient(135deg, color-mix(in srgb, var(--inv-dec-1) 28%, var(--inv-surface)), color-mix(in srgb, var(--inv-soft) 72%, var(--inv-surface)) 65%); }
+  .photo-c { background: radial-gradient(90% 90% at 70% 80%, color-mix(in srgb, var(--inv-dec-1) 24%, var(--inv-surface)), color-mix(in srgb, var(--inv-surface) 60%, var(--inv-soft))); }
+  .photo-d { background: linear-gradient(200deg, color-mix(in srgb, var(--inv-soft) 85%, var(--inv-surface)), color-mix(in srgb, var(--inv-dec-2) 40%, var(--inv-surface))); }
+  .photo-e { background: radial-gradient(110% 110% at 30% 70%, color-mix(in srgb, var(--inv-dec-2) 46%, var(--inv-surface)), color-mix(in srgb, var(--inv-dec-1) 16%, var(--inv-surface))); }
+  .photo-f { background: linear-gradient(160deg, color-mix(in srgb, var(--inv-dec-1) 20%, var(--inv-surface)), color-mix(in srgb, var(--inv-soft) 78%, var(--inv-surface)) 70%); }
+  .polaroid-cap { display: block; padding: 6px 2px 8px; font: italic 500 12.5px/1.2 var(--text); color: var(--inv-ink); }
+  .gallery-note { margin: 14px 0 0; text-align: center; font: italic 500 12.5px/1.4 var(--text); color: var(--ink-soft); }
+
+  .lightbox { width: 340px; padding: 14px 14px 12px; border: 1px solid var(--inv-dec-1); background: var(--inv-surface); color: var(--inv-ink); box-shadow: 0 24px 50px -20px rgb(0 0 0 / .5); }
+  .lightbox::backdrop { background: color-mix(in srgb, var(--inv-ink) 55%, transparent); }
+  .lightbox figure { margin: 0; }
+  .lightbox .photo { aspect-ratio: 1 / 1; }
+  .lightbox figcaption { margin: 10px 0 12px; text-align: center; font: italic 500 15px/1.3 var(--text); color: var(--inv-ink); }
+  .lightbox .stamp-btn { display: flex; margin: 0 auto; }
+
+  /* ---------- 14 · RSVP ---------- */
+  .rsvp { --tilt: -.5deg; padding-bottom: 26px; }
+  .rsvp::before { content: ""; position: absolute; inset: 7px; border: 1px dashed color-mix(in srgb, var(--inv-dec-1) 45%, transparent); pointer-events: none; }
+  .rsvp-head { position: relative; display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--inv-hair-soft); }
+  .rsvp-script { margin: 0; font: 400 24px/1 var(--script); color: var(--inv-accent); }
+  .rsvp-deadline { margin: 0; font: 500 8px/1.3 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-soft); text-align: right; max-width: 150px; }
+  .rsvp-to { margin: 14px 0 0; text-align: center; font: 400 13px/1.35 var(--text); color: var(--ink-soft); }
+  .rsvp-to span { display: block; margin-top: 3px; font: 500 17px/1.25 var(--text); color: var(--inv-ink); }
+  .choice { display: grid; gap: 8px; margin-top: 18px; }
+  .choice-label { margin: 0 0 2px; }
+  .choice-btn {
+    display: grid; grid-template-columns: 38px 1fr; align-items: center; gap: 12px; width: 100%;
+    min-height: 62px; padding: 9px 14px 9px 10px; cursor: pointer; text-align: left;
+    background: color-mix(in srgb, var(--inv-surface) 92%, var(--inv-soft));
+    border: 1px solid color-mix(in srgb, var(--inv-dec-1) 45%, transparent); color: var(--inv-ink);
+  }
+  .choice-btn:hover { border-color: var(--inv-accent); }
+  .choice-btn[aria-pressed="true"] { border-color: var(--inv-accent); box-shadow: inset 0 0 0 1px var(--inv-accent); background: color-mix(in srgb, var(--inv-accent) 8%, var(--inv-surface)); }
+  .choice-glyph {
+    display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%;
+    border: 1px solid currentColor; color: var(--inv-accent); opacity: .38; font: 500 14px/1 var(--sans);
+  }
+  .choice-btn[aria-pressed="true"] .choice-glyph { opacity: 1; background: var(--inv-accent); border-color: var(--inv-accent); color: var(--inv-on-accent); }
+  .choice-text b { display: block; font: 500 15px/1.2 var(--text); }
+  .choice-text small { display: block; margin-top: 3px; font: 400 11px/1.3 var(--sans); color: var(--ink-soft); }
+  .stepper-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 18px; }
+  .stepper { display: flex; align-items: center; border: 1px solid var(--inv-accent); }
+  .stepper button { width: 44px; height: 44px; border: 0; background: transparent; color: var(--inv-accent); font: 400 20px/1 var(--sans); cursor: pointer; }
+  .stepper button:hover { background: color-mix(in srgb, var(--inv-accent) 8%, transparent); }
+  .stepper button:disabled { opacity: .35; cursor: default; }
+  .stepper output { min-width: 38px; text-align: center; font: 500 17px/1 var(--numerals); color: var(--inv-ink); }
+  .field { display: block; margin-top: 14px; }
+  .field > span { display: block; margin-bottom: 7px; font: 500 8.5px/1.3 var(--sans); letter-spacing: .2em; text-transform: uppercase; color: var(--inv-accent); }
+  .field textarea {
+    display: block; width: 100%; min-height: 58px; padding: 9px 11px; resize: vertical;
+    color: var(--inv-ink);
+    font: 400 16px/1.45 var(--text);
+    background-color: color-mix(in srgb, var(--inv-surface) 94%, var(--inv-soft));
+    border: 1px solid color-mix(in srgb, var(--inv-dec-1) 40%, transparent); border-radius: 2px;
+    background-image: repeating-linear-gradient(0deg, transparent 0 26px, color-mix(in srgb, var(--inv-dec-2) 45%, transparent) 26px 27px);
+  }
+  .field textarea::placeholder { color: color-mix(in srgb, var(--inv-ink) 66%, var(--inv-surface)); }
+  .form-error { margin: 12px 0 0; padding: 8px 10px; border-left: 2px solid var(--inv-accent); background: color-mix(in srgb, var(--inv-accent) 7%, transparent); font: 500 12px/1.35 var(--sans); color: var(--inv-ink); }
+  .rsvp-actions { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-top: 18px; }
+  .rsvp-actions .ribbon-btn { width: 100%; }
+  .rsvp-foot { margin: 10px 0 0; text-align: center; font: italic 500 12px/1.4 var(--text); color: var(--ink-soft); }
+  .thanks { padding: 8px 2px 2px; text-align: center; }
+  .thanks-seal { width: 52px; height: 52px; margin: 0 auto; display: grid; place-items: center; border-radius: 50%; background: var(--inv-accent); color: var(--inv-on-accent); font: 500 22px/1 var(--sans); box-shadow: inset 0 0 0 3px var(--inv-surface), inset 0 0 0 4px color-mix(in srgb, var(--inv-on-accent) 40%, transparent); }
+  .thanks-kicker { margin: 14px 0 0; font: 400 26px/1 var(--script); color: var(--inv-accent); }
+  .thanks-title { margin: 8px 0 0; font: 600 20px/1.25 var(--text); color: var(--inv-ink); }
+  .thanks-title:focus-visible { outline: 2px solid var(--inv-accent); outline-offset: 4px; }
+  .thanks-text { margin: 10px 0 0; font: 400 13px/1.5 var(--text); color: var(--ink-soft); }
+  .thanks-actions { margin-top: 14px; }
+
+  /* ---------- 15 · Pass ---------- */
+  .pass-wrap { --tilt: .8deg; padding: 0; background: none; box-shadow: none; }
+  .ticket-frame { filter: drop-shadow(0 10px 14px color-mix(in srgb, var(--inv-ink) 22%, transparent)); }
+  .ticket {
+    position: relative; display: grid; grid-template-columns: 1fr 118px;
+    background-color: var(--inv-surface); background-image: var(--paper-tex);
+    -webkit-mask-image: radial-gradient(circle 8px at 0 62%, transparent 97%, #000 100%),
+                        radial-gradient(circle 8px at 100% 62%, transparent 97%, #000 100%);
+    mask-image: radial-gradient(circle 8px at 0 62%, transparent 97%, #000 100%),
+                radial-gradient(circle 8px at 100% 62%, transparent 97%, #000 100%);
+    -webkit-mask-composite: source-in; mask-composite: intersect;
+  }
+  .ticket-main { padding: 20px 0 20px 20px; }
+  .ticket-name { margin: 8px 0 0; font: 400 24px/1.1 var(--script); color: var(--inv-ink); }
+  .ticket-meta { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; gap: 18px; margin: 14px 0 0; }
+  .ticket-meta dt { margin: 0; font: 500 7.5px/1.2 var(--sans); letter-spacing: .16em; text-transform: uppercase; color: var(--ink-soft); }
+  .ticket-meta dd { margin: 4px 0 0; font: 400 15px/1 var(--numerals); color: var(--inv-accent); }
+  .ticket-stub { position: relative; padding: 16px 12px; display: grid; align-content: center; justify-items: center; gap: 8px; border-left: 1px dashed color-mix(in srgb, var(--inv-dec-1) 65%, transparent); }
+  .ticket-stub::before, .ticket-stub::after { content: ""; position: absolute; left: -5px; width: 9px; height: 9px; border-radius: 50%; background: var(--inv-background); }
+  .ticket-stub::before { top: -5px; }
+  .ticket-stub::after { bottom: -5px; }
+  .qr { width: 82px; height: 82px; color: var(--inv-ink); }
+  .ticket-code { margin: 0; font: 500 7.5px/1.2 var(--sans); letter-spacing: .18em; text-transform: uppercase; color: var(--inv-accent); }
+  .ticket-foot { margin: 14px 0 0; text-align: center; font: 500 9px/1.3 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-soft); }
+
+  /* ---------- 16 · Guestbook ---------- */
+  .guestbook { --tilt: -.6deg; }
+  .signatures { display: grid; gap: 10px; }
+  .signature {
+    margin: 0; padding: 12px 14px; position: relative;
+    background: color-mix(in srgb, var(--inv-surface) 70%, var(--inv-soft));
+    border: 1px solid color-mix(in srgb, var(--inv-dec-2) 75%, transparent);
+    transform: rotate(-.9deg);
+  }
+  .signature:nth-child(2) { transform: rotate(.8deg); }
+  .signature:nth-child(3) { transform: rotate(-.4deg); }
+  .signature-text { margin: 0; font: italic 500 15px/1.45 var(--text); color: var(--inv-ink); }
+  .signature-meta { margin: 7px 0 0; font: 500 8px/1.2 var(--sans); letter-spacing: .16em; text-transform: uppercase; color: var(--inv-accent); }
+  .signature p, .signature footer { margin: 0; }
+  .signature .signature-meta { margin-top: 7px; }
+  .compose { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--inv-hair-soft); }
+  .compose .field { margin-top: 0; }
+  .compose .stamp-btn { margin-top: 10px; }
+
+  /* ---------- 17 · Guest album ---------- */
+  .album { --tilt: .5deg; }
+  .album-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 14px; }
+  .album-strip .photo { aspect-ratio: 4 / 3; }
+  .album-strip .photo svg { width: 40%; height: 40%; }
+  .album-tag { margin: 0; text-align: center; font: 400 26px/1 var(--script); color: var(--inv-accent); }
+  .album-note { margin: 8px 0 0; text-align: center; font: 400 13px/1.45 var(--text); color: var(--ink-soft); }
+
+  /* ---------- 18 · WhatsApp note ---------- */
+  .contact { --tilt: -.9deg; padding: 18px 18px 16px; background: var(--inv-soft); box-shadow: var(--paper-shadow); }
+  .contact::before { content: ""; position: absolute; inset: 5px; border: 1px solid color-mix(in srgb, var(--inv-surface) 80%, transparent); pointer-events: none; }
+  .contact-inner { position: relative; display: flex; align-items: center; gap: 12px; }
+  .contact-icon { flex: 0 0 auto; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--inv-accent); color: var(--inv-accent); }
+  .contact-icon svg { width: 17px; height: 17px; }
+  .contact-text { flex: 1 1 auto; }
+  .contact-line { margin: 0; font: 400 13.5px/1.4 var(--text); color: var(--inv-ink); }
+  .contact-line b { font-weight: 600; }
+  .contact-phone {
+    display: inline-flex; align-items: center; min-height: 44px; margin-top: 2px; padding: 0;
+    background: transparent; border: 0; cursor: pointer;
+    font: 500 9.5px/1 var(--sans); letter-spacing: .16em; text-transform: uppercase; color: var(--inv-accent);
+    text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px;
+    text-decoration-color: color-mix(in srgb, var(--inv-accent) 55%, transparent);
+  }
+  .contact-phone:hover { text-decoration-color: var(--inv-accent); }
+
+  /* ---------- 19 · Closing ---------- */
+  .closing { text-align: center; padding: 34px 22px 26px; --tilt: 0deg; }
+  .closing-seal {
+    width: 54px; height: 54px; margin: 0 auto 16px; display: grid; place-items: center; border-radius: 50%;
+    border: 1px solid var(--inv-dec-1); color: var(--inv-accent); font: 400 16px/1 var(--display);
+    position: relative;
+  }
+  .closing-seal::after { content: ""; position: absolute; inset: 4px; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--inv-dec-2) 80%, transparent); }
+  .closing-title { margin: 0; font: 400 34px/1.1 var(--script); color: var(--inv-ink); }
+  .closing-text { margin: 10px 0 0; font: 500 12px/1.5 var(--sans); letter-spacing: .06em; color: var(--ink-soft); }
+  .closing-rule { display: flex; justify-content: center; margin: 16px 0; color: var(--inv-dec-1); }
+  .closing-rule svg { width: 90px; height: 14px; }
+  .brand-link {
+    display: inline-flex; align-items: baseline; justify-content: center; gap: 5px; min-height: 44px;
+    font: 500 11px/1 var(--sans); letter-spacing: .02em; color: var(--ink-soft);
+    text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px;
+    text-decoration-color: color-mix(in srgb, var(--inv-ink) 35%, transparent);
+  }
+  .brand-link b { font-weight: 600; color: var(--inv-accent); }
+
+  /* ---------- Prototype note (outside the invitation) ---------- */
+  .proto-note { width: 390px; margin: 14px auto 0; font: 400 11px/1.5 var(--canvas-sans); color: var(--canvas-muted); text-align: center; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .inv *, .inv *::before, .inv *::after {
+      animation-duration: .01ms !important; animation-iteration-count: 1 !important;
+      transition-duration: .01ms !important; scroll-behavior: auto !important;
+    }
+  }
+</style>
+</head>
+<body>
+
+<!-- Original inline artwork: ornaments, itinerary glyphs and gallery motifs. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="orn-corner" viewBox="0 0 46 46" fill="none" stroke="currentColor" stroke-linecap="round">
+      <path d="M8 40V18c0-6 4-10 10-10h22" stroke-width="1"/>
+      <path d="M8 26c5 0 9-3 9-8 0-3-2-5-5-5s-4 2-4 4 1.5 3 3 3" stroke-width=".9"/>
+      <path d="M24 8c1-3 4-5 7-4-1 3-4 5-7 4z" fill="currentColor" stroke="none" opacity=".9"/>
+      <path d="M8 24c-3-1-5-4-4-7 3 1 5 4 4 7z" fill="currentColor" stroke="none" opacity=".9"/>
+    </symbol>
+
+    <symbol id="olive-sprig" viewBox="0 0 34 76">
+      <path d="M26 74C12 60 10 38 17 6" fill="none" stroke="currentColor" stroke-width=".9" stroke-linecap="round"/>
+      <g fill="currentColor" opacity=".92">
+        <ellipse cx="12" cy="58" rx="6" ry="2.6" transform="rotate(-38 12 58)"/>
+        <ellipse cx="9" cy="46" rx="6" ry="2.6" transform="rotate(-56 9 46)"/>
+        <ellipse cx="10" cy="34" rx="6" ry="2.6" transform="rotate(-72 10 34)"/>
+        <ellipse cx="14" cy="22" rx="5.4" ry="2.4" transform="rotate(-84 14 22)"/>
+        <ellipse cx="21" cy="52" rx="5.4" ry="2.4" transform="rotate(34 21 52)"/>
+        <ellipse cx="19" cy="40" rx="5.4" ry="2.4" transform="rotate(18 19 40)"/>
+        <ellipse cx="18" cy="28" rx="5" ry="2.2" transform="rotate(4 18 28)"/>
+        <circle cx="17" cy="63" r="3.3"/>
+        <circle cx="24" cy="70" r="2.9"/>
+      </g>
+    </symbol>
+
+    <symbol id="rings" viewBox="0 0 64 44" fill="none" stroke="currentColor">
+      <circle cx="25" cy="24" r="13" stroke-width="1.2" opacity=".9"/>
+      <circle cx="39" cy="24" r="13" stroke-width="1.2"/>
+      <path d="M44 8l4 4-4 4-4-4z" fill="currentColor" stroke="none"/>
+    </symbol>
+
+    <symbol id="floral-crown" viewBox="0 0 120 46" fill="none" stroke="currentColor">
+      <path d="M10 42C26 12 94 12 110 42" stroke-width="1" opacity=".85"/>
+      <g fill="currentColor" stroke="none" opacity=".85">
+        <ellipse cx="22" cy="32" rx="5" ry="2.4" transform="rotate(-42 22 32)"/>
+        <ellipse cx="30" cy="24" rx="5" ry="2.4" transform="rotate(-28 30 24)"/>
+        <ellipse cx="98" cy="32" rx="5" ry="2.4" transform="rotate(42 98 32)"/>
+        <ellipse cx="90" cy="24" rx="5" ry="2.4" transform="rotate(28 90 24)"/>
+      </g>
+      <g stroke-width="1">
+        <circle cx="60" cy="18" r="6.4"/>
+        <path d="M60 11.6c3.2 2.2 3.2 5.4 0 7.6-3.2-2.2-3.2-5.4 0-7.6z" stroke-width=".8"/>
+        <circle cx="39" cy="25" r="4.8"/>
+        <path d="M39 20.2c2.4 1.7 2.4 4 0 5.7-2.4-1.7-2.4-4 0-5.7z" stroke-width=".7"/>
+        <circle cx="81" cy="25" r="4.8"/>
+        <path d="M81 20.2c2.4 1.7 2.4 4 0 5.7-2.4-1.7-2.4-4 0-5.7z" stroke-width=".7"/>
+      </g>
+    </symbol>
+
+    <symbol id="butterfly" viewBox="0 0 44 34" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M22 12.5c-2.6-6.4-9.6-9.2-13.4-5.3-3.3 3.3.7 9.9 8.4 11.7" stroke-width="1.1"/>
+      <path d="M22 12.5c2.6-6.4 9.6-9.2 13.4-5.3 3.3 3.3-.7 9.9-8.4 11.7" stroke-width="1.1"/>
+      <path d="M22 12.5v14" stroke-width="1.1"/>
+      <path d="M22 12.5c-1.2-1.8-1.6-3.9-1.2-5.7M22 12.5c1.2-1.8 1.6-3.9 1.2-5.7" stroke-width=".85"/>
+      <g fill="currentColor" stroke="none" opacity=".45">
+        <ellipse cx="13" cy="15.5" rx="3" ry="2.1"/>
+        <ellipse cx="31" cy="15.5" rx="3" ry="2.1"/>
+      </g>
+    </symbol>
+
+    <symbol id="flourish" viewBox="0 0 116 16" fill="none" stroke="currentColor" stroke-linecap="round">
+      <path d="M6 8h36M74 8h36" stroke-width=".8"/>
+      <path d="M58 2v12M48 8h20" stroke-width="1"/>
+      <path d="M52 3.4 64 12.6M64 3.4 52 12.6" stroke-width=".6" opacity=".7"/>
+      <circle cx="58" cy="8" r="2.6" fill="none" stroke-width=".9"/>
+    </symbol>
+
+    <symbol id="crest-pair" viewBox="0 0 68 46" fill="none" stroke="currentColor">
+      <path d="M12 6h16v13c0 6-8 10-8 10s-8-4-8-10z" stroke-width="1"/>
+      <path d="M40 6h16v13c0 6-8 10-8 10s-8-4-8-10z" stroke-width="1"/>
+      <circle cx="27" cy="31" r="5.2" stroke-width="1"/>
+      <circle cx="41" cy="31" r="5.2" stroke-width="1"/>
+      <path d="M41 10l2.6 2.6L41 15.2l-2.6-2.6z" fill="currentColor" stroke="none"/>
+    </symbol>
+
+    <symbol id="g-church" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 2.6v4.2M10 4.6h4" stroke-width="1.1"/>
+      <path d="M5 21v-8.2l7-4 7 4V21z" stroke-width="1"/>
+      <path d="M10 21v-4.6a2 2 0 0 1 4 0V21" stroke-width="1"/>
+    </symbol>
+    <symbol id="g-glass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4.5 5h13l-6.5 7z" stroke-width="1"/>
+      <path d="M11 12v6.5M8 19.5h6" stroke-width="1"/>
+      <path d="M18.5 4.5l2 2" stroke-width=".7" opacity=".6"/>
+    </symbol>
+    <symbol id="g-plate" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round">
+      <circle cx="12.4" cy="13" r="6.2" stroke-width="1"/>
+      <circle cx="12.4" cy="13" r="3.2" stroke-width=".8"/>
+      <path d="M5 3.4v4.4M7 3.4v4.4M6 7.8V20" stroke-width="1"/>
+      <path d="M18.6 3.4c1.5 2.1 1.5 5.1 0 7.2V20" stroke-width="1"/>
+    </symbol>
+    <symbol id="g-music" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M9.4 18.2V6.4l9-2v11.4" stroke-width="1"/>
+      <circle cx="7.2" cy="18.2" r="2.3" stroke-width="1"/>
+      <circle cx="16.2" cy="15.8" r="2.3" stroke-width="1"/>
+      <path d="M9.4 9.2l9-2" stroke-width=".8"/>
+    </symbol>
+    <symbol id="g-toast" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M9 4h6v7.4a3 3 0 0 1-6 0z" stroke-width="1"/>
+      <path d="M12 14.6v4.9M9.2 19.5h5.6" stroke-width="1"/>
+      <path d="M9.2 7h5.6" stroke-width=".7" opacity=".55"/>
+      <circle cx="18.4" cy="6.2" r=".9" stroke-width=".8"/>
+      <circle cx="19.6" cy="10" r="1.2" stroke-width=".8"/>
+    </symbol>
+    <symbol id="g-sparkles" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M11 3.2l1.6 4.6 4.6 1.6-4.6 1.6L11 15.6 9.4 11 4.8 9.4l4.6-1.6z" stroke-width="1"/>
+      <path d="M18 15.2l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z" stroke-width=".9"/>
+    </symbol>
+
+    <symbol id="m-rings" viewBox="0 0 48 48" fill="none" stroke="currentColor">
+      <circle cx="18" cy="26" r="9.6" stroke-width="1.2"/>
+      <circle cx="30" cy="26" r="9.6" stroke-width="1.2"/>
+      <path d="M34 12l3 3-3 3-3-3z" fill="currentColor" stroke="none"/>
+    </symbol>
+    <symbol id="m-olive" viewBox="0 0 48 48">
+      <path d="M34 42C22 32 20 18 26 6" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/>
+      <g fill="currentColor" opacity=".9">
+        <ellipse cx="20" cy="32" rx="5.4" ry="2.3" transform="rotate(-38 20 32)"/>
+        <ellipse cx="18" cy="23" rx="5.4" ry="2.3" transform="rotate(-58 18 23)"/>
+        <ellipse cx="20" cy="15" rx="4.8" ry="2.1" transform="rotate(-78 20 15)"/>
+        <ellipse cx="28" cy="26" rx="4.8" ry="2.1" transform="rotate(26 28 26)"/>
+        <circle cx="26" cy="38" r="2.6"/>
+      </g>
+    </symbol>
+    <symbol id="m-church" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M24 10v8M20 14h8" stroke-width="1.2"/>
+      <path d="M13 40V24l11-7 11 7v16z" stroke-width="1.2"/>
+      <path d="M21 40v-7a3 3 0 0 1 6 0v7" stroke-width="1.2"/>
+      <path d="M13 40h22" stroke-width="1"/>
+    </symbol>
+    <symbol id="m-cake" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 40h24M14 40V30h20v10M14 30v-7h20v7M14 23v-6h20v6" stroke-width="1.2"/>
+      <path d="M24 17v-5M24 9v2" stroke-width="1.1"/>
+      <path d="M19 12c0 2 1.6 3 2.5 4M29 12c0 2-1.6 3-2.5 4" stroke-width=".8" opacity=".6"/>
+    </symbol>
+    <symbol id="m-dance" viewBox="0 0 48 48">
+      <g fill="currentColor" stroke="none" opacity=".82">
+        <circle cx="17" cy="12.5" r="3.1"/>
+        <path d="M17 16.6c2.6 3 2.6 7 1 10l-2.2 9.4-2.2 8h12.4l-1.6-8.6c1.8-4 1.8-12 .2-15.2z"/>
+        <circle cx="31" cy="15" r="2.8"/>
+        <path d="M31 18.6c1.8 3 1.6 7 .4 10l-1.2 15.4h7l-1.6-15c1.6-3 1.4-7.4-.2-10.4z"/>
+      </g>
+      <path d="M19.4 21.6l10-1.6" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="m-bouquet" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-linecap="round">
+      <path d="M24 42V26M24 28c-7-1-10-7-9-13M24 28c7-1 10-7 9-13" stroke-width="1.1"/>
+      <circle cx="16" cy="13" r="4.2" stroke-width="1.1"/>
+      <circle cx="24" cy="8.6" r="4.8" stroke-width="1.1"/>
+      <circle cx="32" cy="14" r="4" stroke-width="1.1"/>
+      <path d="M16 13a2 2 0 1 1 2 2M24 8.6a2.2 2.2 0 1 1 2.2 2.2" stroke-width=".7" opacity=".7"/>
+    </symbol>
+    <symbol id="m-crown" viewBox="0 0 48 48" fill="none" stroke="currentColor">
+      <path d="M11 36c3-11 23-11 26 0" stroke-width="1.2" stroke-linecap="round"/>
+      <circle cx="16" cy="28" r="3.4" stroke-width="1.1"/>
+      <circle cx="24" cy="23" r="4.2" stroke-width="1.1"/>
+      <circle cx="32" cy="28" r="3.4" stroke-width="1.1"/>
+      <g fill="currentColor" opacity=".85">
+        <ellipse cx="11" cy="32" rx="3.4" ry="1.6" transform="rotate(-40 11 32)"/>
+        <ellipse cx="37" cy="32" rx="3.4" ry="1.6" transform="rotate(40 37 32)"/>
+      </g>
+    </symbol>
+    <symbol id="m-rose" viewBox="0 0 48 48" fill="none" stroke="currentColor">
+      <path d="M24 30v12M24 36c-4 0-7-2-8-5M24 38c4 0 7-2 8-5" stroke-width="1.1" stroke-linecap="round"/>
+      <path d="M24 12c5 0 9 4 9 9s-4 9-9 9-9-4-9-9 4-9 9-9z" stroke-width="1.2"/>
+      <path d="M24 17c2.6 0 4.4 1.8 4.4 4.4S26.6 26 24 26s-4.4-1.8-4.4-4.6S21.4 17 24 17z" stroke-width="1"/>
+      <path d="M24 20.4c1 0 1.8.8 1.8 1.8S25 24 24 24" stroke-width=".8"/>
+    </symbol>
+    <symbol id="m-dress" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-linejoin="round">
+      <path d="M19 10h10l-1.4 7 6.4 15c-5 3-15 3-20 0l6.4-15z" stroke-width="1.2"/>
+      <path d="M19 10h10M22 10v7M26 10v7" stroke-width=".9"/>
+      <path d="M18 32c2 2 4-1 6 1s4-1 6 1" stroke-width=".8" opacity=".7"/>
+    </symbol>
+    <symbol id="m-butterfly" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-linecap="round">
+      <path d="M24 16C19 6 8 5 6 12s6 14 15 15" stroke-width="1.2"/>
+      <path d="M24 16c5-10 16-11 18-4s-6 14-15 15" stroke-width="1.2"/>
+      <path d="M24 17v16M24 17c-2-2-3-5-3-7M24 17c2-2 3-5 3-7" stroke-width="1"/>
+    </symbol>
+    <symbol id="m-lanterns" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-linecap="round">
+      <path d="M12 5v6M24 3v6M36 6v5" stroke-width="1"/>
+      <rect x="8.6" y="11" width="7" height="10" rx="2.4" stroke-width="1.1"/>
+      <rect x="20.4" y="9" width="7.4" height="11" rx="2.6" stroke-width="1.1"/>
+      <rect x="32.6" y="11" width="7" height="9" rx="2.4" stroke-width="1.1"/>
+      <path d="M12 21v5M24 20v5M36 20v5" stroke-width=".8"/>
+      <path d="M10 28c0 3 4 3 4 0M22 27c0 3 4 3 4 0M34 28c0 3 4 3 4 0" stroke-width=".8" opacity=".7"/>
+    </symbol>
+    <symbol id="m-shoes" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-linejoin="round">
+      <path d="M6 34h14l-2-6-4-1-4-4H8z" stroke-width="1.2"/>
+      <path d="M24 34h18l-3-7-5 1-3-4-4 2z" stroke-width="1.2"/>
+      <path d="M9 28h6M27 28h7" stroke-width=".8" opacity=".7"/>
+      <path d="M6 34h36" stroke-width="1.1"/>
+    </symbol>
+    <symbol id="m-glass" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M10 8h16l-8 11z" stroke-width="1.2"/>
+      <path d="M18 19v13M12 40h12" stroke-width="1.2"/>
+      <path d="M34 12l6 6M40 12l-6 6" stroke-width="1"/>
+    </symbol>
+    <symbol id="m-camera" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-linejoin="round">
+      <rect x="7" y="15" width="34" height="23" rx="3" stroke-width="1.2"/>
+      <circle cx="24" cy="26.5" r="6" stroke-width="1.1"/>
+      <path d="M17 15l3-4h8l3 4" stroke-width="1.1"/>
+      <circle cx="34.5" cy="21" r="1.4" fill="currentColor" stroke="none"/>
+    </symbol>
+    <symbol id="g-whatsapp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M20 12a8 8 0 0 1-11.7 7.1L4 20l1-4.1A8 8 0 1 1 20 12z" stroke-width="1.1"/>
+      <path d="M9 9.4c0 3 2.6 5.4 5.6 5.4.7 0 1.2-.6 1.2-1.2l-1.7-.8-.9 1c-1-.4-1.9-1.2-2.3-2.2l1-.9-.7-1.7c-.7 0-1.3.4-1.3 1.1z" stroke-width=".9"/>
+    </symbol>
+    <symbol id="stamp-art" viewBox="0 0 26 30" fill="none" stroke="currentColor">
+      <path d="M2 3.5h22v23H2z" stroke-width=".9" stroke-dasharray="1.6 1.4"/>
+      <path d="M6.5 22c1.6-7 12-7 13.5 0" stroke-width=".9"/>
+      <circle cx="9.5" cy="15" r="2.2" stroke-width=".8"/>
+      <circle cx="13.5" cy="11.5" r="2.6" stroke-width=".8"/>
+      <circle cx="17.5" cy="15" r="2.2" stroke-width=".8"/>
+    </symbol>
+  </defs>
+</svg>
+
+<div class="canvas">
+  <!-- Artboard controls: outside the invitation, never part of the guest page -->
+  <header class="chrome">
+    <p class="chrome-kicker">Papelería en capas · 390 px · Boda / XV años</p>
+    <div class="segmented" role="group" aria-label="Ocasión de la invitación">
+      <button type="button" class="seg-btn" data-ocasion="boda" aria-pressed="true">Boda</button>
+      <button type="button" class="seg-btn" data-ocasion="xv" aria-pressed="false">XV años</button>
+    </div>
+    <div class="themes" role="group" aria-label="Tema de color">
+      <button type="button" class="theme-btn" data-tema="champagne" aria-pressed="true" style="--d1:#f7f0df;--d2:#6a4a16;--d3:#b08a3c"><span class="dots" aria-hidden="true"><i style="background:var(--d1)"></i><i style="background:var(--d2)"></i><i style="background:var(--d3)"></i></span>Champaña</button>
+      <button type="button" class="theme-btn" data-tema="midnight" aria-pressed="false" style="--d1:#eef1f5;--d2:#1e3355;--d3:#c6a15b"><span class="dots" aria-hidden="true"><i style="background:var(--d1)"></i><i style="background:var(--d2)"></i><i style="background:var(--d3)"></i></span>Azul medianoche</button>
+      <button type="button" class="theme-btn" data-tema="burgundy" aria-pressed="false" style="--d1:#f8f0f0;--d2:#6b1f33;--d3:#c09a5a"><span class="dots" aria-hidden="true"><i style="background:var(--d1)"></i><i style="background:var(--d2)"></i><i style="background:var(--d3)"></i></span>Borgoña</button>
+      <button type="button" class="theme-btn" data-tema="olive" aria-pressed="false" style="--d1:#f5f2e8;--d2:#4a5a34;--d3:#a8b48a"><span class="dots" aria-hidden="true"><i style="background:var(--d1)"></i><i style="background:var(--d2)"></i><i style="background:var(--d3)"></i></span>Verde olivo</button>
+    </div>
+  </header>
+
+  <div class="inv" id="inv" data-theme="champagne" data-ocasion="boda">
+    <!-- 1 · Opening: the sealed envelope -->
+    <section class="opening" aria-labelledby="opening-cap">
+      <p class="opening-cap" id="opening-cap">Invitación sellada</p>
+      <div class="envelope" id="envelope" data-open="false">
+        <div class="env-card" aria-hidden="true">
+          <p class="env-card-kicker" data-f="kicker">Nuestra boda</p>
+          <p class="env-card-names"><span data-f="name1">Ana Sofía</span><span data-f="join">y</span><span data-f="name2">Daniel</span></p>
+          <svg class="env-card-flourish" viewBox="0 0 116 16" fill="none" stroke="currentColor" stroke-linecap="round">
+            <path d="M6 8h36M74 8h36" stroke-width=".8"/>
+            <path d="M58 2v12M48 8h20" stroke-width="1"/>
+            <path d="M52 3.4 64 12.6M64 3.4 52 12.6" stroke-width=".6" opacity=".7"/>
+            <circle cx="58" cy="8" r="2.6" stroke-width=".9"/>
+          </svg>
+        </div>
+        <div class="env-body">
+          <p class="env-address">
+            <span class="env-to">Para</span>
+            <span class="env-guest" data-f="guest">Familia Sánchez Vargas</span>
+          </p>
+        </div>
+        <div class="env-flap" aria-hidden="true"></div>
+        <div class="wax" aria-hidden="true"><span data-f="monogram">A·D</span></div>
+      </div>
+      <button type="button" class="stamp-btn open-btn" id="open-btn" aria-expanded="false" aria-controls="envelope">Abrir la invitación</button>
+    </section>
+
+    <div class="suite">
+      <!-- 2 · Hero: the main card -->
+      <article class="insert hero" aria-labelledby="hero-names">
+        <svg class="corner tl" aria-hidden="true"><use href="#orn-corner"/></svg>
+        <svg class="corner tr" aria-hidden="true"><use href="#orn-corner"/></svg>
+        <svg class="corner bl" aria-hidden="true"><use href="#orn-corner"/></svg>
+        <svg class="corner br" aria-hidden="true"><use href="#orn-corner"/></svg>
+        <div class="hero-inner">
+          <p class="hero-kicker" data-f="kicker">Nuestra boda</p>
+
+          <div class="only-boda">
+            <div class="crest">
+              <svg class="sprig" aria-hidden="true"><use href="#olive-sprig"/></svg>
+              <div class="medallion" aria-hidden="true" data-f="monogram">A·D</div>
+              <svg class="sprig" aria-hidden="true" style="transform:scaleX(-1)"><use href="#olive-sprig"/></svg>
+            </div>
+            <div class="crest-glyph" aria-hidden="true"><svg><use href="#rings"/></svg></div>
+          </div>
+
+          <div class="only-xv">
+            <div class="crest-xv" aria-hidden="true">
+              <svg class="crest-butterfly"><use href="#butterfly"/></svg>
+              <svg class="crest-crown"><use href="#floral-crown"/></svg>
+            </div>
+            <div class="crest" style="margin-top:6px">
+              <div class="medallion" aria-hidden="true">V</div>
+            </div>
+          </div>
+
+          <h1 class="names" id="hero-names">
+            <span class="name" data-f="name1">Ana Sofía</span>
+            <span class="join" id="name-join" data-f="join">y</span>
+            <span class="name" data-f="name2">Daniel</span>
+          </h1>
+
+          <div class="date-plate" aria-label="Fecha de la celebración">
+            <span class="date-side" data-f="month">mayo</span>
+            <time class="date-day" id="hero-day" datetime="2027-05-15" data-f="day">15</time>
+            <span class="date-side" data-f="year">2027</span>
+          </div>
+          <p class="hero-weekday" data-f="weekday">sábado</p>
+
+          <div class="hero-rule" aria-hidden="true"><svg><use href="#flourish"/></svg></div>
+          <p class="hero-place"><span data-f="hero-place">Parroquia de Santa Ana</span> · <span data-f="hero-city">Querétaro</span></p>
+        </div>
+      </article>
+
+      <!-- 3 · Message: a vellum slip -->
+      <section class="insert message" aria-labelledby="message-title">
+        <p class="tab" aria-hidden="true">Nota</p>
+        <h2 class="sr-only" id="message-title">Mensaje</h2>
+        <span class="message-quote" aria-hidden="true">“</span>
+        <p class="message-text" data-f="message">Nos encantaría celebrar contigo el comienzo de nuestra vida juntos.</p>
+        <p class="message-hashtag" data-f="hashtag">#AnaYDaniel</p>
+        <p class="message-sign" data-f="signature">Ana Sofía y Daniel</p>
+      </section>
+
+      <!-- 4 · Family and sponsors -->
+      <section class="insert family" aria-labelledby="family-title">
+        <h2 class="insert-title" id="family-title" data-f="family-title">La familia</h2>
+        <div class="crest-pair only-boda" aria-hidden="true"><svg><use href="#crest-pair"/></svg></div>
+        <div class="crest-pair only-xv" aria-hidden="true"><svg viewBox="0 0 120 46" style="width:88px;height:34px"><use href="#floral-crown"/></svg></div>
+        <dl class="family-rows" id="family-rows"></dl>
+      </section>
+
+      <!-- 5 · Countdown as an engraved calendar plate -->
+      <section class="insert countdown" aria-labelledby="countdown-title">
+        <p class="tab" aria-hidden="true">Faltan</p>
+        <h2 class="insert-title" id="countdown-title" data-f="countdown-title">Cuenta regresiva</h2>
+        <div class="calendar" aria-hidden="true">
+          <div class="calendar-head"><span class="calendar-month" data-f="cal-month">mayo</span><span class="calendar-year" data-f="year">2027</span></div>
+          <div class="calendar-grid" id="calendar-grid"></div>
+        </div>
+        <div class="count" id="count">
+          <div class="unit"><span class="num" id="count-days">—</span><span class="unit-label">días</span></div>
+          <div class="unit"><span class="num" id="count-hours">—</span><span class="unit-label">horas</span></div>
+          <div class="unit"><span class="num" id="count-minutes">—</span><span class="unit-label">min</span></div>
+          <div class="unit"><span class="num" id="count-seconds">—</span><span class="unit-label">seg</span></div>
+        </div>
+        <p class="countdown-date"><b data-f="weekday">sábado</b> <span data-f="full-date">15 de mayo de 2027</span> · <span data-f="ceremony-time">17:00</span> h</p>
+        <p class="sr-only" id="count-summary" aria-live="polite"></p>
+      </section>
+
+      <!-- 6 · Ceremony, reception and the folded programme -->
+      <section class="insert program" aria-labelledby="program-title">
+        <h2 class="insert-title" id="program-title">Ceremonia y recepción</h2>
+        <div class="places">
+          <div class="place">
+            <p class="label">Ceremonia</p>
+            <p class="place-name" data-f="ceremony-name">Parroquia de Santa Ana</p>
+            <address data-f="ceremony-address">Av. Juárez 120, Centro, Querétaro</address>
+            <p class="place-time" data-f="ceremony-time">17:00<small>horas</small></p>
+          </div>
+          <div class="place">
+            <p class="label">Recepción</p>
+            <p class="place-name" data-f="reception-name">Hacienda San Gabriel</p>
+            <address data-f="reception-address">Camino a la Hacienda 8, Querétaro</address>
+            <p class="place-time" data-f="reception-time">19:30<small>horas</small></p>
+          </div>
+        </div>
+        <div class="fold" aria-hidden="true"></div>
+        <h3 class="insert-title" style="margin-bottom:14px">Itinerario</h3>
+        <ol class="stops" id="stops"></ol>
+        <p class="program-foot" data-f="program-foot">Programa de mano · guarda esta hoja</p>
+      </section>
+
+      <!-- 7 · How to get there: illustrated map insert -->
+      <section class="insert map-card" aria-labelledby="map-title">
+        <p class="tab" aria-hidden="true">Mapa</p>
+        <h2 class="insert-title" id="map-title">Cómo llegar</h2>
+        <div class="map-frame">
+          <div class="map-sheet">
+            <svg class="map-svg" viewBox="0 0 320 190" role="img" aria-label="Mapa ilustrado con la ceremonia, la recepción y el camino entre ambas">
+              <rect width="320" height="190" fill="var(--inv-soft)" opacity=".55"/>
+              <g fill="var(--inv-surface)" opacity=".85">
+                <rect x="14" y="18" width="52" height="38" rx="3"/>
+                <rect x="14" y="66" width="52" height="30" rx="3"/>
+                <rect x="14" y="106" width="52" height="48" rx="3"/>
+                <rect x="78" y="18" width="46" height="30" rx="3"/>
+                <rect x="78" y="58" width="46" height="42" rx="3"/>
+                <rect x="78" y="112" width="46" height="42" rx="3"/>
+                <rect x="152" y="16" width="58" height="34" rx="3"/>
+                <rect x="152" y="60" width="58" height="40" rx="3"/>
+                <rect x="152" y="112" width="58" height="42" rx="3"/>
+                <rect x="228" y="16" width="60" height="52" rx="3"/>
+                <rect x="228" y="78" width="60" height="34" rx="3"/>
+                <rect x="228" y="122" width="60" height="32" rx="3"/>
+              </g>
+              <g fill="var(--inv-dec-2)" opacity=".5">
+                <rect x="86" y="122" width="30" height="22" rx="3"/>
+                <circle cx="258" cy="140" r="14"/>
+              </g>
+              <g stroke="var(--inv-surface)" stroke-width="9" stroke-linecap="round" fill="none">
+                <path d="M0 96h320M132 0v190M212 0v190"/>
+              </g>
+              <g stroke="var(--inv-dec-2)" stroke-width="1" fill="none" opacity=".9">
+                <path d="M0 96h320M132 0v190M212 0v190" stroke-dasharray="4 5"/>
+              </g>
+              <path d="M108 84c18-12 34-2 44 8s26 10 40 4" fill="none" stroke="var(--inv-accent)" stroke-width="1.4" stroke-dasharray="5 4" stroke-linecap="round"/>
+              <g font-family="Jost, Avenir Next, sans-serif" font-size="6.4" letter-spacing=".1em" fill="var(--inv-ink)" opacity=".7">
+                <text x="14" y="91">AV. JUÁREZ</text>
+                <text x="148" y="91">CENTRO</text>
+                <text x="214" y="118" letter-spacing=".03em">CAMINO A LA HACIENDA</text>
+              </g>
+              <g>
+                <circle cx="104" cy="82" r="10" fill="var(--inv-accent)"/>
+                <text x="104" y="85.5" text-anchor="middle" font-family="Jost, Avenir Next, sans-serif" font-size="10" fill="var(--inv-on-accent)">A</text>
+                <circle cx="196" cy="98" r="10" fill="var(--inv-accent)"/>
+                <text x="196" y="101.5" text-anchor="middle" font-family="Jost, Avenir Next, sans-serif" font-size="10" fill="var(--inv-on-accent)">B</text>
+              </g>
+              <g transform="translate(288 30)" stroke="var(--inv-accent)" fill="none" stroke-width=".9" opacity=".8">
+                <circle r="9"/>
+                <path d="M0 -9V-4M0 -4l3 4-3-1.4L-3 0z" fill="var(--inv-accent)"/>
+              </g>
+            </svg>
+            <dl class="map-places" id="map-places"></dl>
+            <p class="map-note" data-f="map-note">Del centro a la hacienda son 25 minutos en auto.</p>
+            <div class="actions">
+              <button type="button" class="ribbon-btn">Google Maps</button>
+              <button type="button" class="stamp-btn">Waze</button>
+              <button type="button" class="stamp-btn">Agregar al calendario</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 8 · Detalles: dress code and arrival time -->
+      <section class="insert details" aria-labelledby="details-title">
+        <p class="tab" aria-hidden="true">Ficha</p>
+        <h2 class="insert-title" id="details-title">Detalles</h2>
+        <div class="detail-block">
+          <p class="label">Vestimenta</p>
+          <p class="detail-value" data-f="dress">Formal</p>
+          <p class="detail-note" data-f="dress-note">Traje oscuro y vestido largo; evita el blanco y el marfil.</p>
+          <div class="dress-art" aria-hidden="true">
+            <svg viewBox="0 0 44 52" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round">
+              <path d="M18.5 6.5h7l-.8 9.7c4.6 5 7.7 16 9 27.3H10.3c1.3-11.3 4.4-22.3 9-27.3z" stroke-width="1.1"/>
+              <path d="M18.5 6.5q3.5 2.4 7 0M18.4 16.2h7.2" stroke-width=".9"/>
+              <path d="M10.3 43.5c3.2 1.3 6.4 1.3 9.7 0s6.5-1.3 9.7 0" stroke-width=".8" opacity=".7"/>
+            </svg>
+            <svg viewBox="0 0 44 52" fill="none" stroke="currentColor" stroke-linejoin="round">
+              <path d="M22 25l-10-6.4v12.8zM22 25l10-6.4v12.8z" stroke-width="1.1"/>
+              <rect x="20" y="22.4" width="4" height="5.2" rx="1.2" stroke-width="1"/>
+              <path d="M15 34h14M18 38h8" stroke-width=".7" opacity=".55"/>
+            </svg>
+          </div>
+          <div class="only-xv">
+            <div class="swatch-row">
+              <span class="swatch" aria-hidden="true"></span>
+              <span class="swatch-note">El rosa es de<br>Valentina</span>
+            </div>
+          </div>
+        </div>
+        <div class="detail-block">
+          <p class="label">La hora</p>
+          <p class="detail-value"><span data-f="ceremony-time">17:00</span> h</p>
+          <p class="detail-note" data-f="time-note">Te esperamos quince minutos antes en la parroquia.</p>
+        </div>
+      </section>
+
+      <!-- 9 · Gifts: a small envelope with tiles inside -->
+      <section class="insert gifts" aria-labelledby="gifts-title">
+        <p class="tab" aria-hidden="true">Regalos</p>
+        <h2 class="insert-title" id="gifts-title">Mesa de regalos</h2>
+        <div class="gift-env">
+          <div class="store-tiles" id="stores"></div>
+        </div>
+        <p class="envelope-note" data-f="envelope-note">Lluvia de sobres: un sobre en la recepción, si prefieres.</p>
+        <div class="transfer">
+          <p class="label">Transferencia</p>
+          <div class="transfer-data">
+            <div>
+              <p class="transfer-clabe" data-f="clabe">0021 8001 2345 6789 01</p>
+              <p class="transfer-holder" data-f="clabe-holder">Ana Sofía Sánchez Vargas</p>
+            </div>
+            <button type="button" class="stamp-btn" data-copy="clabe">Copiar</button>
+          </div>
+          <p class="status" id="copy-status" role="status"></p>
+        </div>
+      </section>
+
+      <!-- 10 · Lodging as postcards -->
+      <section class="insert lodging" aria-labelledby="lodging-title">
+        <h2 class="insert-title" id="lodging-title">Hospedaje y transporte</h2>
+        <div class="postcards" id="postcards"></div>
+        <p class="shuttle" data-f="shuttle">Transporte: salida 18:15 de la parroquia a la hacienda. Regreso a la 1:00.</p>
+      </section>
+
+      <!-- 11 · Streaming as a framed card -->
+      <section class="insert stream" aria-labelledby="stream-title">
+        <h2 class="insert-title" id="stream-title">Transmisión en vivo</h2>
+        <div class="frame">
+          <div class="frame-mat">
+            <div class="screen">
+              <svg viewBox="0 0 300 176" role="img" aria-label="Ilustración de la ceremonia: un arco con velas y sillas">
+                <rect width="300" height="176" fill="var(--inv-soft)" opacity=".5"/>
+                <path d="M96 150V92a54 54 0 0 1 108 0v58z" fill="var(--inv-surface)" opacity=".9"/>
+                <path d="M102 150V93a48 48 0 0 1 96 0v57" fill="none" stroke="var(--inv-dec-1)" stroke-width="1.2"/>
+                <path d="M150 42v14M142 49h16" stroke="var(--inv-dec-1)" stroke-width="1"/>
+                <g stroke="var(--inv-dec-1)" stroke-width="1" fill="none">
+                  <path d="M62 150v-24M62 126c-6-4-6-12 0-16 6 4 6 12 0 16z"/>
+                  <path d="M238 150v-24M238 126c-6-4-6-12 0-16 6 4 6 12 0 16z"/>
+                </g>
+                <g fill="var(--inv-dec-2)" opacity=".75">
+                  <circle cx="62" cy="104" r="3"/><circle cx="238" cy="104" r="3"/>
+                </g>
+                <g fill="none" stroke="var(--inv-dec-2)" stroke-width="1">
+                  <path d="M30 150h240"/>
+                  <path d="M42 160h42M216 160h42"/>
+                  <path d="M46 150v-10h34v10M220 150v-10h34v10"/>
+                </g>
+              </svg>
+              <p class="live-plate"><span class="live-dot" aria-hidden="true"></span>En vivo · <span data-f="stream-time">19:30</span></p>
+            </div>
+          </div>
+        </div>
+        <p class="frame-plaque" data-f="stream-note">Si no puedes venir, acompáñanos desde donde estés.</p>
+        <div class="actions"><button type="button" class="ribbon-btn">Ver transmisión</button></div>
+      </section>
+
+      <!-- 12 · Music as a record sleeve -->
+      <section class="insert music" aria-labelledby="music-title">
+        <h2 class="insert-title" id="music-title">Nuestra música</h2>
+        <div class="lp-wrap" aria-hidden="true">
+          <div class="vinyl"></div>
+          <div class="lp">
+            <p class="lp-kicker">Lado A</p>
+            <p class="lp-title">Nuestra<br>música</p>
+            <p class="lp-meta">33 ⅓ RPM · <span data-f="kicker">Nuestra boda</span></p>
+          </div>
+        </div>
+        <ol class="tracks" id="tracks"></ol>
+        <div class="actions">
+          <button type="button" class="ribbon-btn">Escuchar en Spotify</button>
+          <button type="button" class="stamp-btn">Sugiere una canción</button>
+        </div>
+      </section>
+
+      <!-- 13 · Gallery as polaroids -->
+      <section class="insert gallery" aria-labelledby="gallery-title">
+        <p class="tab" aria-hidden="true">Galería</p>
+        <h2 class="insert-title" id="gallery-title">Nuestras fotos</h2>
+        <div class="polaroids" id="polaroids"></div>
+        <p class="gallery-note">Toca una foto para verla completa.</p>
+      </section>
+
+      <!-- 14 · RSVP reply card -->
+      <section class="insert rsvp" aria-labelledby="rsvp-title">
+        <p class="tab" aria-hidden="true">R.S.V.P.</p>
+        <div id="rsvp-form">
+          <div class="rsvp-head">
+            <p class="rsvp-script" aria-hidden="true">R.S.V.P.</p>
+            <p class="rsvp-deadline" data-f="rsvp-deadline">Confirma antes del 15 de abril de 2027</p>
+          </div>
+          <h2 class="insert-title" id="rsvp-title" style="margin-top:14px">Confirma tu asistencia</h2>
+          <p class="rsvp-to">A nombre de<span data-f="guest">Familia Sánchez Vargas</span></p>
+          <div class="choice" role="group" aria-labelledby="choice-label">
+            <p class="label choice-label" id="choice-label">¿Nos acompañas?</p>
+            <button type="button" class="choice-btn" data-choice="si" aria-pressed="false">
+              <span class="choice-glyph" aria-hidden="true">✓</span>
+              <span class="choice-text"><b data-f="rsvp-yes">Acepta con gusto</b><small data-f="rsvp-yes-note">Nos encanta la idea</small></span>
+            </button>
+            <button type="button" class="choice-btn" data-choice="no" aria-pressed="false">
+              <span class="choice-glyph" aria-hidden="true">✓</span>
+              <span class="choice-text"><b data-f="rsvp-no">Declina con pesar</b><small data-f="rsvp-no-note">Te vamos a extrañar</small></span>
+            </button>
+          </div>
+          <div class="stepper-row" id="stepper-row">
+            <p class="label" id="stepper-label">Personas que asisten</p>
+            <div class="stepper" role="group" aria-labelledby="stepper-label">
+              <button type="button" data-step="-1" aria-label="Quitar una persona">−</button>
+              <output id="people-count">2</output>
+              <button type="button" data-step="1" aria-label="Agregar una persona">+</button>
+            </div>
+          </div>
+          <label class="field"><span>Notas de alimentación</span><textarea id="rsvp-food" rows="2" placeholder="Sin gluten, vegetariano…"></textarea></label>
+          <label class="field"><span>Un mensaje para <span data-f="rsvp-whom">los novios</span></span><textarea id="rsvp-message" rows="2" placeholder="Escríbeles algo bonito"></textarea></label>
+          <p class="form-error" id="rsvp-error" role="alert" tabindex="-1" hidden>Elige si nos acompañas antes de confirmar.</p>
+          <div class="rsvp-actions">
+            <button type="button" class="ribbon-btn" id="rsvp-submit">Confirmar asistencia</button>
+          </div>
+          <p class="rsvp-foot">Cada lugar cuenta: si algo cambia, puedes responder de nuevo.</p>
+        </div>
+
+        <div class="thanks" id="rsvp-thanks" hidden>
+          <div class="thanks-seal" aria-hidden="true">✓</div>
+          <p class="thanks-kicker">Gracias</p>
+          <h3 class="thanks-title" id="thanks-title" tabindex="-1">Confirmado</h3>
+          <p class="thanks-text" id="thanks-text">Guardamos tus lugares. Te esperamos.</p>
+          <div class="thanks-actions"><button type="button" class="link-stamp" id="rsvp-again">Cambiar mi respuesta</button></div>
+        </div>
+      </section>
+
+      <!-- 15 · Pass: a ticket stub -->
+      <section class="pass-wrap" aria-labelledby="pass-title">
+        <h2 class="sr-only" id="pass-title">Pase de entrada</h2>
+        <div class="ticket-frame">
+          <div class="ticket">
+            <div class="ticket-main">
+              <p class="label">Pase de entrada</p>
+              <p class="ticket-name" data-f="guest">Familia Sánchez Vargas</p>
+              <dl class="ticket-meta">
+                <div><dt>Mesa</dt><dd data-f="pass-table">7</dd></div>
+                <div><dt>Personas</dt><dd data-pass-people>2</dd></div>
+                <div><dt>Pase</dt><dd data-f="pass-number">001</dd></div>
+              </dl>
+            </div>
+            <div class="ticket-stub">
+              <svg class="qr" id="qr" viewBox="0 0 25 25" aria-hidden="true"></svg>
+              <p class="ticket-code" data-f="pass-code">AD-001</p>
+            </div>
+          </div>
+        </div>
+        <p class="ticket-foot">Muéstralo en la entrada · un pase por familia</p>
+      </section>
+
+      <!-- 16 · Guestbook: handwritten notes -->
+      <section class="insert guestbook" aria-labelledby="guestbook-title">
+        <p class="tab" aria-hidden="true">Firmas</p>
+        <h2 class="insert-title" id="guestbook-title">Libro de firmas</h2>
+        <div class="signatures" id="signatures"></div>
+        <div class="compose" id="compose">
+          <label class="field"><span>Escribe un mensaje</span><textarea id="signature-input" rows="2" placeholder="Un deseo para este día"></textarea></label>
+          <button type="button" class="stamp-btn" id="signature-submit">Firmar el libro</button>
+          <p class="form-error" id="signature-error" role="alert" hidden>Escribe un mensaje antes de firmar.</p>
+        </div>
+      </section>
+
+      <!-- 17 · Guest album -->
+      <section class="insert album" aria-labelledby="album-title">
+        <h2 class="insert-title" id="album-title">Álbum de los invitados</h2>
+        <div class="album-strip" id="album-strip" aria-hidden="true"></div>
+        <p class="album-tag" data-f="hashtag">#AnaYDaniel</p>
+        <p class="album-note" data-f="album-note">Comparte las fotos que tomes esa noche.</p>
+        <div class="actions">
+          <button type="button" class="ribbon-btn">Sube tus fotos</button>
+          <button type="button" class="stamp-btn">Ver el álbum</button>
+        </div>
+      </section>
+
+      <!-- 18 · WhatsApp ribbon note -->
+      <section class="contact" aria-labelledby="contact-title">
+        <div class="contact-inner">
+          <span class="contact-icon" aria-hidden="true"><svg><use href="#g-whatsapp"/></svg></span>
+          <div class="contact-text">
+            <h2 class="sr-only" id="contact-title">Contacto por WhatsApp</h2>
+            <p class="contact-line">¿Alguna duda? Escríbele a <b data-f="contact-name">Ana Sofía</b>.</p>
+            <button type="button" class="contact-phone" data-phone="55 1234 5678">WhatsApp · <span data-f="contact-phone">55 1234 5678</span></button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 19 · Closing -->
+      <section class="insert closing" aria-labelledby="closing-title">
+        <div class="closing-seal" aria-hidden="true" data-f="monogram">A·D</div>
+        <h2 class="closing-title" id="closing-title" data-f="closing-line">Gracias por acompañarnos</h2>
+        <p class="closing-text" data-f="signature">Ana Sofía y Daniel</p>
+        <div class="closing-rule" aria-hidden="true"><svg><use href="#flourish"/></svg></div>
+        <a class="brand-link" href="#inv">Hecha con <b>InvitaMe</b></a>
+      </section>
+    </div>
+
+    <dialog class="lightbox" id="lightbox" aria-labelledby="lightbox-cap">
+      <figure>
+        <div class="photo" id="lightbox-photo"></div>
+        <figcaption id="lightbox-cap"></figcaption>
+      </figure>
+      <button type="button" class="stamp-btn" id="lightbox-close">Cerrar</button>
+    </dialog>
+  </div>
+
+  <p class="proto-note">Prototipo de diseño. La cuenta regresiva, la confirmación, el libro de firmas, la galería y la copia de la CLABE funcionan; los botones que en el producto abren Google Maps, Waze, Spotify o WhatsApp son demostrativos.</p>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  /*
+   * Content of both occasions. Text is real sample copy from the product (samples.ts), with
+   * future dates so the countdown never reads «La celebración ya pasó».
+   */
+  var DATA = {
+    boda: {
+      kicker: "Nuestra boda",
+      names: ["Ana Sofía", "Daniel"],
+      join: "y",
+      monogram: "A·D",
+      guest: "Familia Sánchez Vargas",
+      date: { iso: "2027-05-15", day: "15", month: "mayo", year: "2027", weekday: "sábado", full: "15 de mayo de 2027", time: "17:00" },
+      heroPlace: "Parroquia de Santa Ana",
+      heroCity: "Querétaro",
+      message: "Nos encantaría celebrar contigo el comienzo de nuestra vida juntos.",
+      hashtag: "#AnaYDaniel",
+      signature: "Ana Sofía y Daniel",
+      familyTitle: "La familia",
+      family: [
+        { label: "Familia de Ana Sofía", value: "Roberto Sánchez y Elena Vargas" },
+        { label: "Familia de Daniel", value: "Jorge Medina y Lucía Peña" },
+        { label: "Padrinos", value: "Andrés Reyes y Camila Reyes" }
+      ],
+      ceremony: { name: "Parroquia de Santa Ana", address: "Av. Juárez 120, Centro, Querétaro", time: "17:00" },
+      reception: { name: "Hacienda San Gabriel", address: "Camino a la Hacienda 8, Querétaro", time: "19:30" },
+      itinerary: [
+        { icon: "g-church", time: "17:00", title: "Ceremonia", note: "Parroquia de Santa Ana" },
+        { icon: "g-glass", time: "19:30", title: "Cóctel", note: "Terraza de la hacienda" },
+        { icon: "g-plate", time: "20:30", title: "Cena", note: "Salón principal" },
+        { icon: "g-music", time: "21:30", title: "Primer baile", note: "Ana Sofía y Daniel" },
+        { icon: "g-toast", time: "22:00", title: "Brindis", note: "A cargo de Andrés Reyes" },
+        { icon: "g-sparkles", time: "22:30", title: "Fiesta", note: "Hasta la madrugada" }
+      ],
+      programFoot: "Programa de mano · guarda esta hoja",
+      mapNote: "Del centro a la hacienda son 25 minutos en auto.",
+      dress: "Formal",
+      dressNote: "Traje oscuro y vestido largo; evita el blanco y el marfil.",
+      timeNote: "Te esperamos quince minutos antes en la parroquia.",
+      stores: [
+        { name: "Liverpool", code: "Código 4471 2205" },
+        { name: "Palacio de Hierro", code: "Lista 88214" }
+      ],
+      envelopeNote: "Lluvia de sobres: un sobre en la recepción, si prefieres.",
+      clabe: "0021 8001 2345 6789 01",
+      clabeHolder: "Ana Sofía Sánchez Vargas",
+      hotels: [
+        { name: "Hotel Casa del Agua", meta: "A 8 min de la hacienda · desde $2,400", code: "Código ANADANIEL" },
+        { name: "Hacienda Los Arcos", meta: "A 12 min · desde $3,100", code: "Código ANADANIEL" }
+      ],
+      shuttle: "Transporte: salida 18:15 de la parroquia a la hacienda. Regreso a la 1:00.",
+      streamTime: "19:30",
+      streamNote: "Si no puedes venir, acompáñanos desde donde estés.",
+      tracks: [
+        { title: "Canon en re mayor", artist: "Pachelbel" },
+        { title: "At Last", artist: "Etta James" },
+        { title: "La vie en rose", artist: "Édith Piaf" }
+      ],
+      photos: [
+        { cap: "El anillo", motif: "m-rings", tone: "photo-a" },
+        { cap: "La rama de olivo", motif: "m-olive", tone: "photo-b" },
+        { cap: "La parroquia", motif: "m-church", tone: "photo-c" },
+        { cap: "El pastel", motif: "m-cake", tone: "photo-d" },
+        { cap: "El primer baile", motif: "m-dance", tone: "photo-e" },
+        { cap: "El ramo", motif: "m-bouquet", tone: "photo-f" }
+      ],
+      rsvpDeadline: "Confirma antes del 15 de abril de 2027",
+      rsvpYes: "Acepta con gusto",
+      rsvpYesNote: "Nos encanta la idea",
+      rsvpNo: "Declina con pesar",
+      rsvpNoNote: "Te vamos a extrañar",
+      rsvpWhom: "los novios",
+      signatures: [
+        { text: "Qué alegría verlos juntos. Bailamos hasta el final.", name: "Camila Reyes", date: "12 de marzo" },
+        { text: "Gracias por invitarnos a un día tan bonito.", name: "Lucía Peña", date: "9 de marzo" },
+        { text: "Ahí estaremos, con la corbata lista.", name: "Andrés Reyes", date: "3 de marzo" }
+      ],
+      albumNote: "Comparte las fotos que tomes esa noche. Usa el hashtag o escanea el código del pase.",
+      albumPhotos: [
+        { motif: "m-rings", tone: "photo-b" },
+        { motif: "m-dance", tone: "photo-c" },
+        { motif: "m-cake", tone: "photo-e" }
+      ],
+      contactName: "Ana Sofía",
+      contactPhone: "55 1234 5678",
+      passTable: "7",
+      passNumber: "001",
+      passCode: "AD-001",
+      closingLine: "Gracias por acompañarnos"
+    },
+    xv: {
+      kicker: "Mis XV años",
+      names: ["Valentina", "Ramírez"],
+      join: "",
+      monogram: "V",
+      guest: "Familia Ramírez Solís",
+      date: { iso: "2027-08-14", day: "14", month: "agosto", year: "2027", weekday: "sábado", full: "14 de agosto de 2027", time: "18:00" },
+      heroPlace: "Parroquia de San Agustín",
+      heroCity: "Ciudad de México",
+      message: "Hay días que se esperan toda una vida. El 14 de agosto quiero celebrar contigo.",
+      hashtag: "#XVValentina",
+      signature: "Valentina Ramírez",
+      familyTitle: "La familia",
+      family: [
+        { label: "Padres", value: "Miguel Ramírez Alcántara y Adriana Solís de Ramírez" },
+        { label: "Padrinos de honor", value: "Joaquín Esquivel del Valle y Mariana Robles de Esquivel" }
+      ],
+      ceremony: { name: "Parroquia de San Agustín", address: "Calle de los Fresnos 132, San Pedro de los Pinos, CDMX", time: "18:00" },
+      reception: { name: "Jardín de los Olivos", address: "Camino Real a Santa Fe 41, Santa Fe, CDMX", time: "20:30" },
+      itinerary: [
+        { icon: "g-church", time: "18:00", title: "Misa de acción de gracias", note: "Parroquia de San Agustín" },
+        { icon: "g-glass", time: "20:30", title: "Recepción", note: "Jardín de los Olivos" },
+        { icon: "g-music", time: "21:00", title: "Vals", note: "Valentina y sus chambelanes" },
+        { icon: "g-plate", time: "21:45", title: "Cena", note: "Terraza del jardín" },
+        { icon: "g-toast", time: "22:30", title: "Brindis", note: "A cargo de Joaquín Esquivel" },
+        { icon: "g-sparkles", time: "23:00", title: "Baile", note: "Hasta la madrugada" }
+      ],
+      programFoot: "Programa de mano · guarda esta hoja",
+      mapNote: "De la parroquia al jardín son 20 minutos por Santa Fe.",
+      dress: "Formal · etiqueta",
+      dressNote: "Vestido largo para ellas, traje para ellos. El rosa queda reservado para Valentina.",
+      timeNote: "Llega quince minutos antes: la misa empieza puntual.",
+      stores: [
+        { name: "Liverpool", code: "Código 5089 4421" },
+        { name: "Palacio de Hierro", code: "Lista 89120" }
+      ],
+      envelopeNote: "Lluvia de sobres: un sobre en la recepción, si prefieres.",
+      clabe: "0021 8001 9876 5432 10",
+      clabeHolder: "Adriana Solís de Ramírez",
+      hotels: [
+        { name: "Hotel Casa del Agua", meta: "A 10 min del jardín · desde $2,400", code: "Código VALENTINA" },
+        { name: "Hacienda Los Arcos", meta: "A 6 min · desde $3,100", code: "Código VALENTINA" }
+      ],
+      shuttle: "Transporte: salida 19:45 de la parroquia al jardín. Regreso a la 1:30.",
+      streamTime: "20:30",
+      streamNote: "Si no puedes venir, acompáñanos desde donde estés.",
+      tracks: [
+        { title: "Vals de las flores", artist: "Chaikovski" },
+        { title: "Claro de luna", artist: "Debussy" },
+        { title: "Bésame mucho", artist: "Consuelo Velázquez" }
+      ],
+      photos: [
+        { cap: "La corona", motif: "m-crown", tone: "photo-a" },
+        { cap: "Las rosas", motif: "m-rose", tone: "photo-b" },
+        { cap: "El vestido", motif: "m-dress", tone: "photo-c" },
+        { cap: "La mariposa", motif: "m-butterfly", tone: "photo-d" },
+        { cap: "Los faroles", motif: "m-lanterns", tone: "photo-e" },
+        { cap: "Los zapatos", motif: "m-shoes", tone: "photo-f" }
+      ],
+      rsvpDeadline: "Confirma antes del 15 de julio de 2027",
+      rsvpYes: "Acepta con gusto",
+      rsvpYesNote: "Ahí estaremos",
+      rsvpNo: "Declina con pesar",
+      rsvpNoNote: "Te vamos a extrañar",
+      rsvpWhom: "Valentina",
+      signatures: [
+        { text: "Valentina, te vimos crecer. Hoy te toca brillar.", name: "Mariana Robles", date: "2 de julio" },
+        { text: "Con gusto te acompañamos en el vals.", name: "Joaquín Esquivel", date: "28 de junio" },
+        { text: "Hija, este día lo soñamos contigo.", name: "Adriana Solís", date: "20 de junio" }
+      ],
+      albumNote: "Comparte las fotos que tomes esa noche. Usa el hashtag o escanea el código del pase.",
+      albumPhotos: [
+        { motif: "m-crown", tone: "photo-b" },
+        { motif: "m-butterfly", tone: "photo-c" },
+        { motif: "m-lanterns", tone: "photo-e" }
+      ],
+      contactName: "Adriana",
+      contactPhone: "55 8120 4471",
+      passTable: "12",
+      passNumber: "014",
+      passCode: "XV-014",
+      closingLine: "Gracias por acompañarnos"
+    }
+  };
+
+  var MONTHS = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+  var state = { ocasion: "boda", people: 2, choice: null, confirmed: null };
+
+  function el(selector, root) { return (root || document).querySelector(selector); }
+  function els(selector, root) { return Array.prototype.slice.call((root || document).querySelectorAll(selector)); }
+
+  function setText(key, value) {
+    els('[data-f="' + key + '"]').forEach(function (node) { node.textContent = value; });
+  }
+
+  /* ---------- Static lists of the current occasion ---------- */
+  function renderFamily(d) {
+    el("#family-rows").innerHTML = d.family.map(function (row) {
+      return '<div class="family-row"><dt class="label">' + row.label + '</dt><dd>' + row.value + "</dd></div>";
+    }).join("");
+  }
+
+  function renderItinerary(d) {
+    el("#stops").innerHTML = d.itinerary.map(function (stop) {
+      return '<li class="stop">' +
+        '<span class="stop-time">' + stop.time + "</span>" +
+        '<div class="stop-body">' +
+          '<span class="stop-icon" aria-hidden="true"><svg><use href="#' + stop.icon + '"/></svg></span>' +
+          '<p class="stop-title">' + stop.title + "</p>" +
+          '<p class="stop-note">' + stop.note + "</p>" +
+        "</div></li>";
+    }).join("");
+  }
+
+  function renderMapPlaces(d) {
+    el("#map-places").innerHTML = [["A", d.ceremony], ["B", d.reception]].map(function (pair) {
+      return '<div class="map-place"><span class="map-pin" aria-hidden="true">' + pair[0] + "</span><div>" +
+        '<p class="map-place-name">' + pair[1].name + "</p>" +
+        "<address>" + pair[1].address + "</address></div></div>";
+    }).join("");
+  }
+
+  function renderStores(d) {
+    el("#stores").innerHTML = d.stores.map(function (store) {
+      return '<div class="store-tile"><div><p class="store-name">' + store.name + '</p><p class="store-code">' + store.code + "</p></div>" +
+        '<button type="button" class="stamp-btn">Ver mesa</button></div>';
+    }).join("");
+  }
+
+  function renderHotels(d) {
+    el("#postcards").innerHTML = d.hotels.map(function (hotel, index) {
+      var primary = index === 0
+        ? '<button type="button" class="ribbon-btn">Reservar</button>'
+        : '<button type="button" class="stamp-btn">Reservar</button>';
+      return '<article class="postcard">' +
+        '<div class="postcard-side">' +
+          '<span class="hotel-art" aria-hidden="true"><svg viewBox="0 0 120 46" fill="none" stroke="currentColor" stroke-width="1">' +
+            '<path d="M10 42V20l22-10 22 10v22"/><path d="M16 42V24h32v18"/>' +
+            '<path d="M24 28h6v6h-6zM34 28h6v6h-6zM26 42v-8h12v8"/>' +
+            '<path d="M76 42V14h30v28"/><path d="M82 20h8v7h-8zM94 20h6v7h-6zM82 32h8v10h-8z"/>' +
+            '<path d="M6 42h108"/>' +
+          "</svg></span>" +
+          '<h3 class="hotel-name">' + hotel.name + "</h3>" +
+          '<p class="hotel-meta">' + hotel.meta + "</p>" +
+          '<p class="hotel-code">' + hotel.code + "</p>" +
+          '<div class="postcard-actions">' + primary +
+            '<button type="button" class="stamp-btn">Cómo llegar</button></div>' +
+        "</div>" +
+        '<div class="postcard-stamp">' +
+          '<span class="stamp-box" aria-hidden="true"><svg viewBox="0 0 26 30"><use href="#stamp-art"/></svg></span>' +
+          '<span class="postmark" aria-hidden="true">' + d.date.month + "<br>" + d.date.year + "</span>" +
+        "</div></article>";
+    }).join("");
+  }
+
+  function renderTracks(d) {
+    el("#tracks").innerHTML = d.tracks.map(function (track, index) {
+      return '<li class="track"><span class="track-n">' + String(index + 1).padStart(2, "0") + "</span>" +
+        '<span class="track-title">' + track.title + "</span>" +
+        '<span class="track-artist">' + track.artist + "</span></li>";
+    }).join("");
+  }
+
+  function renderPhotos(d) {
+    el("#polaroids").innerHTML = d.photos.map(function (photo) {
+      return '<button type="button" class="polaroid" data-cap="' + photo.cap + '">' +
+        '<span class="tape" aria-hidden="true"></span>' +
+        '<span class="photo ' + photo.tone + '"><svg viewBox="0 0 48 48" aria-hidden="true"><use href="#' + photo.motif + '"/></svg></span>' +
+        '<span class="polaroid-cap">' + photo.cap + "</span>" +
+        '<span class="sr-only">Ampliar la foto</span></button>';
+    }).join("");
+  }
+
+  function renderAlbumStrip(d) {
+    el("#album-strip").innerHTML = d.albumPhotos.map(function (photo) {
+      return '<span class="photo ' + photo.tone + '"><svg viewBox="0 0 48 48"><use href="#' + photo.motif + '"/></svg></span>';
+    }).join("");
+  }
+
+  /* A QR-like access code drawn from the pass code: original artwork, not a brand. */
+  function renderQR(code) {
+    var svg = el("#qr");
+    var size = 25;
+    var seed = 0;
+    for (var i = 0; i < code.length; i += 1) { seed = (seed * 31 + code.charCodeAt(i)) % 1000003; }
+    function next() { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; }
+    var parts = ['<rect width="' + size + '" height="' + size + '" fill="none"/>'];
+    function module(x, y, w, h, fill) {
+      parts.push('<rect x="' + x + '" y="' + y + '" width="' + (w || 1) + '" height="' + (h || 1) + '" fill="' + (fill || "currentColor") + '"/>');
+    }
+    function inFinder(x, y) {
+      return (x < 8 && y < 8) || (x >= size - 8 && y < 8) || (x < 8 && y >= size - 8);
+    }
+    for (var y = 0; y < size; y += 1) {
+      for (var x = 0; x < size; x += 1) {
+        if (inFinder(x, y)) { continue; }
+        if (next() > 0.52) { module(x, y); }
+      }
+    }
+    [[0, 0], [size - 7, 0], [0, size - 7]].forEach(function (corner) {
+      module(corner[0], corner[1], 7, 7);
+      parts.push('<rect x="' + (corner[0] + 1) + '" y="' + (corner[1] + 1) + '" width="5" height="5" fill="var(--inv-surface)"/>');
+      module(corner[0] + 2, corner[1] + 2, 3, 3);
+    });
+    svg.innerHTML = parts.join("");
+  }
+
+  function renderSignatures(d) {
+    el("#signatures").innerHTML = d.signatures.map(function (note) {
+      return '<blockquote class="signature"><p class="signature-text">' + note.text + "</p>" +
+        '<footer class="signature-meta">' + note.name + " · " + note.date + "</footer></blockquote>";
+    }).join("");
+  }
+
+  function renderCalendar(d) {
+    var date = new Date(d.date.iso + "T12:00:00");
+    var year = date.getFullYear();
+    var month = date.getMonth();
+    var first = new Date(year, month, 1);
+    var offset = (first.getDay() + 6) % 7;
+    var days = new Date(year, month + 1, 0).getDate();
+    var cells = ["L", "M", "M", "J", "V", "S", "D"].map(function (dow) {
+      return '<span class="dow" aria-hidden="true">' + dow + "</span>";
+    });
+    for (var empty = 0; empty < offset; empty += 1) { cells.push('<span class="day" aria-hidden="true"></span>'); }
+    for (var day = 1; day <= days; day += 1) {
+      cells.push('<span class="day' + (day === date.getDate() ? " sel" : "") + '" aria-hidden="true">' + day + "</span>");
+    }
+    el("#calendar-grid").innerHTML = cells.join("");
+    setText("cal-month", MONTHS[month]);
+  }
+
+  /* ---------- Countdown ---------- */
+  var ticker = null;
+  var announcedDays = null;
+
+  function countdownTarget(d) {
+    return new Date(d.date.iso + "T" + d.date.time + ":00");
+  }
+
+  function paintCountdown() {
+    var d = DATA[state.ocasion];
+    var diff = countdownTarget(d) - new Date();
+    if (diff < 0) { diff = 0; }
+    var days = Math.floor(diff / 86400000);
+    var hours = Math.floor((diff % 86400000) / 3600000);
+    var minutes = Math.floor((diff % 3600000) / 60000);
+    var seconds = Math.floor((diff % 60000) / 1000);
+    el("#count-days").textContent = days;
+    el("#count-hours").textContent = String(hours).padStart(2, "0");
+    el("#count-minutes").textContent = String(minutes).padStart(2, "0");
+    el("#count-seconds").textContent = String(seconds).padStart(2, "0");
+    if (days !== announcedDays) {
+      announcedDays = days;
+      el("#count-summary").textContent = "Faltan " + days + " días, " + hours + " horas y " + minutes + " minutos para la celebración.";
+    }
+  }
+
+  function startCountdown() {
+    if (ticker) { window.clearInterval(ticker); }
+    paintCountdown();
+    ticker = window.setInterval(paintCountdown, 1000);
+  }
+
+  /* ---------- Occasion and theme ---------- */
+  function renderOccasion() {
+    var d = DATA[state.ocasion];
+    var inv = el("#inv");
+    inv.dataset.ocasion = state.ocasion;
+
+    el("#hero-day").dateTime = d.date.iso;
+    setText("kicker", d.kicker);
+    setText("name1", d.names[0]);
+    setText("name2", d.names[1]);
+    var join = el("#name-join");
+    join.hidden = !d.join;
+    join.textContent = d.join || "";
+    setText("monogram", d.monogram);
+    setText("guest", d.guest);
+    setText("day", d.date.day);
+    setText("month", d.date.month);
+    setText("year", d.date.year);
+    setText("weekday", d.date.weekday);
+    setText("full-date", d.date.full);
+    setText("ceremony-time", d.ceremony.time);
+    setText("hero-place", d.heroPlace);
+    setText("hero-city", d.heroCity);
+    setText("message", d.message);
+    setText("hashtag", d.hashtag);
+    setText("signature", d.signature);
+    setText("family-title", d.familyTitle);
+    setText("ceremony-name", d.ceremony.name);
+    setText("ceremony-address", d.ceremony.address);
+    setText("reception-name", d.reception.name);
+    setText("reception-address", d.reception.address);
+    setText("reception-time", d.reception.time);
+    setText("program-foot", d.programFoot);
+    setText("map-note", d.mapNote);
+    setText("dress", d.dress);
+    setText("dress-note", d.dressNote);
+    setText("time-note", d.timeNote);
+    setText("envelope-note", d.envelopeNote);
+    setText("clabe", d.clabe);
+    setText("clabe-holder", d.clabeHolder);
+    setText("shuttle", d.shuttle);
+    setText("stream-time", d.streamTime);
+    setText("stream-note", d.streamNote);
+    setText("rsvp-deadline", d.rsvpDeadline);
+    setText("rsvp-yes", d.rsvpYes);
+    setText("rsvp-yes-note", d.rsvpYesNote);
+    setText("rsvp-no", d.rsvpNo);
+    setText("rsvp-no-note", d.rsvpNoNote);
+    setText("rsvp-whom", d.rsvpWhom);
+    setText("album-note", d.albumNote);
+    setText("contact-name", d.contactName);
+    setText("contact-phone", d.contactPhone);
+    setText("pass-table", d.passTable);
+    setText("pass-number", d.passNumber);
+    setText("pass-code", d.passCode);
+    setText("closing-line", d.closingLine);
+
+    renderFamily(d);
+    renderItinerary(d);
+    renderMapPlaces(d);
+    renderStores(d);
+    renderHotels(d);
+    renderTracks(d);
+    renderPhotos(d);
+    renderSignatures(d);
+    renderAlbumStrip(d);
+    renderCalendar(d);
+    renderQR(d.passCode);
+    paintPassPeople();
+    startCountdown();
+  }
+
+  function paintPassPeople() {
+    els("[data-pass-people]").forEach(function (node) { node.textContent = state.people; });
+  }
+
+  /* The occasion buttons live in the artboard chrome; the invitation itself also carries
+     data-ocasion for its own CSS, so the binding is scoped to the segmented control. */
+  els(".seg-btn").forEach(function (button) {
+    button.addEventListener("click", function () {
+      state.ocasion = button.dataset.ocasion;
+      state.choice = null;
+      state.confirmed = null;
+      state.people = 2;
+      els(".seg-btn").forEach(function (other) {
+        other.setAttribute("aria-pressed", String(other === button));
+      });
+      el("#rsvp-thanks").hidden = true;
+      el("#rsvp-form").hidden = false;
+      el("#stepper-row").hidden = false;
+      el("#rsvp-error").hidden = true;
+      el("#people-count").textContent = state.people;
+      els(".choice-btn").forEach(function (chip) { chip.setAttribute("aria-pressed", "false"); });
+      renderOccasion();
+    });
+  });
+
+  els("[data-tema]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      el("#inv").dataset.theme = button.dataset.tema;
+      els("[data-tema]").forEach(function (other) {
+        other.setAttribute("aria-pressed", String(other === button));
+      });
+    });
+  });
+
+  /* ---------- Opening envelope ---------- */
+  var envelope = el("#envelope");
+  var openButton = el("#open-btn");
+
+  function setEnvelope(open) {
+    envelope.dataset.open = String(open);
+    openButton.setAttribute("aria-expanded", String(open));
+    openButton.textContent = open ? "Cerrar el sobre" : "Abrir la invitación";
+  }
+
+  openButton.addEventListener("click", function () {
+    setEnvelope(envelope.dataset.open !== "true");
+  });
+
+  /* ---------- Gallery lightbox ---------- */
+  var lightbox = el("#lightbox");
+  var lightboxPhoto = el("#lightbox-photo");
+  var lightboxCap = el("#lightbox-cap");
+  var lastTrigger = null;
+
+  function openLightbox(polaroid) {
+    lastTrigger = polaroid;
+    var photo = el(".photo", polaroid).cloneNode(true);
+    photo.removeAttribute("class");
+    photo.className = "photo";
+    lightboxPhoto.innerHTML = "";
+    lightboxPhoto.className = el(".photo", polaroid).className;
+    lightboxPhoto.appendChild(el("svg", photo));
+    lightboxCap.textContent = polaroid.dataset.cap;
+    if (typeof lightbox.showModal === "function") { lightbox.showModal(); }
+    el("#lightbox-close").focus();
+  }
+
+  el("#polaroids").addEventListener("click", function (event) {
+    var polaroid = event.target.closest(".polaroid");
+    if (polaroid) { openLightbox(polaroid); }
+  });
+
+  el("#lightbox-close").addEventListener("click", function () { lightbox.close(); });
+  lightbox.addEventListener("click", function (event) {
+    if (event.target === lightbox) { lightbox.close(); }
+  });
+  lightbox.addEventListener("close", function () {
+    if (lastTrigger) { lastTrigger.focus(); }
+  });
+
+  /* ---------- Gift transfer: copy with confirmation ---------- */
+  var copyButton = el('[data-copy="clabe"]');
+  var copyStatus = el("#copy-status");
+  var copyTimer = null;
+
+  copyButton.addEventListener("click", function () {
+    var value = DATA[state.ocasion].clabe;
+    var done = function () {
+      copyStatus.textContent = "CLABE copiada al portapapeles";
+      if (copyTimer) { window.clearTimeout(copyTimer); }
+      copyTimer = window.setTimeout(function () { copyStatus.textContent = ""; }, 4000);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(value).then(done, function () {
+        copyStatus.textContent = "No se pudo copiar; selecciona la CLABE";
+      });
+    } else {
+      copyStatus.textContent = "Copia manual: " + value;
+    }
+  });
+
+  /* ---------- RSVP ---------- */
+  var chosen = null;
+
+  els(".choice-btn").forEach(function (chip) {
+    chip.addEventListener("click", function () {
+      chosen = chip.dataset.choice;
+      state.choice = chosen;
+      els(".choice-btn").forEach(function (other) {
+        other.setAttribute("aria-pressed", String(other === chip));
+      });
+      el("#rsvp-error").hidden = true;
+      el("#stepper-row").hidden = chosen === "no";
+    });
+  });
+
+  els("[data-step]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      var next = state.people + Number(button.dataset.step);
+      state.people = Math.min(6, Math.max(1, next));
+      el("#people-count").textContent = state.people;
+      paintPassPeople();
+      els("[data-step]").forEach(function (control) {
+        var delta = Number(control.dataset.step);
+        control.disabled = (delta < 0 && state.people === 1) || (delta > 0 && state.people === 6);
+      });
+    });
+  });
+
+  el("#rsvp-submit").addEventListener("click", function () {
+    if (!chosen) {
+      el("#rsvp-error").hidden = false;
+      el("#rsvp-error").focus();
+      return;
+    }
+    state.confirmed = chosen;
+    el("#rsvp-form").hidden = true;
+    el("#rsvp-thanks").hidden = false;
+    var d = DATA[state.ocasion];
+    var title = el("#thanks-title");
+    var text = el("#thanks-text");
+    if (chosen === "si") {
+      title.textContent = "Confirmado";
+      text.textContent = state.people + (state.people === 1 ? " lugar a tu nombre" : " lugares a tu nombre") +
+        ". Te esperamos el " + d.date.weekday + " " + d.date.full + " a las " + d.ceremony.time + " h.";
+    } else {
+      title.textContent = "Gracias por avisarnos";
+      text.textContent = "Sentimos que no puedas acompañarnos. Te vamos a extrañar el " + d.date.full + ".";
+    }
+    title.focus();
+  });
+
+  el("#rsvp-again").addEventListener("click", function () {
+    el("#rsvp-thanks").hidden = true;
+    el("#rsvp-form").hidden = false;
+    el("#stepper-row").hidden = chosen === "no";
+    var active = el('.choice-btn[aria-pressed="true"]');
+    if (active) { active.focus(); } else { el('.choice-btn').focus(); }
+  });
+
+  /* ---------- Guestbook ---------- */
+  var signatureList = el("#signatures");
+
+  el("#signature-submit").addEventListener("click", function () {
+    var input = el("#signature-input");
+    var value = input.value.trim();
+    if (!value) {
+      el("#signature-error").hidden = false;
+      input.focus();
+      return;
+    }
+    el("#signature-error").hidden = true;
+    var today = new Date();
+    var note = document.createElement("blockquote");
+    note.className = "signature";
+    note.innerHTML = '<p class="signature-text"></p><footer class="signature-meta"></footer>';
+    el(".signature-text", note).textContent = value;
+    el(".signature-meta", note).textContent = DATA[state.ocasion].guest + " · " + today.getDate() + " de " + MONTHS[today.getMonth()];
+    signatureList.insertBefore(note, signatureList.firstChild);
+    input.value = "";
+    note.setAttribute("tabindex", "-1");
+    note.focus();
+  });
+
+  /* ---------- Init ---------- */
+  renderOccasion();
+
+  var decrement = el('[data-step="-1"]');
+  if (decrement) { decrement.disabled = state.people === 1; }
+})();
+</script>
+</body>
+</html>

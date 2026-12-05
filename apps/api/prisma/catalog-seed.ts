@@ -522,7 +522,8 @@ export const BAPTISM_CONTENT_SCHEMA = {
 } satisfies Prisma.InputJsonObject;
 
 /**
- * The content schema of the `xv-arch-01` layout (S4), the elegant «Arco y foto» form for XV años, from
+ * The content schema of the XV años line (S4), read by «Papelería en capas» (`xv-stationery-01`, T2) since T3
+ * removed the XV años «Arco y foto» and «Ornamental» layouts (S4), from
  * `design/elegant-line/05-datos-por-ocasion.html`. A fifteenth birthday announces the celebrant and never an
  * age, because the age is always fifteen, and it has the same two-place shape as the themed baptism: the
  * ceremony and the reception are separate required blocks of place, address, and time. The parents, the honor
@@ -532,7 +533,7 @@ export const BAPTISM_CONTENT_SCHEMA = {
  * value is valid and renders nothing, except `mainPhoto`, which declares `format: "uri"` and must be omitted
  * instead of sent empty.
  */
-const XV_ARCH_BASE_CONTENT_SCHEMA = {
+const XV_CONTENT_BASE_SCHEMA = {
   $schema: "https://json-schema.org/draft/2020-12/schema",
   type: "object",
   additionalProperties: false,
@@ -654,24 +655,25 @@ const XV_ARCH_BASE_CONTENT_SCHEMA = {
  * `omittedSections` property that stores the omitted keys (S8.1-S8.4). The seed writes it as
  * version 1 of a template it creates.
  */
-export const XV_ARCH_CONTENT_SCHEMA = {
-  ...XV_ARCH_BASE_CONTENT_SCHEMA,
+export const XV_CONTENT_SCHEMA = {
+  ...XV_CONTENT_BASE_SCHEMA,
   ...omittableSectionsExtension("xv"),
   properties: {
-    ...XV_ARCH_BASE_CONTENT_SCHEMA.properties,
+    ...XV_CONTENT_BASE_SCHEMA.properties,
     omittedSections: omittedSectionsProperty("xv"),
   },
 } satisfies Prisma.InputJsonObject;
 
 /**
- * The content schema of the `wedding-arch-01` layout (S4), the elegant «Arco y foto» form for weddings, from
+ * The content schema of the wedding line (S4), read by «Papelería en capas» (`wedding-stationery-01`, T2) since
+ * T3 removed the wedding «Arco y foto» and «Ornamental» layouts (S4), from
  * `design/elegant-line/05-datos-por-ocasion.html`. A wedding announces the couple in two names and has the
  * same two-place shape as XV años: the ceremony and the reception are separate required blocks of place,
  * address, and time. The dress code, the message, and who confirms attendance are required. The two families,
  * the wedding sponsors, the gift registry, the main photo, and the hashtag are optional, with the same bounds
  * and the same one-name-per-line rule for the lists as the XV años schema.
  */
-const WEDDING_ARCH_BASE_CONTENT_SCHEMA = {
+const WEDDING_CONTENT_BASE_SCHEMA = {
   $schema: "https://json-schema.org/draft/2020-12/schema",
   type: "object",
   additionalProperties: false,
@@ -801,11 +803,11 @@ const WEDDING_ARCH_BASE_CONTENT_SCHEMA = {
  * `omittedSections` property that stores the omitted keys (S8.1-S8.4). The seed writes it as
  * version 1 of a template it creates.
  */
-export const WEDDING_ARCH_CONTENT_SCHEMA = {
-  ...WEDDING_ARCH_BASE_CONTENT_SCHEMA,
+export const WEDDING_CONTENT_SCHEMA = {
+  ...WEDDING_CONTENT_BASE_SCHEMA,
   ...omittableSectionsExtension("wedding"),
   properties: {
-    ...WEDDING_ARCH_BASE_CONTENT_SCHEMA.properties,
+    ...WEDDING_CONTENT_BASE_SCHEMA.properties,
     omittedSections: omittedSectionsProperty("wedding"),
   },
 } satisfies Prisma.InputJsonObject;
@@ -991,28 +993,11 @@ interface ElegantLayoutSeed {
 
 /**
  * One row per elegant «Arco y foto» layout the catalog publishes: its key prefix, the category it belongs to,
- * its renderer key, its Spanish label, its own content schema, and one short neutral description per occasion
- * (S4). The three layouts are the same visual direction, but each occasion keeps its own content schema.
+ * its renderer key, its Spanish label, its own content schema, and one short neutral description (S4). Baptism
+ * is the only occasion that still offers this direction: the wedding and XV años rows were removed with their
+ * layouts (T3; S4).
  */
 const ELEGANT_ARCH_LAYOUT_SEEDS = [
-  {
-    slug: "xv-arch",
-    categoryKey: "quinceanera",
-    componentKey: "xv-arch-01",
-    label: "Arco y foto",
-    schema: XV_ARCH_CONTENT_SCHEMA,
-    description:
-      "Una invitación elegante de XV años con la misa, la recepción y los padrinos de honor.",
-  },
-  {
-    slug: "wedding-arch",
-    categoryKey: "wedding",
-    componentKey: "wedding-arch-01",
-    label: "Arco y foto",
-    schema: WEDDING_ARCH_CONTENT_SCHEMA,
-    description:
-      "Una invitación elegante de boda con la ceremonia, la recepción y los datos de la pareja.",
-  },
   {
     slug: "baptism-arch",
     categoryKey: "baptism",
@@ -1027,28 +1012,10 @@ const ELEGANT_ARCH_LAYOUT_SEEDS = [
 
 /**
  * One row per elegant «Ornamental — papelería clásica» layout the catalog publishes (S5): the centered card
- * with a double rule, textured paper, and a fine-line laurel. Each occasion reuses the content schema of its
- * «Arco y foto» sibling, so the two elegant layouts of an occasion share one content contract and one form.
+ * with a double rule, textured paper, and a fine-line laurel. Baptism is the only occasion that still offers
+ * this direction: the wedding and XV años rows were removed with their layouts (T3; S4).
  */
 const ELEGANT_ORNAMENTAL_LAYOUT_SEEDS = [
-  {
-    slug: "xv-ornamental",
-    categoryKey: "quinceanera",
-    componentKey: "xv-ornamental-01",
-    label: "Ornamental",
-    schema: XV_ARCH_CONTENT_SCHEMA,
-    description:
-      "Una invitación de XV años con tarjeta centrada, doble filete y un ornamento botánico.",
-  },
-  {
-    slug: "wedding-ornamental",
-    categoryKey: "wedding",
-    componentKey: "wedding-ornamental-01",
-    label: "Ornamental",
-    schema: WEDDING_ARCH_CONTENT_SCHEMA,
-    description:
-      "Una invitación de boda con tarjeta centrada, doble filete y un ornamento botánico.",
-  },
   {
     slug: "baptism-ornamental",
     categoryKey: "baptism",
@@ -1061,9 +1028,38 @@ const ELEGANT_ORNAMENTAL_LAYOUT_SEEDS = [
 ] as const satisfies readonly ElegantLayoutSeed[];
 
 /**
- * One published template per elegant layout and theme, in the theme order the owner chose (S4, S5). Every
+ * One row per elegant «Papelería en capas» layout the catalog publishes (T2; S1): the suite of paper that
+ * follows the sealed envelope with a main card, a framed print, a message slip, the family crest, the ceremony
+ * and reception card, the dress code and gift registry inserts, the features block, and the closing seal. The
+ * two formal occasions reuse the wedding and XV años content schemas, so «Papelería en capas» reads exactly the
+ * versions the removed «Arco y foto» and «Ornamental» layouts read and no template migrates (T3; S4). Baptism
+ * keeps its own templates: the stationery direction is published for weddings and XV años only.
+ */
+const ELEGANT_STATIONERY_LAYOUT_SEEDS = [
+  {
+    slug: "xv-stationery",
+    categoryKey: "quinceanera",
+    componentKey: "xv-stationery-01",
+    label: "Papelería en capas",
+    schema: XV_CONTENT_SCHEMA,
+    description:
+      "Una invitación de XV años como suite de papelería: sobre sellado, corona floral y una tarjeta por detalle.",
+  },
+  {
+    slug: "wedding-stationery",
+    categoryKey: "wedding",
+    componentKey: "wedding-stationery-01",
+    label: "Papelería en capas",
+    schema: WEDDING_CONTENT_SCHEMA,
+    description:
+      "Una invitación de boda como suite de papelería: sobre sellado, doble filete y una tarjeta por detalle.",
+  },
+] as const satisfies readonly ElegantLayoutSeed[];
+
+/**
+ * One published template per elegant layout and theme, in the theme order the owner chose (S4, S5, T2). Every
  * template takes exactly `{ componentKey, theme }` as configuration and its occasion's content schema, so the
- * two elegant layouts of an occasion differ only in the renderer they name. Catalog names stay generic: a theme
+ * elegant layouts of an occasion differ only in the renderer they name. Catalog names stay generic: a theme
  * name never names a character or a brand (S3).
  */
 function elegantTemplateSeeds(
@@ -1082,13 +1078,17 @@ function elegantTemplateSeeds(
   );
 }
 
-/** The elegant «Arco y foto» templates (3 layouts x 8 themes), in the owner's theme order (S4). */
+/** The elegant «Arco y foto» templates (baptism keeps the direction: 1 layout x 8 themes; T3, S4). */
 export const ELEGANT_ARCH_TEMPLATE_SEEDS: readonly ElegantTemplateSeed[] =
   elegantTemplateSeeds(ELEGANT_ARCH_LAYOUT_SEEDS);
 
-/** The elegant «Ornamental» templates (3 layouts x 8 themes), in the owner's theme order (S5). */
+/** The elegant «Ornamental» templates (baptism keeps the direction: 1 layout x 8 themes; T3, S4). */
 export const ELEGANT_ORNAMENTAL_TEMPLATE_SEEDS: readonly ElegantTemplateSeed[] =
   elegantTemplateSeeds(ELEGANT_ORNAMENTAL_LAYOUT_SEEDS);
+
+/** The elegant «Papelería en capas» templates (2 layouts x 8 themes), in the owner's theme order (T2; S1). */
+export const ELEGANT_STATIONERY_TEMPLATE_SEEDS: readonly ElegantTemplateSeed[] =
+  elegantTemplateSeeds(ELEGANT_STATIONERY_LAYOUT_SEEDS);
 
 /** The templates of one elegant layout, in the theme order the owner chose. */
 function elegantSeedsOf(
@@ -1098,40 +1098,28 @@ function elegantSeedsOf(
   return seeds.filter((seed) => seed.componentKey === componentKey);
 }
 
-/** The elegant templates of XV años, in the theme order the owner chose (S4). */
-export const XV_ARCH_TEMPLATE_SEEDS: readonly ElegantTemplateSeed[] = elegantSeedsOf(
-  ELEGANT_ARCH_TEMPLATE_SEEDS,
-  "xv-arch-01",
-);
-
-/** The elegant templates of weddings, in the theme order the owner chose (S4). */
-export const WEDDING_ARCH_TEMPLATE_SEEDS: readonly ElegantTemplateSeed[] = elegantSeedsOf(
-  ELEGANT_ARCH_TEMPLATE_SEEDS,
-  "wedding-arch-01",
-);
-
 /** The elegant templates of formal baptisms, in the theme order the owner chose (S4). */
 export const BAPTISM_ARCH_TEMPLATE_SEEDS: readonly ElegantTemplateSeed[] = elegantSeedsOf(
   ELEGANT_ARCH_TEMPLATE_SEEDS,
   "baptism-arch-01",
 );
 
-/** The ornamental templates of XV años, in the theme order the owner chose (S5). */
-export const XV_ORNAMENTAL_TEMPLATE_SEEDS: readonly ElegantTemplateSeed[] = elegantSeedsOf(
-  ELEGANT_ORNAMENTAL_TEMPLATE_SEEDS,
-  "xv-ornamental-01",
-);
-
-/** The ornamental templates of weddings, in the theme order the owner chose (S5). */
-export const WEDDING_ORNAMENTAL_TEMPLATE_SEEDS: readonly ElegantTemplateSeed[] = elegantSeedsOf(
-  ELEGANT_ORNAMENTAL_TEMPLATE_SEEDS,
-  "wedding-ornamental-01",
-);
-
 /** The ornamental templates of formal baptisms, in the theme order the owner chose (S5). */
 export const BAPTISM_ORNAMENTAL_TEMPLATE_SEEDS: readonly ElegantTemplateSeed[] = elegantSeedsOf(
   ELEGANT_ORNAMENTAL_TEMPLATE_SEEDS,
   "baptism-ornamental-01",
+);
+
+/** The stationery templates of XV años, in the theme order the owner chose (T2; S1). */
+export const XV_STATIONERY_TEMPLATE_SEEDS: readonly ElegantTemplateSeed[] = elegantSeedsOf(
+  ELEGANT_STATIONERY_TEMPLATE_SEEDS,
+  "xv-stationery-01",
+);
+
+/** The stationery templates of weddings, in the theme order the owner chose (T2; S1). */
+export const WEDDING_STATIONERY_TEMPLATE_SEEDS: readonly ElegantTemplateSeed[] = elegantSeedsOf(
+  ELEGANT_STATIONERY_TEMPLATE_SEEDS,
+  "wedding-stationery-01",
 );
 
 /** How many rows one run created; all zero when the catalog was already seeded. */
@@ -1295,13 +1283,11 @@ async function seedThemedTemplates(
     { categoryKey: "birthday", seeds: BIRTHDAY_LAYOUT_TEMPLATE_SEEDS },
     { categoryKey: "baby-shower", seeds: BABY_SHOWER_TEMPLATE_SEEDS },
     { categoryKey: "baptism", seeds: BAPTISM_TEMPLATE_SEEDS },
-    { categoryKey: "quinceanera", seeds: XV_ARCH_TEMPLATE_SEEDS },
-    { categoryKey: "wedding", seeds: WEDDING_ARCH_TEMPLATE_SEEDS },
-    // The formal baptism joins the themed one in the same category (S4, L1).
+    // The formal baptism joins the themed one in the same category (S4, L1), with both elegant directions.
     { categoryKey: "baptism", seeds: BAPTISM_ARCH_TEMPLATE_SEEDS },
-    { categoryKey: "quinceanera", seeds: XV_ORNAMENTAL_TEMPLATE_SEEDS },
-    { categoryKey: "wedding", seeds: WEDDING_ORNAMENTAL_TEMPLATE_SEEDS },
     { categoryKey: "baptism", seeds: BAPTISM_ORNAMENTAL_TEMPLATE_SEEDS },
+    { categoryKey: "quinceanera", seeds: XV_STATIONERY_TEMPLATE_SEEDS },
+    { categoryKey: "wedding", seeds: WEDDING_STATIONERY_TEMPLATE_SEEDS },
   ] as const;
   let templates = 0;
   let templateVersions = 0;

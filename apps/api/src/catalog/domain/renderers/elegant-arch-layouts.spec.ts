@@ -1,84 +1,27 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import {
-  BAPTISM_CONTENT_SCHEMA,
-  WEDDING_ARCH_CONTENT_SCHEMA,
-  XV_ARCH_CONTENT_SCHEMA,
-} from "../../../../prisma/catalog-seed";
+import { BAPTISM_CONTENT_SCHEMA } from "../../../../prisma/catalog-seed";
 import { ELEGANT_THEMES } from "./elegant-themes";
 import { findRenderer, validateTemplateVersionContract } from "./renderer-registry";
 
-// The elegant line for XV años, weddings, and formal baptism (S3, S4): one visual layout, «Arco y foto»,
-// shipped as three allow-listed renderers because each occasion has its own content schema. Every layout
-// takes exactly `{ componentKey, theme }` over the shared eight-theme allow-list, and the formal baptism
-// reuses the themed baptism schema exactly so no published invitation has to migrate. Expected messages are
-// literals on purpose.
+// The elegant «Arco y foto» layout the catalog still publishes (T3; S4): the formal baptism. The wedding and
+// XV años arch layouts were removed with their templates, so this direction now serves baptism only, next to
+// its themed layout and its ornamental direction. The layout takes exactly `{ componentKey, theme }` over the
+// shared eight-theme allow-list, and the formal baptism reuses the themed baptism schema exactly so no
+// published invitation has to migrate. Expected messages are literals on purpose.
 
-const TIME_PATTERN = "^([01]\\d|2[0-3]):[0-5]\\d$";
-const ONE_NAME_PER_LINE = "Un nombre por línea.";
-
-/** The Spanish display name of every elegant theme, in the board's order (S4). */
-const ELEGANT_THEME_NAMES: Readonly<Record<string, string>> = {
-  "blush-gold": "Rosa empolvado y oro",
-  "ivory-black": "Marfil y negro",
-  "midnight-gold": "Azul medianoche y oro",
-  "olive-cream": "Verde olivo y crema",
-  champagne: "Champaña",
-  "lavender-silver": "Lavanda y plata",
-  "terracotta-sage": "Terracota y salvia",
-  "burgundy-gold": "Borgoña y oro",
+/** The mutable `properties` and `required` of a fixture, for tests that edit them. */
+type MutableSchema = {
+  properties: Record<string, unknown>;
+  required: string[];
+  additionalProperties?: unknown;
 };
 
-/** One declared field and the bounds, format, and note the schema must declare for it. */
-type Limits = Record<string, unknown>;
-
-const XV_ARCH_LIMITS: Readonly<Record<string, Limits>> = {
-  celebrantName: { minLength: 1, maxLength: 80 },
-  date: { format: "date" },
-  parents: { minLength: 1, maxLength: 400, description: ONE_NAME_PER_LINE },
-  honorSponsors: { minLength: 1, maxLength: 400, description: ONE_NAME_PER_LINE },
-  ceremonyPlace: { minLength: 1, maxLength: 120 },
-  ceremonyAddress: { minLength: 1, maxLength: 200 },
-  ceremonyTime: { pattern: TIME_PATTERN },
-  receptionPlace: { minLength: 1, maxLength: 120 },
-  receptionAddress: { minLength: 1, maxLength: 200 },
-  receptionTime: { pattern: TIME_PATTERN },
-  dressCode: { minLength: 1, maxLength: 120 },
-  message: { minLength: 1, maxLength: 500 },
-  rsvpContact: { minLength: 1, maxLength: 120 },
-  chambelanes: { maxLength: 400, description: ONE_NAME_PER_LINE },
-  giftRegistry: { maxLength: 200 },
-  mainPhoto: { format: "uri" },
-};
-
-const WEDDING_ARCH_LIMITS: Readonly<Record<string, Limits>> = {
-  coupleNameOne: { minLength: 1, maxLength: 80 },
-  coupleNameTwo: { minLength: 1, maxLength: 80 },
-  date: { format: "date" },
-  ceremonyPlace: { minLength: 1, maxLength: 120 },
-  ceremonyAddress: { minLength: 1, maxLength: 200 },
-  ceremonyTime: { pattern: TIME_PATTERN },
-  receptionPlace: { minLength: 1, maxLength: 120 },
-  receptionAddress: { minLength: 1, maxLength: 200 },
-  receptionTime: { pattern: TIME_PATTERN },
-  dressCode: { minLength: 1, maxLength: 120 },
-  message: { minLength: 1, maxLength: 500 },
-  rsvpContact: { minLength: 1, maxLength: 120 },
-  firstFamilyParents: { maxLength: 400, description: ONE_NAME_PER_LINE },
-  secondFamilyParents: { maxLength: 400, description: ONE_NAME_PER_LINE },
-  weddingSponsors: { maxLength: 400, description: ONE_NAME_PER_LINE },
-  giftRegistry: { maxLength: 200 },
-  mainPhoto: { format: "uri" },
-  hashtag: { maxLength: 60 },
-};
-
-/** One elegant layout family under test: its key, its seeded schema, and the bounds it must declare. */
+/** One arch layout under test: its key, the seeded schema, and the fields the refusals probe. */
 interface Family {
   readonly componentKey: string;
   readonly schema: Record<string, unknown>;
-  readonly limits: Readonly<Record<string, Limits>>;
-  readonly required: readonly string[];
   /** A required field of the seeded schema, used for the missing-field refusal. */
   readonly requiredField: string;
   /** An optional field of the seeded schema, used for the optional-in-required refusal. */
@@ -89,80 +32,21 @@ interface Family {
   readonly mistypedField: string;
 }
 
-const XV_ARCH: Family = {
-  componentKey: "xv-arch-01",
-  schema: XV_ARCH_CONTENT_SCHEMA,
-  limits: XV_ARCH_LIMITS,
-  required: [
-    "celebrantName",
-    "date",
-    "parents",
-    "honorSponsors",
-    "ceremonyPlace",
-    "ceremonyAddress",
-    "ceremonyTime",
-    "receptionPlace",
-    "receptionAddress",
-    "receptionTime",
-    "dressCode",
-    "message",
-    "rsvpContact",
-  ],
-  requiredField: "honorSponsors",
-  optionalField: "chambelanes",
-  optionalType: "string",
-  mistypedField: "dressCode",
-};
-
-const WEDDING_ARCH: Family = {
-  componentKey: "wedding-arch-01",
-  schema: WEDDING_ARCH_CONTENT_SCHEMA,
-  limits: WEDDING_ARCH_LIMITS,
-  required: [
-    "coupleNameOne",
-    "coupleNameTwo",
-    "date",
-    "ceremonyPlace",
-    "ceremonyAddress",
-    "ceremonyTime",
-    "receptionPlace",
-    "receptionAddress",
-    "receptionTime",
-    "dressCode",
-    "message",
-    "rsvpContact",
-  ],
-  requiredField: "coupleNameOne",
-  optionalField: "hashtag",
-  optionalType: "string",
-  mistypedField: "ceremonyTime",
-};
-
 /** The baptism family reuses the themed baptism schema, so its bounds are that schema's own. */
 const BAPTISM_ARCH: Family = {
   componentKey: "baptism-arch-01",
   schema: BAPTISM_CONTENT_SCHEMA,
-  limits: {},
-  required: BAPTISM_CONTENT_SCHEMA.required as string[],
   requiredField: "ceremonyPlace",
   optionalField: "mainPhoto",
   optionalType: "string",
   mistypedField: "parents",
 };
 
-const FAMILIES = [XV_ARCH, WEDDING_ARCH, BAPTISM_ARCH] as const;
+const FAMILIES = [BAPTISM_ARCH] as const;
 
 /** The omittable section each fixture field belongs to, for the snapshot that drops its property (S8.4). */
 const GROUP_OF_FIELD: Readonly<Record<string, string | undefined>> = {
-  honorSponsors: "honorSponsors",
   ceremonyPlace: "ceremony",
-};
-
-/** The mutable `properties` and `required` of a fixture, for tests that edit them. */
-type MutableSchema = {
-  properties: Record<string, unknown>;
-  required: string[];
-  additionalProperties?: unknown;
 };
 
 function validate(family: Family, overrides: { schema?: unknown; configuration?: unknown } = {}) {
@@ -187,15 +71,6 @@ function themeIssue(): string {
   return `configuration.theme must be one of: ${ELEGANT_THEMES.join(", ")}`;
 }
 
-/** The bounds, format, and note a property declares, ignoring the other JSON Schema keywords. */
-const BOUND_KEYS = ["minLength", "maxLength", "pattern", "format", "description"] as const;
-
-function boundsOf(definition: Record<string, unknown>): Limits {
-  return Object.fromEntries(
-    BOUND_KEYS.filter((key) => key in definition).map((key) => [key, definition[key]]),
-  );
-}
-
 it("pins the eight elegant theme keys in the order the owner chose (S4)", () => {
   assert.deepEqual(
     [...ELEGANT_THEMES],
@@ -210,10 +85,6 @@ it("pins the eight elegant theme keys in the order the owner chose (S4)", () => 
       "burgundy-gold",
     ],
   );
-
-  for (const theme of ELEGANT_THEMES) {
-    assert.ok(ELEGANT_THEME_NAMES[theme], theme);
-  }
 });
 
 for (const family of FAMILIES) {
@@ -326,30 +197,12 @@ for (const family of FAMILIES) {
     it("declares the agreed fields in properties and required", () => {
       const schema = family.schema as MutableSchema;
 
-      assert.deepEqual(schema.required, [...family.required]);
-
-      // The born-extended schema of every occasion also declares the `omittedSections` content property (S8.2).
-      const expectedProperties =
-        family.componentKey === BAPTISM_ARCH.componentKey
-          ? Object.keys(BAPTISM_CONTENT_SCHEMA.properties)
-          : [...Object.keys(family.limits), "omittedSections"];
-
+      assert.deepEqual(schema.required, [...BAPTISM_CONTENT_SCHEMA.required]);
       assert.deepEqual(
         Object.keys(schema.properties).sort(),
-        [...expectedProperties].sort(),
+        [...Object.keys(BAPTISM_CONTENT_SCHEMA.properties)].sort(),
         "declared properties",
       );
-    });
-
-    it("declares the agreed bounds and notes for every field", () => {
-      const properties = (family.schema as MutableSchema).properties as Record<
-        string,
-        Record<string, unknown>
-      >;
-
-      for (const [name, limits] of Object.entries(family.limits)) {
-        assert.deepEqual(boundsOf(properties[name] ?? {}), limits, name);
-      }
     });
 
     it("refuses a required field made optional", () => {
@@ -377,11 +230,11 @@ for (const family of FAMILIES) {
         `schema.properties.${family.requiredField} is required by the renderer and is missing`,
         `schema.required lists ${JSON.stringify(family.requiredField)}, which is not declared in schema.properties`,
         // A field an omittable section covers is also named by that section (S8.1, S8.4).
-        ...(GROUP_OF_FIELD[family.requiredField] !== undefined
-          ? [
+        ...(GROUP_OF_FIELD[family.requiredField] === undefined
+          ? []
+          : [
               `schema["x-omittable"] group ${JSON.stringify(GROUP_OF_FIELD[family.requiredField])} names ${JSON.stringify(family.requiredField)}, which the schema does not declare in properties`,
-            ]
-          : []),
+            ]),
       ]);
 
       const optionalMissing = editable(family.schema);

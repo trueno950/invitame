@@ -1,6 +1,6 @@
 import { createElement, type ReactElement } from "react";
 
-import { weddingArchEventFacts } from "../../../../lib/invitation-features/event-facts.ts";
+import { weddingStationeryEventFacts } from "../../../../lib/invitation-features/event-facts.ts";
 import {
   type InvitationFeatures,
   showsGiftRegistry,
@@ -10,23 +10,26 @@ import { rendererTextsFor } from "../../../../lib/i18n/renderer-texts.ts";
 import { ELEGANT_THEME } from "../../../../lib/renderers/elegant-themes.ts";
 import { hiddenFieldSet, nameLines } from "../../../../lib/renderers/invitation-fields.ts";
 import {
-  parseWeddingArchConfiguration,
-  parseWeddingArchContent,
-  WEDDING_ARCH_COMPONENT_KEY,
-} from "../../../../lib/renderers/wedding-arch-01.ts";
-import { type ArchDetail, ArchLayout, type ArchNameRow } from "../elegant-arch/arch-layout.ts";
+  parseWeddingStationeryConfiguration,
+  parseWeddingStationeryContent,
+  WEDDING_STATIONERY_COMPONENT_KEY,
+} from "../../../../lib/renderers/wedding-stationery-01.ts";
+import type { ArchNameRow } from "../elegant-arch/arch-layout.ts";
+import { StationeryLayout } from "../elegant-stationery/stationery-layout.ts";
 
 /*
- * The `wedding-arch-01` invitation — «Arco y foto» for a wedding (E3c; S3, S4), following
- * `design/elegant-line/03-arco-y-foto.html`: the couple's two names in the arch, the wax seal, the families
- * and the sponsors when the couple announces them, one card per place of the day, the dress code and gift
- * registry, the message with its hashtag, and the RSVP. The shared `ArchLayout` draws the form; this module
- * reads the wedding content and writes the few strings only a wedding uses.
+ * The `wedding-stationery-01` invitation — «Papelería en capas» for a wedding (T2; S1, S3, S6), following
+ * `design/elegant-premium/02-papeleria-en-capas.html`: the sealed envelope, the main card with the two
+ * families' crest, olives and rings, the script names, the day between the month and the year, the framed
+ * print, the message slip, the family card, the ceremony and reception card, the dress code and gift registry
+ * inserts, the features block, the reply line, and the closing seal. The shared `StationeryLayout` draws the
+ * suite; this module reads the wedding content and writes the few strings only a wedding uses.
  *
- * A server component with no client script: `.ts` + `createElement`.
+ * A server component with no client script: `.ts` + `createElement`, because `node --test` strips types but
+ * does not compile JSX.
  */
 
-export interface WeddingArchRendererProperties {
+export interface WeddingStationeryRendererProperties {
   /** The `TemplateVersion.configuration` snapshot; parsed here, so an invalid one throws. */
   readonly configuration: unknown;
   /** The invitation data that fits the version's schema; parsed here, so an invalid one throws. */
@@ -43,16 +46,16 @@ export interface WeddingArchRendererProperties {
 
 const h = createElement;
 
-export function WeddingArchRenderer({
+export function WeddingStationeryRenderer({
   configuration,
   content,
   features,
   calendarHref,
   hiddenFields,
   locale,
-}: WeddingArchRendererProperties): ReactElement {
-  const { theme: themeKey } = parseWeddingArchConfiguration(configuration);
-  const data = parseWeddingArchContent(content, WEDDING_ARCH_COMPONENT_KEY, hiddenFields);
+}: WeddingStationeryRendererProperties): ReactElement {
+  const { theme: themeKey } = parseWeddingStationeryConfiguration(configuration);
+  const data = parseWeddingStationeryContent(content, hiddenFields);
   const hidden = hiddenFieldSet(hiddenFields);
   const theme = ELEGANT_THEME[themeKey];
   const texts = rendererTextsFor(locale);
@@ -90,24 +93,16 @@ export function WeddingArchRenderer({
   ];
 
   // The gift registry is rendered only when the API gated it on and the content carries a value (F7; S7);
-  // with no features at all this is a preview, and the content alone decides, as it did before this batch.
+  // with no features at all this is a preview, and the content alone decides.
   const giftRegistry = showsGiftRegistry(features, data.giftRegistry)
     ? data.giftRegistry
     : undefined;
 
-  const details: ArchDetail[] = [
-    ...(hidden.has("dressCode")
-      ? []
-      : [{ key: "dress-code", label: texts["label.dressCode"], value: data.dressCode }]),
-    ...(giftRegistry === undefined
-      ? []
-      : [{ key: "gift-registry", label: texts["label.giftRegistry"], value: giftRegistry }]),
-  ];
-
-  return h(ArchLayout, {
-    componentKey: "wedding-arch-01",
+  return h(StationeryLayout, {
+    componentKey: WEDDING_STATIONERY_COMPONENT_KEY,
     theme,
     themeKey,
+    celebration: "couple",
     ariaLabel: `${texts["wedding.ariaInvitation"]} ${couple}`,
     kicker: texts["wedding.kicker"],
     names: [data.coupleNameOne, data.coupleNameTwo],
@@ -136,7 +131,8 @@ export function WeddingArchRenderer({
           },
         }),
     family,
-    details,
+    ...(hidden.has("dressCode") ? {} : { dressCode: data.dressCode }),
+    ...(giftRegistry === undefined ? {} : { giftRegistry }),
     ...(hidden.has("message")
       ? {}
       : {
@@ -148,7 +144,7 @@ export function WeddingArchRenderer({
         }),
     ...(hidden.has("rsvpContact") ? {} : { rsvpContact: data.rsvpContact }),
     ...(data.mainPhoto === undefined ? {} : { mainPhoto: data.mainPhoto }),
-    facts: weddingArchEventFacts(data, hiddenFields, locale),
+    facts: weddingStationeryEventFacts(data, hiddenFields, locale),
     ...(features === undefined ? {} : { features }),
     ...(calendarHref === undefined ? {} : { calendarHref }),
     ...(locale === undefined ? {} : { locale }),

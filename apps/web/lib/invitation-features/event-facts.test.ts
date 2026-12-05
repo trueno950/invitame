@@ -11,10 +11,8 @@ import {
   birthdayStoryEventFacts,
   EVENT_FACTS,
   eventFactsFor,
-  weddingArchEventFacts,
-  weddingOrnamentalEventFacts,
-  xvArchEventFacts,
-  xvOrnamentalEventFacts,
+  weddingStationeryEventFacts,
+  xvStationeryEventFacts,
 } from "./event-facts.ts";
 import { isAddressFieldName } from "./place-point.ts";
 
@@ -154,7 +152,7 @@ describe("event facts per layout", () => {
   });
 
   it("names an XV after the celebrant and a wedding after the couple", () => {
-    assert.deepEqual(xvArchEventFacts(XV), {
+    assert.deepEqual(xvStationeryEventFacts(XV), {
       title: "XV años de Valentina Ramírez",
       date: "2026-08-15",
       time: "18:00",
@@ -173,7 +171,7 @@ describe("event facts per layout", () => {
         },
       ],
     });
-    assert.deepEqual(weddingArchEventFacts(WEDDING), {
+    assert.deepEqual(weddingStationeryEventFacts(WEDDING), {
       title: "Boda de Ana Sofía y Daniel",
       date: "2026-09-12",
       time: "17:00",
@@ -198,14 +196,10 @@ describe("event facts per layout", () => {
     assert.deepEqual(baptismArchEventFacts(BAPTISM), baptismEventFacts(BAPTISM));
   });
 
-  it("gives each ornamental layout exactly the facts of its arch sibling", () => {
-    // E4b (S5): a second visual direction over the same content contracts, so a guest feature (countdown,
-    // map, calendar, WhatsApp) behaves the same whichever elegant layout the invitation renders.
-    assert.deepEqual(xvOrnamentalEventFacts(XV), xvArchEventFacts(XV));
-    assert.deepEqual(weddingOrnamentalEventFacts(WEDDING), weddingArchEventFacts(WEDDING));
+  it("gives the ornamental baptism exactly the facts of its arch sibling", () => {
+    // E4b (S5): a second visual direction over the same content contract, so a guest feature (countdown, map,
+    // calendar, WhatsApp) behaves the same whichever elegant layout the baptism renders.
     assert.deepEqual(baptismOrnamentalEventFacts(BAPTISM), baptismArchEventFacts(BAPTISM));
-    assert.equal(xvOrnamentalEventFacts(XV).title, "XV años de Valentina Ramírez");
-    assert.equal(weddingOrnamentalEventFacts(WEDDING).title, "Boda de Ana Sofía y Daniel");
     assert.equal(baptismOrnamentalEventFacts(BAPTISM).title, "Bautizo de Emilia");
   });
 
@@ -227,27 +221,23 @@ describe("event facts per layout", () => {
         "birthday-story-01",
         "baby-shower-classic-01",
         "baptism-classic-01",
-        "xv-arch-01",
-        "wedding-arch-01",
         "baptism-arch-01",
-        "xv-ornamental-01",
-        "wedding-ornamental-01",
         "baptism-ornamental-01",
+        "xv-stationery-01",
+        "wedding-stationery-01",
       ],
     );
     assert.deepEqual(eventFactsFor("birthday-map-01", BIRTHDAY), birthdayMapEventFacts(BIRTHDAY));
     assert.deepEqual(eventFactsFor("baptism-classic-01", BAPTISM), baptismEventFacts(BAPTISM));
-    assert.deepEqual(eventFactsFor("xv-arch-01", XV), xvArchEventFacts(XV));
-    assert.deepEqual(eventFactsFor("wedding-arch-01", WEDDING), weddingArchEventFacts(WEDDING));
     assert.deepEqual(eventFactsFor("baptism-arch-01", BAPTISM), baptismArchEventFacts(BAPTISM));
-    assert.deepEqual(eventFactsFor("xv-ornamental-01", XV), xvArchEventFacts(XV));
-    assert.deepEqual(
-      eventFactsFor("wedding-ornamental-01", WEDDING),
-      weddingArchEventFacts(WEDDING),
-    );
     assert.deepEqual(
       eventFactsFor("baptism-ornamental-01", BAPTISM),
       baptismArchEventFacts(BAPTISM),
+    );
+    assert.deepEqual(eventFactsFor("xv-stationery-01", XV), xvStationeryEventFacts(XV));
+    assert.deepEqual(
+      eventFactsFor("wedding-stationery-01", WEDDING),
+      weddingStationeryEventFacts(WEDDING),
     );
     assert.equal(eventFactsFor("formal-classic-01", BAPTISM), undefined);
     assert.equal(eventFactsFor("__proto__", BAPTISM), undefined);
@@ -264,17 +254,13 @@ describe("event facts per layout", () => {
       name: "RendererPropsError",
       message: /birthday-map-01/,
     });
-    assert.throws(() => xvArchEventFacts({ ...XV, ceremonyTime: "25:00" }), {
+    assert.throws(() => xvStationeryEventFacts({ ...XV, ceremonyTime: "25:00" }), {
       name: "RendererPropsError",
-      message: /xv-arch-01/,
+      message: /xv-stationery-01/,
     });
-    assert.throws(() => weddingArchEventFacts({ ...WEDDING, coupleNameTwo: "" }), {
+    assert.throws(() => weddingStationeryEventFacts({ ...WEDDING, coupleNameTwo: "" }), {
       name: "RendererPropsError",
-      message: /wedding-arch-01/,
-    });
-    assert.throws(() => xvOrnamentalEventFacts({ ...XV, ceremonyTime: "25:00" }), {
-      name: "RendererPropsError",
-      message: /xv-ornamental-01/,
+      message: /wedding-stationery-01/,
     });
     assert.throws(() => baptismOrnamentalEventFacts({ ...BAPTISM, date: "2027-02-30" }), {
       name: "RendererPropsError",
@@ -288,7 +274,7 @@ describe("event facts with an omitted section (S8.3)", () => {
   const HIDDEN_RECEPTION = ["receptionPlace", "receptionAddress", "receptionTime"] as const;
 
   it("drops the ceremony and starts the day at the reception", () => {
-    const facts = weddingArchEventFacts(WEDDING, HIDDEN_CEREMONY);
+    const facts = weddingStationeryEventFacts(WEDDING, HIDDEN_CEREMONY);
 
     assert.equal(facts.time, "19:30");
     assert.deepEqual(facts.places, [
@@ -299,18 +285,18 @@ describe("event facts with an omitted section (S8.3)", () => {
         address: "Camino a la Hacienda 8, Querétaro",
       },
     ]);
-    assert.deepEqual(weddingOrnamentalEventFacts(WEDDING, HIDDEN_CEREMONY), facts);
+    assert.equal(weddingStationeryEventFacts(WEDDING, HIDDEN_CEREMONY).time, "19:30");
   });
 
   it("drops the reception and keeps the ceremony as the day's only place", () => {
-    const facts = xvArchEventFacts(XV, HIDDEN_RECEPTION);
+    const facts = xvStationeryEventFacts(XV, HIDDEN_RECEPTION);
 
     assert.equal(facts.time, "18:00");
     assert.deepEqual(
       facts.places.map((place) => place.label),
       ["Ceremonia"],
     );
-    assert.deepEqual(xvOrnamentalEventFacts(XV, HIDDEN_RECEPTION), facts);
+    assert.equal(xvStationeryEventFacts(XV, HIDDEN_RECEPTION).time, "18:00");
     assert.equal(baptismEventFacts(BAPTISM, HIDDEN_RECEPTION).time, "11:00");
   });
 
@@ -348,7 +334,7 @@ describe("event facts with an omitted section (S8.3)", () => {
 
   it("reads a hidden place through the allow-listed key, the way the page does", () => {
     assert.deepEqual(
-      eventFactsFor("wedding-arch-01", WEDDING, HIDDEN_RECEPTION)?.places.map(
+      eventFactsFor("wedding-stationery-01", WEDDING, HIDDEN_RECEPTION)?.places.map(
         (place) => place.label,
       ),
       ["Ceremonia"],
@@ -364,8 +350,8 @@ describe("the address field of each place (S1, S2)", () => {
       birthdayPosterEventFacts(BIRTHDAY),
       babyShowerEventFacts(BABY_SHOWER),
       baptismEventFacts(BAPTISM),
-      xvArchEventFacts(XV),
-      weddingArchEventFacts(WEDDING),
+      xvStationeryEventFacts(XV),
+      weddingStationeryEventFacts(WEDDING),
     ]) {
       assert.equal(
         facts.places.every((place) => isAddressFieldName(place.field)),

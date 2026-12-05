@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
 
-import { WEDDING_ARCH_TEMPLATE_SEEDS } from "../../../prisma/catalog-seed";
+import { WEDDING_STATIONERY_TEMPLATE_SEEDS } from "../../../prisma/catalog-seed";
 import { toPublicInvitationResponse } from "../presentation/invitation.response";
 import { GetPublicInvitationUseCase } from "./invitation.use-cases";
 
-/** The seeded wedding arch schema, which declares the omittable ceremony and reception groups. */
+/** The seeded wedding schema «Papelería en capas» publishes, which declares the omittable ceremony and reception groups. */
 function weddingSchema() {
-  const seed = WEDDING_ARCH_TEMPLATE_SEEDS[0];
+  const seed = WEDDING_STATIONERY_TEMPLATE_SEEDS[0];
   assert.ok(seed);
   return seed.schema;
 }
@@ -66,8 +66,8 @@ it("withholds the stored point of an omitted place from the public read (S8.3)",
     { findPublishedBySlug: async () => record } as never,
     {
       findVersionRenderData: async () => ({
-        componentKey: "wedding-arch-01",
-        configuration: { componentKey: "wedding-arch-01", theme: "champagne" },
+        componentKey: "wedding-stationery-01",
+        configuration: { componentKey: "wedding-stationery-01", theme: "champagne" },
         schema: weddingSchema(),
       }),
       isRendererRegistered: () => true,

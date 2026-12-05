@@ -1,19 +1,15 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import {
-  BAPTISM_CONTENT_SCHEMA,
-  WEDDING_ARCH_CONTENT_SCHEMA,
-  XV_ARCH_CONTENT_SCHEMA,
-} from "../../../../prisma/catalog-seed";
+import { BAPTISM_CONTENT_SCHEMA } from "../../../../prisma/catalog-seed";
 import { ELEGANT_THEMES } from "./elegant-themes";
 import { findRenderer, validateTemplateVersionContract } from "./renderer-registry";
 
 // The second elegant layout, «Ornamental — papelería clásica» (S5): the same eight themes and the same content
-// contract as the «Arco y foto» sibling of each occasion, shipped as three allow-listed renderers. Every
-// layout takes exactly `{ componentKey, theme }`. Expected messages are literals on purpose. There is no
-// separate ornamental schema on purpose: the content fields are imported, so the two layouts of an occasion
-// cannot drift apart.
+// contract as the «Arco y foto» sibling. The wedding and XV años ornamental layouts were removed with their
+// templates (T3; S4), so this direction now serves baptism only. Every layout takes exactly
+// `{ componentKey, theme }`. Expected messages are literals on purpose. There is no separate ornamental schema
+// on purpose: the content fields are imported, so the two baptism layouts cannot drift apart.
 
 /** The mutable `properties` and `required` of a fixture, for tests that edit them. */
 type MutableSchema = {
@@ -35,24 +31,6 @@ interface Family {
   readonly mistypedField: string;
 }
 
-const XV_ORNAMENTAL: Family = {
-  componentKey: "xv-ornamental-01",
-  siblingKey: "xv-arch-01",
-  schema: XV_ARCH_CONTENT_SCHEMA,
-  requiredField: "honorSponsors",
-  optionalField: "chambelanes",
-  mistypedField: "dressCode",
-};
-
-const WEDDING_ORNAMENTAL: Family = {
-  componentKey: "wedding-ornamental-01",
-  siblingKey: "wedding-arch-01",
-  schema: WEDDING_ARCH_CONTENT_SCHEMA,
-  requiredField: "coupleNameOne",
-  optionalField: "hashtag",
-  mistypedField: "ceremonyTime",
-};
-
 const BAPTISM_ORNAMENTAL: Family = {
   componentKey: "baptism-ornamental-01",
   siblingKey: "baptism-arch-01",
@@ -62,7 +40,7 @@ const BAPTISM_ORNAMENTAL: Family = {
   mistypedField: "parents",
 };
 
-const FAMILIES = [XV_ORNAMENTAL, WEDDING_ORNAMENTAL, BAPTISM_ORNAMENTAL] as const;
+const FAMILIES = [BAPTISM_ORNAMENTAL] as const;
 
 function validate(family: Family, overrides: { schema?: unknown; configuration?: unknown } = {}) {
   return validateTemplateVersionContract({

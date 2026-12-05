@@ -23,13 +23,11 @@ import {
 } from "./birthday-poster-01.renderer";
 import { BIRTHDAY_STORY_COMPONENT_KEY, birthdayStoryRenderer } from "./birthday-story-01.renderer";
 import type { RendererContract } from "./renderer-contract";
-import { WEDDING_ARCH_COMPONENT_KEY, weddingArchRenderer } from "./wedding-arch-01.renderer";
 import {
-  WEDDING_ORNAMENTAL_COMPONENT_KEY,
-  weddingOrnamentalRenderer,
-} from "./wedding-ornamental-01.renderer";
-import { XV_ARCH_COMPONENT_KEY, xvArchRenderer } from "./xv-arch-01.renderer";
-import { XV_ORNAMENTAL_COMPONENT_KEY, xvOrnamentalRenderer } from "./xv-ornamental-01.renderer";
+  WEDDING_STATIONERY_COMPONENT_KEY,
+  weddingStationeryRenderer,
+} from "./wedding-stationery-01.renderer";
+import { XV_STATIONERY_COMPONENT_KEY, xvStationeryRenderer } from "./xv-stationery-01.renderer";
 
 const RENDERERS: ReadonlyMap<string, RendererContract> = new Map([
   [BIRTHDAY_MAP_COMPONENT_KEY, birthdayMapRenderer],
@@ -37,12 +35,13 @@ const RENDERERS: ReadonlyMap<string, RendererContract> = new Map([
   [BIRTHDAY_STORY_COMPONENT_KEY, birthdayStoryRenderer],
   [BABY_SHOWER_CLASSIC_COMPONENT_KEY, babyShowerClassicRenderer],
   [BAPTISM_CLASSIC_COMPONENT_KEY, baptismClassicRenderer],
-  [XV_ARCH_COMPONENT_KEY, xvArchRenderer],
-  [WEDDING_ARCH_COMPONENT_KEY, weddingArchRenderer],
   [BAPTISM_ARCH_COMPONENT_KEY, baptismArchRenderer],
-  [XV_ORNAMENTAL_COMPONENT_KEY, xvOrnamentalRenderer],
-  [WEDDING_ORNAMENTAL_COMPONENT_KEY, weddingOrnamentalRenderer],
   [BAPTISM_ORNAMENTAL_COMPONENT_KEY, baptismOrnamentalRenderer],
+  // «Papelería en capas» (T2; S1): the invitation as a suite of paper, and the only elegant layout the catalog
+  // offers for weddings and XV años since T3 (S4). Same eight themes and the same content contract the removed
+  // wedding and XV años layouts used, so no published version's schema changed.
+  [XV_STATIONERY_COMPONENT_KEY, xvStationeryRenderer],
+  [WEDDING_STATIONERY_COMPONENT_KEY, weddingStationeryRenderer],
 ]);
 
 export function listRendererKeys(): readonly string[] {

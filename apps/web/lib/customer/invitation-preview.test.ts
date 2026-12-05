@@ -19,7 +19,7 @@ import {
 const ORIGIN = "https://invitame.test";
 const INVITATION_ID = "5c1e2b7a-4c9d-4f2e-8a51-000000000001";
 const VERSION_ID = "7f2b9c14-35ad-4d6e-9c02-000000000002";
-const COMPONENT_KEY = "xv-ornamental-01";
+const COMPONENT_KEY = "xv-stationery-01";
 const CONFIGURATION = { componentKey: COMPONENT_KEY, theme: "terracotta-sage" };
 const NOW = new Date("2026-11-20T12:00:00.000Z");
 const LATER = "2027-05-15T18:00:00.000Z";

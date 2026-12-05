@@ -401,31 +401,39 @@ real layout.
 
 ## Elegant layouts
 
-Status: **current** for «Arco y foto» (E3c) and «Ornamental» (E4b; `odd/tasks/elegant-line.md` S4, S5).
+Status: **current** for «Papelería en capas» (T2; S1), «Arco y foto» (E3c) and «Ornamental» (E4b;
+`odd/tasks/elegant-line.md` S4, S5; `odd/tasks/elegant-stationery.md`). Bodas and XV años offer only «Papelería en
+capas» today: the owner removed the wedding and XV años templates of the two older directions, and two more
+premium directions are planned for the same occasions. Baptism keeps «Clásica», «Arco y foto» and «Ornamental».
 
-The elegant line offers two visual directions over one content contract per occasion for XV años, weddings, and
-formal baptism.
-
-- «Arco y foto» (`xv-arch-01`, `wedding-arch-01`, `baptism-arch-01`) is one shared server component,
-  `app/_components/renderers/elegant-arch/arch-layout.ts`, with three thin renderers that keep their own content
-  schema and parser; the formal baptism reuses the themed baptism schema exactly. It opens with the photo in an arch,
-  or with a theme-colored wash and the theme's ornament when there is none, and the name sits on the theme's ink at
-  80 % over the photo, measuring 7.87-9.80:1 against the worst-case white pixel.
-- «Ornamental» (`xv-ornamental-01`, `wedding-ornamental-01`, `baptism-ornamental-01`) is one shared component,
-  `app/_components/renderers/elegant-ornamental/ornamental-layout.ts`, with three thin renderers: a centered
-  stationery card with a double hairline rule over paper textured only with theme colors, an original laurel
-  monogram (sprays beside an opaque medallion) above the name, foil-like gradient hairlines, the day in the theme's
-  display face, and the photo as an oval cameo (or an oval wash with the theme's ornament), then the family and
-  sponsors, both places, dress code and gift registry, the shared features block, the message, and the RSVP in one
-  centered column. It reads its arch sibling's parser instead of declaring a second schema, so one invitation could
-  render in either direction and the creator form does not change. `ORNAMENTAL_NAME_FONT` sets every ornamental name
-  in Great Vibes, the only licensed script face.
-- Both directions share the eight themes of `lib/renderers/elegant-themes.ts`: seven colors, one licensed display
-  font at a single weight, and one original fine-line ornament drawn only through theme variables; every text pair
-  keeps 4.5:1.
-- The six keys are registered in the web registry and the public props checks, expose ceremony and reception as
+- «Papelería en capas» (`xv-stationery-01`, `wedding-stationery-01`) is one shared server component,
+  `app/_components/renderers/elegant-stationery/stationery-layout.ts`, with two thin renderers: the invitation as a
+  suite of paper — sealed envelope, a main card with a double gold rule and engraved corners, the monogram and the
+  script names, the photo as a framed print, a message slip, the family card, the ceremony and reception card, one
+  insert per detail, the shared features block, the reply line, and the closing seal. Wedding and XV años differ in
+  their art: olive branches, rings and a two-family crest for the wedding; a floral crown, a butterfly and the
+  celebrant's monogram for the XV años, whose special moment is the vals. It reads the wedding and XV años content
+  contracts (`lib/renderers/wedding-content.ts`, `xv-content.ts`) unchanged, so the versions the removed
+  directions used render as they are and the creator form does not change.
+- «Arco y foto» (`baptism-arch-01`) is one shared server component,
+  `app/_components/renderers/elegant-arch/arch-layout.ts`, with a thin renderer that keeps its own content parser;
+  the formal baptism reuses the themed baptism schema exactly. It opens with the photo in an arch, or with a
+  theme-colored wash and the theme's ornament when there is none, and the name sits on the theme's ink at 80 % over
+  the photo, measuring 7.87-9.80:1 against the worst-case white pixel.
+- «Ornamental» (`baptism-ornamental-01`) is one shared component,
+  `app/_components/renderers/elegant-ornamental/ornamental-layout.ts`, with a thin renderer: a centered stationery
+  card with a double hairline rule over paper textured only with theme colors, an original laurel monogram (sprays
+  beside an opaque medallion) above the name, foil-like gradient hairlines, the day in the theme's display face, and
+  the photo as an oval cameo (or an oval wash with the theme's ornament), then the family and sponsors, both places,
+  gift registry, the shared features block, the message, and the RSVP in one centered column. It reads the arch
+  baptism parser instead of declaring a second schema, so the creator form does not change.
+  `ORNAMENTAL_NAME_FONT` sets every ornamental and stationery name in Great Vibes, the only licensed script face.
+- All three share the eight themes of `lib/renderers/elegant-themes.ts`: seven colors, one licensed display font at
+  a single weight, and one original fine-line ornament drawn only through theme variables; every text pair keeps
+  4.5:1.
+- The five keys are registered in the web registry and the public props checks, expose ceremony and reception as
   event facts (with «Boda de <uno> y <dos>» as the wedding title), and preview their category's fixed sample. In the
-  chooser, XV años and weddings group «Arco y foto» and «Ornamental»; baptism groups «Clásica», «Arco y foto», and
+  chooser, XV años and weddings group «Papelería en capas»; baptism groups «Clásica», «Arco y foto», and
   «Ornamental», each design offering its own themes on the theme step (step 3).
 - XV años and wedding fields have Spanish labels and short editor sections; lists are multi-line text with one name
   per line, times are time inputs, and optional fields say «(opcional)». There is no client script, and decoration

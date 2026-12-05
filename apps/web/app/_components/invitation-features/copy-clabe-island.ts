@@ -4,6 +4,7 @@ import { createElement, type ReactElement, useEffect, useRef, useState } from "r
 
 import { guestText } from "../../../lib/i18n/guest-texts.ts";
 import type { Locale } from "../../../lib/i18n/locale.ts";
+import { STATIONERY_COPY_LABEL } from "./stationery-skin.ts";
 
 /**
  * The «Copiar CLABE» button of a guest invitation (F2; L4.5): the second client island of the shared features block,
@@ -26,6 +27,8 @@ export interface CopyClabeIslandProps {
   readonly clabeId: string;
   /** The locale the page renders (F14; L19.2): the button's label and its confirmation follow it. */
   readonly locale: Locale;
+  /** Draw the button as the stamped label of the stationery line (S2), instead of the default pill. */
+  readonly stamped?: boolean;
 }
 
 /** Select the CLABE text on screen, so the guest can press the browser's own copy command. */
@@ -53,7 +56,12 @@ function selectClabe(clabeId: string): boolean {
 }
 
 /** The button's visible confirmation, and the status line that repeats it for a reader that cannot see it. */
-export function CopyClabeIsland({ clabe, clabeId, locale }: CopyClabeIslandProps): ReactElement {
+export function CopyClabeIsland({
+  clabe,
+  clabeId,
+  locale,
+  stamped = false,
+}: CopyClabeIslandProps): ReactElement {
   const [copied, setCopied] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
@@ -100,8 +108,10 @@ export function CopyClabeIsland({ clabe, clabeId, locale }: CopyClabeIslandProps
         type: "button",
         onClick: () => void copy(),
         "aria-describedby": `${clabeId}-status`,
-        className:
-          "mt-3 inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border-[1.5px] border-(--inv-accent) px-5 text-sm font-medium text-(color:--inv-accent)",
+        ...(stamped ? { "data-copy-stamp": "" } : {}),
+        className: stamped
+          ? STATIONERY_COPY_LABEL
+          : "mt-3 inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border-[1.5px] border-(--inv-accent) px-5 text-sm font-medium text-(color:--inv-accent)",
       },
       copied
         ? guestText(locale, "giftRegistry.copied")

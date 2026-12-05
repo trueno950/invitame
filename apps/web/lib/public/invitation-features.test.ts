@@ -74,8 +74,8 @@ const FACTS = {
 /** A wedding whose reception the customer switched off (S8.3): the API withheld its three values. */
 const WEDDING_WITHOUT_RECEPTION: PublicInvitation = {
   ...PUBLIC,
-  componentKey: "wedding-arch-01",
-  configuration: { componentKey: "wedding-arch-01", theme: "blush-gold" },
+  componentKey: "wedding-stationery-01",
+  configuration: { componentKey: "wedding-stationery-01", theme: "blush-gold" },
   content: {
     coupleNameOne: "Ana Sofía",
     coupleNameTwo: "Daniel",

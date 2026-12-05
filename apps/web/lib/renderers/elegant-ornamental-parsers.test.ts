@@ -13,33 +13,12 @@ import {
 } from "./baptism-ornamental-01.ts";
 import { ELEGANT_THEMES } from "./elegant-themes.ts";
 import { RendererPropsError } from "./renderer-props-error.ts";
-import {
-  parseWeddingArchConfiguration,
-  parseWeddingArchContent,
-  WEDDING_ARCH_COMPONENT_KEY,
-} from "./wedding-arch-01.ts";
-import {
-  parseWeddingOrnamentalConfiguration,
-  parseWeddingOrnamentalContent,
-  WEDDING_ORNAMENTAL_COMPONENT_KEY,
-} from "./wedding-ornamental-01.ts";
-import {
-  parseXVArchConfiguration,
-  parseXVArchContent,
-  XV_ARCH_COMPONENT_KEY,
-} from "./xv-arch-01.ts";
-import {
-  parseXVOrnamentalConfiguration,
-  parseXVOrnamentalContent,
-  XV_ORNAMENTAL_COMPONENT_KEY,
-} from "./xv-ornamental-01.ts";
 
-// The three ornamental layouts of the elegant line (E4b; S5). «Ornamental» is a second visual direction
-// over the content contracts the owner already approved for «Arco y foto» (S4): the ornamental renderers
-// share their arch siblings' parsers instead of declaring a second schema, so an invitation that renders in
-// one elegant layout renders in the other, and a schema change cannot reach one and miss the other. These
-// tests pin that equality by differential: for every input, the ornamental parser answers exactly what the
-// arch parser answers, defect for defect.
+// The ornamental parser the catalog still publishes (T3; S4): the formal baptism, the second visual direction
+// over the themed baptism content. «Ornamental» shares the arch layout's parser instead of declaring a second
+// schema, so this test pins that equality by differential: for every input, the ornamental parser answers
+// exactly what the arch parser answers, defect for defect. The XV años and wedding ornamental layouts were
+// removed with their layouts; their content contract now lives in `xv-content.ts` and `wedding-content.ts`.
 
 interface Occasion {
   readonly archKey: string;
@@ -52,80 +31,6 @@ interface Occasion {
   /** Fields whose validation is the arch's, probed with one bad value at a time. */
   readonly badValues: readonly Record<string, unknown>[];
 }
-
-const XV = {
-  celebrantName: "Valentina Ramírez",
-  date: "2026-08-15",
-  parents: "Miguel Ramírez Alcántara\nAdriana Solís de Ramírez",
-  honorSponsors: "Joaquín Esquivel del Valle\nMariana Robles de Esquivel",
-  ceremonyPlace: "Parroquia de San Agustín",
-  ceremonyAddress: "Calle de los Fresnos 132, San Pedro de los Pinos, Ciudad de México",
-  ceremonyTime: "18:00",
-  receptionPlace: "Jardín de los Olivos",
-  receptionAddress: "Camino Real a Santa Fe 41, Santa Fe, Ciudad de México",
-  receptionTime: "20:30",
-  dressCode: "Formal · etiqueta",
-  message: "Hay días que se esperan toda una vida.",
-  rsvpContact: "Adriana Solís · 55 8120 4471",
-};
-
-const XV_FULL = {
-  ...XV,
-  chambelanes: "Diego Fuentes\nRodrigo Salas",
-  giftRegistry: "Liverpool 50894421",
-  mainPhoto: "https://example.com/valentina.jpg",
-};
-
-const XV_BAD: readonly Record<string, unknown>[] = [
-  {},
-  { ...XV, celebrantName: "" },
-  { ...XV, date: "2027-02-30" },
-  { ...XV, ceremonyTime: "18 h" },
-  { ...XV, receptionTime: "25:00" },
-  { ...XV, dressCode: 7 },
-  { ...XV, chambelanes: 3 },
-  { ...XV, giftRegistry: " " },
-  { ...XV, mainPhoto: "javascript:alert(1)" },
-  { ...XV, extra: true },
-];
-
-const WEDDING = {
-  coupleNameOne: "Ana Sofía",
-  coupleNameTwo: "Daniel",
-  date: "2026-09-12",
-  ceremonyPlace: "Parroquia de Santa Ana",
-  ceremonyAddress: "Av. Juárez 120, Centro, Querétaro",
-  ceremonyTime: "17:00",
-  receptionPlace: "Hacienda San Gabriel",
-  receptionAddress: "Camino a la Hacienda 8, Querétaro",
-  receptionTime: "19:30",
-  dressCode: "Formal",
-  message: "Nos encantaría celebrar contigo.",
-  rsvpContact: "Confirma con Ana Sofía al 55 1234 5678",
-};
-
-const WEDDING_FULL = {
-  ...WEDDING,
-  firstFamilyParents: "Roberto Sánchez y Elena Vargas",
-  secondFamilyParents: "Jorge Medina y Lucía Peña",
-  weddingSponsors: "Andrés Reyes\nCamila Reyes",
-  giftRegistry: "Mesa de regalos · Código 4471 2205",
-  hashtag: "#AnaYDaniel",
-  mainPhoto: "https://example.com/ana-y-daniel.jpg",
-};
-
-const WEDDING_BAD: readonly Record<string, unknown>[] = [
-  {},
-  { ...WEDDING, coupleNameOne: "" },
-  { ...WEDDING, coupleNameTwo: 7 },
-  { ...WEDDING, date: "12-09-2026" },
-  { ...WEDDING, ceremonyAddress: " " },
-  { ...WEDDING, ceremonyTime: "5 pm" },
-  { ...WEDDING, firstFamilyParents: 7 },
-  { ...WEDDING, weddingSponsors: null },
-  { ...WEDDING, hashtag: ["#AnaYDaniel"] },
-  { ...WEDDING, mainPhoto: "ftp://example.com/photo.jpg" },
-];
 
 const BAPTISM = {
   celebrantName: "Emilia",
@@ -159,26 +64,6 @@ const BAPTISM_BAD: readonly Record<string, unknown>[] = [
 
 const OCCASIONS: readonly Occasion[] = [
   {
-    archKey: XV_ARCH_COMPONENT_KEY,
-    ornamentalKey: XV_ORNAMENTAL_COMPONENT_KEY,
-    parseArchConfiguration: parseXVArchConfiguration,
-    parseOrnamentalConfiguration: parseXVOrnamentalConfiguration,
-    parseArchContent: parseXVArchContent,
-    parseOrnamentalContent: parseXVOrnamentalContent,
-    valid: XV,
-    badValues: XV_BAD,
-  },
-  {
-    archKey: WEDDING_ARCH_COMPONENT_KEY,
-    ornamentalKey: WEDDING_ORNAMENTAL_COMPONENT_KEY,
-    parseArchConfiguration: parseWeddingArchConfiguration,
-    parseOrnamentalConfiguration: parseWeddingOrnamentalConfiguration,
-    parseArchContent: parseWeddingArchContent,
-    parseOrnamentalContent: parseWeddingOrnamentalContent,
-    valid: WEDDING,
-    badValues: WEDDING_BAD,
-  },
-  {
     archKey: BAPTISM_ARCH_COMPONENT_KEY,
     ornamentalKey: BAPTISM_ORNAMENTAL_COMPONENT_KEY,
     parseArchConfiguration: parseBaptismArchConfiguration,
@@ -200,7 +85,7 @@ function outcome(run: () => unknown): { issues: string[] } | { value: unknown } 
   }
 }
 
-const VALID_CONTENT = [XV, XV_FULL, WEDDING, WEDDING_FULL, BAPTISM, BAPTISM_FULL];
+const VALID_CONTENT = [BAPTISM, BAPTISM_FULL];
 
 describe("the ornamental configurations", () => {
   it("names its own layout key and takes exactly the eight elegant themes", () => {
@@ -337,9 +222,8 @@ describe("the ornamental content", () => {
       for (const value of [null, "texto", 7, ["Valentina"]]) {
         assert.deepEqual(
           outcome(() => occasion.parseOrnamentalContent(value)),
-          {
-            issues: ["content must be a JSON object"],
-          },
+          outcome(() => occasion.parseArchContent(value)),
+          `${occasion.ornamentalKey} ${JSON.stringify(value)}`,
         );
       }
     }

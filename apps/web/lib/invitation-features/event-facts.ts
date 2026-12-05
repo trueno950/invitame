@@ -12,10 +12,10 @@ import type { BirthdayContent } from "../renderers/birthday-content.ts";
 import { parseBirthdayMapContent } from "../renderers/birthday-map-01.ts";
 import { parseBirthdayPosterContent } from "../renderers/birthday-poster-01.ts";
 import { parseBirthdayStoryContent } from "../renderers/birthday-story-01.ts";
-import { parseWeddingArchContent, type WeddingArchContent } from "../renderers/wedding-arch-01.ts";
-import { parseWeddingOrnamentalContent } from "../renderers/wedding-ornamental-01.ts";
-import { parseXVArchContent, type XVArchContent } from "../renderers/xv-arch-01.ts";
-import { parseXVOrnamentalContent } from "../renderers/xv-ornamental-01.ts";
+import { parseWeddingStationeryContent } from "../renderers/wedding-stationery-01.ts";
+import type { WeddingContent } from "../renderers/wedding-content.ts";
+import type { XVContent } from "../renderers/xv-content.ts";
+import { parseXVStationeryContent } from "../renderers/xv-stationery-01.ts";
 import { guestFormats, guestText } from "../i18n/guest-texts.ts";
 import type { Locale } from "../i18n/locale.ts";
 
@@ -217,8 +217,8 @@ export function baptismEventFacts(
  * The facts of an XV años (E3c; S4): it starts with the ceremony, the reception is the second place, and
  * the title names the celebrant.
  */
-function xvArchFacts(
-  content: XVArchContent,
+function xvFacts(
+  content: XVContent,
   hiddenFields: readonly string[] = [],
   locale: Locale = "es",
 ): EventFacts {
@@ -229,18 +229,9 @@ function xvArchFacts(
   };
 }
 
-/** The facts of a stored `xv-arch-01` invitation. */
-export function xvArchEventFacts(
-  content: unknown,
-  hiddenFields: readonly string[] = [],
-  locale: Locale = "es",
-): EventFacts {
-  return xvArchFacts(parseXVArchContent(content, undefined, hiddenFields), hiddenFields, locale);
-}
-
 /** The facts of a wedding (E3c; S4): the title names the couple and the day starts with the ceremony. */
-function weddingArchFacts(
-  content: WeddingArchContent,
+function weddingFacts(
+  content: WeddingContent,
   hiddenFields: readonly string[] = [],
   locale: Locale = "es",
 ): EventFacts {
@@ -249,19 +240,6 @@ function weddingArchFacts(
     date: content.date,
     ...placeFactsOf(locale, content, hiddenFields),
   };
-}
-
-/** The facts of a stored `wedding-arch-01` invitation. */
-export function weddingArchEventFacts(
-  content: unknown,
-  hiddenFields: readonly string[] = [],
-  locale: Locale = "es",
-): EventFacts {
-  return weddingArchFacts(
-    parseWeddingArchContent(content, undefined, hiddenFields),
-    hiddenFields,
-    locale,
-  );
 }
 
 /** The facts of a stored `baptism-arch-01` invitation: the same content and facts as the themed baptism. */
@@ -273,31 +251,6 @@ export function baptismArchEventFacts(
   return baptismFacts(parseBaptismArchContent(content, hiddenFields), hiddenFields, locale);
 }
 
-// The ornamental layouts of the elegant line (E4b; S5) read the same content as their arch siblings, so
-// they answer the same facts through the same mapping — only the parser names the layout it refuses.
-
-/** The facts of a stored `xv-ornamental-01` invitation: the arch layout's facts, read through its parser. */
-export function xvOrnamentalEventFacts(
-  content: unknown,
-  hiddenFields: readonly string[] = [],
-  locale: Locale = "es",
-): EventFacts {
-  return xvArchFacts(parseXVOrnamentalContent(content, hiddenFields), hiddenFields, locale);
-}
-
-/** The facts of a stored `wedding-ornamental-01` invitation, the same as the arch layout's. */
-export function weddingOrnamentalEventFacts(
-  content: unknown,
-  hiddenFields: readonly string[] = [],
-  locale: Locale = "es",
-): EventFacts {
-  return weddingArchFacts(
-    parseWeddingOrnamentalContent(content, hiddenFields),
-    hiddenFields,
-    locale,
-  );
-}
-
 /** The facts of a stored `baptism-ornamental-01` invitation, the same as the themed baptism's. */
 export function baptismOrnamentalEventFacts(
   content: unknown,
@@ -307,6 +260,28 @@ export function baptismOrnamentalEventFacts(
   return baptismFacts(parseBaptismOrnamentalContent(content, hiddenFields), hiddenFields, locale);
 }
 
+// «Papelería en capas» (odd/tasks/elegant-stationery.md, T2) is the only elegant layout the catalog offers for
+// weddings and XV años since T3 (S4): it answers the wedding and XV content facts through its own parsers, so a
+// refusal names the layout that refused the snapshot.
+
+/** The facts of a stored `xv-stationery-01` invitation: the XV años facts, read through its parser. */
+export function xvStationeryEventFacts(
+  content: unknown,
+  hiddenFields: readonly string[] = [],
+  locale: Locale = "es",
+): EventFacts {
+  return xvFacts(parseXVStationeryContent(content, hiddenFields), hiddenFields, locale);
+}
+
+/** The facts of a stored `wedding-stationery-01` invitation: the wedding facts, read through its parser. */
+export function weddingStationeryEventFacts(
+  content: unknown,
+  hiddenFields: readonly string[] = [],
+  locale: Locale = "es",
+): EventFacts {
+  return weddingFacts(parseWeddingStationeryContent(content, hiddenFields), hiddenFields, locale);
+}
+
 /** The allow-listed facts functions, keyed by the `componentKey` they belong to. */
 export const EVENT_FACTS: ReadonlyMap<string, EventFactsOf> = new Map<string, EventFactsOf>([
   ["birthday-map-01", birthdayMapEventFacts],
@@ -314,12 +289,10 @@ export const EVENT_FACTS: ReadonlyMap<string, EventFactsOf> = new Map<string, Ev
   ["birthday-story-01", birthdayStoryEventFacts],
   ["baby-shower-classic-01", babyShowerEventFacts],
   ["baptism-classic-01", baptismEventFacts],
-  ["xv-arch-01", xvArchEventFacts],
-  ["wedding-arch-01", weddingArchEventFacts],
   ["baptism-arch-01", baptismArchEventFacts],
-  ["xv-ornamental-01", xvOrnamentalEventFacts],
-  ["wedding-ornamental-01", weddingOrnamentalEventFacts],
   ["baptism-ornamental-01", baptismOrnamentalEventFacts],
+  ["xv-stationery-01", xvStationeryEventFacts],
+  ["wedding-stationery-01", weddingStationeryEventFacts],
 ]);
 
 /** The facts of a stored invitation, or undefined for a key this map does not allow. */

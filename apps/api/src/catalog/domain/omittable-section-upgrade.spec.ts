@@ -3,8 +3,8 @@ import { describe, it } from "node:test";
 
 import {
   BAPTISM_CONTENT_SCHEMA,
-  WEDDING_ARCH_CONTENT_SCHEMA,
-  XV_ARCH_CONTENT_SCHEMA,
+  WEDDING_CONTENT_SCHEMA,
+  XV_CONTENT_SCHEMA,
 } from "../../../prisma/catalog-seed";
 import {
   extendSchemaWithOmittableSections,
@@ -231,32 +231,21 @@ describe("planOmittableSectionUpgrade", () => {
   });
 
   // The published versions of the XV and wedding elegant lines, from the seed's own schemas without the
-  // extension: the four `xml-omittable` families of S8.4 must keep being planned, never refused.
+  // extension: the `x-omittable` families of S8.4 must keep being planned, never refused. «Papelería en capas»
+  // is the only layout those occasions publish since T3 (S4).
   it("plans the published XV and wedding versions of the elegant line", () => {
     const published = [
       {
-        templateKey: "xv-arch-blush-gold",
-        componentKey: "xv-arch-01",
+        templateKey: "xv-stationery-blush-gold",
+        componentKey: "xv-stationery-01",
         family: "xv",
-        schema: XV_ARCH_CONTENT_SCHEMA,
+        schema: XV_CONTENT_SCHEMA,
       },
       {
-        templateKey: "xv-ornamental-blush-gold",
-        componentKey: "xv-ornamental-01",
-        family: "xv",
-        schema: XV_ARCH_CONTENT_SCHEMA,
-      },
-      {
-        templateKey: "wedding-arch-blush-gold",
-        componentKey: "wedding-arch-01",
+        templateKey: "wedding-stationery-blush-gold",
+        componentKey: "wedding-stationery-01",
         family: "wedding",
-        schema: WEDDING_ARCH_CONTENT_SCHEMA,
-      },
-      {
-        templateKey: "wedding-ornamental-blush-gold",
-        componentKey: "wedding-ornamental-01",
-        family: "wedding",
-        schema: WEDDING_ARCH_CONTENT_SCHEMA,
+        schema: WEDDING_CONTENT_SCHEMA,
       },
     ] as const;
 

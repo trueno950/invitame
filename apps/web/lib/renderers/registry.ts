@@ -9,10 +9,8 @@ import { BaptismOrnamentalRenderer } from "../../app/_components/renderers/bapti
 import { BirthdayMapRenderer } from "../../app/_components/renderers/birthday-map-01/birthday-map-renderer.ts";
 import { BirthdayPosterRenderer } from "../../app/_components/renderers/birthday-poster-01/birthday-poster-renderer.ts";
 import { BirthdayStoryRenderer } from "../../app/_components/renderers/birthday-story-01/birthday-story-renderer.ts";
-import { WeddingArchRenderer } from "../../app/_components/renderers/wedding-arch-01/wedding-arch-renderer.ts";
-import { WeddingOrnamentalRenderer } from "../../app/_components/renderers/wedding-ornamental-01/wedding-ornamental-renderer.ts";
-import { XVArchRenderer } from "../../app/_components/renderers/xv-arch-01/xv-arch-renderer.ts";
-import { XVOrnamentalRenderer } from "../../app/_components/renderers/xv-ornamental-01/xv-ornamental-renderer.ts";
+import { WeddingStationeryRenderer } from "../../app/_components/renderers/wedding-stationery-01/wedding-stationery-renderer.ts";
+import { XVStationeryRenderer } from "../../app/_components/renderers/xv-stationery-01/xv-stationery-renderer.ts";
 import type { InvitationFeatures } from "../invitation-features/invitation-features.ts";
 import { BABY_SHOWER_CLASSIC_COMPONENT_KEY } from "./baby-shower-classic-01.ts";
 import { BAPTISM_ARCH_COMPONENT_KEY } from "./baptism-arch-01.ts";
@@ -21,10 +19,8 @@ import { BAPTISM_ORNAMENTAL_COMPONENT_KEY } from "./baptism-ornamental-01.ts";
 import { BIRTHDAY_MAP_COMPONENT_KEY } from "./birthday-map-01.ts";
 import { BIRTHDAY_POSTER_COMPONENT_KEY } from "./birthday-poster-01.ts";
 import { BIRTHDAY_STORY_COMPONENT_KEY } from "./birthday-story-01.ts";
-import { WEDDING_ARCH_COMPONENT_KEY } from "./wedding-arch-01.ts";
-import { WEDDING_ORNAMENTAL_COMPONENT_KEY } from "./wedding-ornamental-01.ts";
-import { XV_ARCH_COMPONENT_KEY } from "./xv-arch-01.ts";
-import { XV_ORNAMENTAL_COMPONENT_KEY } from "./xv-ornamental-01.ts";
+import { WEDDING_STATIONERY_COMPONENT_KEY } from "./wedding-stationery-01.ts";
+import { XV_STATIONERY_COMPONENT_KEY } from "./xv-stationery-01.ts";
 
 // The web renderer map (M3 T7; S2, S3, S6): the only place where a `componentKey` becomes code. The API owns
 // the allow-list and validates a version's schema and configuration before it is published; the web owns
@@ -32,9 +28,11 @@ import { XV_ORNAMENTAL_COMPONENT_KEY } from "./xv-ornamental-01.ts";
 // map is a static, explicit list of imports: no dynamic import, and no key is ever used as a module path or
 // resolved from a catalog string. Adding a renderer means reviewed code here, in the API registry, and a new
 // immutable `TemplateVersion` (AGENTS.md). Every layout here is themed (T6b, T7c; S7, S8, S13): the three
-// children's birthday layouts, the baby shower layout, the themed baptism layout, and the three arch and
-// three ornamental layouts of the elegant line each take their look from an allow-listed theme, so one coded
-// layout serves every palette, font, and ornament of its occasion.
+// children's birthday layouts, the baby shower layout, the themed baptism layout, the formal baptism and its
+// ornamental direction, and the two «Papelería en capas» layouts of weddings and XV años each take their look
+// from an allow-listed theme, so one coded layout serves every palette, font, and ornament of its occasion.
+// The wedding and XV años templates of «Arco y foto» and «Ornamental» were removed with their layouts
+// (T3; S4); baptism keeps all three directions.
 
 /** The props every renderer receives from a `TemplateVersion` snapshot and the invitation data. */
 export interface RendererProps {
@@ -70,12 +68,13 @@ const RENDERERS: ReadonlyMap<string, RendererComponent> = new Map([
   [BIRTHDAY_STORY_COMPONENT_KEY, BirthdayStoryRenderer],
   [BABY_SHOWER_CLASSIC_COMPONENT_KEY, BabyShowerClassicRenderer],
   [BAPTISM_CLASSIC_COMPONENT_KEY, BaptismClassicRenderer],
-  [XV_ARCH_COMPONENT_KEY, XVArchRenderer],
-  [WEDDING_ARCH_COMPONENT_KEY, WeddingArchRenderer],
   [BAPTISM_ARCH_COMPONENT_KEY, BaptismArchRenderer],
-  [XV_ORNAMENTAL_COMPONENT_KEY, XVOrnamentalRenderer],
-  [WEDDING_ORNAMENTAL_COMPONENT_KEY, WeddingOrnamentalRenderer],
   [BAPTISM_ORNAMENTAL_COMPONENT_KEY, BaptismOrnamentalRenderer],
+  // «Papelería en capas» (T2; S1): the invitation as a suite of paper, and the only elegant layout the catalog
+  // offers for weddings and XV años since T3 (S4). Same eight themes and the same content contracts as the
+  // removed wedding and XV años layouts, so no invitation content changed.
+  [XV_STATIONERY_COMPONENT_KEY, XVStationeryRenderer],
+  [WEDDING_STATIONERY_COMPONENT_KEY, WeddingStationeryRenderer],
 ]);
 
 export function listRendererKeys(): readonly string[] {

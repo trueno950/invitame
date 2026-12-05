@@ -8,6 +8,7 @@ import {
   countdownLabel,
 } from "../../../lib/invitation-features/countdown.ts";
 import { DISPLAY_FONT } from "../renderers/themed/theme.ts";
+import { type CountdownSkin, type FeatureSkin, STATIONERY_COUNTDOWN } from "./stationery-skin.ts";
 
 /**
  * The countdown as markup (S3, S4), drawn once for the server render and again for every tick of the island.
@@ -15,10 +16,27 @@ import { DISPLAY_FONT } from "../renderers/themed/theme.ts";
  * JavaScript reads exactly the numbers the server computed.
  *
  * The group carries the readable sentence as its accessible name and hides the numbers it repeats, so a
- * screen reader hears «Faltan 4 días, 4 horas y 30 minutos» and not a stream of digits.
+ * screen reader hears «Faltan 4 días, 4 horas y 30 minutos» and not a stream of digits. A layout of the stationery
+ * line asks for the designed cells of its artboard through `skin`; every other layout keeps the look below.
  */
-export function countdownMarkup(parts: CountdownParts, locale: Locale = "es"): ReactElement {
+
+/** The look of the default countdown: three numbers and their units under the card's heading. */
+const DEFAULT_COUNTDOWN: CountdownSkin = {
+  root: "mt-3 flex flex-col items-center gap-2",
+  note: "text-sm font-medium text-(color:--inv-ink)",
+  groups: "flex flex-wrap items-end justify-center gap-3",
+  cell: "flex min-w-11 flex-col items-center",
+  value: "text-2xl leading-none font-medium text-(color:--inv-accent)",
+  unit: "mt-1 text-[0.7rem] tracking-[0.12em] uppercase text-(color:--inv-ink)",
+};
+
+export function countdownMarkup(
+  parts: CountdownParts,
+  locale: Locale = "es",
+  skin?: FeatureSkin,
+): ReactElement {
   const groups = countdownGroups(parts, locale);
+  const look = skin === "stationery" ? STATIONERY_COUNTDOWN : DEFAULT_COUNTDOWN;
   const note =
     parts.status === "today"
       ? guestText(locale, "countdown.today")
@@ -34,7 +52,7 @@ export function countdownMarkup(parts: CountdownParts, locale: Locale = "es"): R
       role: "group",
       "aria-label": countdownLabel(parts, locale),
       "data-countdown": parts.status,
-      className: "mt-3 flex flex-col items-center gap-2",
+      className: look.root,
     },
     note === null
       ? null
@@ -42,7 +60,7 @@ export function countdownMarkup(parts: CountdownParts, locale: Locale = "es"): R
           "p",
           {
             "data-countdown-note": "",
-            className: "text-sm font-medium text-(color:--inv-ink)",
+            className: look.note,
           },
           note,
         ),
@@ -50,7 +68,7 @@ export function countdownMarkup(parts: CountdownParts, locale: Locale = "es"): R
       ? null
       : createElement(
           "div",
-          { className: "flex flex-wrap items-end justify-center gap-3" },
+          { className: look.groups },
           groups.map((group) =>
             createElement(
               "span",
@@ -58,21 +76,21 @@ export function countdownMarkup(parts: CountdownParts, locale: Locale = "es"): R
                 key: group.key,
                 "aria-hidden": "true",
                 "data-countdown-part": group.key,
-                className: "flex min-w-11 flex-col items-center",
+                ...(skin === "stationery" ? { "data-countdown-cell": group.key } : {}),
+                className: look.cell,
               },
               createElement(
                 "b",
                 {
-                  className: "text-2xl leading-none font-medium text-(color:--inv-accent)",
-                  style: DISPLAY_FONT,
+                  className: look.value,
+                  style: look.valueStyle ?? DISPLAY_FONT,
                 },
                 String(group.value),
               ),
               createElement(
                 "small",
                 {
-                  className:
-                    "mt-1 text-[0.7rem] tracking-[0.12em] uppercase text-(color:--inv-ink)",
+                  className: look.unit,
                 },
                 group.unit,
               ),

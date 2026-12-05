@@ -1,35 +1,19 @@
-import { ELEGANT_THEMES, type ElegantThemeKey } from "./elegant-themes.ts";
 import { contentReader, isCalendarDate, isClockTime, isHttpUrl } from "./invitation-fields.ts";
-import { parseThemedConfiguration } from "./theme-tokens.ts";
 
 /**
- * The `wedding-arch-01` layout — «Arco y foto» for a wedding (E3c; S3, S4), following
- * `design/elegant-line/03-arco-y-foto.html`: the couple's two names in the arch lockup, the families and the
- * sponsors when the couple announces them, one card per place of the day, the dress code and gift registry,
- * the message with its hashtag, and the RSVP.
+ * The wedding content contract of the elegant line (E3c; S4), from
+ * `design/elegant-line/05-datos-por-ocasion.html`. A wedding announces the couple in two names and happens in
+ * two places: the ceremony and the reception, each with its own place, address, and time. The dress code, the
+ * message, and who confirms attendance are required. The two families, the wedding sponsors, the gift
+ * registry, the main photo, and the hashtag are optional, and the lists are one bounded text field with one
+ * name per line.
  *
- * The content the owner approved (S4): twelve required fields and six optional ones. A family or a list of
- * sponsors is a bounded text — one name per line — and an optional field that is empty renders nothing at
- * all, so a wedding that announces no family shows no family card.
- *
- * The content parser is the one the ornamented layout of the same occasion reads too (E4b; S5): the
- * `componentKey` it names in a refusal defaults to this layout, and the ornamental sibling passes its own.
+ * The contract is neutral on purpose: it names no layout. «Papelería en capas» reads it through
+ * `parseWeddingStationeryContent`, passing its own `componentKey`, so a refusal still names the layout that
+ * refused the snapshot. Removing the «Arco y foto» and «Ornamental» wedding layouts changed no field
+ * (T3; S4).
  */
-export const WEDDING_ARCH_COMPONENT_KEY = "wedding-arch-01";
-
-export interface WeddingArchConfiguration {
-  readonly componentKey: typeof WEDDING_ARCH_COMPONENT_KEY;
-  readonly theme: ElegantThemeKey;
-}
-
-/** The configuration of a stored version, or a `RendererPropsError` naming every defect. */
-export function parseWeddingArchConfiguration(value: unknown): WeddingArchConfiguration {
-  const { theme } = parseThemedConfiguration(WEDDING_ARCH_COMPONENT_KEY, ELEGANT_THEMES, value);
-
-  return { componentKey: WEDDING_ARCH_COMPONENT_KEY, theme };
-}
-
-export interface WeddingArchContent {
+export interface WeddingContent {
   readonly coupleNameOne: string;
   readonly coupleNameTwo: string;
   /** A calendar date as `YYYY-MM-DD`. */
@@ -59,11 +43,11 @@ export interface WeddingArchContent {
 }
 
 /** The typed content of a stored version, or a `RendererPropsError` naming every defect. */
-export function parseWeddingArchContent(
+export function parseWeddingContent(
   value: unknown,
-  componentKey: string = WEDDING_ARCH_COMPONENT_KEY,
+  componentKey: string,
   hiddenFields: readonly string[] = [],
-): WeddingArchContent {
+): WeddingContent {
   const reader = contentReader(componentKey, value, hiddenFields);
 
   const coupleNameOne = reader.text("coupleNameOne");

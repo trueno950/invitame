@@ -69,6 +69,14 @@ import { CopyClabeIsland } from "./copy-clabe-island.ts";
 import { LivestreamPlayerIsland } from "./livestream-player-island.ts";
 import { CountdownIsland } from "./countdown-island.ts";
 import { type MapMarker, PlaceMapIsland } from "./place-map-island.ts";
+import {
+  type FeatureSkin,
+  type FeaturesPresentation,
+  plainLook,
+  STATIONERY,
+} from "./stationery-skin.ts";
+
+export type { FeatureSkin } from "./stationery-skin.ts";
 
 /**
  * The features block of a guest invitation (S3, S4, S7): the countdown, «Cómo llegar», «Agregar al calendario»,
@@ -93,6 +101,11 @@ export interface InvitationFeaturesBlockProps {
   readonly now?: Date;
   /** The locale the guest page renders (F14; L19.2); absent reads as Spanish. */
   readonly locale?: Locale;
+  /**
+   * The presentation skin the layout asks for (S2): the inserts of the «Papelería en capas» suite, or, absent, exactly
+   * the markup every other layout has always rendered. The data, the links, the forms, and the islands never change.
+   */
+  readonly skin?: FeatureSkin | undefined;
 }
 
 const h = createElement;
@@ -102,7 +115,6 @@ const FEATURE_TITLE =
   "text-[0.7rem] font-medium uppercase tracking-[0.16em] text-(color:--inv-accent)";
 const SECTION_TITLE = "text-center text-2xl font-medium text-(color:--inv-ink)";
 const HINT = "mt-1 text-sm text-(color:--inv-ink)";
-const PLACE = "flex flex-col";
 const PLACE_LABEL =
   "text-[0.7rem] font-medium uppercase tracking-[0.12em] text-(color:--inv-accent)";
 const PLACE_NAME = "mt-1 text-lg leading-tight font-medium break-words text-(color:--inv-ink)";
@@ -189,7 +201,6 @@ const RADIO = "size-4 accent-(--inv-accent)";
 const TEXT_AREA = `${FIELD} min-h-24 resize-y`;
 /** A field a person never fills: off the screen, out of the tab order, and never autofilled. */
 const HONEYPOT = "absolute -left-[9999px] h-px w-px overflow-hidden";
-const SUBMIT = `${ACTION} self-start border-0`;
 
 // The wall of messages (F7; L10.5): one card per signature on the theme's soft surface, the guest's words in the ink,
 // and the signature in the theme's own display face on the accent — the artboard's script line, drawn with the only font
@@ -225,6 +236,227 @@ const PREVIEW_LOCKED_ACTION =
 /** The note of a preview card: the fields are a sample, and the card says so instead of pretending to accept one. */
 const PREVIEW_NOTE =
   "text-[0.7rem] font-medium uppercase tracking-[0.16em] text-(color:--inv-accent)";
+
+/**
+ * The default presentation of the block: the very strings, cards, and headings every layout of the product renders
+ * today. The block reads this table unless a layout asks for a skin, which is what keeps a guest page byte-identical
+ * while one data and behaviour path serves both looks (S2).
+ */
+const DEFAULT_PRESENTATION: FeaturesPresentation = {
+  kind: undefined,
+  block: {
+    className: "flex flex-col gap-4",
+    attrs: {},
+    titleClassName: SECTION_TITLE,
+    titleStyle: DISPLAY_FONT,
+    decoration: null,
+  },
+  card: (options, ...children) => {
+    const card = options.soft === true ? COUNTDOWN_CARD : SURFACE_CARD;
+    const className = options.extra === undefined ? card : `${card} ${options.extra}`;
+
+    return h(
+      "div",
+      { key: options.key, "data-feature": options.feature, ...options.attrs, className },
+      ...children,
+    );
+  },
+  heading: {
+    title: (text) => h("h3", { className: FEATURE_TITLE }, text),
+    sectionTitle: (text) =>
+      h("h3", { className: "text-center text-2xl font-medium text-(color:--inv-ink)" }, text),
+    spacedTitle: (text) =>
+      h("h3", { className: "mt-1 text-center text-2xl font-medium text-(color:--inv-ink)" }, text),
+    name: (text) =>
+      h(
+        "h3",
+        {
+          className: "mt-1 text-center text-2xl font-medium text-(color:--inv-ink)",
+          style: DISPLAY_FONT,
+        },
+        text,
+      ),
+    lockedName: (text) => h("h3", { className: PREVIEW_LOCKED_NAME }, text),
+    kicker: (text) => h("p", { className: FEATURE_TITLE }, text),
+  },
+  text: {
+    hintClassName: HINT,
+    hintStyle: {},
+    noteClassName: NOTE,
+    noteStyle: {},
+    actionsClassName: ACTIONS,
+  },
+  action: (_primary, extra) => ({
+    className: extra === undefined ? ACTION : `${ACTION} ${extra}`,
+    attrs: {},
+    style: {},
+  }),
+  form: {
+    className: FORM,
+    labelClassName: FIELD_LABEL,
+    labelStyle: {},
+    fieldClassName: FIELD,
+    fieldStyle: {},
+    textAreaClassName: TEXT_AREA,
+    dietaryAreaClassName: DIETARY_AREA,
+    radioLabelClassName: RADIO_LABEL,
+    radioClassName: RADIO,
+    honeypotClassName: HONEYPOT,
+    choiceFieldsetClassName: "flex flex-col gap-1",
+    companionFieldsetClassName: COMPANION_FIELDSET,
+    companionRowClassName: COMPANION_ROW,
+    companionChildClassName: COMPANION_CHILD,
+    frame: () => null,
+    choice: (options) =>
+      h(
+        "label",
+        { className: RADIO_LABEL, htmlFor: options.id },
+        h("input", {
+          id: options.id,
+          name: "attending",
+          type: "radio",
+          value: options.value,
+          ...(options.required ? { required: true } : {}),
+          ...(options.checked ? { defaultChecked: true } : {}),
+          className: RADIO,
+        }),
+        options.label,
+      ),
+  },
+  itinerary: {
+    listClassName: TIMELINE,
+    rowClassName: TIMELINE_ROW,
+    timeClassName: TIMELINE_TIME,
+    railClassName: TIMELINE_RAIL,
+    lineClassName: TIMELINE_LINE,
+    bodyClassName: "flex flex-col",
+    titleClassName: TIMELINE_TITLE,
+    titleStyle: {},
+    placeClassName: TIMELINE_PLACE,
+    placeStyle: {},
+    linkClassName: TIMELINE_LINK,
+    fold: () => null,
+    dot: (options) =>
+      options.index === 0
+        ? h("span", {
+            "aria-label": options.firstLabel,
+            role: "img",
+            className: TIMELINE_DOT_FIRST,
+          })
+        : h("span", { "aria-hidden": "true", className: TIMELINE_DOT }),
+  },
+  gift: {
+    listClassName: STORE_LIST,
+    rowClassName: STORE_ROW,
+    rowStyle: () => ({}),
+    nameClassName: STORE_NAME,
+    nameStyle: {},
+    referenceClassName: STORE_REFERENCE,
+    referenceStyle: {},
+    storeLink: plainLook(STORE_LINK),
+    transferClassName: TRANSFER_BLOCK,
+    transferTitleClassName: TRANSFER_TITLE,
+    rowStyleClass: TRANSFER_ROW,
+    labelClassName: TRANSFER_LABEL,
+    valueClassName: TRANSFER_VALUE,
+    clabeClassName: TRANSFER_CLABE,
+    stampedCopy: false,
+  },
+  lodging: {
+    listClassName: "mt-3 flex flex-col gap-2.5",
+    cardClassName: "rounded-2xl bg-(--inv-soft) p-4",
+    cardStyle: () => ({}),
+    bodyClassName: "",
+    nameClassName: HOTEL_NAME,
+    nameStyle: {},
+    badgeClassName: HOTEL_BADGE,
+    lineClassName: HOTEL_LINE,
+    lineStyle: {},
+    groupClassName: HOTEL_GROUP_CODE,
+    groupValueClassName: HOTEL_GROUP_CODE_VALUE,
+    actionsClassName: HOTEL_ACTIONS,
+    bookAction: () => plainLook(HOTEL_BOOK_ACTION),
+    directionsAction: plainLook(HOTEL_DIRECTIONS_ACTION),
+    transportClassName: "mt-2.5 rounded-2xl bg-(--inv-surface) p-4",
+    transportTitleClassName: "text-xl font-medium text-(color:--inv-ink)",
+    stamp: () => null,
+  },
+  livestream: { matteClassName: null, matteInnerClassName: "" },
+  music: {
+    sleeveClassName: null,
+    sleeveInnerClassName: "",
+    coverClassName: MUSIC_COVER,
+    titleClassName: MUSIC_TITLE,
+    titleStyle: {},
+    disc: () => null,
+  },
+  gallery: {
+    gridClassName: "mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3",
+    tileClassName: "block overflow-hidden rounded-lg ring-1 ring-(--inv-soft)",
+    tileStyle: () => ({}),
+    imageClassName: "h-auto w-full",
+    tape: () => null,
+  },
+  pass: {
+    labelClassName: PASS_LABEL,
+    valueClassName: PASS_VALUE,
+    tableValueClassName: PASS_TABLE_VALUE,
+    tearClassName: PASS_TEAR,
+    imageClassName: "h-auto w-full rounded-lg p-1 ring-1 ring-(--inv-soft)",
+    gridClassName: "mt-3 grid grid-cols-[7.5rem_1fr] items-center gap-4",
+    hintClassName: "text-center text-xs text-(color:--inv-ink)",
+    hintStyle: {},
+    cardExtra: "overflow-hidden",
+    perforation: () => [],
+  },
+  guestbook: {
+    listClassName: GUESTBOOK_NOTE_LIST,
+    noteClassName: GUESTBOOK_NOTE,
+    noteStyle: () => ({}),
+    messageClassName: GUESTBOOK_MESSAGE,
+    messageStyle: {},
+    signatureClassName: GUESTBOOK_SIGNATURE,
+    signatureStyle: DISPLAY_FONT,
+  },
+  album: {
+    gridClassName: "mt-3 grid grid-cols-3 gap-1.5",
+    tileClassName: "overflow-hidden rounded-lg",
+    imageClassName: "aspect-square w-full object-cover ring-1 ring-(--inv-soft) rounded-lg",
+  },
+  map: {
+    listClassName: "mt-3 flex flex-col gap-3",
+    labelClassName: PLACE_LABEL,
+    nameClassName: PLACE_NAME,
+    nameStyle: DISPLAY_FONT,
+    addressClassName: PLACE_ADDRESS,
+    addressStyle: {},
+  },
+  preview: {
+    sectionClassName: PREVIEW_SECTION,
+    badgeClassName: PREVIEW_BADGE,
+    badgeStyle: {},
+    lockedCard: (options, ...children) =>
+      h(
+        "div",
+        {
+          key: options.key,
+          "data-feature": options.feature,
+          ...options.attrs,
+          className: PREVIEW_LOCKED_CARD,
+        },
+        ...children,
+      ),
+    headClassName: PREVIEW_LOCKED_HEAD,
+    badgeLockedClassName: PREVIEW_LOCKED_BADGE,
+    unlock: plainLook(PREVIEW_LOCKED_ACTION),
+    noteClassName: PREVIEW_NOTE,
+  },
+};
+
+/** The presentation table of the skin a layout asked for, which is the default one unless it names a skin. */
+function presentationOf(skin: FeatureSkin | undefined): FeaturesPresentation {
+  return skin === "stationery" ? STATIONERY : DEFAULT_PRESENTATION;
+}
 
 /** The check of an included section's badge: decorative, because the badge's own label is the text that must be read. */
 function previewCheckIcon(): ReactElement {
@@ -291,6 +523,7 @@ function linkHref(href: string, preview: boolean): Record<string, string> {
  * The note above the fields says what the card is.
  */
 function featureForm(
+  skin: FeaturesPresentation,
   attributes: Record<string, unknown>,
   preview: boolean,
   ...children: ReactNode[]
@@ -309,7 +542,7 @@ function featureForm(
     { ...inert, "data-preview-form": "" },
     h(
       "p",
-      { key: "preview-note", "data-preview-note": "", className: PREVIEW_NOTE },
+      { key: "preview-note", "data-preview-note": "", className: skin.preview.noteClassName },
       PREVIEW_FORM_NOTE,
     ),
     h(
@@ -330,28 +563,32 @@ function featureForm(
  * the feature changes plan instead of the sample pretending to have it.
  */
 function previewMarkedSection(
+  skin: FeaturesPresentation,
   id: FeatureSectionId,
   mark: FeaturePreviewMark,
   section: ReactElement,
 ): ReactElement {
   if (mark.locked === true) {
-    return h(
-      "div",
-      { key: id, "data-feature": id, "data-preview-locked": "", className: PREVIEW_LOCKED_CARD },
+    const unlock = skin.preview.unlock;
+
+    return skin.preview.lockedCard(
+      { key: id, feature: id, tab: "", attrs: { "data-preview-locked": "" } },
       h(
         "div",
-        { className: PREVIEW_LOCKED_HEAD },
-        h("h3", { className: PREVIEW_LOCKED_NAME }, mark.name),
-        h("span", { className: PREVIEW_LOCKED_BADGE }, previewLockIcon(), mark.label),
+        { className: skin.preview.headClassName },
+        skin.heading.lockedName(mark.name),
+        h("span", { className: skin.preview.badgeLockedClassName }, previewLockIcon(), mark.label),
       ),
-      h("p", { className: HINT }, mark.unlockLabel),
+      h("p", { className: skin.text.hintClassName, style: skin.text.hintStyle }, mark.unlockLabel),
       h(
         "a",
         {
           "data-preview-unlock": "",
           ...linkHref(mark.unlockHref, false),
           "aria-label": `${mark.unlockActionLabel}: ${mark.name}`,
-          className: PREVIEW_LOCKED_ACTION,
+          ...unlock.attrs,
+          className: unlock.className,
+          ...unlock.style,
         },
         previewLockIcon(),
         mark.unlockActionLabel,
@@ -361,8 +598,17 @@ function previewMarkedSection(
 
   return h(
     "div",
-    { key: id, "data-preview-mark": id, className: PREVIEW_SECTION },
-    h("p", { "data-preview-badge": "", className: PREVIEW_BADGE }, previewCheckIcon(), mark.label),
+    { key: id, "data-preview-mark": id, className: skin.preview.sectionClassName },
+    h(
+      "p",
+      {
+        "data-preview-badge": "",
+        className: skin.preview.badgeClassName,
+        style: skin.preview.badgeStyle,
+      },
+      previewCheckIcon(),
+      mark.label,
+    ),
     section,
   );
 }
@@ -380,6 +626,7 @@ interface FeatureSection {
  * and with a screen reader. A row keeps the answer the guest already gave when there is one.
  */
 function companionRows(
+  skin: FeaturesPresentation,
   key: "rsvp" | "guest",
   covered: number,
   idPrefix: string,
@@ -400,23 +647,31 @@ function companionRows(
       key: `${key}-companions`,
       id: `${idPrefix}-${key}-companions`,
       "data-companion-rows": "",
-      className: COMPANION_FIELDSET,
+      className: skin.form.companionFieldsetClassName,
     },
-    h("legend", { className: FIELD_LABEL }, guestText(locale, "rsvp.companionsLegend")),
-    h("p", { className: HINT }, guestText(locale, "rsvp.companionsHint")),
+    h(
+      "legend",
+      { className: skin.form.labelClassName },
+      guestText(locale, "rsvp.companionsLegend"),
+    ),
+    h(
+      "p",
+      { className: skin.text.hintClassName, style: skin.text.hintStyle },
+      guestText(locale, "rsvp.companionsHint"),
+    ),
     ...rows.map((row) => {
       const nameId = `${idPrefix}-${key}-companion-${row}-name`;
       const childId = `${idPrefix}-${key}-companion-${row}-child`;
 
       return h(
         "div",
-        { key: row, "data-companion-row": row, className: COMPANION_ROW },
+        { key: row, "data-companion-row": row, className: skin.form.companionRowClassName },
         h(
           "div",
           null,
           h(
             "label",
-            { className: FIELD_LABEL, htmlFor: nameId },
+            { className: skin.form.labelClassName, htmlFor: nameId },
             guestFormats(locale).companionRow(row),
           ),
           h("input", {
@@ -427,18 +682,19 @@ function companionRows(
             autoComplete: "off",
             placeholder: guestText(locale, "rsvp.companionPlaceholder"),
             defaultValue: current[row - 1]?.name ?? "",
-            className: FIELD,
+            className: skin.form.fieldClassName,
+            style: skin.form.fieldStyle,
           }),
         ),
         h(
           "label",
-          { className: COMPANION_CHILD, htmlFor: childId },
+          { className: skin.form.companionChildClassName, htmlFor: childId },
           h("input", {
             id: childId,
             name: companionChildField(row),
             type: "checkbox",
             defaultChecked: current[row - 1]?.child === true,
-            className: RADIO,
+            className: skin.form.radioClassName,
           }),
           guestText(locale, "rsvp.companionChild"),
         ),
@@ -449,6 +705,7 @@ function companionRows(
 
 /** The dietary restrictions of the party (F3; L6.1): one bounded text, prefilled with the last answer. */
 function dietaryNotesField(
+  skin: FeaturesPresentation,
   idPrefix: string,
   key: "rsvp" | "guest",
   value: string,
@@ -459,16 +716,25 @@ function dietaryNotesField(
   return h(
     "div",
     { key: `${key}-dietary`, className: "mt-3" },
-    h("label", { className: FIELD_LABEL, htmlFor: id }, guestText(locale, "rsvp.dietaryLabel")),
+    h(
+      "label",
+      { className: skin.form.labelClassName, htmlFor: id },
+      guestText(locale, "rsvp.dietaryLabel"),
+    ),
     h("textarea", {
       id,
       name: "dietaryNotes",
       maxLength: RSVP_DIETARY_NOTES_MAX_LENGTH,
       rows: 2,
       defaultValue: value,
-      className: DIETARY_AREA,
+      className: skin.form.dietaryAreaClassName,
+      style: skin.form.fieldStyle,
     }),
-    h("p", { className: HINT }, guestText(locale, "rsvp.dietaryHint")),
+    h(
+      "p",
+      { className: skin.text.hintClassName, style: skin.text.hintStyle },
+      guestText(locale, "rsvp.dietaryHint"),
+    ),
   );
 }
 
@@ -503,6 +769,7 @@ function deadlineSentence(
  * difference. Everything here is server-rendered, so the form works with no JavaScript at all.
  */
 function rsvpSection(
+  skin: FeaturesPresentation,
   rsvp: RsvpBlockView,
   timeZone: string,
   idPrefix: string,
@@ -511,28 +778,56 @@ function rsvpSection(
 ): ReactElement {
   const sentence = deadlineSentence(rsvp, timeZone, locale);
   const attendingLegend = guestText(locale, "rsvp.attendingLegend");
-  const attendingYes = guestText(locale, "rsvp.attendingYes");
-  const attendingNo = guestText(locale, "rsvp.attendingNo");
+  const attendingYes = guestText(
+    locale,
+    skin.kind === "stationery" ? "skin.attendingYes" : "rsvp.attendingYes",
+  );
+  const attendingNo = guestText(
+    locale,
+    skin.kind === "stationery" ? "skin.attendingNo" : "rsvp.attendingNo",
+  );
+  const submit = skin.action(true, "self-start border-0");
+  const replyFrame = skin.form.frame();
 
-  return h(
-    "div",
-    { key: "rsvp", "data-feature": "rsvp", className: SURFACE_CARD },
-    h("h3", { className: FEATURE_TITLE }, guestText(locale, "rsvp.title")),
+  return skin.card(
+    { key: "rsvp", feature: "rsvp", tab: guestText(locale, "skin.tab.rsvp") },
+    ...(replyFrame === null ? [] : [replyFrame]),
+    skin.heading.title(guestText(locale, "rsvp.title")),
     // The invitation to answer only makes sense while answering is possible.
     ...(rsvp.closed
       ? []
-      : [h("p", { key: "hint", className: HINT }, guestText(locale, "rsvp.hint"))]),
-    ...(sentence === undefined ? [] : [h("p", { key: "deadline", className: HINT }, sentence)]),
+      : [
+          h(
+            "p",
+            { key: "hint", className: skin.text.hintClassName, style: skin.text.hintStyle },
+            guestText(locale, "rsvp.hint"),
+          ),
+        ]),
+    ...(sentence === undefined
+      ? []
+      : [
+          h(
+            "p",
+            { key: "deadline", className: skin.text.hintClassName, style: skin.text.hintStyle },
+            sentence,
+          ),
+        ]),
     ...(rsvp.closed
       ? []
       : [
           featureForm(
-            { key: "form", "data-rsvp-form": "", action: rsvp.action, className: FORM },
+            skin,
+            {
+              key: "form",
+              "data-rsvp-form": "",
+              action: rsvp.action,
+              className: skin.form.className,
+            },
             preview,
             h("input", { type: "hidden", name: "slug", value: rsvp.slug }),
             h(
               "div",
-              { "aria-hidden": "true", className: HONEYPOT },
+              { "aria-hidden": "true", className: skin.form.honeypotClassName },
               h(
                 "label",
                 { htmlFor: `${idPrefix}-rsvp-honeypot` },
@@ -552,7 +847,7 @@ function rsvpSection(
               null,
               h(
                 "label",
-                { className: FIELD_LABEL, htmlFor: `${idPrefix}-rsvp-name` },
+                { className: skin.form.labelClassName, htmlFor: `${idPrefix}-rsvp-name` },
                 guestText(locale, "rsvp.nameLabel"),
               ),
               h("input", {
@@ -563,45 +858,35 @@ function rsvpSection(
                 maxLength: 80,
                 autoComplete: "name",
                 placeholder: guestText(locale, "rsvp.namePlaceholder"),
-                className: FIELD,
+                className: skin.form.fieldClassName,
+                style: skin.form.fieldStyle,
               }),
             ),
             h(
               "fieldset",
-              { className: "flex flex-col gap-1" },
-              h("legend", { className: FIELD_LABEL }, attendingLegend),
-              h(
-                "label",
-                { className: RADIO_LABEL, htmlFor: `${idPrefix}-rsvp-yes` },
-                h("input", {
-                  id: `${idPrefix}-rsvp-yes`,
-                  name: "attending",
-                  type: "radio",
-                  value: "si",
-                  required: true,
-                  className: RADIO,
-                }),
-                attendingYes,
-              ),
-              h(
-                "label",
-                { className: RADIO_LABEL, htmlFor: `${idPrefix}-rsvp-no` },
-                h("input", {
-                  id: `${idPrefix}-rsvp-no`,
-                  name: "attending",
-                  type: "radio",
-                  value: "no",
-                  className: RADIO,
-                }),
-                attendingNo,
-              ),
+              { className: skin.form.choiceFieldsetClassName },
+              h("legend", { className: skin.form.labelClassName }, attendingLegend),
+              skin.form.choice({
+                id: `${idPrefix}-rsvp-yes`,
+                value: "si",
+                label: attendingYes,
+                required: true,
+                checked: false,
+              }),
+              skin.form.choice({
+                id: `${idPrefix}-rsvp-no`,
+                value: "no",
+                label: attendingNo,
+                required: false,
+                checked: false,
+              }),
             ),
             h(
               "div",
               null,
               h(
                 "label",
-                { className: FIELD_LABEL, htmlFor: `${idPrefix}-rsvp-party` },
+                { className: skin.form.labelClassName, htmlFor: `${idPrefix}-rsvp-party` },
                 guestText(locale, "rsvp.partyLabel"),
               ),
               h(
@@ -610,17 +895,26 @@ function rsvpSection(
                   id: `${idPrefix}-rsvp-party`,
                   name: "partySize",
                   defaultValue: "1",
-                  className: FIELD,
+                  className: skin.form.fieldClassName,
+                  style: skin.form.fieldStyle,
                 },
                 Array.from({ length: rsvp.partyLimit }, (_unused, index) =>
                   h("option", { key: index + 1, value: String(index + 1) }, String(index + 1)),
                 ),
               ),
-              h("p", { className: HINT }, guestText(locale, "rsvp.partyHint")),
+              h(
+                "p",
+                { className: skin.text.hintClassName, style: skin.text.hintStyle },
+                guestText(locale, "rsvp.partyHint"),
+              ),
             ),
-            h("p", { className: HINT }, guestFormats(locale).partyLimitNote(rsvp.partyLimit)),
-            companionRows("rsvp", rsvp.partyLimit - 1, idPrefix, [], locale),
-            dietaryNotesField(idPrefix, "rsvp", "", locale),
+            h(
+              "p",
+              { className: skin.text.hintClassName, style: skin.text.hintStyle },
+              guestFormats(locale).partyLimitNote(rsvp.partyLimit),
+            ),
+            companionRows(skin, "rsvp", rsvp.partyLimit - 1, idPrefix, [], locale),
+            dietaryNotesField(skin, idPrefix, "rsvp", "", locale),
             h(CompanionRowsIsland, {
               selectId: `${idPrefix}-rsvp-party`,
               rowsId: `${idPrefix}-rsvp-companions`,
@@ -630,7 +924,7 @@ function rsvpSection(
               null,
               h(
                 "label",
-                { className: FIELD_LABEL, htmlFor: `${idPrefix}-rsvp-phone` },
+                { className: skin.form.labelClassName, htmlFor: `${idPrefix}-rsvp-phone` },
                 guestText(locale, "rsvp.phoneLabel"),
               ),
               h("input", {
@@ -640,16 +934,21 @@ function rsvpSection(
                 inputMode: "tel",
                 autoComplete: "tel",
                 maxLength: 32,
-                className: FIELD,
+                className: skin.form.fieldClassName,
+                style: skin.form.fieldStyle,
               }),
-              h("p", { className: HINT }, guestText(locale, "rsvp.phoneHint")),
+              h(
+                "p",
+                { className: skin.text.hintClassName, style: skin.text.hintStyle },
+                guestText(locale, "rsvp.phoneHint"),
+              ),
             ),
             h(
               "div",
               null,
               h(
                 "label",
-                { className: FIELD_LABEL, htmlFor: `${idPrefix}-rsvp-message` },
+                { className: skin.form.labelClassName, htmlFor: `${idPrefix}-rsvp-message` },
                 guestText(locale, "rsvp.messageLabel"),
               ),
               h("textarea", {
@@ -657,14 +956,23 @@ function rsvpSection(
                 name: "message",
                 maxLength: 280,
                 rows: 3,
-                className: TEXT_AREA,
+                className: skin.form.textAreaClassName,
+                style: skin.form.fieldStyle,
               }),
-              h("p", { className: HINT }, guestText(locale, "rsvp.messageHint")),
+              h(
+                "p",
+                { className: skin.text.hintClassName, style: skin.text.hintStyle },
+                guestText(locale, "rsvp.messageHint"),
+              ),
             ),
             h(
               "div",
-              { className: ACTIONS },
-              h("button", { type: "submit", className: SUBMIT }, guestText(locale, "rsvp.submit")),
+              { className: skin.text.actionsClassName },
+              h(
+                "button",
+                { type: "submit", ...submit.attrs, className: submit.className, ...submit.style },
+                guestText(locale, "rsvp.submit"),
+              ),
             ),
           ),
         ]),
@@ -689,6 +997,7 @@ function guestAnswerSentence(rsvp: GuestRsvpBlockView, locale: Locale): string {
  * keeps its place and shows the closing note instead of the form, with the answer the guest already gave.
  */
 function guestRsvpSection(
+  skin: FeaturesPresentation,
   rsvp: GuestRsvpBlockView,
   timeZone: string,
   idPrefix: string,
@@ -697,64 +1006,83 @@ function guestRsvpSection(
 ): ReactElement {
   const sentence = deadlineSentence(rsvp, timeZone, locale);
   const attendingLegend = guestText(locale, "rsvp.attendingLegend");
-  const attendingYes = guestText(locale, "rsvp.attendingYes");
-  const attendingNo = guestText(locale, "rsvp.attendingNo");
+  const attendingYes = guestText(
+    locale,
+    skin.kind === "stationery" ? "skin.attendingYes" : "rsvp.attendingYes",
+  );
+  const attendingNo = guestText(
+    locale,
+    skin.kind === "stationery" ? "skin.attendingNo" : "rsvp.attendingNo",
+  );
+  const replyFrame = skin.form.frame();
+  const submit = skin.action(true, "self-start border-0");
 
-  return h(
-    "div",
-    { key: "guest-rsvp", "data-feature": "guest-rsvp", className: SURFACE_CARD },
-    h("h3", { className: FEATURE_TITLE }, guestText(locale, "guestPage.answerTitle")),
-    h("p", { key: "current", className: HINT }, guestAnswerSentence(rsvp, locale)),
+  return skin.card(
+    { key: "guest-rsvp", feature: "guest-rsvp", tab: guestText(locale, "skin.tab.rsvp") },
+    ...(replyFrame === null ? [] : [replyFrame]),
+    skin.heading.title(guestText(locale, "guestPage.answerTitle")),
+    h(
+      "p",
+      { key: "current", className: skin.text.hintClassName, style: skin.text.hintStyle },
+      guestAnswerSentence(rsvp, locale),
+    ),
     ...(rsvp.closed
       ? []
-      : [h("p", { key: "hint", className: HINT }, guestText(locale, "guestPage.answerHint"))]),
-    ...(sentence === undefined ? [] : [h("p", { key: "deadline", className: HINT }, sentence)]),
+      : [
+          h(
+            "p",
+            { key: "hint", className: skin.text.hintClassName, style: skin.text.hintStyle },
+            guestText(locale, "guestPage.answerHint"),
+          ),
+        ]),
+    ...(sentence === undefined
+      ? []
+      : [
+          h(
+            "p",
+            { key: "deadline", className: skin.text.hintClassName, style: skin.text.hintStyle },
+            sentence,
+          ),
+        ]),
     ...(rsvp.closed
       ? []
       : [
           featureForm(
-            { key: "form", "data-guest-rsvp-form": "", action: rsvp.action, className: FORM },
+            skin,
+            {
+              key: "form",
+              "data-guest-rsvp-form": "",
+              action: rsvp.action,
+              className: skin.form.className,
+            },
             preview,
             h("input", { type: "hidden", name: "slug", value: rsvp.slug }),
             h("input", { type: "hidden", name: "token", value: rsvp.token }),
             h(
               "fieldset",
-              { className: "flex flex-col gap-1" },
-              h("legend", { className: FIELD_LABEL }, attendingLegend),
-              h(
-                "label",
-                { className: RADIO_LABEL, htmlFor: `${idPrefix}-guest-yes` },
-                h("input", {
-                  id: `${idPrefix}-guest-yes`,
-                  name: "attending",
-                  type: "radio",
-                  value: "si",
-                  required: true,
-                  defaultChecked: rsvp.answer?.attending === true,
-                  className: RADIO,
-                }),
-                attendingYes,
-              ),
-              h(
-                "label",
-                { className: RADIO_LABEL, htmlFor: `${idPrefix}-guest-no` },
-                h("input", {
-                  id: `${idPrefix}-guest-no`,
-                  name: "attending",
-                  type: "radio",
-                  value: "no",
-                  defaultChecked: rsvp.answer?.attending === false,
-                  className: RADIO,
-                }),
-                attendingNo,
-              ),
+              { className: skin.form.choiceFieldsetClassName },
+              h("legend", { className: skin.form.labelClassName }, attendingLegend),
+              skin.form.choice({
+                id: `${idPrefix}-guest-yes`,
+                value: "si",
+                label: attendingYes,
+                required: true,
+                checked: rsvp.answer?.attending === true,
+              }),
+              skin.form.choice({
+                id: `${idPrefix}-guest-no`,
+                value: "no",
+                label: attendingNo,
+                required: false,
+                checked: rsvp.answer?.attending === false,
+              }),
             ),
             h(
               "div",
               null,
               h(
                 "label",
-                { className: FIELD_LABEL, htmlFor: `${idPrefix}-guest-party` },
+                { className: skin.form.labelClassName, htmlFor: `${idPrefix}-guest-party` },
                 guestText(locale, "guestPage.partyLabel"),
               ),
               h(
@@ -764,16 +1092,21 @@ function guestRsvpSection(
                   name: "partySize",
                   defaultValue:
                     rsvp.answer?.attending === true ? String(rsvp.answer.partySize) : "1",
-                  className: FIELD,
+                  className: skin.form.fieldClassName,
+                  style: skin.form.fieldStyle,
                 },
                 rsvp.partySizes.map((party) =>
                   h("option", { key: party, value: String(party) }, String(party)),
                 ),
               ),
             ),
-            h("p", { className: HINT }, guestFormats(locale).partyLimitNote(rsvp.seats)),
-            companionRows("guest", rsvp.seats - 1, idPrefix, rsvp.companions, locale),
-            dietaryNotesField(idPrefix, "guest", rsvp.dietaryNotes, locale),
+            h(
+              "p",
+              { className: skin.text.hintClassName, style: skin.text.hintStyle },
+              guestFormats(locale).partyLimitNote(rsvp.seats),
+            ),
+            companionRows(skin, "guest", rsvp.seats - 1, idPrefix, rsvp.companions, locale),
+            dietaryNotesField(skin, idPrefix, "guest", rsvp.dietaryNotes, locale),
             h(CompanionRowsIsland, {
               selectId: `${idPrefix}-guest-party`,
               rowsId: `${idPrefix}-guest-companions`,
@@ -783,7 +1116,7 @@ function guestRsvpSection(
               null,
               h(
                 "label",
-                { className: FIELD_LABEL, htmlFor: `${idPrefix}-guest-message` },
+                { className: skin.form.labelClassName, htmlFor: `${idPrefix}-guest-message` },
                 guestText(locale, "guestPage.messageLabel"),
               ),
               h("textarea", {
@@ -792,16 +1125,21 @@ function guestRsvpSection(
                 maxLength: 280,
                 rows: 3,
                 defaultValue: rsvp.message,
-                className: TEXT_AREA,
+                className: skin.form.textAreaClassName,
+                style: skin.form.fieldStyle,
               }),
-              h("p", { className: HINT }, guestText(locale, "guestPage.messageHint")),
+              h(
+                "p",
+                { className: skin.text.hintClassName, style: skin.text.hintStyle },
+                guestText(locale, "guestPage.messageHint"),
+              ),
             ),
             h(
               "div",
-              { className: ACTIONS },
+              { className: skin.text.actionsClassName },
               h(
                 "button",
-                { type: "submit", className: SUBMIT },
+                { type: "submit", ...submit.attrs, className: submit.className, ...submit.style },
                 guestText(locale, "guestPage.submit"),
               ),
             ),
@@ -818,22 +1156,28 @@ function guestRsvpSection(
  * script at all: the grid is plain markup over the theme's own variables.
  */
 function gallerySection(
+  skin: FeaturesPresentation,
   photos: readonly GalleryPhoto[],
   locale: Locale,
   preview: boolean,
 ): ReactElement {
-  return h(
-    "div",
-    { key: "gallery", "data-feature": "gallery", className: SURFACE_CARD },
-    h("h3", { className: FEATURE_TITLE }, guestText(locale, "gallery.title")),
-    h("p", { className: HINT }, guestText(locale, "gallery.hint")),
+  const tape = skin.gallery.tape();
+
+  return skin.card(
+    { key: "gallery", feature: "gallery", tab: guestText(locale, "skin.tab.gallery") },
+    skin.heading.title(guestText(locale, "gallery.title")),
+    h(
+      "p",
+      { className: skin.text.hintClassName, style: skin.text.hintStyle },
+      guestText(locale, "gallery.hint"),
+    ),
     h(
       "div",
       {
         "data-gallery-grid": "",
-        className: "mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3",
+        className: skin.gallery.gridClassName,
       },
-      photos.map((photo) =>
+      photos.map((photo, index) =>
         h(
           "a",
           {
@@ -841,8 +1185,11 @@ function gallerySection(
             ...linkHref(photo.url, preview),
             target: "_blank",
             rel: "noopener noreferrer",
-            className: "block overflow-hidden rounded-lg ring-1 ring-(--inv-soft)",
+            ...(skin.kind === "stationery" ? { "data-polaroid": "" } : {}),
+            className: skin.gallery.tileClassName,
+            style: skin.gallery.tileStyle(index),
           },
+          tape === null ? null : tape,
           h("img", {
             src: photo.url,
             alt: galleryPhotoAlt(photo.alt, locale),
@@ -850,7 +1197,7 @@ function gallerySection(
             height: photo.height,
             loading: "lazy",
             decoding: "async",
-            className: "h-auto w-full",
+            className: skin.gallery.imageClassName,
           }),
         ),
       ),
@@ -867,6 +1214,7 @@ function gallerySection(
  * the guest's page.
  */
 function guestPassSection(
+  skin: FeaturesPresentation,
   pass: GuestPassBlockView,
   venue: string | undefined,
   locale: Locale,
@@ -886,8 +1234,8 @@ function guestPassSection(
       h(
         "div",
         { key: "table" },
-        h("dt", { className: PASS_LABEL }, guestText(locale, "guestPage.passTable")),
-        h("dd", { className: PASS_TABLE_VALUE, style: DISPLAY_FONT }, pass.tableLabel),
+        h("dt", { className: skin.pass.labelClassName }, guestText(locale, "guestPage.passTable")),
+        h("dd", { className: skin.pass.tableValueClassName, style: DISPLAY_FONT }, pass.tableLabel),
       ),
     );
   }
@@ -895,40 +1243,39 @@ function guestPassSection(
     h(
       "div",
       { key: "people" },
-      h("dt", { className: PASS_LABEL }, guestText(locale, "guestPage.passPeople")),
-      h("dd", { className: PASS_VALUE, style: DISPLAY_FONT }, String(pass.people)),
+      h("dt", { className: skin.pass.labelClassName }, guestText(locale, "guestPage.passPeople")),
+      h("dd", { className: skin.pass.valueClassName, style: DISPLAY_FONT }, String(pass.people)),
     ),
   );
 
-  return h(
-    "div",
-    { key: "pass", "data-feature": "pass", className: `${SURFACE_CARD} overflow-hidden` },
-    h("p", { className: FEATURE_TITLE }, guestText(locale, "guestPage.passKicker")),
-    h(
-      "h3",
-      {
-        className: "mt-1 text-center text-2xl font-medium text-(color:--inv-ink)",
-        style: DISPLAY_FONT,
-      },
-      pass.name,
-    ),
+  return skin.card(
+    {
+      key: "pass",
+      feature: "pass",
+      tab: guestText(locale, "skin.tab.pass"),
+      extra: skin.pass.cardExtra,
+      ...(skin.kind === "stationery" ? { attrs: { "data-ticket": "" } } : {}),
+    },
+    ...skin.pass.perforation(),
+    skin.heading.kicker(guestText(locale, "guestPage.passKicker")),
+    skin.heading.name(pass.name),
     h(
       "div",
-      { className: "mt-3 grid grid-cols-[7.5rem_1fr] items-center gap-4" },
+      { className: skin.pass.gridClassName },
       h("img", {
         src: source,
         alt: guestText(locale, "guestPage.passAlt"),
         width: 224,
         height: 224,
-        className: "h-auto w-full rounded-lg p-1 ring-1 ring-(--inv-soft)",
+        className: skin.pass.imageClassName,
       }),
       h("dl", { className: "flex flex-col gap-2.5" }, ticketFacts),
     ),
     // The dashed tear line of the artboard separates the ticket from what it asks the guest to do.
-    h("div", { "aria-hidden": "true", className: PASS_TEAR }),
+    h("div", { "aria-hidden": "true", className: skin.pass.tearClassName }),
     h(
       "p",
-      { className: "text-center text-xs text-(color:--inv-ink)" },
+      { className: skin.pass.hintClassName, style: skin.pass.hintStyle },
       venue === undefined
         ? guestText(locale, "guestPage.passHint")
         : guestFormats(locale).passVenueHint(venue),
@@ -943,24 +1290,28 @@ function guestPassSection(
  * transport card, which a transport line alone still shows. Every text is React's own text node, so the owner's words
  * are escaped and nothing they typed can become markup.
  */
-function lodgingSection(lodging: Lodging, locale: Locale, preview: boolean): ReactElement {
+function lodgingSection(
+  skin: FeaturesPresentation,
+  lodging: Lodging,
+  locale: Locale,
+  preview: boolean,
+): ReactElement {
   const hotelCards = lodging.hotels.map((hotel, index) =>
-    lodgingHotelCard(hotel, index, locale, preview),
+    lodgingHotelCard(skin, hotel, index, locale, preview),
   );
 
-  return h(
-    "div",
-    { key: "lodging", "data-feature": "lodging", className: SURFACE_CARD },
-    h("p", { className: FEATURE_TITLE }, guestText(locale, "lodging.kicker")),
+  return skin.card(
+    { key: "lodging", feature: "lodging", tab: guestText(locale, "skin.tab.lodging") },
+    skin.heading.kicker(guestText(locale, "lodging.kicker")),
+    skin.heading.spacedTitle(guestText(locale, "lodging.title")),
     h(
-      "h3",
-      { className: "mt-1 text-center text-2xl font-medium text-(color:--inv-ink)" },
-      guestText(locale, "lodging.title"),
+      "p",
+      { className: skin.text.hintClassName, style: skin.text.hintStyle },
+      guestText(locale, "lodging.hint"),
     ),
-    h("p", { className: HINT }, guestText(locale, "lodging.hint")),
     hotelCards.length === 0
       ? null
-      : h("div", { className: "mt-3 flex flex-col gap-2.5" }, hotelCards),
+      : h("div", { className: skin.lodging.listClassName }, hotelCards),
     lodging.transport === null
       ? null
       : h(
@@ -968,20 +1319,25 @@ function lodgingSection(lodging: Lodging, locale: Locale, preview: boolean): Rea
           {
             key: "lodging-transport",
             "data-feature": "lodging-transport",
-            className: "mt-2.5 rounded-2xl bg-(--inv-surface) p-4",
+            className: skin.lodging.transportClassName,
           },
           h(
             "h4",
-            { className: "text-xl font-medium text-(color:--inv-ink)" },
+            { className: skin.lodging.transportTitleClassName, style: skin.lodging.nameStyle },
             guestText(locale, "lodging.transportTitle"),
           ),
-          h("p", { className: HINT }, lodging.transport),
+          h(
+            "p",
+            { className: skin.text.hintClassName, style: skin.text.hintStyle },
+            lodging.transport,
+          ),
         ),
   );
 }
 
 /** One hotel card of the lodging section: the badge, the address and price line, the code, and the two actions. */
 function lodgingHotelCard(
+  skin: FeaturesPresentation,
   hotel: LodgingHotel,
   index: number,
   locale: Locale,
@@ -994,6 +1350,8 @@ function lodgingHotelCard(
   const actions: ReactElement[] = [];
 
   if (hotel.bookingUrl !== undefined) {
+    const book = skin.lodging.bookAction(index === 0);
+
     actions.push(
       h(
         "a",
@@ -1003,13 +1361,17 @@ function lodgingHotelCard(
           target: "_blank",
           rel: "noopener noreferrer",
           "aria-label": formats.hotelBookAria(hotel.name),
-          className: HOTEL_BOOK_ACTION,
+          ...book.attrs,
+          className: book.className,
+          ...book.style,
         },
         guestText(locale, "lodging.book"),
       ),
     );
   }
   if (hotel.address !== undefined) {
+    const directions = skin.lodging.directionsAction;
+
     actions.push(
       h(
         "a",
@@ -1019,38 +1381,66 @@ function lodgingHotelCard(
           target: "_blank",
           rel: "noopener noreferrer",
           "aria-label": formats.hotelDirectionsAria(hotel.name),
-          className: HOTEL_DIRECTIONS_ACTION,
+          ...directions.attrs,
+          className: directions.className,
+          ...directions.style,
         },
         guestText(locale, "itinerary.directions"),
       ),
     );
   }
 
+  const cardFields: ReactNode[] = [
+    h(
+      "div",
+      { key: "head", className: "flex items-baseline justify-between gap-3" },
+      h("p", { className: skin.lodging.nameClassName, style: skin.lodging.nameStyle }, hotel.name),
+      hotel.distance === undefined
+        ? null
+        : h("span", { className: skin.lodging.badgeClassName }, hotel.distance),
+    ),
+    addressAndPrice.length === 0
+      ? null
+      : h(
+          "p",
+          {
+            key: "line",
+            className: skin.lodging.lineClassName,
+            style: skin.lodging.lineStyle,
+          },
+          addressAndPrice.join(" · "),
+        ),
+    hotel.groupCode === undefined
+      ? null
+      : h(
+          "div",
+          {
+            key: "group",
+            className: skin.lodging.groupClassName,
+            "data-hotel-group-code": hotel.groupCode,
+          },
+          h("span", null, guestText(locale, "lodging.groupCode")),
+          h("span", { className: skin.lodging.groupValueClassName }, hotel.groupCode),
+        ),
+    actions.length === 0
+      ? null
+      : h("div", { key: "actions", className: skin.lodging.actionsClassName }, actions),
+  ];
+  const stamp = skin.lodging.stamp();
+
   return h(
     "div",
     {
       key: `${index}-${hotel.name}`,
       "data-hotel": hotel.name,
-      className: "rounded-2xl bg-(--inv-soft) p-4",
+      ...(skin.kind === "stationery" ? { "data-postcard": "" } : {}),
+      className: skin.lodging.cardClassName,
+      style: skin.lodging.cardStyle(index),
     },
-    h(
-      "div",
-      { className: "flex items-baseline justify-between gap-3" },
-      h("p", { className: HOTEL_NAME }, hotel.name),
-      hotel.distance === undefined ? null : h("span", { className: HOTEL_BADGE }, hotel.distance),
-    ),
-    addressAndPrice.length === 0
-      ? null
-      : h("p", { className: HOTEL_LINE }, addressAndPrice.join(" · ")),
-    hotel.groupCode === undefined
-      ? null
-      : h(
-          "div",
-          { className: HOTEL_GROUP_CODE, "data-hotel-group-code": hotel.groupCode },
-          h("span", null, guestText(locale, "lodging.groupCode")),
-          h("span", { className: HOTEL_GROUP_CODE_VALUE }, hotel.groupCode),
-        ),
-    actions.length === 0 ? null : h("div", { className: HOTEL_ACTIONS }, actions),
+    skin.kind === "stationery"
+      ? h("div", { className: skin.lodging.bodyClassName }, ...cardFields)
+      : cardFields,
+    stamp,
   );
 }
 
@@ -1060,21 +1450,19 @@ function lodgingHotelCard(
  * other link shows only the action that opens the transmission in a new tab. The owner's note sits under the player, and
  * every text is React's own text node, so nothing the owner typed can become markup.
  */
-function livestreamSection(livestream: Livestream, locale: Locale, preview: boolean): ReactElement {
+function livestreamSection(
+  skin: FeaturesPresentation,
+  livestream: Livestream,
+  locale: Locale,
+  preview: boolean,
+): ReactElement {
   const embedUrl = livestreamEmbedUrl(livestream.videoId);
-
-  return h(
-    "div",
-    { key: "livestream", "data-feature": "livestream", className: SURFACE_CARD },
-    h(
-      "h3",
-      { className: "text-center text-2xl font-medium text-(color:--inv-ink)" },
-      guestText(locale, "livestream.title"),
-    ),
+  const open = skin.action(true);
+  const player =
     embedUrl === null
       ? h(
           "div",
-          { className: ACTIONS },
+          { className: skin.text.actionsClassName },
           h(
             "a",
             {
@@ -1082,7 +1470,9 @@ function livestreamSection(livestream: Livestream, locale: Locale, preview: bool
               target: "_blank",
               rel: "noopener noreferrer",
               "aria-label": guestFormats(locale).livestreamOpenAria(),
-              className: ACTION,
+              ...open.attrs,
+              className: open.className,
+              ...open.style,
             },
             guestText(locale, "livestream.open"),
           ),
@@ -1092,9 +1482,20 @@ function livestreamSection(livestream: Livestream, locale: Locale, preview: bool
           embedUrl,
           note: livestream.note,
           locale,
-        }),
+        });
+
+  return skin.card(
+    { key: "livestream", feature: "livestream", tab: guestText(locale, "skin.tab.livestream") },
+    skin.heading.sectionTitle(guestText(locale, "livestream.title")),
+    skin.livestream.matteClassName === null
+      ? player
+      : h(
+          "div",
+          { "data-matte": "", className: skin.livestream.matteClassName },
+          h("div", { className: skin.livestream.matteInnerClassName }, player),
+        ),
     embedUrl === null && livestream.note !== null
-      ? h("p", { className: HINT }, livestream.note)
+      ? h("p", { className: skin.text.hintClassName, style: skin.text.hintStyle }, livestream.note)
       : null,
   );
 }
@@ -1105,46 +1506,72 @@ function livestreamSection(livestream: Livestream, locale: Locale, preview: bool
  * a moment without one offers no link, because a title is not a destination anyone can navigate to.
  */
 function itinerarySection(
+  skin: FeaturesPresentation,
   moments: readonly ItineraryMoment[],
   locale: Locale,
   preview: boolean,
 ): ReactElement {
-  return h(
-    "div",
-    { key: "itinerary", "data-feature": "itinerary", className: SURFACE_CARD },
-    h("h3", { className: FEATURE_TITLE }, guestText(locale, "itinerary.title")),
-    h("p", { className: HINT }, guestText(locale, "itinerary.hint")),
+  const fold = skin.itinerary.fold();
+
+  return skin.card(
+    { key: "itinerary", feature: "itinerary", tab: guestText(locale, "skin.tab.itinerary") },
+    skin.heading.title(guestText(locale, "itinerary.title")),
+    h(
+      "p",
+      { className: skin.text.hintClassName, style: skin.text.hintStyle },
+      guestText(locale, "itinerary.hint"),
+    ),
+    fold,
     h(
       "ol",
-      { className: TIMELINE },
+      { className: skin.itinerary.listClassName },
       moments.map((moment, index) =>
         h(
           "li",
-          { key: `${index}-${moment.time}`, "data-moment": moment.time, className: TIMELINE_ROW },
-          h("time", { className: TIMELINE_TIME, dateTime: moment.time }, moment.time),
+          {
+            key: `${index}-${moment.time}`,
+            "data-moment": moment.time,
+            className: skin.itinerary.rowClassName,
+          },
+          h(
+            "time",
+            { className: skin.itinerary.timeClassName, dateTime: moment.time },
+            moment.time,
+          ),
           h(
             "span",
-            { className: TIMELINE_RAIL },
-            index === 0
-              ? h("span", {
-                  "aria-label": guestText(locale, "countdown.firstMoment"),
-                  role: "img",
-                  className: TIMELINE_DOT_FIRST,
-                })
-              : h("span", { "aria-hidden": "true", className: TIMELINE_DOT }),
+            { className: skin.itinerary.railClassName },
+            skin.itinerary.dot({
+              index,
+              firstLabel: guestText(locale, "countdown.firstMoment"),
+            }),
             // The last row ends the line: nothing follows it, so the connector stops at the last dot.
             index === moments.length - 1
               ? null
-              : h("span", { "aria-hidden": "true", className: TIMELINE_LINE }),
+              : h("span", { "aria-hidden": "true", className: skin.itinerary.lineClassName }),
           ),
           h(
             "div",
-            { className: "flex flex-col" },
-            h("p", { className: TIMELINE_TITLE }, moment.title),
-            moment.place === undefined ? null : h("p", { className: TIMELINE_PLACE }, moment.place),
+            { className: skin.itinerary.bodyClassName },
+            h(
+              "p",
+              { className: skin.itinerary.titleClassName, style: skin.itinerary.titleStyle },
+              moment.title,
+            ),
+            moment.place === undefined
+              ? null
+              : h(
+                  "p",
+                  { className: skin.itinerary.placeClassName, style: skin.itinerary.placeStyle },
+                  moment.place,
+                ),
             moment.address === undefined
               ? null
-              : h("p", { className: TIMELINE_PLACE }, moment.address),
+              : h(
+                  "p",
+                  { className: skin.itinerary.placeClassName, style: skin.itinerary.placeStyle },
+                  moment.address,
+                ),
             moment.address === undefined
               ? null
               : h(
@@ -1154,7 +1581,7 @@ function itinerarySection(
                     target: "_blank",
                     rel: "noopener noreferrer",
                     "aria-label": guestFormats(locale).itineraryDirectionsAria(moment.title),
-                    className: TIMELINE_LINK,
+                    className: skin.itinerary.linkClassName,
                   },
                   guestText(locale, "itinerary.directions"),
                 ),
@@ -1173,6 +1600,7 @@ function itinerarySection(
  * are escaped and a URL they typed is never made clickable (L10.3).
  */
 function guestbookSection(
+  skin: FeaturesPresentation,
   guestbook: GuestbookBlockView,
   idPrefix: string,
   locale: Locale,
@@ -1183,37 +1611,74 @@ function guestbookSection(
       ? null
       : h(
           "ul",
-          { "data-guestbook-notes": "", className: GUESTBOOK_NOTE_LIST },
+          { "data-guestbook-notes": "", className: skin.guestbook.listClassName },
           guestbook.entries.map((entry, index) =>
             h(
               "li",
               {
                 key: `${index}-${entry.authorName}`,
                 "data-guestbook-note": "",
-                className: GUESTBOOK_NOTE,
+                ...(skin.kind === "stationery" ? { "data-signature": "" } : {}),
+                className: skin.guestbook.noteClassName,
+                style: skin.guestbook.noteStyle(index),
               },
-              h("p", { className: GUESTBOOK_MESSAGE }, entry.message),
-              h("p", { className: GUESTBOOK_SIGNATURE, style: DISPLAY_FONT }, entry.authorName),
+              h(
+                "p",
+                {
+                  className: skin.guestbook.messageClassName,
+                  style: skin.guestbook.messageStyle,
+                },
+                entry.message,
+              ),
+              h(
+                "p",
+                {
+                  className: skin.guestbook.signatureClassName,
+                  style: skin.guestbook.signatureStyle,
+                },
+                entry.authorName,
+              ),
             ),
           ),
         );
+  const submit = skin.action(true, "self-start border-0");
 
-  return h(
-    "div",
-    { key: "guestbook", "data-feature": "guestbook", className: SURFACE_CARD },
-    h("h3", { className: FEATURE_TITLE }, guestText(locale, "guestbook.title")),
-    h("p", { className: HINT }, guestText(locale, "guestbook.hint")),
-    notes ?? h("p", { className: HINT }, guestText(locale, "guestbook.empty")),
+  return skin.card(
+    { key: "guestbook", feature: "guestbook", tab: guestText(locale, "skin.tab.guestbook") },
+    skin.heading.title(guestText(locale, "guestbook.title")),
+    h(
+      "p",
+      { className: skin.text.hintClassName, style: skin.text.hintStyle },
+      guestText(locale, "guestbook.hint"),
+    ),
+    notes ??
+      h(
+        "p",
+        { className: skin.text.hintClassName, style: skin.text.hintStyle },
+        guestText(locale, "guestbook.empty"),
+      ),
     ...(guestbook.closed
-      ? [h("p", { key: "closed", className: HINT }, guestText(locale, "guestbook.closed"))]
+      ? [
+          h(
+            "p",
+            { key: "closed", className: skin.text.hintClassName, style: skin.text.hintStyle },
+            guestText(locale, "guestbook.closed"),
+          ),
+        ]
       : [
           featureForm(
-            { key: "form", "data-guestbook-form": "", action: guestbook.action, className: FORM },
+            skin,
+            {
+              key: "form",
+              "data-guestbook-form": "",
+              action: guestbook.action,
+              className: skin.form.className,
+            },
             preview,
             h("input", { type: "hidden", name: "slug", value: guestbook.slug }),
             h(
               "div",
-              { "aria-hidden": "true", className: HONEYPOT },
+              { "aria-hidden": "true", className: skin.form.honeypotClassName },
               h(
                 "label",
                 { htmlFor: `${idPrefix}-guestbook-honeypot` },
@@ -1233,7 +1698,7 @@ function guestbookSection(
               null,
               h(
                 "label",
-                { className: FIELD_LABEL, htmlFor: `${idPrefix}-guestbook-name` },
+                { className: skin.form.labelClassName, htmlFor: `${idPrefix}-guestbook-name` },
                 guestText(locale, "guestbook.nameLabel"),
               ),
               h("input", {
@@ -1244,7 +1709,8 @@ function guestbookSection(
                 maxLength: 60,
                 autoComplete: "name",
                 placeholder: guestText(locale, "guestbook.namePlaceholder"),
-                className: FIELD,
+                className: skin.form.fieldClassName,
+                style: skin.form.fieldStyle,
               }),
             ),
             h(
@@ -1252,7 +1718,7 @@ function guestbookSection(
               null,
               h(
                 "label",
-                { className: FIELD_LABEL, htmlFor: `${idPrefix}-guestbook-message` },
+                { className: skin.form.labelClassName, htmlFor: `${idPrefix}-guestbook-message` },
                 guestText(locale, "guestbook.messageLabel"),
               ),
               h("textarea", {
@@ -1262,16 +1728,21 @@ function guestbookSection(
                 maxLength: 500,
                 rows: 3,
                 placeholder: guestText(locale, "guestbook.messagePlaceholder"),
-                className: TEXT_AREA,
+                className: skin.form.textAreaClassName,
+                style: skin.form.fieldStyle,
               }),
-              h("p", { className: HINT }, guestText(locale, "guestbook.messageHint")),
+              h(
+                "p",
+                { className: skin.text.hintClassName, style: skin.text.hintStyle },
+                guestText(locale, "guestbook.messageHint"),
+              ),
             ),
             h(
               "div",
-              { className: ACTIONS },
+              { className: skin.text.actionsClassName },
               h(
                 "button",
-                { type: "submit", className: SUBMIT },
+                { type: "submit", ...submit.attrs, className: submit.className, ...submit.style },
                 guestText(locale, "guestbook.submit"),
               ),
             ),
@@ -1289,6 +1760,7 @@ function guestbookSection(
  * name that looks like markup stays the characters the guest typed.
  */
 function guestAlbumSection(
+  skin: FeaturesPresentation,
   album: GuestAlbumBlockView,
   idPrefix: string,
   locale: Locale,
@@ -1296,17 +1768,21 @@ function guestAlbumSection(
 ): ReactElement {
   const grid =
     album.photos.length === 0
-      ? h("p", { className: HINT }, guestText(locale, "album.empty"))
+      ? h(
+          "p",
+          { className: skin.text.hintClassName, style: skin.text.hintStyle },
+          guestText(locale, "album.empty"),
+        )
       : h(
           "ul",
           {
             "data-guest-album-grid": "",
-            className: "mt-3 grid grid-cols-3 gap-1.5",
+            className: skin.album.gridClassName,
           },
           album.photos.map((photo, index) =>
             h(
               "li",
-              { key: `${index}-${photo.url}`, className: "overflow-hidden rounded-lg" },
+              { key: `${index}-${photo.url}`, className: skin.album.tileClassName },
               h(
                 "a",
                 {
@@ -1322,30 +1798,45 @@ function guestAlbumSection(
                   height: 320,
                   loading: "lazy",
                   decoding: "async",
-                  className:
-                    "aspect-square w-full object-cover ring-1 ring-(--inv-soft) rounded-lg",
+                  className: skin.album.imageClassName,
                 }),
               ),
             ),
           ),
         );
+  const submit = skin.action(true, "self-start border-0");
 
-  return h(
-    "div",
-    { key: "guestAlbum", "data-feature": "guestAlbum", className: SURFACE_CARD },
-    h("h3", { className: FEATURE_TITLE }, guestText(locale, "album.title")),
-    h("p", { className: HINT }, guestText(locale, "album.hint")),
+  return skin.card(
+    {
+      key: "guestAlbum",
+      feature: "guestAlbum",
+      tab: guestText(locale, "skin.tab.album"),
+      ...(skin.kind === "stationery" ? { attrs: { "data-album": "" } } : {}),
+    },
+    skin.heading.title(guestText(locale, "album.title")),
+    h(
+      "p",
+      { className: skin.text.hintClassName, style: skin.text.hintStyle },
+      guestText(locale, "album.hint"),
+    ),
     ...(album.closed
-      ? [h("p", { key: "closed", className: HINT }, guestText(locale, "album.closed"))]
+      ? [
+          h(
+            "p",
+            { key: "closed", className: skin.text.hintClassName, style: skin.text.hintStyle },
+            guestText(locale, "album.closed"),
+          ),
+        ]
       : [
           featureForm(
+            skin,
             {
               key: "form",
               "data-guest-album-form": "",
               action: album.action,
               method: "post",
               encType: "multipart/form-data",
-              className: FORM,
+              className: skin.form.className,
             },
             preview,
             h("input", { type: "hidden", name: "slug", value: album.slug }),
@@ -1358,7 +1849,7 @@ function guestAlbumSection(
               null,
               h(
                 "label",
-                { className: FIELD_LABEL, htmlFor: `${idPrefix}-guest-album-file` },
+                { className: skin.form.labelClassName, htmlFor: `${idPrefix}-guest-album-file` },
                 guestText(locale, "album.fileLabel"),
               ),
               h("input", {
@@ -1367,16 +1858,21 @@ function guestAlbumSection(
                 type: "file",
                 required: true,
                 accept: GUEST_ALBUM_ACCEPT,
-                className: FIELD,
+                className: skin.form.fieldClassName,
+                style: skin.form.fieldStyle,
               }),
-              h("p", { className: HINT }, guestText(locale, "album.fileHint")),
+              h(
+                "p",
+                { className: skin.text.hintClassName, style: skin.text.hintStyle },
+                guestText(locale, "album.fileHint"),
+              ),
             ),
             h(
               "div",
               null,
               h(
                 "label",
-                { className: FIELD_LABEL, htmlFor: `${idPrefix}-guest-album-name` },
+                { className: skin.form.labelClassName, htmlFor: `${idPrefix}-guest-album-name` },
                 guestText(locale, "album.uploaderLabel"),
               ),
               h("input", {
@@ -1386,19 +1882,36 @@ function guestAlbumSection(
                 maxLength: GUEST_ALBUM_UPLOADER_NAME_MAX_LENGTH,
                 autoComplete: "name",
                 placeholder: guestText(locale, "album.uploaderPlaceholder"),
-                className: FIELD,
+                className: skin.form.fieldClassName,
+                style: skin.form.fieldStyle,
               }),
-              h("p", { className: HINT }, guestText(locale, "album.uploaderHint")),
+              h(
+                "p",
+                { className: skin.text.hintClassName, style: skin.text.hintStyle },
+                guestText(locale, "album.uploaderHint"),
+              ),
             ),
             h(
               "div",
-              { className: ACTIONS },
-              h("button", { type: "submit", className: SUBMIT }, guestText(locale, "album.upload")),
+              { className: skin.text.actionsClassName },
+              h(
+                "button",
+                { type: "submit", ...submit.attrs, className: submit.className, ...submit.style },
+                guestText(locale, "album.upload"),
+              ),
             ),
           ),
         ]),
     grid,
-    h("p", { "data-guest-album-count": "", className: HINT }, guestAlbumCount(album.count, locale)),
+    h(
+      "p",
+      {
+        "data-guest-album-count": "",
+        className: skin.text.hintClassName,
+        style: skin.text.hintStyle,
+      },
+      guestAlbumCount(album.count, locale),
+    ),
   );
 }
 
@@ -1410,6 +1923,7 @@ function guestAlbumSection(
  * become markup.
  */
 function giftRegistrySection(
+  skin: FeaturesPresentation,
   registry: GiftRegistry,
   idPrefix: string,
   locale: Locale,
@@ -1418,23 +1932,41 @@ function giftRegistrySection(
   const formats = guestFormats(locale);
   const transfer = registry.transfer;
   const clabeId = `${idPrefix}-gift-clabe`;
+  const storeLink = skin.gift.storeLink;
   const stores =
     registry.stores.length === 0
       ? null
       : h(
           "ul",
-          { "data-gift-stores": "", className: STORE_LIST },
+          { "data-gift-stores": "", className: skin.gift.listClassName },
           registry.stores.map((store, index) =>
             h(
               "li",
-              { key: `${index}-${store.url}`, "data-gift-store": store.name, className: STORE_ROW },
+              {
+                key: `${index}-${store.url}`,
+                "data-gift-store": store.name,
+                ...(skin.kind === "stationery" ? { "data-store-tile": "" } : {}),
+                className: skin.gift.rowClassName,
+                style: skin.gift.rowStyle(index),
+              },
               h(
                 "div",
                 { className: "flex min-w-0 flex-col" },
-                h("p", { className: STORE_NAME }, store.name),
+                h(
+                  "p",
+                  { className: skin.gift.nameClassName, style: skin.gift.nameStyle },
+                  store.name,
+                ),
                 store.reference === undefined
                   ? null
-                  : h("p", { className: STORE_REFERENCE }, store.reference),
+                  : h(
+                      "p",
+                      {
+                        className: skin.gift.referenceClassName,
+                        style: skin.gift.referenceStyle,
+                      },
+                      store.reference,
+                    ),
               ),
               h(
                 "a",
@@ -1443,7 +1975,9 @@ function giftRegistrySection(
                   target: "_blank",
                   rel: "noopener noreferrer",
                   "aria-label": formats.storeLinkAria(store.name),
-                  className: STORE_LINK,
+                  ...storeLink.attrs,
+                  className: storeLink.className,
+                  ...storeLink.style,
                 },
                 `${guestText(locale, "giftRegistry.viewStore")} ${GIFT_REGISTRY_VIEW_STORE_ARROW}`,
               ),
@@ -1451,42 +1985,74 @@ function giftRegistrySection(
           ),
         );
 
-  return h(
-    "div",
-    { key: "gift-registry", "data-feature": "gift-registry", className: SURFACE_CARD },
-    h("h3", { className: FEATURE_TITLE }, guestText(locale, "giftRegistry.title")),
-    h("p", { className: HINT }, guestText(locale, "giftRegistry.hint")),
+  return skin.card(
+    {
+      key: "gift-registry",
+      feature: "gift-registry",
+      tab: guestText(locale, "skin.tab.giftRegistry"),
+    },
+    skin.heading.title(guestText(locale, "giftRegistry.title")),
+    h(
+      "p",
+      { className: skin.text.hintClassName, style: skin.text.hintStyle },
+      guestText(locale, "giftRegistry.hint"),
+    ),
     stores,
     transfer === null
       ? null
       : h(
           "div",
-          { "data-gift-transfer": "", className: TRANSFER_BLOCK },
-          h("h4", { className: TRANSFER_TITLE }, guestText(locale, "giftRegistry.transferTitle")),
+          { "data-gift-transfer": "", className: skin.gift.transferClassName },
+          h(
+            "h4",
+            { className: skin.gift.transferTitleClassName, style: skin.gift.nameStyle },
+            guestText(locale, "giftRegistry.transferTitle"),
+          ),
           h(
             "dl",
             { className: "mt-1" },
             h(
               "div",
-              { className: TRANSFER_ROW },
-              h("dt", { className: TRANSFER_LABEL }, guestText(locale, "giftRegistry.bank")),
-              h("dd", { className: TRANSFER_VALUE }, transfer.bank),
+              { className: skin.gift.rowStyleClass },
+              h(
+                "dt",
+                { className: skin.gift.labelClassName, style: skin.gift.referenceStyle },
+                guestText(locale, "giftRegistry.bank"),
+              ),
+              h(
+                "dd",
+                { className: skin.gift.valueClassName, style: skin.gift.referenceStyle },
+                transfer.bank,
+              ),
             ),
             h(
               "div",
-              { className: TRANSFER_ROW },
-              h("dt", { className: TRANSFER_LABEL }, guestText(locale, "giftRegistry.holder")),
-              h("dd", { className: TRANSFER_VALUE }, transfer.holder),
+              { className: skin.gift.rowStyleClass },
+              h(
+                "dt",
+                { className: skin.gift.labelClassName, style: skin.gift.referenceStyle },
+                guestText(locale, "giftRegistry.holder"),
+              ),
+              h(
+                "dd",
+                { className: skin.gift.valueClassName, style: skin.gift.referenceStyle },
+                transfer.holder,
+              ),
             ),
             h(
               "div",
-              { className: TRANSFER_ROW },
-              h("dt", { className: TRANSFER_LABEL }, guestText(locale, "giftRegistry.clabe")),
+              { className: skin.gift.rowStyleClass },
+              h(
+                "dt",
+                { className: skin.gift.labelClassName, style: skin.gift.referenceStyle },
+                guestText(locale, "giftRegistry.clabe"),
+              ),
               h(
                 "dd",
                 {
                   id: clabeId,
-                  className: TRANSFER_CLABE,
+                  className: skin.gift.clabeClassName,
+                  style: skin.gift.referenceStyle,
                   // The compact digits the copy button hands over, which the row above shows grouped for reading.
                   "data-clabe": transfer.clabe,
                 },
@@ -1495,12 +2061,23 @@ function giftRegistrySection(
             ),
           ),
           // The island takes the compact digits and the id of the element it selects, so both travel as plain strings.
-          h(CopyClabeIsland, { clabe: transfer.clabe, clabeId, locale }),
+          h(CopyClabeIsland, {
+            clabe: transfer.clabe,
+            clabeId,
+            locale,
+            ...(skin.gift.stampedCopy ? { stamped: true } : {}),
+          }),
         ),
     registry.envelopes
-      ? h("p", { className: NOTE }, guestText(locale, "giftRegistry.envelopes"))
+      ? h(
+          "p",
+          { className: skin.text.noteClassName, style: skin.text.noteStyle },
+          guestText(locale, "giftRegistry.envelopes"),
+        )
       : null,
-    registry.note === null ? null : h("p", { className: NOTE }, registry.note),
+    registry.note === null
+      ? null
+      : h("p", { className: skin.text.noteClassName, style: skin.text.noteStyle }, registry.note),
   );
 }
 
@@ -1517,14 +2094,22 @@ function mapPlace(place: EventPlace, places: InvitationFeatures["places"]): MapP
 }
 
 /** The two «Cómo llegar» actions of one place, each with the accessible name that names its service. */
-function placeLinks(place: MapPlace, locale: Locale, preview: boolean): ReactElement {
+function placeLinks(
+  skin: FeaturesPresentation,
+  place: MapPlace,
+  locale: Locale,
+  preview: boolean,
+  filled: boolean,
+): ReactElement {
   const formats = guestFormats(locale);
   const maps = guestText(locale, "map.googleMaps");
   const waze = guestText(locale, "map.waze");
+  const primary = skin.action(filled);
+  const secondary = skin.action(false);
 
   return h(
     "div",
-    { className: ACTIONS },
+    { className: skin.text.actionsClassName },
     h(
       "a",
       {
@@ -1532,7 +2117,9 @@ function placeLinks(place: MapPlace, locale: Locale, preview: boolean): ReactEle
         target: "_blank",
         rel: "noopener noreferrer",
         "aria-label": formats.mapDirectionsAria(place.name, maps),
-        className: ACTION,
+        ...primary.attrs,
+        className: primary.className,
+        ...primary.style,
       },
       maps,
     ),
@@ -1543,7 +2130,9 @@ function placeLinks(place: MapPlace, locale: Locale, preview: boolean): ReactEle
         target: "_blank",
         rel: "noopener noreferrer",
         "aria-label": formats.mapDirectionsAria(place.name, waze),
-        className: ACTION,
+        ...secondary.attrs,
+        className: secondary.className,
+        ...secondary.style,
       },
       waze,
     ),
@@ -1556,6 +2145,7 @@ export function InvitationFeaturesBlock({
   calendarHref,
   now,
   locale = "es",
+  skin: requestedSkin,
 }: InvitationFeaturesBlockProps): ReactElement | null {
   // Read the id before the early return, so the hook count never depends on the feature flags.
   const idPrefix = useId();
@@ -1563,6 +2153,9 @@ export function InvitationFeaturesBlock({
   if (!hasAnyFeature(features)) {
     return null;
   }
+
+  // The presentation table of the skin the layout asked for: today's markup, or the paper inserts of the suite.
+  const skin = presentationOf(requestedSkin);
 
   const start =
     features.countdown || features.calendar
@@ -1579,15 +2172,20 @@ export function InvitationFeaturesBlock({
   if (features.countdown && start !== undefined) {
     addSection(
       "countdown",
-      h(
-        "div",
-        { key: "countdown", "data-feature": "countdown", className: COUNTDOWN_CARD },
-        h("h3", { className: FEATURE_TITLE }, guestText(locale, "countdown.title")),
+      skin.card(
+        {
+          key: "countdown",
+          feature: "countdown",
+          tab: guestText(locale, "skin.tab.countdown"),
+          soft: true,
+        },
+        skin.heading.title(guestText(locale, "countdown.title")),
         h(CountdownIsland, {
           targetAt: start.toISOString(),
           timeZone: features.timeZone,
           initial: countdownParts(start, now ?? new Date(), features.timeZone),
           locale,
+          ...(requestedSkin === undefined ? {} : { skin: requestedSkin }),
         }),
       ),
     );
@@ -1595,25 +2193,25 @@ export function InvitationFeaturesBlock({
 
   // The plan of the day comes right after the countdown: what is left to wait for, and then what happens when it starts.
   if (features.itinerary !== undefined && features.itinerary.length > 0) {
-    addSection("itinerary", itinerarySection(features.itinerary, locale, preview));
+    addSection("itinerary", itinerarySection(skin, features.itinerary, locale, preview));
   }
 
   // The gift registry follows the plan: where to look once a guest knows when the celebration starts (F2; L4.5).
   if (features.giftRegistryDetails !== undefined) {
     addSection(
       "gift-registry",
-      giftRegistrySection(features.giftRegistryDetails, idPrefix, locale, preview),
+      giftRegistrySection(skin, features.giftRegistryDetails, idPrefix, locale, preview),
     );
   }
 
   // The lodging follows the gifts: where to sleep and how to move, once a guest knows the day and the presents (F4).
   if (features.lodging !== undefined && lodgingHasContent(features.lodging)) {
-    addSection("lodging", lodgingSection(features.lodging, locale, preview));
+    addSection("lodging", lodgingSection(skin, features.lodging, locale, preview));
   }
 
   // The livestream follows: the one part of the day a guest who cannot attend still joins (F9; L12.5).
   if (features.livestream !== undefined && livestreamHasContent(features.livestream)) {
-    addSection("livestream", livestreamSection(features.livestream, locale, preview));
+    addSection("livestream", livestreamSection(skin, features.livestream, locale, preview));
   }
 
   if (features.map) {
@@ -1630,47 +2228,68 @@ export function InvitationFeaturesBlock({
 
     addSection(
       "map",
-      h(
-        "div",
-        { key: "map", "data-feature": "map", className: SURFACE_CARD },
-        h("h3", { className: FEATURE_TITLE }, guestText(locale, "map.title")),
+      skin.card(
+        { key: "map", feature: "map", tab: guestText(locale, "skin.tab.map") },
+        skin.heading.title(guestText(locale, "map.title")),
         h(
           "ul",
-          { className: "mt-3 flex flex-col gap-3" },
+          { className: skin.map.listClassName },
           facts.places.map((place, index) =>
             h(
               "li",
-              { key: `${place.label}-${place.name}`, "data-place": place.label, className: PLACE },
-              h("p", { className: PLACE_LABEL }, place.label),
-              h("p", { className: PLACE_NAME, style: DISPLAY_FONT }, place.name),
-              h("p", { className: PLACE_ADDRESS }, place.address),
-              placeLinks(places[index] ?? place, locale, preview),
+              {
+                key: `${place.label}-${place.name}`,
+                "data-place": place.label,
+                className: "flex flex-col",
+              },
+              h("p", { className: skin.map.labelClassName }, place.label),
+              h("p", { className: skin.map.nameClassName, style: skin.map.nameStyle }, place.name),
+              h(
+                "p",
+                { className: skin.map.addressClassName, style: skin.map.addressStyle },
+                place.address,
+              ),
+              placeLinks(skin, places[index] ?? place, locale, preview, index === 0),
             ),
           ),
         ),
-        markers.length === 0 ? null : h(PlaceMapIsland, { places: markers, locale }),
+        markers.length === 0
+          ? null
+          : h(PlaceMapIsland, {
+              places: markers,
+              locale,
+              ...(requestedSkin === undefined ? {} : { skin: requestedSkin }),
+            }),
       ),
     );
   }
 
   if (features.calendar && start !== undefined) {
+    const primary = skin.action(true);
+    const secondary = skin.action(false);
+
     addSection(
       "calendar",
-      h(
-        "div",
-        { key: "calendar", "data-feature": "calendar", className: SURFACE_CARD },
-        h("h3", { className: FEATURE_TITLE }, guestText(locale, "calendar.title")),
-        h("p", { className: HINT }, guestText(locale, "calendar.hint")),
+      skin.card(
+        { key: "calendar", feature: "calendar", tab: guestText(locale, "skin.tab.calendar") },
+        skin.heading.title(guestText(locale, "calendar.title")),
+        h(
+          "p",
+          { className: skin.text.hintClassName, style: skin.text.hintStyle },
+          guestText(locale, "calendar.hint"),
+        ),
         h(
           "div",
-          { className: ACTIONS },
+          { className: skin.text.actionsClassName },
           h(
             "a",
             {
               ...linkHref(googleCalendarUrl(calendarEventFor(facts, start)), preview),
               target: "_blank",
               rel: "noopener noreferrer",
-              className: ACTION,
+              ...primary.attrs,
+              className: primary.className,
+              ...primary.style,
             },
             guestText(locale, "calendar.google"),
           ),
@@ -1678,7 +2297,12 @@ export function InvitationFeaturesBlock({
             ? null
             : h(
                 "a",
-                { ...linkHref(calendarHref, preview), className: ACTION },
+                {
+                  ...linkHref(calendarHref, preview),
+                  ...secondary.attrs,
+                  className: secondary.className,
+                  ...secondary.style,
+                },
                 guestText(locale, "calendar.download"),
               ),
         ),
@@ -1687,16 +2311,21 @@ export function InvitationFeaturesBlock({
   }
 
   if (features.whatsapp !== null) {
+    const primary = skin.action(true);
+
     addSection(
       "whatsapp",
-      h(
-        "div",
-        { key: "whatsapp", "data-feature": "whatsapp", className: SURFACE_CARD },
-        h("h3", { className: FEATURE_TITLE }, guestText(locale, "whatsapp.title")),
-        h("p", { className: HINT }, guestText(locale, "whatsapp.hint")),
+      skin.card(
+        { key: "whatsapp", feature: "whatsapp", tab: guestText(locale, "skin.tab.whatsapp") },
+        skin.heading.title(guestText(locale, "whatsapp.title")),
+        h(
+          "p",
+          { className: skin.text.hintClassName, style: skin.text.hintStyle },
+          guestText(locale, "whatsapp.hint"),
+        ),
         h(
           "div",
-          { className: ACTIONS },
+          { className: skin.text.actionsClassName },
           h(
             "a",
             {
@@ -1704,7 +2333,9 @@ export function InvitationFeaturesBlock({
               target: "_blank",
               rel: "noopener noreferrer",
               "aria-label": guestFormats(locale).whatsappAria(facts.title),
-              className: ACTION,
+              ...primary.attrs,
+              className: primary.className,
+              ...primary.style,
             },
             guestText(locale, "whatsapp.action"),
           ),
@@ -1717,42 +2348,91 @@ export function InvitationFeaturesBlock({
     // One external link that names the service, never an embedded player: the guest page loads no third-party
     // script and the playlists a guest already owns keep their own session (S7). The cover the API stored is a plain
     // image the browser loads lazily from the provider's CDN, with no referrer (`referrerPolicy`), and no
-    // cover renders today's card unchanged (S2).
+    // cover renders today's card unchanged (S2). The stationery line puts the same image on a record sleeve.
     const cover = features.music.coverUrl;
     const title = features.music.title;
+    const primary = skin.action(true);
+    const coverImage =
+      cover === undefined
+        ? null
+        : h("img", {
+            key: "cover",
+            src: cover,
+            // The dimensions a provider cover has, so the card reserves its space before the image arrives.
+            width: 300,
+            height: 300,
+            loading: "lazy",
+            alt: title ?? guestText(locale, "music.coverAlt"),
+            // React's camel-case property for the `referrerpolicy` attribute: the CDN learns nothing about where
+            // the guest came from (S2).
+            referrerPolicy: "no-referrer",
+            className: skin.music.coverClassName,
+          });
+    const sleeve = skin.music.sleeveClassName;
+    const inside =
+      coverImage ??
+      (title === undefined
+        ? h(
+            "span",
+            {
+              key: "note",
+              "aria-hidden": "true",
+              className: "text-[2rem] leading-none text-(color:--inv-accent)",
+            },
+            "♪",
+          )
+        : h(
+            "p",
+            {
+              key: "sleeve-title",
+              className: skin.music.titleClassName,
+              style: skin.music.titleStyle,
+            },
+            title,
+          ));
+    // A sleeve without a cover already carries the playlist's name, so it is not printed a second time under it.
+    const titleLine =
+      title === undefined || (sleeve !== null && cover === undefined)
+        ? null
+        : h(
+            "p",
+            { key: "title", className: skin.music.titleClassName, style: skin.music.titleStyle },
+            title,
+          );
 
     addSection(
       "music",
-      h(
-        "div",
-        { key: "music", "data-feature": "music", className: SURFACE_CARD },
-        h("h3", { className: FEATURE_TITLE }, guestText(locale, "music.title")),
-        cover === undefined
-          ? null
-          : h("img", {
-              src: cover,
-              // The dimensions a provider cover has, so the card reserves its space before the image arrives.
-              width: 300,
-              height: 300,
-              loading: "lazy",
-              alt: title ?? guestText(locale, "music.coverAlt"),
-              // React's camel-case property for the `referrerpolicy` attribute: the CDN learns nothing about where
-              // the guest came from (S2).
-              referrerPolicy: "no-referrer",
-              className: MUSIC_COVER,
-            }),
-        title === undefined ? null : h("p", { className: MUSIC_TITLE }, title),
-        h("p", { className: HINT }, guestText(locale, "music.hint")),
+      skin.card(
+        { key: "music", feature: "music", tab: guestText(locale, "skin.tab.music") },
+        skin.heading.title(guestText(locale, "music.title")),
+        ...(sleeve === null
+          ? [coverImage]
+          : [
+              h(
+                "div",
+                { key: "sleeve", "data-sleeve": "", className: sleeve },
+                skin.music.disc(),
+                h("div", { className: skin.music.sleeveInnerClassName }, inside),
+              ),
+            ]),
+        titleLine,
+        h(
+          "p",
+          { className: skin.text.hintClassName, style: skin.text.hintStyle },
+          guestText(locale, "music.hint"),
+        ),
         h(
           "div",
-          { className: ACTIONS },
+          { className: skin.text.actionsClassName },
           h(
             "a",
             {
               ...linkHref(features.music.url, preview),
               target: "_blank",
               rel: "noopener noreferrer",
-              className: ACTION,
+              ...primary.attrs,
+              className: primary.className,
+              ...primary.style,
             },
             musicButtonLabel(features.music.provider, locale),
           ),
@@ -1763,7 +2443,7 @@ export function InvitationFeaturesBlock({
 
   // The creator's own photos, before the guest's own cards: nothing to decide, so they never push an action away.
   if (features.gallery !== undefined && features.gallery.length > 0) {
-    addSection("gallery", gallerySection(features.gallery, locale, preview));
+    addSection("gallery", gallerySection(skin, features.gallery, locale, preview));
   }
 
   // The guest's own block first: their greeting and their seats, before anything else the invitation shows (G4). A
@@ -1771,10 +2451,13 @@ export function InvitationFeaturesBlock({
   if (features.guest !== undefined) {
     addSection(
       null,
-      h(
-        "div",
-        { key: "guest", "data-feature": "guest", className: SURFACE_CARD },
-        h("p", { className: HINT }, features.guest.seats),
+      skin.card(
+        { key: "guest", feature: "guest", tab: guestText(locale, "skin.tab.guest") },
+        h(
+          "p",
+          { className: skin.text.hintClassName, style: skin.text.hintStyle },
+          features.guest.seats,
+        ),
       ),
     );
   }
@@ -1782,17 +2465,21 @@ export function InvitationFeaturesBlock({
   // The guest's own cards come last, after everything they might need to decide: the answer first (M6 G3; S4), and the
   // wall of messages after it (F7; L10.5).
   if (features.rsvp !== undefined) {
-    addSection("rsvp", rsvpSection(features.rsvp, features.timeZone, idPrefix, locale, preview));
+    addSection(
+      "rsvp",
+      rsvpSection(skin, features.rsvp, features.timeZone, idPrefix, locale, preview),
+    );
   }
   if (features.guest?.rsvp !== undefined) {
     addSection(
       null,
-      guestRsvpSection(features.guest.rsvp, features.timeZone, idPrefix, locale, preview),
+      guestRsvpSection(skin, features.guest.rsvp, features.timeZone, idPrefix, locale, preview),
     );
   }
   if (features.guest?.pass !== undefined) {
     // The venue is the last place the invitation shows: the reception when there is one, the only place otherwise.
     const pass = guestPassSection(
+      skin,
       features.guest.pass,
       facts.places[facts.places.length - 1]?.name,
       locale,
@@ -1805,12 +2492,15 @@ export function InvitationFeaturesBlock({
 
   // The guests' own photos come next: the grid and its upload form, before the wall that closes the block (F8; L11.5).
   if (features.guestAlbum !== undefined) {
-    addSection("guestAlbum", guestAlbumSection(features.guestAlbum, idPrefix, locale, preview));
+    addSection(
+      "guestAlbum",
+      guestAlbumSection(skin, features.guestAlbum, idPrefix, locale, preview),
+    );
   }
 
   // Last of all: the wall of messages, which closes the block with its notes and its form (F7; L10.5).
   if (features.guestbook !== undefined) {
-    addSection("guestbook", guestbookSection(features.guestbook, idPrefix, locale, preview));
+    addSection("guestbook", guestbookSection(skin, features.guestbook, idPrefix, locale, preview));
   }
 
   // The one place the preview marks are applied (S5): a section with no mark, and every block of a render that carries
@@ -1824,7 +2514,7 @@ export function InvitationFeaturesBlock({
 
           return mark === undefined || entry.id === null
             ? entry.section
-            : previewMarkedSection(entry.id, mark, entry.section);
+            : previewMarkedSection(skin, entry.id, mark, entry.section);
         });
 
   return h(
@@ -1832,13 +2522,19 @@ export function InvitationFeaturesBlock({
     {
       "data-section": "features",
       "aria-labelledby": `${idPrefix}-features`,
-      className: "flex flex-col gap-4",
+      ...skin.block.attrs,
+      className: skin.block.className,
     },
     h(
       "h2",
-      { id: `${idPrefix}-features`, className: SECTION_TITLE, style: DISPLAY_FONT },
+      {
+        id: `${idPrefix}-features`,
+        className: skin.block.titleClassName,
+        style: skin.block.titleStyle,
+      },
       features.guest?.greeting ?? guestText(locale, "block.heading"),
     ),
+    skin.block.decoration,
     renderedSections,
   );
 }

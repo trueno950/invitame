@@ -32,6 +32,8 @@ export const RENDERER_SPANISH_TEXTS = {
   "invitation.photoAlt": "Foto de",
   /** The ornamental card's cameo label. */
   "invitation.portrait": "Retrato",
+  /** The thanks on the closing seal of the stationery suite. */
+  "stationery.thanks": "Gracias por acompañarnos",
 
   /** The label of one value inside a card: the date, the hour, the place, the address. */
   "label.date": "Fecha",
@@ -128,6 +130,7 @@ export const RENDERER_ENGLISH_TEXTS: Readonly<Record<RendererTextKey, string>> =
   "invitation.nameJoin": "and",
   "invitation.photoAlt": "Photo of",
   "invitation.portrait": "Portrait",
+  "stationery.thanks": "Thank you for celebrating with us",
 
   "label.date": "Date",
   "label.time": "Time",

@@ -9,10 +9,9 @@ import {
   BIRTHDAY_LAYOUT_TEMPLATE_SEEDS,
   ELEGANT_ARCH_TEMPLATE_SEEDS,
   ELEGANT_ORNAMENTAL_TEMPLATE_SEEDS,
-  WEDDING_ARCH_TEMPLATE_SEEDS,
-  WEDDING_ORNAMENTAL_TEMPLATE_SEEDS,
-  XV_ARCH_TEMPLATE_SEEDS,
-  XV_ORNAMENTAL_TEMPLATE_SEEDS,
+  ELEGANT_STATIONERY_TEMPLATE_SEEDS,
+  XV_STATIONERY_TEMPLATE_SEEDS,
+  WEDDING_STATIONERY_TEMPLATE_SEEDS,
 } from "../../../../prisma/catalog-seed";
 import {
   CONTENT_SECTION_FAMILIES,
@@ -35,9 +34,9 @@ import { ELEGANT_THEMES } from "./elegant-themes";
 import { validateTemplateVersionContract } from "./renderer-registry";
 
 // The seed's own constants, not a copy: a drift between a seeded version and the registry fails here. Every
-// template the seed creates — 24 birthday, eight baby shower, six themed baptism (S8, S13), the 24 elegant
-// arch templates (S4) and the 24 elegant ornamental templates (S5) — must satisfy the renderer contract of
-// the key it names.
+// template the seed creates — 24 birthday, eight baby shower, six themed baptism (S8, S13), the eight elegant
+// arch and eight ornamental templates baptism keeps (T3; S4, S5), and the 16 stationery templates of weddings
+// and XV años (T2; S1) — must satisfy the renderer contract of the key it names.
 
 const SEEDED_TEMPLATE_SEEDS = [
   ...BIRTHDAY_LAYOUT_TEMPLATE_SEEDS,
@@ -45,6 +44,7 @@ const SEEDED_TEMPLATE_SEEDS = [
   ...BAPTISM_TEMPLATE_SEEDS,
   ...ELEGANT_ARCH_TEMPLATE_SEEDS,
   ...ELEGANT_ORNAMENTAL_TEMPLATE_SEEDS,
+  ...ELEGANT_STATIONERY_TEMPLATE_SEEDS,
 ];
 
 /** The Spanish display name of each elegant theme, in the board's order (S4). */
@@ -73,19 +73,18 @@ it("every seeded template version satisfies the registry contract", () => {
   }
 });
 
-it("seeds 86 templates: 24 birthday, eight baby shower, six themed baptism, and the two elegant lines", () => {
+it("seeds 70 templates: 24 birthday, eight baby shower, six themed baptism, and the elegant lines", () => {
   assert.equal(BIRTHDAY_LAYOUT_TEMPLATE_SEEDS.length, 24);
   assert.equal(BABY_SHOWER_TEMPLATE_SEEDS.length, 8);
   assert.equal(BAPTISM_TEMPLATE_SEEDS.length, 6);
-  assert.equal(XV_ARCH_TEMPLATE_SEEDS.length, 8);
-  assert.equal(WEDDING_ARCH_TEMPLATE_SEEDS.length, 8);
   assert.equal(BAPTISM_ARCH_TEMPLATE_SEEDS.length, 8);
-  assert.equal(ELEGANT_ARCH_TEMPLATE_SEEDS.length, 24);
-  assert.equal(XV_ORNAMENTAL_TEMPLATE_SEEDS.length, 8);
-  assert.equal(WEDDING_ORNAMENTAL_TEMPLATE_SEEDS.length, 8);
+  assert.equal(ELEGANT_ARCH_TEMPLATE_SEEDS.length, 8);
   assert.equal(BAPTISM_ORNAMENTAL_TEMPLATE_SEEDS.length, 8);
-  assert.equal(ELEGANT_ORNAMENTAL_TEMPLATE_SEEDS.length, 24);
-  assert.equal(SEEDED_TEMPLATE_SEEDS.length, 86);
+  assert.equal(ELEGANT_ORNAMENTAL_TEMPLATE_SEEDS.length, 8);
+  assert.equal(XV_STATIONERY_TEMPLATE_SEEDS.length, 8);
+  assert.equal(WEDDING_STATIONERY_TEMPLATE_SEEDS.length, 8);
+  assert.equal(ELEGANT_STATIONERY_TEMPLATE_SEEDS.length, 16);
+  assert.equal(SEEDED_TEMPLATE_SEEDS.length, 70);
 });
 
 it("seeds one template for every layout and theme, with unique keys", () => {
@@ -126,26 +125,33 @@ it("seeds one template for every layout and theme, with unique keys", () => {
     assert.ok(keys.includes(`baptism-classic-${theme}`), `baptism/${theme}`);
   }
 
-  // The elegant line: one layout per occasion, each with the shared eight-theme allow-list (S4).
-  for (const [layout, slug] of [
-    ["xv-arch-01", "xv-arch"],
-    ["wedding-arch-01", "wedding-arch"],
-    ["baptism-arch-01", "baptism-arch"],
-  ] as const) {
+  // The elegant line: baptism keeps «Arco y foto» with the shared eight-theme allow-list (T3; S4).
+  for (const [layout, slug] of [["baptism-arch-01", "baptism-arch"]] as const) {
     assert.deepEqual(themesOf(ELEGANT_ARCH_TEMPLATE_SEEDS, layout), [...ELEGANT_THEMES], layout);
     for (const theme of ELEGANT_THEMES) {
       assert.ok(keys.includes(`${slug}-${theme}`), `${slug}/${theme}`);
     }
   }
 
-  // The ornamental line: the same eight themes and the same occasions as «Arco y foto» (S5).
-  for (const [layout, slug] of [
-    ["xv-ornamental-01", "xv-ornamental"],
-    ["wedding-ornamental-01", "wedding-ornamental"],
-    ["baptism-ornamental-01", "baptism-ornamental"],
-  ] as const) {
+  // The ornamental line: the same eight themes, published for baptism only (T3; S5).
+  for (const [layout, slug] of [["baptism-ornamental-01", "baptism-ornamental"]] as const) {
     assert.deepEqual(
       themesOf(ELEGANT_ORNAMENTAL_TEMPLATE_SEEDS, layout),
+      [...ELEGANT_THEMES],
+      layout,
+    );
+    for (const theme of ELEGANT_THEMES) {
+      assert.ok(keys.includes(`${slug}-${theme}`), `${slug}/${theme}`);
+    }
+  }
+
+  // The stationery direction: the same eight themes for the two occasions it is published for (T2; S1).
+  for (const [layout, slug] of [
+    ["xv-stationery-01", "xv-stationery"],
+    ["wedding-stationery-01", "wedding-stationery"],
+  ] as const) {
+    assert.deepEqual(
+      themesOf(ELEGANT_STATIONERY_TEMPLATE_SEEDS, layout),
       [...ELEGANT_THEMES],
       layout,
     );
@@ -161,10 +167,13 @@ it("seeds one template for every layout and theme, with unique keys", () => {
     assert.match(seed.key, /^baptism-classic-[a-z]+(-[a-z]+)*$/, seed.key);
   }
   for (const seed of ELEGANT_ARCH_TEMPLATE_SEEDS) {
-    assert.match(seed.key, /^(xv|wedding|baptism)-arch-[a-z]+(-[a-z]+)*$/, seed.key);
+    assert.match(seed.key, /^baptism-arch-[a-z]+(-[a-z]+)*$/, seed.key);
   }
   for (const seed of ELEGANT_ORNAMENTAL_TEMPLATE_SEEDS) {
-    assert.match(seed.key, /^(xv|wedding|baptism)-ornamental-[a-z]+(-[a-z]+)*$/, seed.key);
+    assert.match(seed.key, /^baptism-ornamental-[a-z]+(-[a-z]+)*$/, seed.key);
+  }
+  for (const seed of ELEGANT_STATIONERY_TEMPLATE_SEEDS) {
+    assert.match(seed.key, /^(xv|wedding)-stationery-[a-z]+(-[a-z]+)*$/, seed.key);
   }
 });
 
@@ -182,6 +191,9 @@ it("names each template with its layout and theme and a short neutral descriptio
   for (const seed of ELEGANT_ORNAMENTAL_TEMPLATE_SEEDS) {
     assert.equal(seed.name, `Ornamental · ${ELEGANT_THEME_NAMES[seed.theme]}`, seed.key);
   }
+  for (const seed of ELEGANT_STATIONERY_TEMPLATE_SEEDS) {
+    assert.equal(seed.name, `Papelería en capas · ${ELEGANT_THEME_NAMES[seed.theme]}`, seed.key);
+  }
   for (const seed of SEEDED_TEMPLATE_SEEDS) {
     assert.ok(seed.name.length <= 120, seed.key);
     assert.ok(seed.description.length > 0 && seed.description.length <= 1000, seed.key);
@@ -191,12 +203,10 @@ it("names each template with its layout and theme and a short neutral descriptio
 
 it("ships one explicit schema per elegant occasion, shared by its eight themes (S4)", () => {
   for (const seeds of [
-    XV_ARCH_TEMPLATE_SEEDS,
-    WEDDING_ARCH_TEMPLATE_SEEDS,
     BAPTISM_ARCH_TEMPLATE_SEEDS,
-    XV_ORNAMENTAL_TEMPLATE_SEEDS,
-    WEDDING_ORNAMENTAL_TEMPLATE_SEEDS,
     BAPTISM_ORNAMENTAL_TEMPLATE_SEEDS,
+    XV_STATIONERY_TEMPLATE_SEEDS,
+    WEDDING_STATIONERY_TEMPLATE_SEEDS,
   ]) {
     const schemas = new Set(seeds.map((seed) => JSON.stringify(seed.schema)));
 
@@ -207,8 +217,8 @@ it("ships one explicit schema per elegant occasion, shared by its eight themes (
     JSON.stringify(seeds[0]?.schema ?? null);
 
   assert.notEqual(
-    schemasOf(XV_ARCH_TEMPLATE_SEEDS),
-    schemasOf(WEDDING_ARCH_TEMPLATE_SEEDS),
+    schemasOf(XV_STATIONERY_TEMPLATE_SEEDS),
+    schemasOf(WEDDING_STATIONERY_TEMPLATE_SEEDS),
     "XV años and weddings have their own content schema",
   );
   assert.equal(
@@ -217,18 +227,12 @@ it("ships one explicit schema per elegant occasion, shared by its eight themes (
     "the formal baptism reuses the themed baptism schema exactly",
   );
 
-  // The two elegant layouts of an occasion share one content contract, so no invitation migrates (S5).
-  for (const [arch, ornamental] of [
-    [XV_ARCH_TEMPLATE_SEEDS, XV_ORNAMENTAL_TEMPLATE_SEEDS],
-    [WEDDING_ARCH_TEMPLATE_SEEDS, WEDDING_ORNAMENTAL_TEMPLATE_SEEDS],
-    [BAPTISM_ARCH_TEMPLATE_SEEDS, BAPTISM_ORNAMENTAL_TEMPLATE_SEEDS],
-  ] as const) {
-    assert.equal(
-      schemasOf(ornamental),
-      schemasOf(arch),
-      "the ornamental layout reuses its arch sibling's schema exactly",
-    );
-  }
+  // The elegant layouts of an occasion share one content contract, so no invitation migrates (S5, T3).
+  assert.equal(
+    schemasOf(BAPTISM_ORNAMENTAL_TEMPLATE_SEEDS),
+    schemasOf(BAPTISM_ARCH_TEMPLATE_SEEDS),
+    "the ornamental baptism reuses its arch sibling's schema exactly",
+  );
 });
 
 it("validates every seeded template configuration against its renderer", () => {

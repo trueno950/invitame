@@ -36,25 +36,15 @@ import {
 import type { RendererProps } from "../renderers/registry.ts";
 import { RendererPropsError } from "../renderers/renderer-props-error.ts";
 import {
-  parseWeddingArchConfiguration,
-  parseWeddingArchContent,
-  WEDDING_ARCH_COMPONENT_KEY,
-} from "../renderers/wedding-arch-01.ts";
+  parseWeddingStationeryConfiguration,
+  parseWeddingStationeryContent,
+  WEDDING_STATIONERY_COMPONENT_KEY,
+} from "../renderers/wedding-stationery-01.ts";
 import {
-  parseWeddingOrnamentalConfiguration,
-  parseWeddingOrnamentalContent,
-  WEDDING_ORNAMENTAL_COMPONENT_KEY,
-} from "../renderers/wedding-ornamental-01.ts";
-import {
-  parseXVArchConfiguration,
-  parseXVArchContent,
-  XV_ARCH_COMPONENT_KEY,
-} from "../renderers/xv-arch-01.ts";
-import {
-  parseXVOrnamentalConfiguration,
-  parseXVOrnamentalContent,
-  XV_ORNAMENTAL_COMPONENT_KEY,
-} from "../renderers/xv-ornamental-01.ts";
+  parseXVStationeryConfiguration,
+  parseXVStationeryContent,
+  XV_STATIONERY_COMPONENT_KEY,
+} from "../renderers/xv-stationery-01.ts";
 
 /**
  * Whether a registered renderer will accept the stored props of an invitation (M5 T5; A3). A renderer
@@ -109,20 +99,6 @@ const PROPS_CHECKS: ReadonlyMap<string, PropsCheck> = new Map<string, PropsCheck
     },
   ],
   [
-    XV_ARCH_COMPONENT_KEY,
-    (props) => {
-      parseXVArchConfiguration(props.configuration);
-      parseXVArchContent(props.content, XV_ARCH_COMPONENT_KEY, props.hiddenFields);
-    },
-  ],
-  [
-    WEDDING_ARCH_COMPONENT_KEY,
-    (props) => {
-      parseWeddingArchConfiguration(props.configuration);
-      parseWeddingArchContent(props.content, WEDDING_ARCH_COMPONENT_KEY, props.hiddenFields);
-    },
-  ],
-  [
     BAPTISM_ARCH_COMPONENT_KEY,
     (props) => {
       parseBaptismArchConfiguration(props.configuration);
@@ -130,24 +106,24 @@ const PROPS_CHECKS: ReadonlyMap<string, PropsCheck> = new Map<string, PropsCheck
     },
   ],
   [
-    XV_ORNAMENTAL_COMPONENT_KEY,
-    (props) => {
-      parseXVOrnamentalConfiguration(props.configuration);
-      parseXVOrnamentalContent(props.content, props.hiddenFields);
-    },
-  ],
-  [
-    WEDDING_ORNAMENTAL_COMPONENT_KEY,
-    (props) => {
-      parseWeddingOrnamentalConfiguration(props.configuration);
-      parseWeddingOrnamentalContent(props.content, props.hiddenFields);
-    },
-  ],
-  [
     BAPTISM_ORNAMENTAL_COMPONENT_KEY,
     (props) => {
       parseBaptismOrnamentalConfiguration(props.configuration);
       parseBaptismOrnamentalContent(props.content, props.hiddenFields);
+    },
+  ],
+  [
+    XV_STATIONERY_COMPONENT_KEY,
+    (props) => {
+      parseXVStationeryConfiguration(props.configuration);
+      parseXVStationeryContent(props.content, props.hiddenFields);
+    },
+  ],
+  [
+    WEDDING_STATIONERY_COMPONENT_KEY,
+    (props) => {
+      parseWeddingStationeryConfiguration(props.configuration);
+      parseWeddingStationeryContent(props.content, props.hiddenFields);
     },
   ],
 ]);
