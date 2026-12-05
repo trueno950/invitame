@@ -63,7 +63,7 @@ Invitación en inglés, Animación de apertura) are listed beside the invitation
 
 - T6 — S2, S5, S6, S7: layout refinement after the owner's review (L8): compact hero, wider and taller example,
   compact plan switcher, two-column theme tiles, two layouts at 1024–1279px, desktop full view with a side panel,
-  phone hero only on step 1. Route: writer (context backstop). Commit: —
+  phone hero only on step 1. Route: writer (context backstop) + parent fix (stacked plan switcher). Commit: 420c9b3
 
 ## Log
 
