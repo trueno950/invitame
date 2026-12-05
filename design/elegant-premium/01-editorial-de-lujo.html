@@ -1,0 +1,2320 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Editorial de lujo — InvitaMe</title>
+<style>
+  /*
+   * Dirección 01 — «Editorial de lujo» (InvitaMe, boda y XV años).
+   *
+   * A bridal-magazine composition: full-bleed art-directed «photo», the names set very large in the theme's
+   * display face, a thin date line, and numbered chapters. Every feature is an editorial block built from the
+   * same seven theme colour roles (--inv-background/surface/soft/ink/accent/decoration-one/decoration-two)
+   * plus one display font, so no colour or typeface is invented here.
+   *
+   * Chrome (the occasion and theme switchers) sits outside the invitation; the invitation itself is 390 px
+   * wide inside the 420 px artboard.
+   */
+
+  :root {
+    --canvas: #e4e0d9;
+    --chrome-ink: #38332c;
+    --chrome-muted: #6d665c;
+    --chrome-line: #c6bfb3;
+    --font-sans: "Jost", "Avenir Next", "Gill Sans", "Segoe UI", system-ui, sans-serif;
+    --font-text: "Cormorant Garamond", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--canvas);
+    color: var(--chrome-ink);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  .stage { width: 420px; margin: 0 auto; }
+
+  /* ---------- Canvas chrome: occasion + theme switchers ---------- */
+  .chrome { padding: 14px 15px 12px; display: grid; gap: 8px; }
+
+  .seg {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 3px;
+    padding: 3px;
+    background: #d8d2c8;
+    border: 1px solid #cdc6ba;
+  }
+  .seg button {
+    min-height: 44px;
+    border: 1px solid transparent;
+    background: none;
+    color: #4d463d;
+    font: 500 10px/1 var(--font-sans);
+    letter-spacing: .2em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background-color .15s linear, color .15s linear;
+  }
+  .seg button[aria-pressed="true"] {
+    background: #fbf9f5;
+    border-color: #b9b1a4;
+    color: #221e19;
+  }
+
+  .pickers { display: flex; gap: 3px; }
+  .pickers button {
+    display: inline-flex; align-items: center; gap: 5px;
+    min-height: 44px; padding: 0 5px;
+    border: 1px solid transparent;
+    background: none;
+    color: var(--chrome-muted);
+    font: 500 8px/1 var(--font-sans);
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: border-color .15s linear, color .15s linear;
+  }
+  .pickers button[aria-pressed="true"] { border-color: #b3aa9c; color: #221e19; background: #f2eee8; }
+  .swatch { width: 13px; height: 13px; flex: none; border-radius: 50%; border: 1px solid rgb(0 0 0 / .18); background: var(--sw-bg); }
+  .swatch::after { content: ""; display: block; height: 100%; border-radius: 50%; background: linear-gradient(to right, transparent 0 52%, var(--sw-accent) 52% 100%); }
+
+  .swatch[data-sw="champagne"] { --sw-bg: #f7f0df; --sw-accent: #6a4a16; }
+  .swatch[data-sw="midnight-gold"] { --sw-bg: #eef1f5; --sw-accent: #1e3355; }
+  .swatch[data-sw="lavender-silver"] { --sw-bg: #f4f2f7; --sw-accent: #4c3d63; }
+  .swatch[data-sw="burgundy-gold"] { --sw-bg: #f8f0f0; --sw-accent: #6b1f33; }
+
+  .chrome :focus-visible { outline: 2px solid #38332c; outline-offset: 2px; }
+
+  /* ---------- The invitation shell and its seven theme roles ---------- */
+  .inv {
+    --font-sans-inv: "Jost", "Avenir Next", "Gill Sans", system-ui, sans-serif;
+    --inv-on-accent: #ffffff;
+    width: 390px;
+    margin: 0 auto 44px;
+    background: var(--inv-background);
+    color: var(--inv-ink);
+    font-family: var(--font-text);
+    font-size: 15.5px;
+    line-height: 1.6;
+    box-shadow: 0 1px 2px rgb(0 0 0 / .12), 0 34px 60px -34px rgb(0 0 0 / .45);
+  }
+
+  /* Champaña (elegant-themes.ts: champagne) */
+  .inv[data-theme="champagne"] {
+    --inv-background: #f7f0df;
+    --inv-surface: #fffcf2;
+    --inv-soft: #efe2c6;
+    --inv-ink: #2a2318;
+    --inv-accent: #6a4a16;
+    --inv-decoration-one: #b08a3c;
+    --inv-decoration-two: #d8c48e;
+    --inv-display: "Cormorant Garamond", "Iowan Old Style", Georgia, serif;
+    --inv-numerals: var(--inv-display);
+  }
+  /* Azul medianoche y oro (midnight-gold) */
+  .inv[data-theme="midnight-gold"] {
+    --inv-background: #eef1f5;
+    --inv-surface: #ffffff;
+    --inv-soft: #dde3ec;
+    --inv-ink: #101a2b;
+    --inv-accent: #1e3355;
+    --inv-decoration-one: #c6a15b;
+    --inv-decoration-two: #8fa3be;
+    --inv-display: "Cinzel Decorative", Copperplate, Georgia, serif;
+    --inv-numerals: var(--inv-display);
+  }
+  /* Lavanda y plata (lavender-silver) */
+  .inv[data-theme="lavender-silver"] {
+    --inv-background: #f4f2f7;
+    --inv-surface: #ffffff;
+    --inv-soft: #e5e0ee;
+    --inv-ink: #221e2b;
+    --inv-accent: #4c3d63;
+    --inv-decoration-one: #a9a2b8;
+    --inv-decoration-two: #c8bfd9;
+    --inv-display: "Italiana", Didot, "Bodoni 72", Georgia, serif;
+    --inv-numerals: var(--inv-display);
+  }
+  /* Borgoña y oro (burgundy-gold): its display face is the one licensed script, Great Vibes. */
+  .inv[data-theme="burgundy-gold"] {
+    --inv-background: #f8f0f0;
+    --inv-surface: #fffcfc;
+    --inv-soft: #eedcdc;
+    --inv-ink: #241417;
+    --inv-accent: #6b1f33;
+    --inv-decoration-one: #c09a5a;
+    --inv-decoration-two: #b0808c;
+    --inv-display: "Great Vibes", "Snell Roundhand", "Apple Chancery", cursive;
+    /* Great Vibes is a script: it keeps the names and the monogram, and the numerals keep their thin
+       editorial contrast in the line's text face instead. */
+    --inv-numerals: "Cormorant Garamond", "Iowan Old Style", Georgia, serif;
+  }
+
+  .inv {
+    --inv-line: color-mix(in srgb, var(--inv-decoration-two) 88%, transparent);
+    --inv-hair: color-mix(in srgb, var(--inv-ink) 18%, transparent);
+    --inv-muted: color-mix(in srgb, var(--inv-ink) 76%, var(--inv-background));
+  }
+
+  .inv h1, .inv h2, .inv h3, .inv h4, .inv p, .inv ol, .inv ul, .inv dl, .inv dd, .inv figure, .inv blockquote { margin: 0; }
+  .inv ol, .inv ul { padding: 0; list-style: none; }
+  .inv address { font-style: normal; }
+  [hidden] { display: none !important; }
+
+  .kicker { font: 500 9.5px/1 var(--font-sans-inv); letter-spacing: .32em; text-transform: uppercase; color: var(--inv-accent); }
+  .label { font: 500 9.5px/1.3 var(--font-sans-inv); letter-spacing: .22em; text-transform: uppercase; color: var(--inv-accent); }
+  .copy { font-size: 15.5px; line-height: 1.62; }
+
+  .inv :focus-visible { outline: 2px solid var(--inv-accent); outline-offset: 3px; }
+
+  /* ---------- Actions: outlined, underlined, and one filled accent per section ---------- */
+  .action {
+    display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+    min-height: 44px;
+    padding: 0 2px;
+    border: 0;
+    background: none;
+    color: var(--inv-ink);
+    font: 500 9.5px/1 var(--font-sans-inv);
+    letter-spacing: .2em;
+    text-transform: uppercase;
+    text-align: left;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color .15s linear, color .15s linear, border-color .15s linear;
+  }
+  .action .arrow { font-size: 13px; line-height: 1; letter-spacing: 0; }
+  .action--under {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 5px;
+    min-height: 44px;
+  }
+  .action--line {
+    border: 1px solid color-mix(in srgb, var(--inv-ink) 32%, transparent);
+    padding: 0 16px;
+  }
+  .action--fill {
+    background: var(--inv-accent);
+    color: var(--inv-on-accent);
+    padding: 0 20px;
+    min-height: 48px;
+  }
+  .action--fill:active { background: color-mix(in srgb, var(--inv-accent) 84%, #000); }
+  .action--line:active { background: var(--inv-soft); }
+
+  /* ---------- 01 · Opening: a sealed envelope, as a static poster frame ---------- */
+  .opening { padding: 24px 24px 0; text-align: center; }
+  .folio {
+    display: flex; align-items: baseline; justify-content: space-between;
+    padding-bottom: 11px;
+    border-bottom: 1px solid var(--inv-line);
+    font: 500 8.5px/1 var(--font-sans-inv);
+    letter-spacing: .28em;
+    text-transform: uppercase;
+    color: var(--inv-accent);
+  }
+  .env { position: relative; margin: 30px auto 0; width: 214px; }
+  .env-art { display: block; width: 100%; height: auto; }
+  .env-seal {
+    position: absolute; left: 50%; top: 47%;
+    width: 62px; height: 62px; margin: -31px 0 0 -31px;
+    display: grid; place-items: center;
+    border-radius: 50%;
+    background: var(--inv-accent);
+    color: var(--inv-on-accent);
+    box-shadow: 0 8px 20px -10px color-mix(in srgb, var(--inv-ink) 70%, transparent);
+  }
+  .env-seal::before {
+    content: ""; position: absolute; inset: 4px; border-radius: 50%;
+    border: 1px solid color-mix(in srgb, var(--inv-decoration-one) 85%, transparent);
+  }
+  .env-seal span { font: 400 15px/1 var(--inv-display); letter-spacing: .06em; }
+  .env-names { margin-top: 22px; font: 400 15px/1.3 var(--inv-display); letter-spacing: .04em; }
+  .env-line {
+    margin-top: 8px;
+    font: 500 8.5px/1.4 var(--font-sans-inv);
+    letter-spacing: .22em;
+    text-transform: uppercase;
+    color: var(--inv-accent);
+  }
+  .env-hint {
+    margin-top: 14px;
+    font: 400 9px/1 var(--font-sans-inv);
+    letter-spacing: .22em;
+    text-transform: uppercase;
+    color: color-mix(in srgb, var(--inv-ink) 68%, var(--inv-background));
+  }
+  .env-hint span:last-child { display: block; margin-top: 6px; font-size: 12px; letter-spacing: 0; }
+
+  /* ---------- 02 · Hero: full-bleed art, names very large ---------- */
+  .hero { margin-top: 26px; }
+  .hero-art { display: block; width: 100%; height: auto; background: var(--inv-soft); }
+  .hero-plate {
+    position: relative; z-index: 1;
+    margin-top: -54px;
+    padding: 0 24px;
+    background: var(--inv-background);
+  }
+  .hero-kicker { text-align: center; }
+  .hero-names {
+    margin-top: 12px;
+    font-family: var(--inv-display);
+    font-weight: 400;
+    font-size: clamp(44px, 13.4vw, 54px);
+    line-height: .94;
+    letter-spacing: -.005em;
+    text-align: center;
+    text-wrap: balance;
+  }
+  .hero-names .name { display: block; }
+  .hero-names .join {
+    display: block;
+    margin: .2em 0 .08em;
+    font: italic 500 .4em/1 var(--font-text);
+    letter-spacing: .02em;
+    color: var(--inv-accent);
+  }
+  .inv[data-occasion="xv"] .hero-names .join { display: none; }
+  .inv[data-occasion="xv"] .hero-names .name2 {
+    margin-top: .18em;
+    font: italic 400 .46em/1 var(--font-text);
+    letter-spacing: .02em;
+    color: var(--inv-accent);
+  }
+  .hero-date {
+    display: flex; align-items: center; gap: 12px;
+    margin-top: 22px;
+    font: 400 15px/1 var(--inv-numerals);
+    letter-spacing: .3em;
+    color: var(--inv-accent);
+  }
+  .hero-date::before, .hero-date::after { content: ""; flex: 1; height: 1px; background: var(--inv-line); }
+  .hero-meta {
+    display: flex; justify-content: center; gap: 10px;
+    margin-top: 14px;
+    font: 500 8.5px/1.5 var(--font-sans-inv);
+    letter-spacing: .2em;
+    text-transform: uppercase;
+    color: var(--inv-accent);
+  }
+  .hero-meta span + span::before { content: "·"; margin-right: 10px; }
+  .hero-lead {
+    margin-top: 20px;
+    padding-top: 18px;
+    border-top: 1px solid var(--inv-line);
+    font: italic 400 17px/1.5 var(--font-text);
+    text-align: center;
+    text-wrap: pretty;
+  }
+
+  /* ---------- Numbered chapters ---------- */
+  .chapter { padding: 50px 24px 0; }
+  .chapter-num { display: flex; align-items: center; gap: 12px; }
+  .chapter-num .n { font: 500 9px/1 var(--font-sans-inv); letter-spacing: .28em; color: var(--inv-accent); }
+  .chapter-num .hair { flex: 1; height: 1px; background: var(--inv-line); }
+  .chapter-head h2 {
+    margin-top: 13px;
+    font: 400 27px/1.15 var(--font-text);
+    letter-spacing: -.012em;
+    text-wrap: balance;
+  }
+  .chapter-lead { margin-top: 10px; font-size: 15px; line-height: 1.6; color: var(--inv-muted); text-wrap: pretty; }
+  .chapter-body { margin-top: 22px; }
+
+  /* ---------- 03 · The message, as a pull quote ---------- */
+  .pull {
+    margin-top: 24px;
+    padding: 24px 0 22px;
+    border-top: 1px solid var(--inv-line);
+    border-bottom: 1px solid var(--inv-line);
+  }
+  .pull-mark { display: block; font: 400 34px/0.5 var(--inv-numerals); color: var(--inv-decoration-one); }
+  .pull p {
+    margin-top: 14px;
+    font: italic 400 22px/1.36 var(--font-text);
+    letter-spacing: .002em;
+    text-wrap: pretty;
+  }
+  .pull-sign {
+    margin-top: 16px;
+    font: 400 15px/1.2 var(--inv-display);
+    letter-spacing: .05em;
+    color: var(--inv-accent);
+  }
+
+  /* ---------- 04 · Family and padrinos ---------- */
+  .family { margin-top: 22px; border-top: 1px solid var(--inv-line); }
+  .family > div {
+    display: grid;
+    grid-template-columns: 92px 1fr;
+    gap: 2px 14px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--inv-line);
+  }
+  .family dt { padding-top: 3px; font: 500 8.5px/1.35 var(--font-sans-inv); letter-spacing: .18em; text-transform: uppercase; color: var(--inv-accent); }
+  .family dd { font: 400 18px/1.3 var(--font-text); text-wrap: pretty; }
+
+  /* ---------- 05 · Ceremonia, recepción e itinerario ---------- */
+  .countdown-block { margin-top: 22px; }
+  .countdown-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+  .countdown {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    margin-top: 12px;
+    border-top: 1px solid var(--inv-line);
+    border-bottom: 1px solid var(--inv-line);
+  }
+  .countdown > div { padding: 16px 0 13px; text-align: center; border-left: 1px solid var(--inv-line); }
+  .countdown > div:first-child { border-left: 0; }
+  .countdown b {
+    display: block;
+    font: 400 42px/1 var(--inv-numerals);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -.01em;
+  }
+  .countdown small {
+    display: block; margin-top: 9px;
+    font: 500 8px/1 var(--font-sans-inv);
+    letter-spacing: .18em; text-transform: uppercase; color: var(--inv-accent);
+  }
+  .countdown-note { margin-top: 11px; font: 400 12px/1.5 var(--font-sans-inv); color: var(--inv-muted); }
+
+  .timeline-wrap { margin-top: 30px; }
+  .timeline { margin-top: 14px; }
+  .timeline li { position: relative; display: grid; grid-template-columns: 34px 1fr; gap: 0 16px; padding-bottom: 22px; }
+  .timeline li:last-child { padding-bottom: 0; }
+  .timeline li:not(:last-child)::before {
+    content: ""; position: absolute; left: 16.5px; top: 32px; bottom: -2px; width: 1px; background: var(--inv-line);
+  }
+  .tl-icon {
+    position: relative; z-index: 1;
+    width: 34px; height: 34px; display: grid; place-items: center;
+    border: 1px solid var(--inv-line); border-radius: 50%;
+    background: var(--inv-background); color: var(--inv-accent);
+  }
+  .tl-icon svg { width: 16px; height: 16px; }
+  .tl-body { padding-top: 3px; }
+  .tl-time { font: 400 19px/1 var(--inv-numerals); letter-spacing: .04em; color: var(--inv-accent); }
+  .tl-time small { margin-left: 7px; font: 500 7.5px/1 var(--font-sans-inv); letter-spacing: .18em; text-transform: uppercase; color: var(--inv-muted); }
+  .tl-title { margin-top: 6px; font: 400 19px/1.2 var(--font-text); }
+  .tl-place { margin-top: 3px; font: 400 16px/1.35 var(--font-text); color: var(--inv-muted); }
+  .tl-addr { margin-top: 3px; font: 400 11.5px/1.55 var(--font-sans-inv); color: var(--inv-muted); }
+
+  /* ---------- 06 · Cómo llegar: an illustrated city-map card ---------- */
+  .map-card {
+    margin: 22px -24px 0 0;
+    border: 1px solid var(--inv-line);
+    border-right: 0;
+    background: var(--inv-surface);
+  }
+  .map-art { display: block; width: 100%; height: auto; }
+  .map-body { padding: 16px 16px 14px; }
+  .map-place + .map-place { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--inv-line); }
+  .map-place .label { display: block; }
+  .map-place .name { margin-top: 5px; font: 400 17px/1.25 var(--font-text); }
+  .map-place .addr { margin-top: 2px; font: 400 11.5px/1.5 var(--font-sans-inv); color: var(--inv-muted); }
+  .map-actions {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px;
+    margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--inv-line);
+  }
+
+  /* ---------- 07 · Vestimenta ---------- */
+  .dress { display: grid; grid-template-columns: 106px 1fr; margin: 22px 24px 0 -24px; }
+  .dress-fig { background: var(--inv-soft); display: grid; place-items: center; padding: 12px 0; }
+  .dress-fig svg { width: 74px; height: auto; }
+  .dress-copy { padding: 14px 0 14px 18px; align-self: center; border-top: 1px solid var(--inv-line); border-bottom: 1px solid var(--inv-line); }
+  .dress-value { font: 400 21px/1.2 var(--font-text); }
+  .dress-note { margin-top: 7px; font: 400 12.5px/1.55 var(--font-sans-inv); color: var(--inv-muted); }
+
+  /* ---------- 08 · Mesa de regalos ---------- */
+  .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-top: 20px; }
+  .tile {
+    display: grid; justify-items: center; gap: 7px;
+    padding: 14px 8px 11px;
+    border: 1px solid var(--inv-line);
+    background: var(--inv-surface);
+    color: var(--inv-ink);
+    text-decoration: none;
+    text-align: center;
+    min-height: 124px;
+  }
+  .mono {
+    width: 32px; height: 32px; display: grid; place-items: center;
+    border: 1px solid var(--inv-decoration-one); border-radius: 50%;
+    font: 400 14px/1 var(--inv-display); color: var(--inv-accent);
+  }
+  .tile .store { font: 500 8px/1.25 var(--font-sans-inv); letter-spacing: .14em; text-transform: uppercase; }
+  .tile .code { font: 400 11.5px/1.3 var(--font-text); color: var(--inv-muted); }
+  .tile .arrow { margin-top: 2px; font-size: 12px; line-height: 1; color: var(--inv-accent); }
+  .gift-note { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--inv-line); }
+  .gift-note h3 { font: 400 17px/1.2 var(--font-text); display: flex; align-items: center; gap: 8px; }
+  .gift-note h3 svg { width: 20px; height: 16px; color: var(--inv-accent); }
+  .gift-note p { margin-top: 5px; font: 400 13px/1.55 var(--font-sans-inv); color: var(--inv-muted); }
+  .transfer { margin-top: 18px; padding: 14px 16px; background: var(--inv-soft); }
+  .transfer .label { display: block; }
+  .transfer .clabe {
+    margin-top: 7px;
+    font: 400 17px/1.3 var(--inv-numerals);
+    letter-spacing: .06em;
+    font-variant-numeric: tabular-nums;
+    word-break: break-word;
+  }
+  .transfer .holder { margin-top: 3px; font: 400 12px/1.5 var(--font-sans-inv); color: var(--inv-muted); }
+  .transfer-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; }
+  .copy-status { font: 500 8.5px/1.3 var(--font-sans-inv); letter-spacing: .16em; text-transform: uppercase; color: var(--inv-accent); }
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
+  }
+
+  /* ---------- 09 · Hospedaje ---------- */
+  .stays { margin-top: 20px; border-top: 1px solid var(--inv-line); }
+  .stay { display: grid; grid-template-columns: 88px 1fr; gap: 14px; padding: 16px 0; border-bottom: 1px solid var(--inv-line); }
+  .stay-fig { background: var(--inv-soft); display: grid; place-items: center; padding: 8px 4px; }
+  .stay-fig svg { width: 68px; height: auto; }
+  .stay-name { font: 400 18px/1.2 var(--font-text); }
+  .stay-meta { margin-top: 3px; font: 400 11.5px/1.5 var(--font-sans-inv); color: var(--inv-muted); }
+  .stay-code { margin-top: 6px; font: 500 8px/1.3 var(--font-sans-inv); letter-spacing: .16em; text-transform: uppercase; color: var(--inv-accent); }
+  .stay-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; margin-top: 2px; }
+  .shuttle { display: flex; gap: 12px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--inv-line); }
+  .shuttle svg { width: 22px; height: 22px; flex: none; color: var(--inv-accent); margin-top: 2px; }
+  .shuttle p { font: 400 12.5px/1.55 var(--font-sans-inv); color: var(--inv-muted); }
+  .shuttle b { display: block; font: 500 9px/1.4 var(--font-sans-inv); letter-spacing: .18em; text-transform: uppercase; color: var(--inv-accent); }
+
+  /* ---------- 10 · Transmisión ---------- */
+  .live-frame { margin: 22px -24px 0 0; border: 1px solid var(--inv-line); background: var(--inv-surface); padding: 7px; }
+  .live-screen { position: relative; display: block; background: var(--inv-soft); }
+  .live-screen svg { display: block; width: 100%; height: auto; }
+  .live-ribbon {
+    position: absolute; left: 10px; top: 10px;
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 9px;
+    background: var(--inv-accent); color: var(--inv-on-accent);
+    font: 500 7.5px/1 var(--font-sans-inv); letter-spacing: .2em; text-transform: uppercase;
+  }
+  .live-ribbon .dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+  .live-body { padding: 16px 16px 15px; }
+  .live-when { margin-top: 6px; font: 400 17px/1.3 var(--inv-numerals); letter-spacing: .03em; }
+  .live-when small { display: block; margin-top: 3px; font: 400 11.5px/1.5 var(--font-sans-inv); letter-spacing: 0; color: var(--inv-muted); }
+  .live-actions { display: flex; align-items: center; gap: 16px; margin-top: 12px; }
+
+  /* ---------- 11 · Música ---------- */
+  .player {
+    display: grid; grid-template-columns: 46px 1fr; align-items: center; gap: 12px;
+    margin-top: 20px; padding: 13px 0;
+    border-top: 1px solid var(--inv-line); border-bottom: 1px solid var(--inv-line);
+  }
+  .player-fig { width: 46px; height: 46px; display: grid; place-items: center; border: 1px solid var(--inv-line); color: var(--inv-accent); }
+  .player-fig svg { width: 26px; height: 26px; }
+  .player-title { font: 400 17px/1.2 var(--font-text); }
+  .player-meta { margin-top: 3px; font: 400 11.5px/1.5 var(--font-sans-inv); color: var(--inv-muted); }
+  .player-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 14px; margin-top: 4px; }
+  .suggest { margin-top: 4px; }
+  .suggest-form { margin-top: 12px; padding: 14px; background: var(--inv-soft); }
+  .suggest-form .field { margin-top: 10px; }
+  .suggest-done { margin-top: 12px; font: italic 400 16px/1.4 var(--font-text); color: var(--inv-accent); }
+
+  /* ---------- 12 · Galería ---------- */
+  .mosaic { display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px; margin: 20px -24px 0 0; }
+  .gal-item { padding: 0; border: 0; background: var(--inv-soft); cursor: pointer; display: block; overflow: hidden; }
+  .gal-item svg { display: block; width: 100%; height: 100%; }
+  .gal-item:nth-child(1) { grid-column: span 4; aspect-ratio: 4 / 3; }
+  .gal-item:nth-child(2) { grid-column: span 2; aspect-ratio: 2 / 3; }
+  .gal-item:nth-child(3), .gal-item:nth-child(4), .gal-item:nth-child(5) { grid-column: span 2; aspect-ratio: 1 / 1; }
+  .gal-hint { margin-top: 10px; font: 400 11.5px/1.5 var(--font-sans-inv); color: var(--inv-muted); }
+
+  .lightbox {
+    margin: 0; padding: 0; border: 0;
+    width: 100%; max-width: 100%; height: 100%; max-height: 100%;
+    background: color-mix(in srgb, var(--inv-ink) 94%, transparent);
+    color: var(--inv-surface);
+    font-family: var(--font-text);
+  }
+  .lightbox::backdrop { background: transparent; }
+  .lightbox[open] {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 16px; padding: 28px 20px;
+  }
+  .lb-figure { margin: 0; width: 100%; max-width: 340px; }
+  .lb-art { display: grid; place-items: center; aspect-ratio: 4 / 3; background: var(--inv-surface); border: 1px solid color-mix(in srgb, var(--inv-surface) 40%, transparent); }
+  .lb-art svg { display: block; width: 100%; height: 100%; }
+  .lb-bar { display: flex; align-items: center; justify-content: space-between; gap: 14px; max-width: 340px; margin: 0 auto; width: 100%; }
+  .lb-cap { font: italic 400 16px/1.35 var(--font-text); color: var(--inv-surface); }
+  .lb-close {
+    min-height: 44px; padding: 0 14px;
+    border: 1px solid color-mix(in srgb, var(--inv-surface) 55%, transparent);
+    background: none; color: var(--inv-surface);
+    font: 500 9px/1 var(--font-sans-inv); letter-spacing: .2em; text-transform: uppercase;
+    cursor: pointer; flex: none;
+  }
+  .lightbox :focus-visible { outline: 2px solid var(--inv-surface); outline-offset: 3px; }
+
+  /* ---------- 13 · Confirmación ---------- */
+  .rsvp-card { position: relative; margin-top: 22px; padding: 24px 20px 22px; background: var(--inv-surface); border: 1px solid var(--inv-line); }
+  .rsvp-card::before { content: ""; position: absolute; inset: 5px; border: 1px solid var(--inv-line); pointer-events: none; }
+  .rsvp-card > * { position: relative; }
+  .rsvp-deadline {
+    display: flex; align-items: center; gap: 8px;
+    font: 500 8.5px/1.4 var(--font-sans-inv); letter-spacing: .18em; text-transform: uppercase; color: var(--inv-accent);
+  }
+  .rsvp-deadline::before { content: ""; width: 16px; height: 1px; background: var(--inv-decoration-one); }
+  .field { margin-top: 16px; }
+  .field-label { display: block; margin-bottom: 6px; font: 500 8.5px/1.3 var(--font-sans-inv); letter-spacing: .2em; text-transform: uppercase; color: var(--inv-accent); }
+  .input, .textarea {
+    width: 100%; min-height: 46px; padding: 10px 11px;
+    border: 1px solid color-mix(in srgb, var(--inv-ink) 28%, transparent);
+    background: var(--inv-background); color: var(--inv-ink);
+    font: 400 16px/1.4 var(--font-text); border-radius: 0;
+  }
+  .textarea { min-height: 82px; resize: vertical; }
+  .input::placeholder, .textarea::placeholder { color: color-mix(in srgb, var(--inv-ink) 62%, var(--inv-background)); }
+  .chips { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .chips-wrap { position: relative; }
+  .chips input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  .chips label {
+    display: flex; align-items: center; justify-content: center; min-height: 54px; padding: 6px 8px;
+    border: 1px solid color-mix(in srgb, var(--inv-ink) 28%, transparent);
+    background: var(--inv-background);
+    font: 400 15px/1.25 var(--font-text); text-align: center; cursor: pointer;
+    transition: background-color .15s linear, border-color .15s linear;
+  }
+  .chips input:checked + label { border-color: var(--inv-accent); background: var(--inv-soft); box-shadow: inset 0 0 0 1px var(--inv-accent); }
+  .chips input:focus-visible + label { outline: 2px solid var(--inv-accent); outline-offset: 3px; }
+  .companions { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; }
+  .stepper { display: inline-flex; align-items: center; border: 1px solid color-mix(in srgb, var(--inv-ink) 28%, transparent); }
+  .stepper button {
+    width: 46px; height: 46px; border: 0; background: none; color: var(--inv-ink);
+    font: 400 20px/1 var(--font-sans-inv); cursor: pointer;
+  }
+  .stepper button:disabled { color: color-mix(in srgb, var(--inv-ink) 34%, var(--inv-background)); cursor: not-allowed; }
+  .stepper output { min-width: 44px; text-align: center; font: 400 17px/1 var(--inv-numerals); }
+  .form-error { margin-top: 10px; font: 400 12.5px/1.45 var(--font-sans-inv); color: var(--inv-accent); }
+  .rsvp-submit { margin-top: 18px; display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
+  .rsvp-submit .hint { font: 400 11px/1.5 var(--font-sans-inv); color: var(--inv-muted); text-align: center; }
+
+  .thanks { text-align: center; padding: 6px 0 2px; }
+  .thanks-seal {
+    width: 54px; height: 54px; margin: 0 auto; display: grid; place-items: center;
+    border-radius: 50%; background: var(--inv-accent); color: var(--inv-on-accent);
+  }
+  .thanks-seal svg { width: 22px; height: 22px; }
+  .thanks h3 { margin-top: 14px; font: 400 24px/1.2 var(--font-text); }
+  .thanks-rows { margin-top: 16px; border-top: 1px solid var(--inv-line); }
+  .thanks-rows > div { display: grid; grid-template-columns: 82px 1fr; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--inv-line); text-align: left; }
+  .thanks-rows dt { font: 500 8.5px/1.4 var(--font-sans-inv); letter-spacing: .18em; text-transform: uppercase; color: var(--inv-accent); padding-top: 2px; }
+  .thanks-rows dd { font: 400 15px/1.4 var(--font-text); }
+  .thanks .action { margin-top: 14px; }
+
+  /* ---------- 14 · Pase de entrada ---------- */
+  .ticket { position: relative; display: grid; grid-template-columns: 1fr 94px; margin: 20px 24px 0 -24px; background: var(--inv-surface); border: 1px solid var(--inv-line); }
+  .ticket-main { padding: 18px 16px 16px; }
+  .ticket-main .label { display: block; }
+  .ticket-name { margin-top: 8px; font: 400 22px/1.2 var(--font-text); }
+  .ticket-rows { display: flex; gap: 16px; margin-top: 12px; padding-top: 11px; border-top: 1px solid var(--inv-line); }
+  .ticket-rows div p { white-space: nowrap; }
+  .ticket-rows div p:first-child { font: 500 7.5px/1.3 var(--font-sans-inv); letter-spacing: .18em; text-transform: uppercase; color: var(--inv-accent); }
+  .ticket-rows div p:last-child { margin-top: 4px; font: 400 16px/1.1 var(--inv-numerals); }
+  .ticket-stub { border-left: 1px dashed color-mix(in srgb, var(--inv-ink) 34%, transparent); display: grid; place-items: center; padding: 12px 8px; }
+  .ticket-stub svg { width: 66px; height: 66px; }
+  .ticket::before, .ticket::after {
+    content: ""; position: absolute; right: 87px; width: 13px; height: 13px; border-radius: 50%;
+    background: var(--inv-background); border: 1px solid var(--inv-line);
+  }
+  .ticket::before { top: -7px; }
+  .ticket::after { bottom: -7px; }
+  .pass-note { margin-top: 12px; font: 400 11.5px/1.5 var(--font-sans-inv); color: var(--inv-muted); }
+
+  /* ---------- 15 · Libro de firmas ---------- */
+  .notes { display: grid; gap: 8px; margin-top: 20px; }
+  .note { padding: 15px 15px 12px; background: var(--inv-surface); border: 1px solid var(--inv-line); }
+  .note:nth-child(2) { transform: rotate(-.5deg); }
+  .note p { font: italic 400 17.5px/1.42 var(--font-text); text-wrap: pretty; }
+  .note footer { margin-top: 9px; font: 500 8px/1.3 var(--font-sans-inv); letter-spacing: .16em; text-transform: uppercase; color: var(--inv-accent); }
+  .write-form { margin-top: 16px; padding: 16px; background: var(--inv-soft); }
+  .write-actions { display: flex; align-items: center; gap: 16px; margin-top: 12px; }
+
+  /* ---------- 16 · Álbum de los invitados ---------- */
+  .album { display: grid; grid-template-columns: 1fr 84px; gap: 16px; align-items: center; margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--inv-line); }
+  .album p.copy { margin-top: 6px; font-size: 14px; color: var(--inv-muted); }
+  .album-tag { margin-top: 9px; font: 400 17px/1.2 var(--inv-display); letter-spacing: .03em; color: var(--inv-accent); }
+  .album-qr { border: 1px solid var(--inv-line); padding: 6px; background: var(--inv-surface); }
+  .album-qr svg { display: block; width: 100%; height: auto; }
+  .album-actions { grid-column: 1 / -1; display: flex; align-items: center; gap: 16px; margin-top: 2px; }
+
+  /* ---------- 17 · WhatsApp, closing ---------- */
+  .contact { margin: 46px 24px 0; padding: 16px 0; border-top: 1px solid var(--inv-line); border-bottom: 1px solid var(--inv-line); display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+  .contact p { font: 400 13px/1.5 var(--font-sans-inv); color: var(--inv-muted); }
+  .contact p b { display: block; font: 400 15px/1.4 var(--font-text); color: var(--inv-ink); }
+
+  .closing { padding: 54px 24px 30px; text-align: center; }
+  .closing-seal {
+    width: 48px; height: 48px; margin: 0 auto; display: grid; place-items: center;
+    border: 1px solid var(--inv-decoration-one); border-radius: 50%;
+    font: 400 13px/1 var(--inv-display); letter-spacing: .04em; color: var(--inv-accent);
+  }
+  .closing-thanks { margin-top: 18px; font: italic 400 20px/1.4 var(--font-text); text-wrap: pretty; }
+  .closing-sig { margin-top: 14px; font: 400 22px/1.2 var(--inv-display); letter-spacing: .03em; }
+  .closing-foot { margin-top: 26px; padding-top: 14px; border-top: 1px solid var(--inv-line); font: 400 10px/1.6 var(--font-sans-inv); letter-spacing: .06em; color: var(--inv-muted); }
+  .closing-foot a { color: var(--inv-accent); text-underline-offset: 3px; }
+
+  /* ---------- Small refinements ---------- */
+  .inv a { color: inherit; }
+  @media (hover: hover) {
+    .action--under:hover { color: var(--inv-accent); }
+    .action--line:hover { border-color: var(--inv-ink); }
+    .action--fill:hover { background: color-mix(in srgb, var(--inv-accent) 88%, #000); }
+    .tile:hover { border-color: var(--inv-accent); }
+    .gal-item:hover { outline: 1px solid var(--inv-accent); outline-offset: -1px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+  }
+
+  /* ---------- Illustration palette: every drawing is painted with the seven theme roles only ---------- */
+  .ill-surface { fill: var(--inv-surface); }
+  .ill-bg { fill: var(--inv-background); }
+  .ill-soft { fill: var(--inv-soft); }
+  .ill-d1 { fill: var(--inv-decoration-one); }
+  .ill-d2 { fill: var(--inv-decoration-two); }
+  .ill-accent { fill: var(--inv-accent); }
+  .ill-ink { fill: var(--inv-ink); }
+  .ill-none { fill: none; }
+  .st-d1 { stroke: var(--inv-decoration-one); }
+  .st-d2 { stroke: var(--inv-decoration-two); }
+  .st-accent { stroke: var(--inv-accent); }
+  .st-ink { stroke: var(--inv-ink); }
+  .st-bg { stroke: var(--inv-background); }
+  .st-on { stroke: var(--inv-on-accent); }
+  .st-d1, .st-d2, .st-accent, .st-ink, .st-bg, .st-on { stroke-linecap: round; stroke-linejoin: round; }
+  .st-1 { stroke-width: 1; }
+  .st-8 { stroke-width: .8; }
+  .st-7 { stroke-width: .7; }
+  .sp-surface { stop-color: var(--inv-surface); }
+  .sp-bg { stop-color: var(--inv-background); }
+  .sp-soft { stop-color: var(--inv-soft); }
+  .sp-d1 { stop-color: var(--inv-decoration-one); }
+  .sp-d2 { stop-color: var(--inv-decoration-two); }
+  .sp-ink { stop-color: var(--inv-ink); }
+  .fl-d1 { flood-color: var(--inv-decoration-one); }
+
+  /* @@MORE_CSS@@ */
+</style>
+</head>
+<body>
+<div class="stage">
+
+  <div class="chrome">
+    <div class="seg" role="group" aria-label="Ocasión de la invitación">
+      <button type="button" data-occ="boda" aria-pressed="true">Boda</button>
+      <button type="button" data-occ="xv" aria-pressed="false">XV años</button>
+    </div>
+    <div class="pickers" role="group" aria-label="Tema de color">
+      <button type="button" data-theme-btn="champagne" aria-pressed="true"><span class="swatch" data-sw="champagne" aria-hidden="true"></span>Champaña</button>
+      <button type="button" data-theme-btn="midnight-gold" aria-pressed="false"><span class="swatch" data-sw="midnight-gold" aria-hidden="true"></span>Medianoche</button>
+      <button type="button" data-theme-btn="lavender-silver" aria-pressed="false"><span class="swatch" data-sw="lavender-silver" aria-hidden="true"></span>Lavanda</button>
+      <button type="button" data-theme-btn="burgundy-gold" aria-pressed="false"><span class="swatch" data-sw="burgundy-gold" aria-hidden="true"></span>Borgoña</button>
+    </div>
+  </div>
+
+  <main class="inv" id="inv" data-theme="champagne" data-occasion="boda">
+    <article aria-label="Invitación de boda de Ana Sofía y Daniel" data-k-aria="doc.aria">
+
+      <!-- 01 · Opening -->
+      <section class="opening" aria-label="Invitación sellada">
+        <p class="folio"><span data-k="op.folioLeft">Invitación</span><span data-k="op.folioRight">Núm. 01</span></p>
+        <div class="env">
+          <svg class="env-art" viewBox="0 0 214 132" role="img" aria-label="Sobre cerrado con un lacre en el centro" data-k-aria="op.artAria">
+            <path d="M2 12 107 84 212 12" fill="none" stroke="var(--inv-decoration-two)" stroke-width="1"/>
+            <rect x="2" y="12" width="210" height="118" fill="none" stroke="var(--inv-decoration-two)" stroke-width="1"/>
+            <path d="M2 130 78 62" fill="none" stroke="var(--inv-line)" stroke-width="1"/>
+            <path d="M212 130 136 62" fill="none" stroke="var(--inv-line)" stroke-width="1"/>
+            <path d="M2 12 107 84 212 12" fill="var(--inv-surface)" opacity=".55"/>
+            <path d="M22 24h40M152 24h40" stroke="var(--inv-decoration-one)" stroke-width=".8" opacity=".7"/>
+          </svg>
+          <div class="env-seal" aria-hidden="true"><span data-k="op.monogram">A·D</span></div>
+        </div>
+        <p class="env-names" data-k="op.names">Ana Sofía y Daniel</p>
+        <p class="env-line" data-k="op.line">Ceremonia y recepción en Querétaro</p>
+        <p class="env-hint"><span data-k="op.hint">Desliza</span><span aria-hidden="true">↓</span></p>
+      </section>
+
+      <!-- 02 · Hero -->
+      <section class="hero" aria-labelledby="hero-name">
+        <svg class="hero-art" viewBox="0 0 390 440" role="img" aria-label="Foto de ejemplo: un bodegón floral de soft-focus pintado con los colores del tema, en lugar de una fotografía de los novios" data-k-aria="hero.artAria" data-only="boda">
+          <defs>
+            <linearGradient id="hb-sky" x1="0" y1="0" x2=".25" y2="1">
+              <stop class="sp-surface" offset="0"/>
+              <stop class="sp-bg" offset=".52"/>
+              <stop class="sp-soft" offset="1"/>
+            </linearGradient>
+            <radialGradient id="hb-light" cx="30%" cy="16%" r="62%">
+              <stop class="sp-d1" offset="0" stop-opacity=".28"/>
+              <stop class="sp-d1" offset=".6" stop-opacity=".08"/>
+              <stop class="sp-d1" offset="1" stop-opacity="0"/>
+            </radialGradient>
+            <radialGradient id="hb-bloom" cx="50%" cy="50%" r="50%">
+              <stop class="sp-d2" offset="0" stop-opacity=".9"/>
+              <stop class="sp-soft" offset=".62" stop-opacity=".6"/>
+              <stop class="sp-soft" offset="1" stop-opacity="0"/>
+            </radialGradient>
+            <radialGradient id="hb-bloom2" cx="50%" cy="50%" r="50%">
+              <stop class="sp-surface" offset="0" stop-opacity=".95"/>
+              <stop class="sp-soft" offset=".7" stop-opacity=".5"/>
+              <stop class="sp-bg" offset="1" stop-opacity="0"/>
+            </radialGradient>
+            <radialGradient id="hb-vig" cx="50%" cy="44%" r="74%">
+              <stop class="sp-ink" offset=".5" stop-opacity="0"/>
+              <stop class="sp-ink" offset="1" stop-opacity=".13"/>
+            </radialGradient>
+            <filter id="hb-soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="11"/></filter>
+            <filter id="hb-soft2" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.3"/></filter>
+            <filter id="hb-grain" x="0" y="0" width="100%" height="100%">
+              <feTurbulence type="fractalNoise" baseFrequency=".86" numOctaves="2" seed="7" result="n"/>
+              <feColorMatrix in="n" type="saturate" values="0" result="g"/>
+              <feComponentTransfer in="g" result="a"><feFuncA type="linear" slope=".42"/></feComponentTransfer>
+              <feFlood class="fl-d1" result="f"/>
+              <feComposite in="f" in2="a" operator="in"/>
+            </filter>
+          </defs>
+          <rect width="390" height="440" fill="url(#hb-sky)"/>
+          <rect width="390" height="440" fill="url(#hb-light)"/>
+          <!-- Soft-focus bokeh: the out-of-focus background of the still life. -->
+          <g filter="url(#hb-soft)">
+            <circle cx="86" cy="118" r="54" fill="url(#hb-bloom)"/>
+            <circle cx="298" cy="96" r="46" fill="url(#hb-bloom2)"/>
+            <circle cx="196" cy="194" r="68" fill="url(#hb-bloom)" opacity=".8"/>
+            <circle cx="330" cy="252" r="38" fill="url(#hb-bloom2)" opacity=".7"/>
+            <circle cx="52" cy="286" r="30" fill="url(#hb-bloom)" opacity=".6"/>
+            <circle cx="146" cy="332" r="26" fill="url(#hb-bloom2)" opacity=".55"/>
+          </g>
+          <!-- The blooms themselves, softened just enough to read as a photograph. -->
+          <g filter="url(#hb-soft2)">
+            <g transform="translate(140 214)">
+              <g class="ill-soft st-d1 st-1" opacity="1">
+                <ellipse cx="-26" cy="-14" rx="30" ry="19" transform="rotate(-24 -26 -14)"/>
+                <ellipse cx="26" cy="-16" rx="30" ry="18" transform="rotate(22 26 -16)"/>
+                <ellipse cx="0" cy="-34" rx="27" ry="18"/>
+                <ellipse cx="-32" cy="16" rx="27" ry="17" transform="rotate(-46 -32 16)"/>
+                <ellipse cx="32" cy="14" rx="27" ry="17" transform="rotate(44 32 14)"/>
+                <ellipse cx="0" cy="30" rx="29" ry="17" transform="rotate(4 0 30)"/>
+              </g>
+              <circle class="ill-d2" r="13" opacity=".9"/>
+              <circle class="ill-surface" r="5.5" opacity=".8"/>
+            </g>
+            <g transform="translate(268 214)">
+              <g class="ill-soft st-d1 st-8" opacity="1">
+                <ellipse cx="-22" cy="-12" rx="25" ry="15" transform="rotate(-28 -22 -12)"/>
+                <ellipse cx="22" cy="-14" rx="25" ry="15" transform="rotate(26 22 -14)"/>
+                <ellipse cx="0" cy="-28" rx="23" ry="14"/>
+                <ellipse cx="-24" cy="14" rx="22" ry="14" transform="rotate(-48 -24 14)"/>
+                <ellipse cx="24" cy="12" rx="22" ry="14" transform="rotate(46 24 12)"/>
+              </g>
+              <circle class="ill-d1" r="9" opacity=".85"/>
+            </g>
+            <g transform="translate(206 300)">
+              <g class="ill-surface st-d1 st-8" opacity=".95">
+                <ellipse cx="-16" cy="-10" rx="18" ry="11" transform="rotate(-30 -16 -10)"/>
+                <ellipse cx="16" cy="-11" rx="18" ry="11" transform="rotate(28 16 -11)"/>
+                <ellipse cx="0" cy="-20" rx="16" ry="10"/>
+                <ellipse cx="0" cy="16" rx="17" ry="10" transform="rotate(3 0 16)"/>
+              </g>
+              <circle class="ill-d2" r="6" opacity=".8"/>
+            </g>
+          </g>
+          <!-- Fine-line stems on top: the illustration half of the plate. -->
+          <g class="ill-none st-d1 st-1" opacity=".85">
+            <path d="M140 214C126 268 108 322 62 380"/>
+            <path d="M268 214C286 262 302 318 340 366"/>
+            <path d="M206 300C204 336 200 372 196 404"/>
+            <ellipse cx="118" cy="268" rx="19" ry="6.4" transform="rotate(-58 118 268)"/>
+            <ellipse cx="104" cy="306" rx="17" ry="5.8" transform="rotate(28 104 306)"/>
+            <ellipse cx="292" cy="262" rx="18" ry="6" transform="rotate(52 292 262)"/>
+            <ellipse cx="310" cy="304" rx="16" ry="5.4" transform="rotate(-30 310 304)"/>
+            <ellipse cx="212" cy="348" rx="16" ry="5.4" transform="rotate(14 212 348)"/>
+            <ellipse cx="196" cy="386" rx="13" ry="4.4" transform="rotate(-12 196 386)"/>
+          </g>
+          <g class="ill-none st-d2 st-8" opacity=".7">
+            <path d="M24 74h58M308 350h58M40 352h44"/>
+          </g>
+          <rect width="390" height="440" fill="url(#hb-vig)"/>
+          <rect width="390" height="440" filter="url(#hb-grain)" opacity=".16"/>
+        </svg>
+
+        <svg class="hero-art" viewBox="0 0 390 440" role="img" aria-label="Foto de ejemplo: una tiara de línea fina entre rosas, pintada con los colores del tema, en lugar de una fotografía de Valentina" data-k-aria="hero.artAriaXv" data-only="xv" hidden>
+          <defs>
+            <linearGradient id="hx-sky" x1="0" y1="0" x2=".2" y2="1">
+              <stop class="sp-surface" offset="0"/>
+              <stop class="sp-bg" offset=".52"/>
+              <stop class="sp-soft" offset="1"/>
+            </linearGradient>
+            <radialGradient id="hx-light" cx="50%" cy="24%" r="58%">
+              <stop class="sp-surface" offset="0" stop-opacity=".9"/>
+              <stop class="sp-bg" offset=".55" stop-opacity=".3"/>
+              <stop class="sp-soft" offset="1" stop-opacity="0"/>
+            </radialGradient>
+            <radialGradient id="hx-halo" cx="50%" cy="50%" r="50%">
+              <stop class="sp-d2" offset="0" stop-opacity=".5"/>
+              <stop class="sp-soft" offset=".7" stop-opacity=".35"/>
+              <stop class="sp-bg" offset="1" stop-opacity="0"/>
+            </radialGradient>
+            <radialGradient id="hx-rose" cx="50%" cy="50%" r="50%">
+              <stop class="sp-d2" offset="0" stop-opacity=".8"/>
+              <stop class="sp-soft" offset=".68" stop-opacity=".5"/>
+              <stop class="sp-soft" offset="1" stop-opacity="0"/>
+            </radialGradient>
+            <radialGradient id="hx-vig" cx="50%" cy="44%" r="72%">
+              <stop class="sp-ink" offset=".5" stop-opacity="0"/>
+              <stop class="sp-ink" offset="1" stop-opacity=".12"/>
+            </radialGradient>
+            <filter id="hx-soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="10"/></filter>
+            <filter id="hx-soft2" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.1"/></filter>
+            <filter id="hx-grain" x="0" y="0" width="100%" height="100%">
+              <feTurbulence type="fractalNoise" baseFrequency=".86" numOctaves="2" seed="3" result="n"/>
+              <feColorMatrix in="n" type="saturate" values="0" result="g"/>
+              <feComponentTransfer in="g" result="a"><feFuncA type="linear" slope=".42"/></feComponentTransfer>
+              <feFlood class="fl-d1" result="f"/>
+              <feComposite in="f" in2="a" operator="in"/>
+            </filter>
+          </defs>
+          <rect width="390" height="440" fill="url(#hx-sky)"/>
+          <rect width="390" height="440" fill="url(#hx-light)"/>
+          <!-- Out-of-focus roses, far behind the crown. -->
+          <g filter="url(#hx-soft)">
+            <circle cx="86" cy="104" r="42" fill="url(#hx-rose)" opacity=".55"/>
+            <circle cx="310" cy="96" r="34" fill="url(#hx-rose)" opacity=".45"/>
+            <circle cx="60" cy="352" r="54" fill="url(#hx-rose)" opacity=".7"/>
+            <circle cx="330" cy="368" r="46" fill="url(#hx-rose)" opacity=".6"/>
+            <circle cx="196" cy="404" r="38" fill="url(#hx-rose)" opacity=".5"/>
+          </g>
+          <circle cx="195" cy="206" r="84" fill="url(#hx-halo)"/>
+          <!-- The tiara: five tapered peaks with pearls over a scalloped band. -->
+          <g transform="translate(195 208) scale(1.16) translate(-195 -208)">
+            <g class="ill-none st-accent st-1">
+              <path d="M106 252c34-18 144-18 178 0"/>
+              <path d="M115 264c32-15 128-15 160 0"/>
+              <path d="M124 246c-2-18 2-34 10-46"/>
+              <path d="M158 241c-2-26 2-48 12-64"/>
+              <path d="M195 239V166"/>
+              <path d="M232 241c2-26-2-48-12-64"/>
+              <path d="M266 246c2-18-2-34-10-46"/>
+              <path d="M138 200c-7-1-12-6-13-12M252 200c7-1 12-6 13-12"/>
+              <path d="M176 178c-6-2-10-8-10-14M214 178c6-2 10-8 10-14"/>
+            </g>
+            <g class="ill-d2 st-accent st-8">
+              <circle cx="134" cy="196" r="3.4"/><circle cx="170" cy="174" r="3.2"/>
+              <circle cx="195" cy="161" r="3.6"/><circle cx="220" cy="174" r="3.2"/>
+              <circle cx="256" cy="196" r="3.4"/>
+              <circle cx="126" cy="250" r="1.8"/><circle cx="195" cy="243" r="1.8"/><circle cx="264" cy="250" r="1.8"/>
+            </g>
+          </g>
+          <!-- Roses in focus, in front of the crown. -->
+          <g filter="url(#hx-soft2)">
+            <g transform="translate(78 330)">
+              <g class="ill-soft st-d1 st-8" opacity=".95">
+                <ellipse cx="-17" cy="-9" rx="19" ry="12" transform="rotate(-26 -17 -9)"/>
+                <ellipse cx="17" cy="-10" rx="19" ry="12" transform="rotate(24 17 -10)"/>
+                <ellipse cx="0" cy="-21" rx="17" ry="11"/>
+                <ellipse cx="-19" cy="10" rx="17" ry="10" transform="rotate(-46 -19 10)"/>
+                <ellipse cx="19" cy="9" rx="17" ry="10" transform="rotate(46 19 9)"/>
+              </g>
+              <circle class="ill-d1" r="6.5" opacity=".85"/>
+            </g>
+            <g transform="translate(316 344)">
+              <g class="ill-surface st-d1 st-8" opacity=".95">
+                <ellipse cx="-15" cy="-8" rx="17" ry="11" transform="rotate(-28 -15 -8)"/>
+                <ellipse cx="15" cy="-9" rx="17" ry="11" transform="rotate(26 15 -9)"/>
+                <ellipse cx="0" cy="-19" rx="15" ry="10"/>
+                <ellipse cx="0" cy="12" rx="16" ry="9"/>
+              </g>
+              <circle class="ill-d2" r="5.5" opacity=".8"/>
+            </g>
+          </g>
+          <!-- Stems and leaves -->
+          <g class="ill-none st-d1 st-1" opacity=".85">
+            <path d="M78 330C72 366 60 400 34 424M316 344c6 30 16 54 34 74"/>
+            <ellipse cx="66" cy="378" rx="15" ry="5" transform="rotate(-52 66 378)"/>
+            <ellipse cx="90" cy="398" rx="13" ry="4.4" transform="rotate(28 90 398)"/>
+            <ellipse cx="325" cy="380" rx="15" ry="5" transform="rotate(50 325 380)"/>
+          </g>
+          <g class="ill-none st-d2 st-8" opacity=".7">
+            <path d="M40 92h44M306 92h44"/>
+          </g>
+          <rect width="390" height="440" fill="url(#hx-vig)"/>
+          <rect width="390" height="440" filter="url(#hx-grain)" opacity=".15"/>
+        </svg>
+
+        <div class="hero-plate">
+          <p class="hero-kicker kicker" data-k="hero.kicker">Nuestra boda</p>
+          <h1 class="hero-names" id="hero-name">
+            <span class="name name1" data-k="hero.name1">Ana Sofía</span>
+            <span class="join" data-k="hero.join" aria-hidden="true">y</span>
+            <span class="name name2" data-k="hero.name2">Daniel</span>
+          </h1>
+          <p class="hero-date"><time datetime="2027-05-15" data-k="hero.dateShort" data-k-dt="hero.dt">15 · 05 · 2027</time></p>
+          <p class="hero-meta"><span data-k="hero.dateLong">sábado 15 de mayo de 2027</span><span data-k="hero.place">Querétaro, México</span></p>
+          <p class="hero-lead" data-k="hero.lead">Una tarde de mayo entre cantera y olivos, para celebrar el comienzo de nuestra vida juntos.</p>
+        </div>
+      </section>
+
+      <!-- 03 · Message (chapter 01, first half) -->
+      <section class="chapter" aria-labelledby="ch-historia">
+        <header class="chapter-head">
+          <p class="chapter-num" aria-hidden="true"><span class="n">01</span><span class="hair"></span></p>
+          <h2 id="ch-historia" data-k="ch1.title">Nuestra historia</h2>
+        </header>
+        <figure class="pull">
+          <span class="pull-mark" aria-hidden="true">“</span>
+          <blockquote><p data-k="msg.quote">Nos encantaría celebrar contigo el comienzo de nuestra vida juntos. Queremos que esta tarde se parezca a nosotros: sencilla, cálida y llena de la gente que queremos.</p></blockquote>
+          <figcaption class="pull-sign" data-k="msg.sign">Ana Sofía y Daniel</figcaption>
+        </figure>
+
+        <!-- 04 · Family and padrinos -->
+        <dl class="family">
+          <div><dt data-k="fam.label1">Familia de Ana Sofía</dt><dd data-k="fam.one">Roberto Sánchez y Elena Vargas</dd></div>
+          <div><dt data-k="fam.label2">Familia de Daniel</dt><dd data-k="fam.two">Jorge Medina y Lucía Peña</dd></div>
+          <div><dt data-k="fam.label3">Padrinos</dt><dd data-k="fam.three">Andrés Reyes y Camila Reyes</dd></div>
+        </dl>
+      </section>
+
+      <!-- 05–06 · Countdown, ceremony and reception, itinerary (chapter 02) -->
+      <section class="chapter" aria-labelledby="ch-celebracion">
+        <header class="chapter-head">
+          <p class="chapter-num" aria-hidden="true"><span class="n">02</span><span class="hair"></span></p>
+          <h2 id="ch-celebracion" data-k="ch2.title">La celebración</h2>
+        </header>
+
+        <div class="countdown-block">
+          <div class="countdown-head">
+            <p class="label" data-k="cd.label">Faltan</p>
+            <p class="label" aria-hidden="true" data-k="cd.side">Mayo 2027</p>
+          </div>
+          <div class="countdown" role="group" aria-label="Cuenta regresiva para la boda" data-k-aria="cd.aria">
+            <div><b id="cd-days">000</b><small>Días</small></div>
+            <div><b id="cd-hours">00</b><small>Horas</small></div>
+            <div><b id="cd-minutes">00</b><small>Minutos</small></div>
+            <div><b id="cd-seconds">00</b><small>Segundos</small></div>
+          </div>
+          <p class="countdown-note" id="cd-note" data-k="cd.note">Cuenta regresiva para el sábado 15 de mayo de 2027, 17:00 h, hora de Querétaro.</p>
+        </div>
+
+        <div class="timeline-wrap" id="itinerario">
+          <p class="label" data-k="it.label">El itinerario</p>
+          <ol class="timeline" data-only="boda">
+            <li>
+              <span class="tl-icon" aria-hidden="true"><svg viewBox="0 0 24 24" class="ill-none st-accent st-1"><path d="M12 2.5v4M10 4.5h4M5 21V11l7-4.2 7 4.2v10"/><path d="M10 21v-4.4a2 2 0 0 1 4 0V21"/></svg></span>
+              <div class="tl-body">
+                <p class="tl-time"><time datetime="2027-05-15T17:00">17:00</time></p>
+                <p class="tl-title" data-k="it.b1t">Ceremonia</p>
+                <p class="tl-place" data-k="it.b1p">Parroquia de Santa Ana</p>
+                <address class="tl-addr" data-k="it.b1a">Av. Juárez 120, Centro, Querétaro</address>
+              </div>
+            </li>
+            <li>
+              <span class="tl-icon" aria-hidden="true"><svg viewBox="0 0 24 24" class="ill-none st-accent st-1"><path d="M5 4h14l-7 9z"/><path d="M12 13v7M8.5 20h7M6 7.5h12"/></svg></span>
+              <div class="tl-body">
+                <p class="tl-time"><time datetime="2027-05-15T18:30">18:30</time></p>
+                <p class="tl-title" data-k="it.b2t">Cóctel</p>
+                <p class="tl-place" data-k="it.b2p">Atrio de la parroquia</p>
+              </div>
+            </li>
+            <li>
+              <span class="tl-icon" aria-hidden="true"><svg viewBox="0 0 24 24" class="ill-none st-accent st-1"><path d="M4 20h16"/><path d="M6.5 4v6a2.5 2.5 0 0 0 5 0V4M9 12.5V20"/><path d="M16 4c1.8 1.6 1.8 5.4 0 7v9"/></svg></span>
+              <div class="tl-body">
+                <p class="tl-time"><time datetime="2027-05-15T19:30">19:30</time></p>
+                <p class="tl-title" data-k="it.b3t">Recepción y cena</p>
+                <p class="tl-place" data-k="it.b3p">Hacienda San Gabriel</p>
+                <address class="tl-addr" data-k="it.b3a">Camino a la Hacienda 8, Querétaro</address>
+              </div>
+            </li>
+            <li>
+              <span class="tl-icon" aria-hidden="true"><svg viewBox="0 0 24 24" class="ill-none st-accent st-1"><path d="M12 20.5s-7.4-4.6-7.4-9.4A3.9 3.9 0 0 1 12 8.8a3.9 3.9 0 0 1 7.4 2.3c0 4.8-7.4 9.4-7.4 9.4Z"/></svg></span>
+              <div class="tl-body">
+                <p class="tl-time"><time datetime="2027-05-15T21:00">21:00</time></p>
+                <p class="tl-title" data-k="it.b4t">Primer baile</p>
+                <p class="tl-place" data-k="it.b4p">Salón de la hacienda</p>
+              </div>
+            </li>
+            <li>
+              <span class="tl-icon" aria-hidden="true"><svg viewBox="0 0 24 24" class="ill-none st-accent st-1"><path d="M9 3h6l1.2 6.4a4.2 4.2 0 0 1-8.4 0Z"/><path d="M12 13.6V20M9 20h6"/><path d="M4.5 6.5 6 7.4M19.5 6.5 18 7.4"/></svg></span>
+              <div class="tl-body">
+                <p class="tl-time"><time datetime="2027-05-15T21:30">21:30</time></p>
+                <p class="tl-title" data-k="it.b5t">Brindis</p>
+                <p class="tl-place" data-k="it.b5p">Terraza, con palabras de los padrinos</p>
+              </div>
+            </li>
+            <li>
+              <span class="tl-icon" aria-hidden="true"><svg viewBox="0 0 24 24" class="ill-none st-accent st-1"><path d="M12 3 13.7 8 18.6 9.7 13.7 11.4 12 16.4 10.3 11.4 5.4 9.7 10.3 8Z"/><path d="M18 15.4 19 18 21.6 19 19 20 18 22.6 17 20 14.4 19 17 18Z"/></svg></span>
+              <div class="tl-body">
+                <p class="tl-time"><time datetime="2027-05-15T22:00">22:00</time></p>
+                <p class="tl-title" data-k="it.b6t">Fiesta</p>
+                <p class="tl-place" data-k="it.b6p">Hasta las dos de la mañana</p>
+              </div>
+            </li>
+          </ol>
+          <ol class="timeline" data-only="xv" hidden>
+            <li>
+              <span class="tl-icon" aria-hidden="true"><svg viewBox="0 0 24 24" class="ill-none st-accent st-1"><path d="M12 2.5v4M10 4.5h4M5 21V11l7-4.2 7 4.2v10"/><path d="M10 21v-4.4a2 2 0 0 1 4 0V21"/></svg></span>
+              <div class="tl-body">
+                <p class="tl-time"><time datetime="2027-08-14T18:00">18:00</time></p>
+                <p class="tl-title" data-k="it.x1t">Misa de acción de gracias</p>
+                <p class="tl-place" data-k="it.x1p">Parroquia de San Agustín</p>
+                <address class="tl-addr" data-k="it.x1a">Calle de los Fresnos 132, San Pedro de los Pinos, CDMX</address>
+              </div>
+            </li>
+            <li>
+              <span class="tl-icon" aria-hidden="true"><svg viewBox="0 0 24 24" class="ill-none st-accent st-1"><path d="M5 4h14l-7 9z"/><path d="M12 13v7M8.5 20h7M6 7.5h12"/></svg></span>
+              <div class="tl-body">
+                <p class="tl-time"><time datetime="2027-08-14T19:15">19:15</time></p>
+                <p class="tl-title" data-k="it.x2t">Cóctel</p>
+                <p class="tl-place" data-k="it.x2p">Atrio de la parroquia</p>
+              </div>
+            </li>
+            <li>
+              <span class="tl-icon" aria-hidden="true"><svg viewBox="0 0 24 24" class="ill-none st-accent st-1"><path d="M4 20h16"/><path d="M6.5 4v6a2.5 2.5 0 0 0 5 0V4M9 12.5V20"/><path d="M16 4c1.8 1.6 1.8 5.4 0 7v9"/></svg></span>
+              <div class="tl-body">
+                <p class="tl-time"><time datetime="2027-08-14T20:30">20:30</time></p>
+                <p class="tl-title" data-k="it.x3t">Recepción y cena</p>
+                <p class="tl-place" data-k="it.x3p">Jardín de los Olivos</p>
+                <address class="tl-addr" data-k="it.x3a">Camino Real a Santa Fe 41, Santa Fe, CDMX</address>
+              </div>
+            </li>
+            <li>
+              <span class="tl-icon" aria-hidden="true"><svg viewBox="0 0 24 24" class="ill-none st-accent st-1"><path d="M4 17h16"/><path d="M5 17l1.6-7.4 3 3L12 6l2.4 6.6 3-3L19 17"/></svg></span>
+              <div class="tl-body">
+                <p class="tl-time"><time datetime="2027-08-14T21:00">21:00</time></p>
+                <p class="tl-title" data-k="it.x4t">Vals</p>
+                <p class="tl-place" data-k="it.x4p">Con papá, y después con los chambelanes</p>
+              </div>
+            </li>
+            <li>
+              <span class="tl-icon" aria-hidden="true"><svg viewBox="0 0 24 24" class="ill-none st-accent st-1"><path d="M9 3h6l1.2 6.4a4.2 4.2 0 0 1-8.4 0Z"/><path d="M12 13.6V20M9 20h6"/><path d="M4.5 6.5 6 7.4M19.5 6.5 18 7.4"/></svg></span>
+              <div class="tl-body">
+                <p class="tl-time"><time datetime="2027-08-14T21:30">21:30</time></p>
+                <p class="tl-title" data-k="it.x5t">Brindis</p>
+                <p class="tl-place" data-k="it.x5p">Palabras de los padrinos de honor</p>
+              </div>
+            </li>
+            <li>
+              <span class="tl-icon" aria-hidden="true"><svg viewBox="0 0 24 24" class="ill-none st-accent st-1"><path d="M12 3 13.7 8 18.6 9.7 13.7 11.4 12 16.4 10.3 11.4 5.4 9.7 10.3 8Z"/><path d="M18 15.4 19 18 21.6 19 19 20 18 22.6 17 20 14.4 19 17 18Z"/></svg></span>
+              <div class="tl-body">
+                <p class="tl-time"><time datetime="2027-08-14T22:00">22:00</time></p>
+                <p class="tl-title" data-k="it.x6t">Baile</p>
+                <p class="tl-place" data-k="it.x6p">Hasta la madrugada</p>
+              </div>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <!-- 07 · How to get there (chapter 03) -->
+      <section class="chapter" id="como-llegar" aria-labelledby="ch-llegar">
+        <header class="chapter-head">
+          <p class="chapter-num" aria-hidden="true"><span class="n">03</span><span class="hair"></span></p>
+          <h2 id="ch-llegar" data-k="ch3.title">Cómo llegar</h2>
+        </header>
+        <p class="chapter-lead" data-k="map.lead">La ceremonia y la recepción están a veinte minutos en auto, con estacionamiento en ambos lugares.</p>
+
+        <div class="map-card">
+          <svg class="map-art" viewBox="0 0 366 210" role="img" aria-label="Mapa ilustrado del centro de Querétaro con la ceremonia y la recepción marcadas" data-k-aria="map.artAria">
+            <rect width="366" height="210" class="ill-bg"/>
+            <!-- city blocks -->
+            <g class="ill-soft">
+              <rect x="14" y="12" width="82" height="46"/>
+              <rect x="108" y="12" width="64" height="46"/>
+              <rect x="184" y="12" width="74" height="46"/>
+              <rect x="270" y="12" width="82" height="46"/>
+              <rect x="14" y="72" width="58" height="50"/>
+              <rect x="84" y="72" width="88" height="50"/>
+              <rect x="270" y="72" width="82" height="50"/>
+              <rect x="14" y="136" width="72" height="62"/>
+              <rect x="146" y="136" width="76" height="62"/>
+              <rect x="234" y="136" width="56" height="62"/>
+              <rect x="302" y="136" width="50" height="62"/>
+            </g>
+            <!-- park -->
+            <rect x="184" y="72" width="74" height="50" class="ill-d2" opacity=".55"/>
+            <g class="ill-none st-d1 st-8" opacity=".7">
+              <circle cx="204" cy="94" r="7"/><circle cx="222" cy="102" r="5.5"/><circle cx="240" cy="90" r="6.2"/>
+            </g>
+            <!-- streets -->
+            <g class="ill-none st-bg" stroke-width="9">
+              <path d="M0 66h366M172 0v210M96 0v210M262 128h104M0 128h134"/>
+            </g>
+            <g class="ill-none st-d2 st-8" opacity=".55">
+              <path d="M0 66h366M172 0v210M96 0v210M262 128h104M0 128h134"/>
+            </g>
+            <!-- the two places -->
+            <g>
+              <circle cx="131" cy="101" r="11" class="ill-accent"/>
+              <text x="131" y="105" text-anchor="middle" class="ill-bg" style="font-family: var(--font-sans-inv); font-size: 10px; font-weight: 500">1</text>
+              <circle cx="296" cy="165" r="11" class="ill-accent"/>
+              <text x="296" y="169" text-anchor="middle" class="ill-bg" style="font-family: var(--font-sans-inv); font-size: 10px; font-weight: 500">2</text>
+            </g>
+            <g class="ill-ink" opacity=".8" style="font-family: var(--font-sans-inv); font-size: 7.5px; letter-spacing: .16em">
+              <text x="22" y="60" data-k="map.street1">AV. JUÁREZ</text>
+              <text x="180" y="24" data-k="map.street2">CENTRO</text>
+            </g>
+          </svg>
+          <div class="map-body">
+            <div class="map-place">
+              <span class="label" data-k="map.aLabel">1 · Ceremonia, 17:00</span>
+              <p class="name" data-k="map.aName">Parroquia de Santa Ana</p>
+              <p class="addr" data-k="map.aAddr">Av. Juárez 120, Centro, Querétaro</p>
+            </div>
+            <div class="map-place">
+              <span class="label" data-k="map.bLabel">2 · Recepción, 19:30</span>
+              <p class="name" data-k="map.bName">Hacienda San Gabriel</p>
+              <p class="addr" data-k="map.bAddr">Camino a la Hacienda 8, Querétaro</p>
+            </div>
+            <div class="map-actions">
+              <a class="action action--fill" href="#como-llegar">Google Maps <span class="arrow" aria-hidden="true">↗</span></a>
+              <a class="action action--under" href="#como-llegar">Waze <span class="arrow" aria-hidden="true">↗</span></a>
+              <a class="action action--under" href="#itinerario"><span data-k="map.ctaCal">Agregar al calendario</span> <span class="arrow" aria-hidden="true">↗</span></a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 08 · Dress code (chapter 04) -->
+      <section class="chapter" aria-labelledby="ch-vestimenta">
+        <header class="chapter-head">
+          <p class="chapter-num" aria-hidden="true"><span class="n">04</span><span class="hair"></span></p>
+          <h2 id="ch-vestimenta" data-k="ch4.title">Vestimenta</h2>
+        </header>
+        <div class="dress">
+          <div class="dress-fig" aria-hidden="true">
+            <svg viewBox="0 0 74 96" class="ill-none st-d1 st-1" data-only="boda">
+              <!-- A bow tie above a long gown, drawn as fine line art. -->
+              <path d="M26 6 37 11 26 16Z"/>
+              <path d="M48 6 37 11 48 16Z"/>
+              <path d="M34.6 9.6h4.8v2.8h-4.8Z"/>
+              <path d="M31 26h12l1 20H30Z"/>
+              <path d="M30 46c-6 14-9 30-11 44h36c-2-14-5-30-11-44"/>
+              <path d="M31 26c2 4 10 4 12 0"/>
+              <path d="M37 28v18"/>
+              <path d="M26 90h22"/>
+            </svg>
+            <svg viewBox="0 0 74 96" class="ill-none st-d1 st-1" data-only="xv" hidden>
+              <!-- A tiara above a long gown with a full skirt. -->
+              <path d="M27 10h20"/>
+              <path d="M28 10 30 4l3 3 4-5 4 5 3-3 2 6"/>
+              <circle cx="29" cy="9" r="1.2"/><circle cx="45" cy="9" r="1.2"/>
+              <circle cx="37" cy="3" r="1.2"/>
+              <path d="M31 22h12l1 18H30Z"/>
+              <path d="M30 40c-8 16-12 34-14 50h42c-2-16-6-34-14-50"/>
+              <path d="M31 22c2 4 10 4 12 0"/>
+              <path d="M37 24v26M28 62c3 8 6 18 7 28M46 62c-3 8-6 18-7 28"/>
+              <path d="M18 90h38"/>
+            </svg>
+          </div>
+          <div class="dress-copy">
+            <p class="label" data-k="dress.label">Código de vestir</p>
+            <p class="dress-value" data-k="dress.value">Formal</p>
+            <p class="dress-note" data-k="dress.note">Vestido largo y traje oscuro. Te pedimos reservar el blanco para la novia.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 09 · Gift registry (chapter 05) -->
+      <section class="chapter" id="mesa-de-regalos" aria-labelledby="ch-regalos">
+        <header class="chapter-head">
+          <p class="chapter-num" aria-hidden="true"><span class="n">05</span><span class="hair"></span></p>
+          <h2 id="ch-regalos" data-k="ch5.title">Mesa de regalos</h2>
+        </header>
+        <p class="chapter-lead" data-k="gift.lead">Tu presencia es el regalo. Si además quieres dejarnos algo, aquí están las mesas y la cuenta para la lluvia de sobres.</p>
+
+        <ul class="tiles">
+          <li><a class="tile" href="#mesa-de-regalos" aria-label="Ver la mesa de regalos en Liverpool"><span class="mono" aria-hidden="true">L</span><span class="store" data-k="gift.s1">Liverpool</span><span class="code" data-k="gift.s1code">4471 2205</span><span class="arrow" aria-hidden="true">↗</span></a></li>
+          <li><a class="tile" href="#mesa-de-regalos" aria-label="Ver la lista de regalos en Amazon"><span class="mono" aria-hidden="true">A</span><span class="store" data-k="gift.s2">Amazon</span><span class="code" data-k="gift.s2code">Ana y Daniel</span><span class="arrow" aria-hidden="true">↗</span></a></li>
+          <li><a class="tile" href="#mesa-de-regalos" aria-label="Ver la mesa de regalos en El Palacio de Hierro"><span class="mono" aria-hidden="true">P</span><span class="store" data-k="gift.s3">Palacio</span><span class="code" data-k="gift.s3code">3321 8840</span><span class="arrow" aria-hidden="true">↗</span></a></li>
+        </ul>
+
+        <div class="gift-note">
+          <h3><svg viewBox="0 0 24 20" aria-hidden="true" class="ill-none st-accent st-1"><rect x="2.5" y="4.5" width="19" height="13"/><path d="M2.5 9h19M12 4.5v13M8 4.5 12 10l4-5.5"/></svg><span data-k="gift.envelopeTitle">Lluvia de sobres</span></h3>
+          <p data-k="gift.envelopeNote">Si prefieres entregarlo en mano, habrá un buzón en la recepción.</p>
+        </div>
+
+        <div class="transfer">
+          <span class="label" data-k="gift.bank">Transferencia · BBVA</span>
+          <p class="clabe" id="clabe" data-k="gift.clabe">0121 8000 1234 5678 90</p>
+          <p class="holder" data-k="gift.holder">Ana Sofía Sánchez Vargas</p>
+          <div class="transfer-foot">
+            <button type="button" class="action action--line" id="copy-clabe">Copiar CLABE</button>
+            <p class="copy-status sr-only" id="copy-status" role="status"></p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 10 · Lodging and transport (chapter 06) -->
+      <section class="chapter" id="hospedaje" aria-labelledby="ch-hospedaje">
+        <header class="chapter-head">
+          <p class="chapter-num" aria-hidden="true"><span class="n">06</span><span class="hair"></span></p>
+          <h2 id="ch-hospedaje" data-k="ch6.title">Hospedaje</h2>
+        </header>
+        <p class="chapter-lead" data-k="stay.lead">Dos hoteles con tarifa de grupo para los invitados que vienen de fuera.</p>
+
+        <div class="stays">
+          <article class="stay">
+            <div class="stay-fig" aria-hidden="true">
+              <svg viewBox="0 0 68 84" class="ill-none st-d1 st-8">
+                <path d="M8 76V28h20v48M28 76V14h32v62" />
+                <path d="M18 36h60" opacity="0"/>
+                <path d="M4 76h60"/>
+                <path d="M34 24h6M44 24h6M34 34h6M44 34h6M34 44h6M44 44h6M34 54h6M44 54h6M34 64h6M44 64h6"/>
+                <path d="M14 38h8M14 48h8M14 58h8"/>
+                <path d="M4 68h60"/>
+              </svg>
+            </div>
+            <div class="stay-body">
+              <h3 class="stay-name" data-k="stay.aName">Casona de la República</h3>
+              <p class="stay-meta" data-k="stay.aMeta">Centro Histórico · a 900 m de la ceremonia · $2,400 la noche</p>
+              <p class="stay-code" data-k="stay.aCode">Código ANADANIEL</p>
+              <div class="stay-actions">
+                <a class="action action--fill" href="#hospedaje"><span data-k="stay.aCta">Reservar</span> <span class="arrow" aria-hidden="true">↗</span></a>
+                <a class="action action--under" href="#como-llegar">Cómo llegar <span class="arrow" aria-hidden="true">↗</span></a>
+              </div>
+            </div>
+          </article>
+          <article class="stay">
+            <div class="stay-fig" aria-hidden="true">
+              <svg viewBox="0 0 68 84" class="ill-none st-d1 st-8">
+                <path d="M6 76V34h26v42M32 76V22h30v54"/>
+                <path d="M2 76h64"/>
+                <path d="M38 30h18M38 42h18M38 54h18M38 66h18"/>
+                <path d="M12 42h14M12 54h14M12 66h14"/>
+                <path d="M47 14v-8"/>
+                <path d="M2 70h64"/>
+              </svg>
+            </div>
+            <div class="stay-body">
+              <h3 class="stay-name" data-k="stay.bName">Hotel Real de Minas</h3>
+              <p class="stay-meta" data-k="stay.bMeta">A 6 minutos en auto de la hacienda · $1,980 la noche</p>
+              <p class="stay-code" data-k="stay.bCode">Código ANADANIEL</p>
+              <div class="stay-actions">
+                <a class="action action--under" href="#hospedaje"><span data-k="stay.bCta">Reservar</span> <span class="arrow" aria-hidden="true">↗</span></a>
+                <a class="action action--under" href="#como-llegar">Cómo llegar <span class="arrow" aria-hidden="true">↗</span></a>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <div class="shuttle">
+          <svg viewBox="0 0 24 24" aria-hidden="true" class="ill-none st-accent st-1"><rect x="2.5" y="5" width="19" height="12" rx="2"/><path d="M2.5 10h19M7 17v3M17 17v3M7.5 13.5h2M14.5 13.5h2"/></svg>
+          <p><b data-k="stay.transportTitle">Transporte</b><span data-k="stay.transportNote">Salida 16:30 del hotel a la ceremonia, y regreso al hotel al terminar la fiesta.</span></p>
+        </div>
+      </section>
+
+      <!-- 11 · Livestream (chapter 07) -->
+      <section class="chapter" id="transmision" aria-labelledby="ch-transmision">
+        <header class="chapter-head">
+          <p class="chapter-num" aria-hidden="true"><span class="n">07</span><span class="hair"></span></p>
+          <h2 id="ch-transmision" data-k="ch7.title">Transmisión</h2>
+        </header>
+        <div class="live-frame">
+          <div class="live-screen">
+            <svg viewBox="0 0 340 191" role="img" aria-label="Marco de pantalla con un arco y flores dibujados en los colores del tema" data-k-aria="live.artAria">
+              <rect width="340" height="191" class="ill-bg"/>
+              <g class="ill-none st-d2 st-1"><path d="M78 191v-78a92 92 0 0 1 184 0v78"/></g>
+              <g class="ill-none st-d1 st-1" opacity=".85">
+                <path d="M96 191v-76a74 74 0 0 1 148 0v76"/>
+                <path d="M170 120c-6 12-8 24-8 36M170 120c6 12 8 24 8 36"/>
+                <ellipse cx="152" cy="146" rx="11" ry="4" transform="rotate(-30 152 146)"/>
+                <ellipse cx="188" cy="146" rx="11" ry="4" transform="rotate(30 188 146)"/>
+              </g>
+              <g class="ill-soft"><circle cx="170" cy="92" r="26"/></g>
+              <g class="ill-none st-d1 st-1"><circle cx="170" cy="92" r="26"/><path d="M164 84l16 8-16 8z"/></g>
+            </svg>
+            <span class="live-ribbon"><span class="dot" aria-hidden="true"></span><span data-k="live.ribbon">En vivo</span></span>
+          </div>
+          <div class="live-body">
+            <p class="label" data-k="live.label">Ceremonia en línea</p>
+            <p class="live-when"><time datetime="2027-05-15T17:00" data-k="live.when" data-k-dt="live.dt">Sábado 15 de mayo, 17:00 h</time><small data-k="live.note">La transmisión abre diez minutos antes, hora de Querétaro.</small></p>
+            <p class="copy" style="margin-top:10px" data-k="live.lead">Si no puedes acompañarnos en persona, la ceremonia se transmitirá en vivo.</p>
+            <div class="live-actions">
+              <a class="action action--fill" href="#transmision"><span data-k="live.cta">Ver transmisión</span> <span class="arrow" aria-hidden="true">↗</span></a>
+              <a class="action action--under" href="#transmision">Recordarme <span class="arrow" aria-hidden="true">↗</span></a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 12 · Music (chapter 08) -->
+      <section class="chapter" id="musica" aria-labelledby="ch-musica">
+        <header class="chapter-head">
+          <p class="chapter-num" aria-hidden="true"><span class="n">08</span><span class="hair"></span></p>
+          <h2 id="ch-musica" data-k="ch8.title">Música</h2>
+        </header>
+        <div class="player">
+          <div class="player-fig" aria-hidden="true">
+            <svg viewBox="0 0 26 26" class="ill-none st-accent st-1"><rect x="2" y="5.5" width="22" height="15" rx="2"/><circle cx="9" cy="13" r="3.6"/><circle cx="18.5" cy="13" r="3.6"/><path d="M9 13h9.5"/></svg>
+          </div>
+          <div>
+            <p class="player-title" data-k="music.title">La lista de la fiesta</p>
+            <p class="player-meta" data-k="music.meta">48 canciones · 3 h 20 min · armada con los padrinos</p>
+          </div>
+          <div class="player-actions">
+            <a class="action action--under" href="#musica">Escuchar en Spotify <span class="arrow" aria-hidden="true">↗</span></a>
+            <button type="button" class="action action--under" id="suggest-toggle" aria-expanded="false" aria-controls="suggest-form">Sugiere una canción <span class="arrow" aria-hidden="true">+</span></button>
+          </div>
+        </div>
+        <div class="suggest" id="suggest-block">
+          <form class="suggest-form" id="suggest-form" hidden>
+            <label class="field-label" for="song">La canción que no puede faltar</label>
+            <div class="field" style="margin-top:6px"><input class="input" id="song" name="song" type="text" placeholder="Canción y artista" autocomplete="off"></div>
+            <div class="write-actions"><button type="submit" class="action action--fill">Enviar sugerencia</button></div>
+          </form>
+          <p class="suggest-done" id="suggest-done" role="status" hidden></p>
+        </div>
+      </section>
+
+      <!-- 13 · Gallery (chapter 09) -->
+      <section class="chapter" id="galeria" aria-labelledby="ch-galeria">
+        <header class="chapter-head">
+          <p class="chapter-num" aria-hidden="true"><span class="n">09</span><span class="hair"></span></p>
+          <h2 id="ch-galeria" data-k="ch9.title">Galería</h2>
+        </header>
+        <p class="chapter-lead" data-k="gal.lead">Cinco momentos de la celebración, dibujados en los colores de la invitación.</p>
+        <div class="mosaic">
+          <button type="button" class="gal-item" data-caption="gal.c1" data-k-aria="gal.c1" aria-label="Ampliar: la ceremonia">
+            <svg viewBox="0 0 200 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+              <rect width="200" height="150" class="ill-bg"/>
+              <rect width="200" height="150" class="ill-soft" opacity=".6"/>
+              <g class="ill-none st-d2 st-1"><path d="M46 150V86a54 54 0 0 1 108 0v64"/></g>
+              <g class="ill-none st-d1 st-1">
+                <path d="M58 150V88a42 42 0 0 1 84 0v62"/>
+                <path d="M58 98c14 15 70 15 84 0"/>
+                <ellipse cx="74" cy="106" rx="7.5" ry="3" transform="rotate(20 74 106)"/>
+                <ellipse cx="100" cy="110" rx="7.5" ry="3"/>
+                <ellipse cx="126" cy="106" rx="7.5" ry="3" transform="rotate(-20 126 106)"/>
+                <path d="M100 47v103" opacity=".7"/>
+              </g>
+              <g class="ill-none st-d1 st-8"><path d="M22 150v-26M178 150v-26"/></g>
+              <g class="ill-d1"><circle cx="22" cy="121" r="2.6"/><circle cx="178" cy="121" r="2.6"/></g>
+            </svg>
+          </button>
+          <button type="button" class="gal-item" data-caption="gal.c2" data-k-aria="gal.c2" aria-label="Ampliar: las flores">
+            <svg viewBox="0 0 100 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+              <rect width="100" height="150" class="ill-soft"/>
+              <g class="ill-none st-d1 st-1">
+                <path d="M50 148C44 116 40 86 52 54"/>
+                <ellipse cx="62" cy="118" rx="14" ry="5" transform="rotate(-26 62 118)"/>
+                <ellipse cx="40" cy="96" rx="13" ry="4.6" transform="rotate(26 40 96)"/>
+                <ellipse cx="60" cy="78" rx="11" ry="4" transform="rotate(-22 60 78)"/>
+              </g>
+              <g class="ill-surface st-d1 st-7">
+                <ellipse cx="38" cy="46" rx="16" ry="11" transform="rotate(-30 38 46)"/>
+                <ellipse cx="62" cy="44" rx="16" ry="11" transform="rotate(30 62 44)"/>
+                <ellipse cx="50" cy="30" rx="15" ry="10"/>
+                <ellipse cx="50" cy="60" rx="16" ry="10" transform="rotate(2 50 60)"/>
+              </g>
+              <circle cx="50" cy="46" r="5" class="ill-d1"/>
+            </svg>
+          </button>
+          <button type="button" class="gal-item" data-caption="gal.c3" data-k-aria="gal.c3" aria-label="Ampliar: la mesa">
+            <svg viewBox="0 0 120 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+              <rect width="120" height="120" class="ill-bg"/>
+              <rect width="120" height="120" class="ill-soft" opacity=".5"/>
+              <g class="ill-none st-d2 st-1"><path d="M6 74h108"/><path d="M14 74v34M106 74v34"/><path d="M6 108h108"/></g>
+              <g class="ill-surface st-d1 st-8"><circle cx="34" cy="66" r="14"/><circle cx="86" cy="66" r="14"/></g>
+              <g class="ill-none st-d1 st-8"><circle cx="34" cy="66" r="7"/><circle cx="86" cy="66" r="7"/></g>
+              <g class="ill-none st-d1 st-8"><path d="M60 40v14M56 40v6h8v-6M60 54v14"/></g>
+              <g class="ill-d1"><circle cx="60" cy="26" r="2.4"/><circle cx="60" cy="20" r="1.6"/><circle cx="47" cy="30" r="1.4"/><circle cx="73" cy="30" r="1.4"/></g>
+            </svg>
+          </button>
+          <button type="button" class="gal-item" data-caption="gal.c4" data-k-aria="gal.c4" aria-label="Ampliar: el brindis">
+            <svg viewBox="0 0 120 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+              <rect width="120" height="120" class="ill-soft"/>
+              <g class="ill-none st-d1 st-1">
+                <path d="M44 26h20l2 18a12 12 0 0 1-24 0Z"/><path d="M54 56v22M44 78h20"/>
+                <path d="M74 26h20l2 18a12 12 0 0 1-24 0Z" transform="rotate(24 84 26)"/>
+                <path d="M30 34l-8 4M30 40l-8 6M96 34l8 4M96 40l8 6" opacity=".7"/>
+              </g>
+              <g class="ill-d2"><circle cx="30" cy="62" r="2"/><circle cx="96" cy="60" r="1.6"/><circle cx="88" cy="16" r="1.4"/><circle cx="22" cy="58" r="1.8"/></g>
+            </svg>
+          </button>
+          <button type="button" class="gal-item" data-caption="gal.c5" data-k-aria="gal.c5" aria-label="Ampliar: la pista">
+            <svg viewBox="0 0 120 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+              <rect width="120" height="120" class="ill-bg"/>
+              <rect width="120" height="120" class="ill-soft" opacity=".55"/>
+              <g class="ill-none st-d2 st-8"><path d="M2 16c22 14 48 14 64 2s40-8 52 6"/></g>
+              <g class="ill-d1">
+                <circle cx="20" cy="24" r="3"/><circle cx="44" cy="27" r="2.6"/><circle cx="68" cy="24" r="2.4"/><circle cx="92" cy="26" r="2.8"/><circle cx="108" cy="24" r="2.2"/>
+              </g>
+              <g class="ill-none st-d2 st-8" opacity=".8"><path d="M0 84h120M0 100h120M0 116h120"/></g>
+              <g class="ill-accent" opacity=".2">
+                <circle cx="49" cy="70" r="5.4"/>
+                <path d="M43 77c-5 6-8 15-9 24h28c-1-9-4-18-9-24Z"/>
+                <circle cx="73" cy="74" r="4.6"/>
+                <path d="M69 80c-2 5-3 12-3 19h11c0-7-1-14-3-19Z"/>
+              </g>
+              <g class="ill-d2"><circle cx="26" cy="48" r="1.6"/><circle cx="98" cy="56" r="1.4"/><circle cx="62" cy="36" r="1.2"/></g>
+            </svg>
+          </button>
+        </div>
+        <p class="gal-hint" data-k="gal.hint">Toca una imagen para verla completa. Se cierra con la tecla Escape.</p>
+      </section>
+
+      <!-- 14 · R.S.V.P. (chapter 10) -->
+      <section class="chapter" id="confirmacion" aria-labelledby="ch-rsvp">
+        <header class="chapter-head">
+          <p class="chapter-num" aria-hidden="true"><span class="n">10</span><span class="hair"></span></p>
+          <h2 id="ch-rsvp" data-k="ch10.title">Confirmación</h2>
+        </header>
+
+        <div class="rsvp-card">
+          <form id="rsvp-form" novalidate>
+            <p class="rsvp-deadline" data-k="rsvp.deadline">Confirma antes del 15 de abril de 2027</p>
+            <div class="field">
+              <label class="field-label" for="guest-name">Tu nombre</label>
+              <input class="input" id="guest-name" name="name" type="text" autocomplete="name" placeholder="Nombre y apellido">
+            </div>
+            <fieldset class="field" style="border:0;padding:0">
+              <legend class="field-label">¿Nos acompañas?</legend>
+              <div class="chips">
+                <div class="chips-wrap"><input type="radio" name="attending" id="att-yes" value="yes" checked><label for="att-yes">Sí, ahí estaré</label></div>
+                <div class="chips-wrap"><input type="radio" name="attending" id="att-no" value="no"><label for="att-no">No podré ir</label></div>
+              </div>
+            </fieldset>
+            <div class="companions">
+              <p class="field-label" id="comp-label" style="margin:0">Personas en tu mesa</p>
+              <div class="stepper" role="group" aria-labelledby="comp-label">
+                <button type="button" id="comp-dec" aria-label="Quitar una persona">−</button>
+                <output id="comp-value" aria-live="polite">2</output>
+                <button type="button" id="comp-inc" aria-label="Agregar una persona">+</button>
+              </div>
+            </div>
+            <div class="field">
+              <label class="field-label" for="notes">Alguna nota para nosotros</label>
+              <textarea class="textarea" id="notes" name="notes" placeholder="Alergias, menú vegetariano o un mensaje"></textarea>
+            </div>
+            <p class="form-error" id="rsvp-error" role="alert" hidden>Escribe tu nombre para saber quién confirma.</p>
+            <div class="rsvp-submit">
+              <button class="action action--fill" type="submit">Confirmar asistencia</button>
+              <p class="hint">Puedes cambiar tu respuesta hasta la fecha límite.</p>
+            </div>
+          </form>
+
+          <div class="thanks" id="rsvp-thanks" role="status" tabindex="-1" hidden>
+            <div class="thanks-seal" aria-hidden="true"><svg viewBox="0 0 24 24" class="ill-none st-on st-1"><path d="M4 12.5 9.5 18 20 6.5"/></svg></div>
+            <h3 id="thanks-title">¡Gracias, Ana Sofía!</h3>
+            <dl class="thanks-rows">
+              <div><dt>Asistencia</dt><dd id="thanks-attending">Sí, ahí estaré</dd></div>
+              <div><dt>Personas</dt><dd id="thanks-people">2</dd></div>
+              <div><dt>Nota</dt><dd id="thanks-note">Sin notas</dd></div>
+            </dl>
+            <button type="button" class="action action--under" id="rsvp-edit">Cambiar respuesta</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 15 · Entry pass (chapter 11) -->
+      <section class="chapter" aria-labelledby="ch-pase">
+        <header class="chapter-head">
+          <p class="chapter-num" aria-hidden="true"><span class="n">11</span><span class="hair"></span></p>
+          <h2 id="ch-pase" data-k="ch11.title">Pase de entrada</h2>
+        </header>
+        <div class="ticket">
+          <div class="ticket-main">
+            <span class="label" data-k="pass.label">Pase de entrada</span>
+            <p class="ticket-name" data-k="pass.name">Camila Reyes</p>
+            <div class="ticket-rows">
+              <div><p>Fecha</p><p data-k="pass.date">15 · 05 · 2027</p></div>
+              <div><p>Mesa</p><p data-k="pass.table">4</p></div>
+              <div><p>Personas</p><p data-k="pass.people">2</p></div>
+            </div>
+          </div>
+          <div class="ticket-stub">
+            <svg id="pass-qr" viewBox="0 0 21 21" role="img" aria-label="Código QR del pase de entrada"><g class="ill-ink"></g></svg>
+          </div>
+        </div>
+        <p class="pass-note" data-k="pass.note">Muestra este código en la entrada. Es personal y vale por las personas de tu mesa.</p>
+      </section>
+
+      <!-- 16 · Guestbook (chapter 12) -->
+      <section class="chapter" id="libro-de-firmas" aria-labelledby="ch-firmas">
+        <header class="chapter-head">
+          <p class="chapter-num" aria-hidden="true"><span class="n">12</span><span class="hair"></span></p>
+          <h2 id="ch-firmas" data-k="ch12.title">Libro de firmas</h2>
+        </header>
+        <p class="chapter-lead" data-k="gb.lead">Déjanos unas líneas antes del gran día. Se leerán en la recepción.</p>
+
+        <div class="notes" data-only="boda" id="notes-boda">
+          <article class="note">
+            <blockquote><p>Qué gusto verlos llegar hasta aquí. Ahí estaremos, con pañuelo en mano.</p></blockquote>
+            <footer>Camila y Andrés Reyes · 2 de mayo</footer>
+          </article>
+          <article class="note">
+            <blockquote><p>Daniel: cuida mucho a Ana. Ana: cuida mucho a Daniel. Nosotros cuidamos la barra.</p></blockquote>
+            <footer>Emilio y Regina · 4 de mayo</footer>
+          </article>
+          <article class="note">
+            <blockquote><p>Desde Monterrey, con todo el cariño. Cuenten con nosotros para lo que sea.</p></blockquote>
+            <footer>Tía Maru · 5 de mayo</footer>
+          </article>
+        </div>
+
+        <div class="notes" data-only="xv" id="notes-xv" hidden>
+          <article class="note">
+            <blockquote><p>Valentina: verte crecer ha sido el regalo más bonito. Vamos con todo el corazón.</p></blockquote>
+            <footer>Abuela Chelo · 3 de agosto</footer>
+          </article>
+          <article class="note">
+            <blockquote><p>Quince años y una sonrisa que no se te quita. Nos vemos en el vals.</p></blockquote>
+            <footer>Joaquín y Mariana · 5 de agosto</footer>
+          </article>
+          <article class="note">
+            <blockquote><p>No llores en el vals, ya sabes que yo también voy a llorar.</p></blockquote>
+            <footer>Regina · 6 de agosto</footer>
+          </article>
+        </div>
+
+        <button type="button" class="action action--under" id="gb-toggle" aria-expanded="false" aria-controls="gb-form" style="margin-top:14px">Escribir un mensaje <span class="arrow" aria-hidden="true">+</span></button>
+        <form class="write-form" id="gb-form" hidden>
+          <div class="field" style="margin-top:0">
+            <label class="field-label" for="gb-name">Tu nombre</label>
+            <input class="input" id="gb-name" name="gbname" type="text" autocomplete="name" placeholder="Nombre y apellido">
+          </div>
+          <div class="field">
+            <label class="field-label" for="gb-message">Tu mensaje</label>
+            <textarea class="textarea" id="gb-message" name="gbmessage" placeholder="Unas líneas para los novios"></textarea>
+          </div>
+          <p class="form-error" id="gb-error" role="alert" hidden>Escribe tu nombre y un mensaje.</p>
+          <div class="write-actions">
+            <button type="submit" class="action action--fill">Publicar mensaje</button>
+            <button type="button" class="action action--under" id="gb-cancel">Cancelar</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- 17 · Guest album (chapter 13) -->
+      <section class="chapter" id="album" aria-labelledby="ch-album">
+        <header class="chapter-head">
+          <p class="chapter-num" aria-hidden="true"><span class="n">13</span><span class="hair"></span></p>
+          <h2 id="ch-album" data-k="ch13.title">Álbum de los invitados</h2>
+        </header>
+        <div class="album">
+          <div>
+            <p class="copy" data-k="album.lead">Comparte las fotos que tomes ese día en el álbum de la celebración.</p>
+            <p class="album-tag" data-k="album.tag">#AnaYDaniel</p>
+          </div>
+          <div class="album-qr">
+            <svg id="album-qr" viewBox="0 0 21 21" role="img" aria-label="Código QR del álbum de invitados"><g class="ill-ink"></g></svg>
+          </div>
+          <div class="album-actions">
+            <a class="action action--fill" href="#album"><span data-k="album.cta">Abrir el álbum</span> <span class="arrow" aria-hidden="true">↗</span></a>
+            <button type="button" class="action action--under" id="copy-album">Copiar enlace</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 18 · WhatsApp, kept quiet -->
+      <section class="contact" aria-labelledby="contact-title">
+        <div>
+          <h2 id="contact-title" class="label" data-k="wa.label">¿Alguna duda?</h2>
+          <p><b data-k="wa.name">Ana Sofía</b><span data-k="wa.number">55 1234 5678</span></p>
+        </div>
+        <a class="action action--under" href="#contact-title">WhatsApp <span class="arrow" aria-hidden="true">↗</span></a>
+      </section>
+
+      <!-- 19 · Closing -->
+      <footer class="closing">
+        <p class="closing-seal" aria-hidden="true" data-k="close.monogram">A·D</p>
+        <p class="closing-thanks" data-k="close.thanks">Gracias por acompañarnos. Nos vemos el 15 de mayo.</p>
+        <p class="closing-sig" data-k="close.sig">Ana Sofía y Daniel</p>
+        <p class="closing-foot">Invitación de ejemplo, hecha con <a href="#invitame">InvitaMe</a>.</p>
+      </footer>
+
+      <dialog class="lightbox" id="lightbox" aria-labelledby="lb-cap">
+        <figure class="lb-figure">
+          <div class="lb-art" id="lb-art"></div>
+        </figure>
+        <div class="lb-bar">
+          <p class="lb-cap" id="lb-cap">Galería</p>
+          <button type="button" class="lb-close" id="lb-close">Cerrar</button>
+        </div>
+      </dialog>
+
+    </article>
+  </main>
+</div>
+
+<script>
+  "use strict";
+
+  /* ----------------------------------------------------------------------------------------------
+   * Copy. Every string that changes with the occasion lives here, so switching Boda / XV años swaps
+   * names, places, times, actions and accessibility labels and never leaves a leftover word behind.
+   * --------------------------------------------------------------------------------------------*/
+  var COPY = {
+    boda: {
+      "doc.aria": "Invitación de boda de Ana Sofía y Daniel",
+      "op.folioLeft": "Invitación",
+      "op.folioRight": "Núm. 01",
+      "op.artAria": "Sobre cerrado con un lacre en el centro",
+      "op.monogram": "A·D",
+      "op.names": "Ana Sofía y Daniel",
+      "op.line": "Ceremonia y recepción en Querétaro",
+      "op.hint": "Desliza",
+      "hero.artAria": "Foto de ejemplo: un bodegón floral de soft-focus pintado con los colores del tema, en lugar de una fotografía de los novios",
+      "hero.artAriaXv": "Foto de ejemplo: una tiara de línea fina entre rosas desenfocadas, pintada con los colores del tema, en lugar de una fotografía de la festejada",
+      "hero.kicker": "Nuestra boda",
+      "hero.name1": "Ana Sofía",
+      "hero.join": "y",
+      "hero.name2": "Daniel",
+      "hero.dateShort": "15 · 05 · 2027",
+      "hero.dt": "2027-05-15",
+      "hero.dateLong": "sábado 15 de mayo de 2027",
+      "hero.place": "Querétaro, México",
+      "hero.lead": "Una tarde de mayo entre cantera y olivos, para celebrar el comienzo de nuestra vida juntos.",
+      "ch1.title": "Nuestra historia",
+      "msg.quote": "Nos encantaría celebrar contigo el comienzo de nuestra vida juntos. Queremos que esta tarde se parezca a nosotros: sencilla, cálida y llena de la gente que queremos.",
+      "msg.sign": "Ana Sofía y Daniel",
+      "fam.label1": "Familia de Ana Sofía",
+      "fam.one": "Roberto Sánchez y Elena Vargas",
+      "fam.label2": "Familia de Daniel",
+      "fam.two": "Jorge Medina y Lucía Peña",
+      "fam.label3": "Padrinos",
+      "fam.three": "Andrés Reyes y Camila Reyes",
+      "ch2.title": "La celebración",
+      "cd.label": "Faltan",
+      "cd.side": "Mayo 2027",
+      "cd.aria": "Cuenta regresiva para la boda del 15 de mayo de 2027",
+      "cd.note": "Cuenta regresiva para el sábado 15 de mayo de 2027, 17:00 h, hora de Querétaro.",
+      "it.label": "El itinerario",
+      "it.b1t": "Ceremonia",
+      "it.b1p": "Parroquia de Santa Ana",
+      "it.b1a": "Av. Juárez 120, Centro, Querétaro",
+      "it.b2t": "Cóctel",
+      "it.b2p": "Atrio de la parroquia",
+      "it.b3t": "Recepción y cena",
+      "it.b3p": "Hacienda San Gabriel",
+      "it.b3a": "Camino a la Hacienda 8, Querétaro",
+      "it.b4t": "Primer baile",
+      "it.b4p": "Salón de la hacienda",
+      "it.b5t": "Brindis",
+      "it.b5p": "Terraza, con palabras de los padrinos",
+      "it.b6t": "Fiesta",
+      "it.b6p": "Hasta las dos de la mañana",
+      "ch3.title": "Cómo llegar",
+      "map.lead": "La ceremonia y la recepción están a veinte minutos en auto, con estacionamiento en ambos lugares.",
+      "map.artAria": "Mapa ilustrado del centro de Querétaro con la ceremonia y la recepción marcadas",
+      "map.street1": "AV. JUÁREZ",
+      "map.street2": "CENTRO",
+      "map.aLabel": "1 · Ceremonia, 17:00",
+      "map.aName": "Parroquia de Santa Ana",
+      "map.aAddr": "Av. Juárez 120, Centro, Querétaro",
+      "map.bLabel": "2 · Recepción, 19:30",
+      "map.bName": "Hacienda San Gabriel",
+      "map.bAddr": "Camino a la Hacienda 8, Querétaro",
+      "map.ctaCal": "Agregar al calendario",
+      "ch4.title": "Vestimenta",
+      "dress.label": "Código de vestir",
+      "dress.value": "Formal",
+      "dress.note": "Vestido largo y traje oscuro. Te pedimos reservar el blanco para la novia.",
+      "ch5.title": "Mesa de regalos",
+      "gift.lead": "Tu presencia es el regalo. Si además quieres dejarnos algo, aquí están las mesas y la cuenta para la lluvia de sobres.",
+      "gift.s1": "Liverpool",
+      "gift.s1code": "4471 2205",
+      "gift.s2": "Amazon",
+      "gift.s2code": "Ana y Daniel",
+      "gift.s3": "Palacio",
+      "gift.s3code": "3321 8840",
+      "gift.envelopeTitle": "Lluvia de sobres",
+      "gift.envelopeNote": "Si prefieres entregarlo en mano, habrá un buzón en la recepción.",
+      "gift.bank": "Transferencia · BBVA",
+      "gift.clabe": "0121 8000 1234 5678 90",
+      "gift.holder": "Ana Sofía Sánchez Vargas",
+      "ch6.title": "Hospedaje",
+      "stay.lead": "Dos hoteles con tarifa de grupo para los invitados que vienen de fuera.",
+      "stay.aName": "Casona de la República",
+      "stay.aMeta": "Centro Histórico · a 900 m de la ceremonia · $2,400 la noche",
+      "stay.aCode": "Código ANADANIEL",
+      "stay.aCta": "Reservar",
+      "stay.bName": "Hotel Real de Minas",
+      "stay.bMeta": "A 6 minutos en auto de la hacienda · $1,980 la noche",
+      "stay.bCode": "Código ANADANIEL",
+      "stay.bCta": "Reservar",
+      "stay.transportTitle": "Transporte",
+      "stay.transportNote": "Salida 16:30 del hotel a la ceremonia, y regreso al hotel al terminar la fiesta.",
+      "ch7.title": "Transmisión",
+      "live.artAria": "Marco de pantalla con un arco y flores dibujados en los colores del tema",
+      "live.ribbon": "En vivo",
+      "live.label": "Ceremonia en línea",
+      "live.when": "Sábado 15 de mayo, 17:00 h",
+      "live.dt": "2027-05-15T17:00",
+      "live.note": "La transmisión abre diez minutos antes, hora de Querétaro.",
+      "live.lead": "Si no puedes acompañarnos en persona, la ceremonia se transmitirá en vivo.",
+      "live.cta": "Ver transmisión",
+      "ch8.title": "Música",
+      "music.title": "La lista de la fiesta",
+      "music.meta": "48 canciones · 3 h 20 min · armada con los padrinos",
+      "ch9.title": "Galería",
+      "gal.lead": "Cinco momentos de la celebración, dibujados en los colores de la invitación.",
+      "gal.c1": "La parroquia de Santa Ana",
+      "gal.c2": "Las flores de la hacienda",
+      "gal.c3": "La mesa larga",
+      "gal.c4": "El brindis",
+      "gal.c5": "La pista al final de la noche",
+      "gal.hint": "Toca una imagen para verla completa. Se cierra con la tecla Escape.",
+      "ch10.title": "Confirmación",
+      "rsvp.deadline": "Confirma antes del 15 de abril de 2027",
+      "ch11.title": "Pase de entrada",
+      "pass.label": "Pase de entrada",
+      "pass.name": "Camila Reyes",
+      "pass.date": "15 · 05 · 2027",
+      "pass.table": "4",
+      "pass.people": "2",
+      "pass.note": "Muestra este código en la entrada. Es personal y vale por las personas de tu mesa.",
+      "ch12.title": "Libro de firmas",
+      "gb.lead": "Déjanos unas líneas antes del gran día. Se leerán en la recepción.",
+      "ch13.title": "Álbum de los invitados",
+      "album.lead": "Comparte las fotos que tomes ese día en el álbum de la celebración.",
+      "album.tag": "#AnaYDaniel",
+      "album.cta": "Abrir el álbum",
+      "wa.label": "¿Alguna duda?",
+      "wa.name": "Ana Sofía",
+      "wa.number": "55 1234 5678",
+      "close.monogram": "A·D",
+      "close.thanks": "Gracias por acompañarnos. Nos vemos el 15 de mayo.",
+      "close.sig": "Ana Sofía y Daniel",
+      iso: "2027-05-15T17:00:00-06:00"
+    },
+    xv: {
+      "doc.aria": "Invitación de XV años de Valentina Ramírez",
+      "op.folioLeft": "Invitación",
+      "op.folioRight": "Núm. 01",
+      "op.artAria": "Sobre cerrado con un lacre en el centro",
+      "op.monogram": "V",
+      "op.names": "Valentina Ramírez",
+      "op.line": "Misa y recepción en la Ciudad de México",
+      "op.hint": "Desliza",
+      "hero.artAria": "Foto de ejemplo: un bodegón floral de soft-focus pintado con los colores del tema, en lugar de una fotografía de la festejada",
+      "hero.artAriaXv": "Foto de ejemplo: una tiara de línea fina entre rosas desenfocadas, pintada con los colores del tema, en lugar de una fotografía de Valentina",
+      "hero.kicker": "Mis XV años",
+      "hero.name1": "Valentina",
+      "hero.join": "",
+      "hero.name2": "Ramírez",
+      "hero.dateShort": "14 · 08 · 2027",
+      "hero.dt": "2027-08-14",
+      "hero.dateLong": "sábado 14 de agosto de 2027",
+      "hero.place": "Ciudad de México",
+      "hero.lead": "Una noche de agosto entre los olivos de Santa Fe, para celebrar los quince años que me trajeron hasta aquí.",
+      "ch1.title": "Mi historia",
+      "msg.quote": "Hay días que se esperan toda una vida. El 14 de agosto quiero celebrar contigo los quince años que me trajeron hasta aquí, con la gente que me ha cuidado siempre.",
+      "msg.sign": "Valentina",
+      "fam.label1": "Padres",
+      "fam.one": "Miguel Ramírez Alcántara y Adriana Solís de Ramírez",
+      "fam.label2": "Padrinos de honor",
+      "fam.two": "Joaquín Esquivel del Valle y Mariana Robles de Esquivel",
+      "fam.label3": "Chambelanes",
+      "fam.three": "Rodrigo Esquivel, Emilio Robles, Tomás Solís y Sebastián Ramírez",
+      "ch2.title": "La celebración",
+      "cd.label": "Faltan",
+      "cd.side": "Agosto 2027",
+      "cd.aria": "Cuenta regresiva para los XV años del 14 de agosto de 2027",
+      "cd.note": "Cuenta regresiva para el sábado 14 de agosto de 2027, 18:00 h, hora de la Ciudad de México.",
+      "it.label": "El itinerario",
+      "it.x1t": "Misa de acción de gracias",
+      "it.x1p": "Parroquia de San Agustín",
+      "it.x1a": "Calle de los Fresnos 132, San Pedro de los Pinos, CDMX",
+      "it.x2t": "Cóctel",
+      "it.x2p": "Atrio de la parroquia",
+      "it.x3t": "Recepción y cena",
+      "it.x3p": "Jardín de los Olivos",
+      "it.x3a": "Camino Real a Santa Fe 41, Santa Fe, CDMX",
+      "it.x4t": "Vals",
+      "it.x4p": "Con papá, y después con los chambelanes",
+      "it.x5t": "Brindis",
+      "it.x5p": "Palabras de los padrinos de honor",
+      "it.x6t": "Baile",
+      "it.x6p": "Hasta la madrugada",
+      "ch3.title": "Cómo llegar",
+      "map.lead": "La misa y el jardín están a veinticinco minutos en auto, con estacionamiento en ambos lugares.",
+      "map.artAria": "Mapa ilustrado de Santa Fe, en la Ciudad de México, con la misa y la recepción marcadas",
+      "map.street1": "AV. DE LOS FRESNOS",
+      "map.street2": "SANTA FE",
+      "map.aLabel": "1 · Misa, 18:00",
+      "map.aName": "Parroquia de San Agustín",
+      "map.aAddr": "Calle de los Fresnos 132, San Pedro de los Pinos, CDMX",
+      "map.bLabel": "2 · Recepción, 20:30",
+      "map.bName": "Jardín de los Olivos",
+      "map.bAddr": "Camino Real a Santa Fe 41, Santa Fe, CDMX",
+      "map.ctaCal": "Agregar al calendario",
+      "ch4.title": "Vestimenta",
+      "dress.label": "Código de vestir",
+      "dress.value": "Formal · etiqueta",
+      "dress.note": "Vestido largo o de coctel. Te pedimos no usar rosa: es el color de Valentina.",
+      "ch5.title": "Mesa de regalos",
+      "gift.lead": "Tu presencia es el regalo. Si además quieres dejarme algo, aquí están las mesas y la cuenta para la lluvia de sobres.",
+      "gift.s1": "Liverpool",
+      "gift.s1code": "5089 4421",
+      "gift.s2": "Amazon",
+      "gift.s2code": "Valentina XV",
+      "gift.s3": "Palacio",
+      "gift.s3code": "3310 7745",
+      "gift.envelopeTitle": "Lluvia de sobres",
+      "gift.envelopeNote": "Si prefieres entregarlo en mano, habrá un buzón en la recepción.",
+      "gift.bank": "Transferencia · BBVA",
+      "gift.clabe": "0121 8000 4471 2205 33",
+      "gift.holder": "Adriana Solís de Ramírez",
+      "ch6.title": "Hospedaje",
+      "stay.lead": "Dos hoteles con tarifa de grupo a diez minutos del jardín.",
+      "stay.aName": "Hotel Santa Fe",
+      "stay.aMeta": "Av. Vasco de Quiroga · a 1.2 km del jardín · $1,850 la noche",
+      "stay.aCode": "Código XVVALENTINA",
+      "stay.aCta": "Reservar",
+      "stay.bName": "Fiesta Inn Santa Fe",
+      "stay.bMeta": "A 8 minutos en auto del jardín · $1,520 la noche",
+      "stay.bCode": "Código XVVALENTINA",
+      "stay.bCta": "Reservar",
+      "stay.transportTitle": "Transporte",
+      "stay.transportNote": "Salida 19:45 del hotel al jardín, y regreso al hotel al terminar la fiesta.",
+      "ch7.title": "Transmisión",
+      "live.artAria": "Marco de pantalla con un arco y flores dibujados en los colores del tema",
+      "live.ribbon": "En vivo",
+      "live.label": "Misa en línea",
+      "live.when": "Sábado 14 de agosto, 18:00 h",
+      "live.dt": "2027-08-14T18:00",
+      "live.note": "La transmisión abre diez minutos antes, hora de la Ciudad de México.",
+      "live.lead": "Si no puedes acompañarme en persona, la misa se transmitirá en vivo.",
+      "live.cta": "Ver transmisión",
+      "ch8.title": "Música",
+      "music.title": "El vals y la fiesta",
+      "music.meta": "Vals con «Amor eterno» · cuatro horas de baile",
+      "ch9.title": "Galería",
+      "gal.lead": "Cinco momentos de la celebración, dibujados en los colores de la invitación.",
+      "gal.c1": "La parroquia de San Agustín",
+      "gal.c2": "Las rosas del jardín",
+      "gal.c3": "La mesa de los quince",
+      "gal.c4": "El vals",
+      "gal.c5": "Los olivos de noche",
+      "gal.hint": "Toca una imagen para verla completa. Se cierra con la tecla Escape.",
+      "ch10.title": "Confirmación",
+      "rsvp.deadline": "Confirma antes del 15 de julio de 2027",
+      "ch11.title": "Pase de entrada",
+      "pass.label": "Pase de entrada",
+      "pass.name": "Regina Solís",
+      "pass.date": "14 · 08 · 2027",
+      "pass.table": "6",
+      "pass.people": "2",
+      "pass.note": "Muestra este código en la entrada. Es personal y vale por las personas de tu mesa.",
+      "ch12.title": "Libro de firmas",
+      "gb.lead": "Déjame unas líneas antes del gran día. Se leerán en la recepción.",
+      "ch13.title": "Álbum de los invitados",
+      "album.lead": "Comparte las fotos que tomes esa noche en el álbum de la celebración.",
+      "album.tag": "#ValentinaXV",
+      "album.cta": "Abrir el álbum",
+      "wa.label": "¿Alguna duda?",
+      "wa.name": "Adriana",
+      "wa.number": "55 8120 4471",
+      "close.monogram": "V",
+      "close.thanks": "Gracias por acompañarme. Nos vemos el 14 de agosto.",
+      "close.sig": "Valentina",
+      iso: "2027-08-14T18:00:00-06:00"
+    }
+  };
+
+  var YES = "Sí, ahí estaré";
+  var NO = "No podré ir";
+
+  var inv = document.getElementById("inv");
+  var state = { occasion: "boda" };
+
+  function setText(el, value) {
+    if (typeof value === "string") { el.textContent = value; }
+  }
+
+  /* ---------------------------------------------------------------- occasion switch */
+  function applyOccasion(occasion) {
+    state.occasion = occasion;
+    var copy = COPY[occasion];
+
+    document.querySelectorAll("[data-k]").forEach(function (el) {
+      setText(el, copy[el.getAttribute("data-k")]);
+    });
+    document.querySelectorAll("[data-k-aria]").forEach(function (el) {
+      var value = copy[el.getAttribute("data-k-aria")];
+      if (typeof value === "string") { el.setAttribute("aria-label", value); }
+    });
+    document.querySelectorAll("[data-k-dt]").forEach(function (el) {
+      var value = copy[el.getAttribute("data-k-dt")];
+      if (typeof value === "string") { el.setAttribute("datetime", value); }
+    });
+    /* SVGElement has no `hidden` IDL property, so occasion-only artwork is switched with the attribute. */
+    document.querySelectorAll("[data-only]").forEach(function (el) {
+      el.toggleAttribute("hidden", el.getAttribute("data-only") !== occasion);
+    });
+
+    inv.setAttribute("data-occasion", occasion);
+    document.querySelectorAll("[data-occ]").forEach(function (btn) {
+      btn.setAttribute("aria-pressed", String(btn.getAttribute("data-occ") === occasion));
+    });
+
+    resetRsvp();
+    startCountdown();
+  }
+
+  /* ---------------------------------------------------------------- theme switch */
+  document.querySelectorAll("[data-theme-btn]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var theme = btn.getAttribute("data-theme-btn");
+      inv.setAttribute("data-theme", theme);
+      document.querySelectorAll("[data-theme-btn]").forEach(function (other) {
+        other.setAttribute("aria-pressed", String(other === btn));
+      });
+    });
+  });
+
+  document.querySelectorAll("[data-occ]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      applyOccasion(btn.getAttribute("data-occ"));
+    });
+  });
+
+  /* ---------------------------------------------------------------- countdown */
+  var cdDays = document.getElementById("cd-days");
+  var cdHours = document.getElementById("cd-hours");
+  var cdMinutes = document.getElementById("cd-minutes");
+  var cdSeconds = document.getElementById("cd-seconds");
+  var target = Date.now();
+
+  function pad(value, size) {
+    var text = String(value);
+    while (text.length < size) { text = "0" + text; }
+    return text;
+  }
+
+  function tickCountdown() {
+    var left = target - Date.now();
+    if (!isFinite(left) || left < 0) { left = 0; }
+
+    cdDays.textContent = pad(Math.floor(left / 86400000), 3);
+    cdHours.textContent = pad(Math.floor(left / 3600000) % 24, 2);
+    cdMinutes.textContent = pad(Math.floor(left / 60000) % 60, 2);
+    cdSeconds.textContent = pad(Math.floor(left / 1000) % 60, 2);
+  }
+
+  function startCountdown() {
+    target = new Date(COPY[state.occasion].iso).getTime();
+    tickCountdown();
+  }
+
+  startCountdown();
+  window.setInterval(tickCountdown, 1000);
+
+  /* ---------------------------------------------------------------- gallery lightbox */
+  var dialog = document.getElementById("lightbox");
+  var lightboxArt = document.getElementById("lb-art");
+  var lightboxCaption = document.getElementById("lb-cap");
+  var lastTrigger = null;
+
+  document.querySelectorAll(".gal-item").forEach(function (item) {
+    item.addEventListener("click", function () {
+      var art = item.querySelector("svg");
+      var captionKey = item.getAttribute("data-caption");
+      lastTrigger = item;
+
+      if (art) {
+        var enlarged = art.cloneNode(true);
+        /* The mosaic crops its artwork; the enlarged view shows all of it. */
+        enlarged.setAttribute("preserveAspectRatio", "xMidYMid meet");
+        lightboxArt.replaceChildren(enlarged);
+      } else {
+        lightboxArt.replaceChildren();
+      }
+
+      lightboxCaption.textContent = COPY[state.occasion][captionKey] || "";
+      if (typeof dialog.showModal === "function") { dialog.showModal(); }
+      document.getElementById("lb-close").focus();
+    });
+  });
+
+  document.getElementById("lb-close").addEventListener("click", function () { dialog.close(); });
+  dialog.addEventListener("click", function (event) {
+    if (event.target === dialog) { dialog.close(); }
+  });
+  dialog.addEventListener("close", function () {
+    if (lastTrigger) { lastTrigger.focus(); }
+  });
+
+  /* ---------------------------------------------------------------- R.S.V.P. card */
+  var rsvpForm = document.getElementById("rsvp-form");
+  var rsvpThanks = document.getElementById("rsvp-thanks");
+  var rsvpError = document.getElementById("rsvp-error");
+  var guestName = document.getElementById("guest-name");
+  var notes = document.getElementById("notes");
+  var thanksTitle = document.getElementById("thanks-title");
+  var thanksAttending = document.getElementById("thanks-attending");
+  var thanksPeople = document.getElementById("thanks-people");
+  var thanksNote = document.getElementById("thanks-note");
+  var compValue = document.getElementById("comp-value");
+  var compDec = document.getElementById("comp-dec");
+  var compInc = document.getElementById("comp-inc");
+  var companions = 2;
+  var MAX_COMPANIONS = 4;
+
+  function attendingNow() {
+    var checked = rsvpForm.querySelector('input[name="attending"]:checked');
+    return checked !== null && checked.value === "yes";
+  }
+
+  function renderCompanions() {
+    compValue.textContent = String(companions);
+    var enabled = attendingNow();
+    compDec.disabled = !enabled || companions <= 1;
+    compInc.disabled = !enabled || companions >= MAX_COMPANIONS;
+  }
+
+  compDec.addEventListener("click", function () {
+    companions = Math.max(1, companions - 1);
+    renderCompanions();
+  });
+  compInc.addEventListener("click", function () {
+    companions = Math.min(MAX_COMPANIONS, companions + 1);
+    renderCompanions();
+  });
+  rsvpForm.querySelectorAll('input[name="attending"]').forEach(function (input) {
+    input.addEventListener("change", renderCompanions);
+  });
+
+  function resetRsvp() {
+    rsvpForm.hidden = false;
+    rsvpThanks.hidden = true;
+    rsvpError.hidden = true;
+    companions = 2;
+    notes.value = "";
+    renderCompanions();
+  }
+
+  rsvpForm.addEventListener("submit", function (event) {
+    event.preventDefault();
+    var name = guestName.value.trim();
+
+    if (name === "") {
+      rsvpError.hidden = false;
+      guestName.focus();
+      return;
+    }
+
+    rsvpError.hidden = true;
+    var attending = attendingNow();
+    var note = notes.value.trim();
+
+    thanksTitle.textContent = "¡Gracias, " + name + "!";
+    thanksAttending.textContent = attending ? YES : NO;
+    thanksPeople.textContent = attending ? companions + (companions === 1 ? " persona" : " personas") : "—";
+    thanksNote.textContent = note === "" ? "Sin notas" : note;
+
+    rsvpForm.hidden = true;
+    rsvpThanks.hidden = false;
+    rsvpThanks.focus();
+  });
+
+  document.getElementById("rsvp-edit").addEventListener("click", function () {
+    rsvpThanks.hidden = true;
+    rsvpForm.hidden = false;
+    renderCompanions();
+    guestName.focus();
+  });
+
+  renderCompanions();
+
+  /* ---------------------------------------------------------------- clipboard actions */
+  function copyValue(value) {
+    return new Promise(function (resolve, reject) {
+      function fallback() {
+        try {
+          var scratch = document.createElement("textarea");
+          scratch.value = value;
+          scratch.setAttribute("readonly", "");
+          scratch.style.position = "fixed";
+          scratch.style.top = "-1000px";
+          document.body.appendChild(scratch);
+          scratch.select();
+          var copied = document.execCommand("copy");
+          document.body.removeChild(scratch);
+          copied ? resolve() : reject(new Error("copy-failed"));
+        } catch (error) {
+          reject(error);
+        }
+      }
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(value).then(resolve, fallback);
+      } else {
+        fallback();
+      }
+    });
+  }
+
+  var copyClabe = document.getElementById("copy-clabe");
+  var copyStatus = document.getElementById("copy-status");
+  var copyClabeLabel = copyClabe.textContent;
+
+  copyClabe.addEventListener("click", function () {
+    var value = document.getElementById("clabe").textContent.trim();
+    copyValue(value).then(function () {
+      copyStatus.textContent = "Copiado";
+      copyClabe.textContent = "Copiado";
+      window.setTimeout(function () {
+        copyStatus.textContent = "";
+        copyClabe.textContent = copyClabeLabel;
+      }, 3000);
+    }, function () {
+      copyStatus.textContent = "Selecciona la CLABE para copiarla";
+      if (window.getSelection) {
+        var range = document.createRange();
+        range.selectNodeContents(document.getElementById("clabe"));
+        var selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+      }
+      copyClabe.focus();
+    });
+  });
+
+  var copyAlbum = document.getElementById("copy-album");
+  copyAlbum.addEventListener("click", function () {
+    var link = "invitame.mx/album/" + (state.occasion === "boda" ? "ana-y-daniel" : "valentina-xv");
+    copyValue(link).then(function () {
+      copyAlbum.textContent = "Enlace copiado";
+      window.setTimeout(function () { copyAlbum.textContent = "Copiar enlace"; }, 3000);
+    }, function () {
+      copyAlbum.textContent = "invitame.mx/album";
+    });
+  });
+
+  /* ---------------------------------------------------------------- guestbook */
+  var gbToggle = document.getElementById("gb-toggle");
+  var gbForm = document.getElementById("gb-form");
+  var gbError = document.getElementById("gb-error");
+  var gbName = document.getElementById("gb-name");
+  var gbMessage = document.getElementById("gb-message");
+
+  function toggleGuestbook(open) {
+    gbForm.hidden = !open;
+    gbToggle.setAttribute("aria-expanded", String(open));
+    if (open) { gbName.focus(); }
+  }
+
+  gbToggle.addEventListener("click", function () {
+    toggleGuestbook(gbForm.hidden);
+  });
+  document.getElementById("gb-cancel").addEventListener("click", function () {
+    gbError.hidden = true;
+    toggleGuestbook(false);
+    gbToggle.focus();
+  });
+
+  gbForm.addEventListener("submit", function (event) {
+    event.preventDefault();
+    var name = gbName.value.trim();
+    var message = gbMessage.value.trim();
+
+    if (name === "" || message === "") {
+      gbError.hidden = false;
+      (name === "" ? gbName : gbMessage).focus();
+      return;
+    }
+
+    var list = document.getElementById(state.occasion === "boda" ? "notes-boda" : "notes-xv");
+    var note = document.createElement("article");
+    note.className = "note";
+    note.tabIndex = -1;
+
+    var quote = document.createElement("blockquote");
+    var paragraph = document.createElement("p");
+    paragraph.textContent = message;
+    quote.appendChild(paragraph);
+
+    var footer = document.createElement("footer");
+    footer.textContent = name + " · hoy";
+
+    note.appendChild(quote);
+    note.appendChild(footer);
+    list.prepend(note);
+
+    gbError.hidden = true;
+    gbName.value = "";
+    gbMessage.value = "";
+    toggleGuestbook(false);
+    note.focus();
+  });
+
+  /* ---------------------------------------------------------------- song suggestion */
+  var suggestToggle = document.getElementById("suggest-toggle");
+  var suggestForm = document.getElementById("suggest-form");
+  var suggestDone = document.getElementById("suggest-done");
+
+  suggestToggle.addEventListener("click", function () {
+    suggestForm.hidden = false;
+    suggestDone.hidden = true;
+    suggestToggle.setAttribute("aria-expanded", "true");
+    document.getElementById("song").focus();
+  });
+
+  suggestForm.addEventListener("submit", function (event) {
+    event.preventDefault();
+    var song = document.getElementById("song").value.trim();
+    if (song === "") { document.getElementById("song").focus(); return; }
+    suggestForm.hidden = true;
+    suggestDone.hidden = false;
+    suggestDone.textContent = "Gracias: «" + song + "» queda en la lista de sugerencias.";
+    suggestToggle.setAttribute("aria-expanded", "false");
+  });
+
+  /* ---------------------------------------------------------------- entry pass QR */
+  var QR_MODULES = [
+    "111111100101101111111",
+    "100000101011001000001",
+    "101110110010101011101",
+    "101110101101011011101",
+    "101110110110101011101",
+    "100000101001111000001",
+    "111111101010101111111",
+    "010110011010100110101",
+    "101001100101011001011",
+    "011010011010110110010",
+    "110101100101101011001",
+    "001011011010011100110",
+    "101100101101100011010",
+    "011010110011010101101",
+    "111111100101101001011",
+    "100000111010011011001",
+    "101110100110101100110",
+    "101110111001011001101",
+    "101110100101100110011",
+    "100000111010011001010",
+    "111111100101101100110"
+  ];
+
+  function drawQr(svg) {
+    var group = svg.querySelector("g");
+    var namespace = "http://www.w3.org/2000/svg";
+
+    QR_MODULES.forEach(function (row, y) {
+      for (var x = 0; x < row.length; x += 1) {
+        if (row.charAt(x) === "1") {
+          var module = document.createElementNS(namespace, "rect");
+          module.setAttribute("x", String(x));
+          module.setAttribute("y", String(y));
+          module.setAttribute("width", "1");
+          module.setAttribute("height", "1");
+          group.appendChild(module);
+        }
+      }
+    });
+  }
+
+  drawQr(document.getElementById("pass-qr"));
+  drawQr(document.getElementById("album-qr"));
+
+  /* ---------------------------------------------------------------- boot */
+  applyOccasion("boda");
+</script>
+</body>
+</html>

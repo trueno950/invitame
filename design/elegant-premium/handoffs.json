@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "chosen": "02-papeleria-en-capas.html",
+  "handoffs": {
+    "02-papeleria-en-capas.html": {
+      "status": "in_progress",
+      "queued": false,
+      "sentAt": "2026-12-05T19:25:24.171Z",
+      "startedAt": "2026-12-05T19:25:39.922Z",
+      "implementedAt": null,
+      "note": "Primero de tres diseños nuevos para boda y XV años (02 → 01 → 03). Mapeando renderers y catálogo."
+    }
+  }
+}

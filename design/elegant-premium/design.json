@@ -1,0 +1,27 @@
+{
+  "title": "Bodas y XV años — invitación premium con funciones de diseño",
+  "brief": "Las invitaciones de boda y XV años (Arco y foto, Ornamental) se ven simples y sus secciones de funciones (cuenta regresiva, itinerario, mesa de regalos, hospedaje, transmisión, mapas, música, galería, confirmación, libro de firmas, álbum, pase QR) parecen tarjetas de una app, no parte de la invitación. Tres direcciones de diseño, a 390 px, con un interruptor Boda / XV años, donde cada función se diseña con el lenguaje de la invitación.",
+  "artboards": [
+    {
+      "file": "01-editorial-de-lujo.html",
+      "title": "Editorial de lujo",
+      "tradeoff": "Revista de novias: foto a sangre, tipografía grande, secciones numeradas y funciones como bloques editoriales con mucho aire. Se siente cara y moderna; depende de buenas fotos del cliente y alarga el scroll.",
+      "width": 420,
+      "height": 900
+    },
+    {
+      "file": "02-papeleria-en-capas.html",
+      "title": "Papelería en capas",
+      "tradeoff": "La invitación como una suite de papelería física: tarjeta principal y una tarjeta-inserto por función (R.S.V.P., detalles, mapa, hotel, regalos) con sellos, listones y bordes de papel. Muy emotiva y coherente sin fotos; más ornamento que mantener por tema.",
+      "width": 420,
+      "height": 900
+    },
+    {
+      "file": "03-escenas-inmersivas.html",
+      "title": "Escenas inmersivas",
+      "tradeoff": "Cada sección es una escena de pantalla completa con fondo del tema (claro u oscuro), monograma de transición y funciones con más presencia (cuenta regresiva grande, carrusel de galería, línea de tiempo dorada). La más espectacular; exige cuidar el movimiento y el rendimiento en teléfonos.",
+      "width": 420,
+      "height": 900
+    }
+  ]
+}
