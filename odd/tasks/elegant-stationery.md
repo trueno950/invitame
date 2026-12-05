@@ -38,9 +38,10 @@ schemas and parsers (same fields as Arco y foto), so no content migration is nee
 layouts is code and seed only: unregistered keys already disappear from the public catalog; no data migration (not in
 production); local invitations created with them stop rendering.
 
-- T1 — S2, S3, S6, S7: `skin: "stationery"` for every feature section, default unchanged. Route: writer. Commit: —
+- T1 — S2, S3, S6, S7: `skin: "stationery"` for every feature section, default unchanged. Route: writer. Commit: 6c14cd1
 - T2 — S1, S3, S5, S6, S7: stationery layout renderers (web + API registry, chooser metadata, samples, seed with eight
-  themes, omittable families, per-key test suites). Route: writer. Commit: —
+  themes, omittable families, per-key test suites). Route: writer + parent (event facts, placement rows,
+  `stationery.thanks`, lining figures). Commit: 81c487f
 - T3 — S4, S7: remove the wedding and XV «Arco y foto» and «Ornamental» layouts everywhere (keep baptism). Route:
   writer after T2. Commit: —
 - T4 — S5, S7: future sample dates, docs, visual review at 390/1440, e2e, handoff. Route: inline/writer. Commit: —
@@ -61,3 +62,7 @@ production); local invitations created with them stop rendering.
   features, facts, calendarHref, now, locale) and six client islands are pinned by `features-block.test.ts`; the seed
   only creates (no archive path); per-key suites: registry, samples, invitation-render, renderer-placement,
   omittable-section-groups, seed-contract, elegant layout specs; perf fixture uses `xv-arch-01`.
+- L4 — Parent screenshots (390×844, xv-stationery-burgundy-gold and wedding-stationery-champagne): the suite renders
+  well, but insert headings set in a script display font with capitals and tracking are illegible («C O N F I R M A
+  T U…»), the music sleeve is a mostly empty square with the vinyl cut off, and the RSVP chips show both the native
+  radio and the icon. Follow-up T1b fixes them; T3 runs in parallel.
