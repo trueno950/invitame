@@ -345,32 +345,56 @@ real layout.
   markup stays inside the palette and the budget, carries no text or script, repeats no React key, and gets its own
   grain-filter id per render. The I3e pass refined six drawings (dove wing tips, lamb wool tufts, star ray lengths,
   safari palm leaves, carrot contrast, block hills depth) without widening any of those rules.
-- Choosing (T9, T10b; S9, S10): the owner of a new invitation picks the design, then the theme, then the package,
-  one step at a time, following `design/template-chooser-v2/02-paso-a-paso-escritorio.html` and its
-  narrow-screen artboard. Each step is a server URL of the same page with no client script:
-  `?paso=1|2|3&ocasion=<category>&diseno=<componentKey>&tema=<versionId>&paquete=<packageId>`. `resolveChooserStep`
-  (`lib/customer/template-steps.ts`) reads every value against the creator catalog — the finer selection wins, so
-  a version decides its design and its occasion — and a missing, unknown, or stale value never renders an error
-  page: it falls back to the nearest step that still holds. Step 1 shows the occasion's designs in one row, each
-  one a link to its theme step with a live miniature of the real renderer; the occasion is a catalog category
-  that publishes templates, so no name is written in code and no occasion is offered empty. Step 2 shows the
-  chosen design in each of its themes as comparable miniatures beside the large sample of the chosen one, and a
-  design with a single style (the templates of other categories) shows that one style and moves on. Step 3 shows
-  the packages and the create form. The stepper marks the done steps as links back to
-  their own URL with the whole selection kept, and the footer bar repeats «Paso N de 3», the selection
-  (design · theme · package), «Atrás», and the step's primary action; on step 3 that action submits the form,
-  which still posts the published version id. A create the API refuses comes back to step 3 with the same
-  `ocasion`, `diseno`, `tema`, and `paquete` in its URL and the message shown (`?paso=3&…&error=<code>`), so the
-  written-out selection is never lost; the theme and the package are rebuilt from the version id and the
-  package id the form posted, the occasion and the design are re-read against the catalog on arrival, and a
-  tampered value only falls back to the nearest step that still holds (S12). Every miniature is the real,
-  allow-listed renderer rendering one
-  fixed sample per category (`lib/renderers/samples.ts`, photo `public/samples/birthday-mateo.svg`, an original
-  illustration), never a stored screenshot, so a catalog edit shows up in the chooser with no asset to refresh.
-  The sample is drawn at 390 px and scaled down inside a frame with `contain: paint`; the scale on the wrapper is
-  also what makes the renderer's `position: fixed` background layer relative to the frame instead of the page.
-  «Ver completa» opens `/crear/vista/<versionId>`, a public page that renders the same
-  sample at phone width and leads back to the theme step with that version still selected.
+- Choosing (T9, T10b; S9, S10; T3, T4; S1-S7): the owner of a new invitation walks four steps — Ocasión, Diseño,
+  Tema, Plan — following `design/chooser-flow/02-vista-previa-protagonista.html` on a desktop and
+  `03-movil-recorrido-guiado.html` on a phone. Each step is a server URL of the same page with no client script:
+  `?paso=1|2|3|4&ocasion=<category>&diseno=<componentKey>&tema=<versionId>&paquete=<packageId>`, and the old
+  `ocasiones=1` flag is still accepted as the occasion step. `resolveChooserStep` (`lib/customer/template-steps.ts`)
+  reads every value against the creator catalog — the finer selection wins, so a version decides its design and its
+  occasion — and a missing, unknown, or stale value never renders an error page: it falls back to the nearest step that
+  still holds. A change of an earlier choice keeps the later ones that are still valid (S1): the plan is always kept,
+  the design when the new occasion offers the same `componentKey`, and the theme when that design offers the same theme
+  key. Step 1 offers the occasions as pills, one per catalog category that publishes templates, so no name is written
+  in code and no occasion is offered empty. Step 2 shows the occasion's designs, each with a live miniature of the real
+  renderer. Step 3 shows the chosen design in each of its themes as comparable miniatures, and a design with a single
+  style (the templates of other categories) shows that one style and moves on. Step 4 shows the plans, the summary, and
+  the create form. A plan the query does not name is the catalog's default — the featured one — so the flow can always
+  create, and a plan without a price keeps the existing «sin precio» wording. A create the API refuses comes back to
+  step 4 with the same `ocasion`, `diseno`, `tema`, and `paquete` in its URL and the message shown
+  (`?paso=4&…&error=<code>#paso-plan`), so the written-out selection is never lost (S12).
+- One markup, two layouts (S6, S7). On a wide screen the four steps are the accordion of the left column: the open one
+  holds its choices, and a closed one states the value already chosen with a visible «Cambiar» back to its own step. The
+  center column shows the plan switcher — one link per catalog plan in the price ladder, the current one marked, the
+  featured one with «El más elegido» — above the example invitation, and «Abrir a pantalla completa» opens that example
+  as a page of its own. The right column is the summary: the four choices with «Cambiar» each, the price and the
+  duration of the chosen plan, how many features it includes, the host-only features beside the invitation, «Puedes
+  cambiar de plan antes de pagar», «Comparar planes» (a features × plans table with ✓/— and the duration in days, in a
+  native `<details>`), and «Crear mi invitación». On a phone the same four sections are one decision per screen: every
+  closed section is laid out nowhere, the top bar states «Paso N de 4» and «Atrás: <step>», a «Tu elección» summary
+  reopens any choice with «Cambiar», and a fixed bottom bar carries the way back and the step's primary action. The plan
+  step stacks the plans with their duration, their price, and their features, and its last block «Tu invitación» repeats
+  every choice, editable, before the same create action.
+- The example invitation and its plan marks (T2; S5): the center column of the workspace and `/crear/vista/<versionId>`
+  render the real, allow-listed renderer with one fixed sample per category (`lib/renderers/samples.ts`, photo
+  `public/samples/birthday-mateo.svg`, an original illustration) — never a stored screenshot — and with the sample's
+  features, so the visitor sees what the product renders today. Every guest-visible section states in text the plan that
+  includes it («Incluido en Premium»), and with a plan chosen, the sections that plan does not include become a locked
+  card that says «Disponible en <Plan>» and offers «Agregar», a server URL to the plan that grants it
+  (`lib/customer/feature-plans.ts`). The tier of a feature is data, not code: the cheapest active package whose
+  `includedFeatureKeys` holds the key — priced packages first and by ascending price, unpriced ones after every priced
+  one, the catalog's own order for a tie — so a catalog edit moves the marks with no code change. Host-only features —
+  co-hosts, the guest list, the password, the English invitation, the opening animation — are listed beside the
+  invitation in the summary, never inside it. Every miniature is the same renderer drawn at 390 px and scaled down
+  inside a frame with `contain: paint`; the scale on the wrapper is also what makes the renderer's `position: fixed`
+  background layer relative to the frame instead of the page.
+- The full example and its addresses (S2, S3, S4): every design carries a bordered «Ver invitación completa» button and
+  every theme a bordered «Ver completa», each at least 44 px high with an icon and a label, because the owner could not
+  find the old text link. The button opens `/crear/vista/<versionId>` with the whole choice in its query, so the page
+  states the plan it shows and offers both ways out: «Cerrar y volver» returns to `/crear` with the same occasion,
+  design, theme, plan, and the fragment of the step the visitor came from (`#paso-tema`), and «Usar este tema» keeps the
+  design and the theme on screen and advances to `paso=4#paso-plan`, never back to choosing. The plan switcher stays in
+  the full view too, so comparing plans never loses the place, and a version that names nothing, is retired, or is
+  refused by its renderer answers a friendly notice with the same way back.
 - Samples: one fixed sample per category, and a renderer that refuses it (a drifted configuration, a category
   without a sample, an unregistered key) only loses its miniature. `samples.test.ts` proves the birthday sample
   passes every registered renderer's own props parser, for every theme.
@@ -402,7 +426,7 @@ formal baptism.
 - The six keys are registered in the web registry and the public props checks, expose ceremony and reception as
   event facts (with «Boda de <uno> y <dos>» as the wedding title), and preview their category's fixed sample. In the
   chooser, XV años and weddings group «Arco y foto» and «Ornamental»; baptism groups «Clásica», «Arco y foto», and
-  «Ornamental», each with its theme switches.
+  «Ornamental», each design offering its own themes on the theme step (step 3).
 - XV años and wedding fields have Spanish labels and short editor sections; lists are multi-line text with one name
   per line, times are time inputs, and optional fields say «(opcional)». There is no client script, and decoration
   never sits behind text.
@@ -525,10 +549,12 @@ plain text. The customer «Rosa y vino» theme stays; the invitation pages simpl
 - List: the drafts are a card grid (`sm:grid-cols-2 xl:grid-cols-3`) with the status badge, the public slug, the
   creation date, and «Editar»; «Nueva invitación» is the header action, and an empty account sees the empty state
   in one small panel.
-- Create: the chooser is the three-step flow («Paso a paso») described in
-  [Guest invitation themes](#guest-invitation-themes). Every choice is a link to a step URL, so it works from the
-  keyboard and needs no JavaScript; the create form posts the published version id and the chosen package, and the
-  package card shows its price in force.
+- Create: the chooser is the four-step workspace («Paso a paso») described in
+  [Guest invitation themes](#guest-invitation-themes) — Ocasión, Diseño, Tema, Plan — one workspace on a desktop and one
+  decision per screen on a phone, with the example invitation in the middle marked with the plan that includes each of
+  its sections. Every choice is a link to a step URL, so it works from the keyboard and needs no JavaScript; the create
+  form posts the published version id and the chosen plan, and each plan states its price in force, its duration in
+  days, and the features it includes.
 - Detail: two columns from `lg` up. The form takes two thirds and its fields are grouped into the short sections
   `contentSections` derives from the property names: «Festejado» (`celebrantName`, `age`), «Cuándo» (`date`,
   `time`), «Dónde» (`location`, `address`), «Contenido» (`mainPhoto`, `message`), and one last «Otros datos» group

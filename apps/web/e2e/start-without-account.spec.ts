@@ -1,17 +1,13 @@
 import type { Page } from "@playwright/test";
 
-import {
-  COLLABORATOR_COPY,
-  INVITATION_COPY,
-  SAVE_CHOICE_COPY,
-  SIGN_IN_COPY,
-} from "../lib/customer/copy.ts";
+import { COLLABORATOR_COPY, SAVE_CHOICE_COPY, SIGN_IN_COPY } from "../lib/customer/copy.ts";
 import { CREATE_INVITATION } from "../lib/landing/copy.ts";
 import { expect, sessionCookie, test } from "./support/customer.ts";
 import {
   chooseFirstDesign,
   chooseFirstTheme,
   chooseOccasion,
+  choosePlan,
   continueToPackageStep,
 } from "./support/invitation-fixture.ts";
 import { receiveSignInCode } from "./support/mailpit.ts";
@@ -24,12 +20,12 @@ import { receiveSignInCode } from "./support/mailpit.ts";
 const DRAFT_URL = /\/cuenta\/invitaciones\/([0-9a-f-]{36})/;
 const ACTION_TIMEOUT_MS = 30_000;
 /**
- * «Basic» is not the step's preselected package, and it is the one package without co-hosts, so the co-hosts page
- * proves the draft holds the package the visitor chose.
+ * «Basic» is not the plan the flow preselects (the catalog's featured one is), and it is the one package without
+ * co-hosts, so the co-hosts page proves the draft holds the plan the visitor chose.
  */
 const CHOSEN_PACKAGE = "Basic";
 
-/** From the landing to the package step, signed out, with the seed's «Basic» package chosen. */
+/** From the landing to the plan step, signed out, with the seed's «Basic» package chosen. */
 async function chooseSignedOut(page: Page): Promise<void> {
   // The landing's links are Next.js links: a click while React is still hydrating the page can be dropped, and a person
   // simply clicks again. The journey waits for the page to settle so it tests the chooser, not that race.
@@ -41,13 +37,7 @@ async function chooseSignedOut(page: Page): Promise<void> {
   await chooseFirstDesign(page);
   await chooseFirstTheme(page);
   await continueToPackageStep(page);
-
-  const chosen = page
-    .getByRole("list", { name: INVITATION_COPY.packageLabel })
-    .getByRole("link")
-    .filter({ hasText: CHOSEN_PACKAGE });
-  await chosen.click();
-  await expect(chosen).toHaveAttribute("aria-current", "true");
+  await choosePlan(page, CHOSEN_PACKAGE);
 }
 
 test.describe("start without an account", () => {
@@ -56,7 +46,7 @@ test.describe("start without an account", () => {
   // navigates. Reduced motion makes that scroll instant, so each click hits the control it names.
   test.use({ reducedMotion: "reduce" });
 
-  // Each journey walks the landing, three chooser steps, and the dialog, every one a server round trip.
+  // Each journey walks the landing, all four chooser steps, and the dialog, every one a server round trip.
   test.slow();
 
   test("chooses signed out, saves with an email code, and lands in the editor of the chosen draft (S2, S4)", async ({

@@ -10,7 +10,7 @@ import { EDGE_CLIENT_IP_HEADER, WEB_ORIGIN } from "./environment.ts";
  * draft whose content is complete enough for the API's readiness rule to publish it. Building them here keeps every spec
  * about the behavior it pins instead of about the chooser, and keeps each test's data its own. The chooser navigation
  * itself is exported too, because the older journeys (`e2e/invitations.spec.ts`, `e2e/public-invitation.spec.ts`) walk
- * the same steps to reach their own draft.
+ * the same four steps to reach their own draft.
  *
  * Nothing here reaches the API directly: the invitation is created and published through the production editor in the
  * browser, exactly like an owner would, so the seed's catalog and the package gating are part of what the tests prove.
@@ -118,9 +118,10 @@ const NO_CATALOG =
   "the e2e database has no published template; seed the catalog with `pnpm db:seed`";
 
 /**
- * The chooser's first step, which is where `/crear` opens: with no occasion in the query the page
- * offers the occasion picker and no design row exists yet (T10b; S10). Choosing the occasion is the first thing every
- * journey that needs a draft does, so it lives here instead of in each spec.
+ * The chooser's first step, which is where `/crear` opens: with no occasion in the query the page offers the occasion
+ * picker and no design exists yet (T10b; S10; S1). Choosing the occasion is the first thing every journey that needs a
+ * draft does, so it lives here instead of in each spec. The choice is step 1 of the four-step flow and it advances to
+ * step 2, where the occasion's designs are (S1, S6).
  */
 export async function chooseOccasion(page: Page): Promise<void> {
   const occasions = page
@@ -129,22 +130,22 @@ export async function chooseOccasion(page: Page): Promise<void> {
 
   await expect(occasions, NO_CATALOG).not.toHaveCount(0);
   await occasions.filter({ hasText: FIXTURE_OCCASION }).click();
-  await expect(page).toHaveURL(/[?&]paso=1/);
+  await expect(page).toHaveURL(/[?&]paso=2/);
 }
 
-/** The chooser's step 1 to 2: the first design the chosen occasion publishes. */
+/** The chooser's step 2 to 3: the first design the chosen occasion publishes (S6). */
 export async function chooseFirstDesign(page: Page): Promise<void> {
   await page
     .getByRole("list", { name: INVITATION_COPY.templateLabel })
     .getByRole("link")
     .first()
     .click();
-  await expect(page).toHaveURL(/[?&]paso=2/);
+  await expect(page).toHaveURL(/[?&]paso=3/);
 }
 
 /**
  * The first theme of the chosen design. A theme tile reloads its own step with that theme selected in the query, so a
- * journey stays on step 2; the footer bar's «Continuar» (`continueToPackageStep`) is the one way to the package step.
+ * journey stays on step 3; the step's «Continuar» (`continueToPackageStep`) is the one way to the plan step.
  */
 export async function chooseFirstTheme(page: Page): Promise<void> {
   await page
@@ -152,14 +153,52 @@ export async function chooseFirstTheme(page: Page): Promise<void> {
     .getByRole("link")
     .first()
     .click();
-  await expect(page).toHaveURL(/[?&]paso=2/);
+  await expect(page).toHaveURL(/[?&]paso=3/);
   await expect(page).toHaveURL(/[?&]tema=/);
 }
 
-/** The chooser's step 2 to 3: the footer bar's «Continuar», which shows the packages and the create form. */
+/**
+ * The chooser's step 3 to 4: the way on to the plans, the summary, and the create form. The phone flow keeps a
+ * «Continuar» in its fixed bottom bar; the desktop workspace ends its summary column in the create action as soon as a
+ * plan is in force (the catalog's default one counts), so there the plan step's own «Cambiar» is the visible way on.
+ * Both are server URLs that keep the whole selection, so a journey takes whichever one its width shows.
+ */
 export async function continueToPackageStep(page: Page): Promise<void> {
-  await page.getByRole("link", { name: INVITATION_COPY.continueStep }).click();
-  await expect(page).toHaveURL(/[?&]paso=3/);
+  const forward = page.getByRole("link", { name: INVITATION_COPY.continueStep });
+  const planStep = page
+    .locator('section[data-step="4"]')
+    .getByRole("link", { name: new RegExp(`^${INVITATION_COPY.change}\\b`, "u") });
+
+  if (await forward.isVisible()) {
+    await forward.click();
+  } else {
+    await planStep.click();
+  }
+  await expect(page).toHaveURL(/[?&]paso=4/);
+}
+
+/**
+ * The plans of the plan step, in the catalog's ladder: each one is a link to the plan step with that plan in the query
+ * (S6, S7). The desktop workspace also shows the same plans in the switcher above the example invitation, so a plan is
+ * always read from the step the create form follows, never from every «Plan» list of the page at once.
+ */
+export function planChoices(page: Page): Locator {
+  return page
+    .locator('section[data-step="4"]')
+    .getByRole("list", { name: INVITATION_COPY.packageLabel })
+    .getByRole("link");
+}
+
+/**
+ * Chooses one plan on the plan step by the name the seed gives it («Basic», «Premium», «Deluxe»), and waits for the step
+ * to reload with that plan marked as the chosen one (S6, S8). The plan travels in the address, so the reload is the
+ * proof: the create form below posts the id the page resolved from the catalog.
+ */
+export async function choosePlan(page: Page, packageName: string): Promise<void> {
+  const chosen = planChoices(page).filter({ hasText: packageName });
+
+  await chosen.click();
+  await expect(chosen).toHaveAttribute("aria-current", "true");
 }
 
 /**
@@ -173,8 +212,8 @@ export async function createPublishedInvitation(
 ): Promise<PublishedInvitation> {
   await page.goto("/crear");
 
-  // The chooser's three steps: the occasion and its designs, the theme, then the package and the create form (T10b;
-  // S10). The first visit offers the occasions only, so one is chosen before the design row exists.
+  // The chooser's four steps: the occasion, its designs, the theme, then the plan and the create form (T10b; S10; S1).
+  // The first visit offers the occasions only, so one is chosen before the design row exists.
   await chooseOccasion(page);
   await chooseFirstDesign(page);
   await chooseFirstTheme(page);
@@ -182,10 +221,7 @@ export async function createPublishedInvitation(
 
   // The package decides which guest features exist at all (L3.2, L18.5, L19.4), and choosing one is a server URL: the
   // step reloads with the choice selected and the create form posts the id the page resolved from the catalog.
-  const packages = page.getByRole("list", { name: INVITATION_COPY.packageLabel }).getByRole("link");
-  const chosen = packages.filter({ hasText: input.packageName });
-  await chosen.click();
-  await expect(chosen).toHaveAttribute("aria-current", "true");
+  await choosePlan(page, input.packageName);
   await page.getByRole("button", { name: INVITATION_COPY.createSubmit }).click();
   await expect(page).toHaveURL(DRAFT_URL, { timeout: ACTION_TIMEOUT_MS });
 

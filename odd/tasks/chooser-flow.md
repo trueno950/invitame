@@ -55,11 +55,11 @@ Invitación en inglés, Animación de apertura) are listed beside the invitation
 - T2 — S5, S9: sample features for every occasion, preview marks (badge / locked card with unlock link) in
   `InvitationFeaturesBlock`, data-driven feature→plan tiers. Route: writer. Commit: d3dc6a8
 - T3 — S1, S3, S4, S9: chooser state for 4 steps (occasion inside the flow, keep valid choices on change, full-query
-  preview address, close/advance addresses, default plan). Route: writer + parent fix in `invitations.ts`. Commit: with T4
+  preview address, close/advance addresses, default plan). Route: writer + parent fix in `invitations.ts`. Commit: 142cca4
 - T4 — S2, S3, S4, S6, S7, S8: `/crear` workspace and phone flow, `/crear/vista` with marks, close and advance;
-  structural tests. Route: writer (context backstop). Commit: —
+  structural tests. Route: writer (context backstop) + parent polish (theme tile alignment). Commit: 142cca4
 - T5 — S8, S9: e2e journey and helpers, docs (`docs/design/theme.md`, quality gates, runbooks), full checks.
-  Route: inline. Commit: —
+  Route: writer (context backstop). Commit: see L5
 
 ## Log
 
@@ -81,3 +81,7 @@ Invitación en inglés, Animación de apertura) are listed beside the invitation
 - L4 — Commits so far: 0d8d645 (design directions + design system resync), 1ec7cc6 (T1), d3dc6a8 (T2). Slice
   boundary: the branch passes ~7.9k authored lines, mostly the three self-contained artboards (~5.9k); the code slices
   are T1 (API + parser), T2 (preview marks + samples), T3+T4 (chooser state + page).
+- L5 — T5 verified: e2e 43/43 at CI parallelism (`--workers=2`), new `e2e/chooser-flow.spec.ts` 4/4; one flaky
+  co-hosts autosave wait under 8 workers passed serially. docs:check, format, lint, typecheck, test (api 2574, web
+  2870) and build pass. Known UX notes: on desktop the theme step offers «Crear mi invitación» directly (the plan is
+  chosen in the switcher above the example), and the switcher and the plan step share the list name «Plan».
