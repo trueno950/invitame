@@ -112,3 +112,11 @@ Invitación en inglés, Animación de apertura) are listed beside the invitation
   `[1, 2, 3, 4]`, from 9696a92) — the correction could not run on a detached historical commit. Its WARNING (a design
   without themes would get a «Ver invitación completa» link to an empty version id) and the «Vista previa en vivo»
   caption floating outside the frame were fixed in the follow-up commit.
+- L10 — Owner: «reintenta». Retried the sections review twice: f334505 alone (abandoned as operator_disposition after
+  the reviewer flagged that the desktop action bar is hidden while the pages, changed in the next commit, still used
+  it) and 9696a92..a6805e7 (sections + pages together). Both reviewers raised the same BLOCKER — «ChooserStep only has
+  steps 1-3» — and the refuter upheld it; the review then stopped at `corrupted_or_unverifiable_authority` (no
+  correction route on a detached historical commit). Evidence it is false: `git show 9696a92:apps/web/lib/customer/
+  template-steps.ts` declares `CHOOSER_STEPS = [1, 2, 3, 4]`; at a6805e7 `tsc --noEmit` exits 0 and
+  `chooser-view.test.ts` passes 17/17. The reviewer only sees changed paths, not that unchanged file. Its WARNING
+  (missing origin shown as «not found» on /crear/vista) remains a follow-up.
