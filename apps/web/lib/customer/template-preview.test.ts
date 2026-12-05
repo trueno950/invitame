@@ -315,6 +315,8 @@ type ElegantKey =
   | "wedding-stationery-01"
   | "xv-editorial-01"
   | "wedding-editorial-01"
+  | "xv-scenes-01"
+  | "wedding-scenes-01"
   | "baptism-arch-01"
   | "baptism-ornamental-01";
 
@@ -334,8 +336,9 @@ function elegantSeed(
 }
 
 /**
- * The elegant layouts the catalog publishes (T2, T3; S4): «Papelería en capas» and «Editorial de lujo» for
- * weddings and XV años, and the two directions baptism keeps next to its themed layout.
+ * The elegant layouts the catalog publishes (T2, T3; S4): «Papelería en capas», «Editorial de lujo» and
+ * «Escenas inmersivas» for weddings and XV años, and the two directions baptism keeps next to its themed
+ * layout.
  */
 const ELEGANT_LAYOUTS: ReadonlyArray<{
   componentKey: ElegantKey;
@@ -356,6 +359,8 @@ const ELEGANT_LAYOUTS: ReadonlyArray<{
     title: "Editorial de lujo",
     category: WEDDING_CATEGORY,
   },
+  { componentKey: "xv-scenes-01", title: "Escenas inmersivas", category: QUINCEANERA_CATEGORY },
+  { componentKey: "wedding-scenes-01", title: "Escenas inmersivas", category: WEDDING_CATEGORY },
 ];
 
 /** The themed baptism templates, next to the two elegant directions of the same category. */

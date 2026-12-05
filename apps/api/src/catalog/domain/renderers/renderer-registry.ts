@@ -27,11 +27,13 @@ import {
   WEDDING_EDITORIAL_COMPONENT_KEY,
   weddingEditorialRenderer,
 } from "./wedding-editorial-01.renderer";
+import { WEDDING_SCENES_COMPONENT_KEY, weddingScenesRenderer } from "./wedding-scenes-01.renderer";
 import {
   WEDDING_STATIONERY_COMPONENT_KEY,
   weddingStationeryRenderer,
 } from "./wedding-stationery-01.renderer";
 import { XV_EDITORIAL_COMPONENT_KEY, xvEditorialRenderer } from "./xv-editorial-01.renderer";
+import { XV_SCENES_COMPONENT_KEY, xvScenesRenderer } from "./xv-scenes-01.renderer";
 import { XV_STATIONERY_COMPONENT_KEY, xvStationeryRenderer } from "./xv-stationery-01.renderer";
 
 const RENDERERS: ReadonlyMap<string, RendererContract> = new Map([
@@ -42,10 +44,13 @@ const RENDERERS: ReadonlyMap<string, RendererContract> = new Map([
   [BAPTISM_CLASSIC_COMPONENT_KEY, baptismClassicRenderer],
   [BAPTISM_ARCH_COMPONENT_KEY, baptismArchRenderer],
   [BAPTISM_ORNAMENTAL_COMPONENT_KEY, baptismOrnamentalRenderer],
-  // «Papelería en capas» (T2; S1) and «Editorial de lujo» (T2, `odd/tasks/elegant-editorial.md`) are the two
-  // premium directions the catalog offers for weddings and XV años: a suite of paper and a magazine spread, over
-  // the same eight themes and the same content contract of their occasion, so no published version's schema
-  // changed when the second direction was added.
+  // «Papelería en capas» (T2; S1), «Editorial de lujo» (T2, `odd/tasks/elegant-editorial.md`) and «Escenas
+  // inmersivas» (T2, `odd/tasks/elegant-scenes.md`) are the premium directions the catalog offers for weddings
+  // and XV años: a suite of paper, a magazine spread, and a sequence of scenes, over the same eight themes and
+  // the same content contract of their occasion, so no published version's schema changed when a direction was
+  // added.
+  [XV_SCENES_COMPONENT_KEY, xvScenesRenderer],
+  [WEDDING_SCENES_COMPONENT_KEY, weddingScenesRenderer],
   [XV_EDITORIAL_COMPONENT_KEY, xvEditorialRenderer],
   [WEDDING_EDITORIAL_COMPONENT_KEY, weddingEditorialRenderer],
   [XV_STATIONERY_COMPONENT_KEY, xvStationeryRenderer],

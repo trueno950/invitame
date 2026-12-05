@@ -5,6 +5,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { InvitationFeaturesBlock } from "../../app/_components/invitation-features/invitation-features-block.ts";
 import { WeddingEditorialRenderer } from "../../app/_components/renderers/wedding-editorial-01/wedding-editorial-renderer.ts";
+import { WeddingScenesRenderer } from "../../app/_components/renderers/wedding-scenes-01/wedding-scenes-renderer.ts";
 import { XVStationeryRenderer } from "../../app/_components/renderers/xv-stationery-01/xv-stationery-renderer.ts";
 import { eventFactsFor } from "../invitation-features/event-facts.ts";
 import { FEATURE_SECTION_IDS } from "../invitation-features/invitation-features.ts";
@@ -255,6 +256,40 @@ describe("the sample with the plan marks of the chooser (S5)", () => {
       ],
     );
     assert.match(html, /data-feature="countdown"/);
+  });
+
+  it("renders the scenes example with the scenes layout's own scenes (T2; S1)", () => {
+    const sample = sampleFeaturesFor("wedding", ORIGIN, "wedding-scenes-01");
+    const content = sampleContentFor("wedding", ORIGIN);
+
+    assert.ok(sample !== undefined);
+    assert.deepEqual(sample.facts, eventFactsFor("wedding-scenes-01", content));
+
+    const html = renderToStaticMarkup(
+      createElement(WeddingScenesRenderer, {
+        configuration: { componentKey: "wedding-scenes-01", theme: ELEGANT_THEMES[0] },
+        content,
+        features: sample.features,
+      }),
+    );
+
+    assert.deepEqual(
+      [...html.matchAll(/data-inv-scene="([^"]+)"/g)].map((match) => match[1]),
+      [
+        "opening",
+        "hero",
+        "message",
+        "family",
+        "celebration",
+        "details",
+        "gifts",
+        "features",
+        "rsvp",
+        "closing",
+      ],
+    );
+    assert.match(html, /data-feature="countdown"/);
+    assert.match(html, /data-skin="scenes"/);
   });
 
   it("reaches the invitation through a themed renderer with no code change", () => {
