@@ -51,13 +51,13 @@ package whose `includedFeatureKeys` holds it. The preview marks travel inside `I
 passes them through untouched. Host-only features (Coanfitriones, Lista de invitados, Invitación con contraseña,
 Invitación en inglés, Animación de apertura) are listed beside the invitation, not inside it.
 
-- T1 — S6: public chooser packages carry `durationDays` (API projection + web parser). Route: inline. Commit: —
+- T1 — S6: public chooser packages carry `durationDays` (API projection + web parser). Route: writer (context backstop). Commit: 1ec7cc6
 - T2 — S5, S9: sample features for every occasion, preview marks (badge / locked card with unlock link) in
-  `InvitationFeaturesBlock`, data-driven feature→plan tiers. Route: writer. Commit: —
+  `InvitationFeaturesBlock`, data-driven feature→plan tiers. Route: writer. Commit: d3dc6a8
 - T3 — S1, S3, S4, S9: chooser state for 4 steps (occasion inside the flow, keep valid choices on change, full-query
-  preview address, close/advance addresses, default plan). Route: writer. Commit: —
+  preview address, close/advance addresses, default plan). Route: writer + parent fix in `invitations.ts`. Commit: with T4
 - T4 — S2, S3, S4, S6, S7, S8: `/crear` workspace and phone flow, `/crear/vista` with marks, close and advance;
-  structural tests. Route: inline. Commit: —
+  structural tests. Route: writer (context backstop). Commit: —
 - T5 — S8, S9: e2e journey and helpers, docs (`docs/design/theme.md`, quality gates, runbooks), full checks.
   Route: inline. Commit: —
 
@@ -78,3 +78,6 @@ Invitación en inglés, Animación de apertura) are listed beside the invitation
   `InvitationFeaturesBlock` sections are keyed (`countdown`, `itinerary`, `gift-registry`, `lodging`, `livestream`,
   `map`, `calendar`, `whatsapp`, `music`, `gallery`, `rsvp`, `pass`, `guestAlbum`, `guestbook`); the chooser package
   payload has no duration; tests run with `node --test` and Playwright.
+- L4 — Commits so far: 0d8d645 (design directions + design system resync), 1ec7cc6 (T1), d3dc6a8 (T2). Slice
+  boundary: the branch passes ~7.9k authored lines, mostly the three self-contained artboards (~5.9k); the code slices
+  are T1 (API + parser), T2 (preview marks + samples), T3+T4 (chooser state + page).
