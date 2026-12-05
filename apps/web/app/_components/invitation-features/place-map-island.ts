@@ -4,6 +4,7 @@ import { createElement, useEffect, useRef, useState } from "react";
 
 import { guestFormats, guestText } from "../../../lib/i18n/guest-texts.ts";
 import type { Locale } from "../../../lib/i18n/locale.ts";
+import { type FeatureSkin, STATIONERY_MAP } from "./stationery-skin.ts";
 
 /**
  * The map of the celebration on a guest page (S1, S2, S3). A guest who never scrolls this far never downloads it:
@@ -70,10 +71,13 @@ function textAlternative(places: readonly MapMarker[], locale: Locale): string {
 export function PlaceMapIsland({
   places,
   locale,
+  skin,
 }: {
   readonly places: readonly MapMarker[];
   /** The locale the page renders (F14; L19.2): the box's alternative text follows it, the map itself does not. */
   readonly locale: Locale;
+  /** The presentation skin the layout asked for (S2): the scalloped insert of the stationery line, or today's box. */
+  readonly skin?: FeatureSkin;
 }) {
   const canvas = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
@@ -191,14 +195,26 @@ export function PlaceMapIsland({
   // The box of the map holds the canvas and nothing else: its height is reserved from the first paint, and the
   // attribution sits below it, outside the clip, so it is always readable (S2). A box whose engine could not be
   // loaded keeps its canvas mounted for a later attempt, but the panel is no longer shown and it credits no tiles it
-  // never received: the «Cómo llegar» links are the whole map for that guest.
+  // never received: the «Cómo llegar» links are the whole map for that guest. The stationery line asks for the same
+  // box under the scalloped edge of its artboard, drawn with a mask and no extra element.
+  const stationery = skin === "stationery";
+  const box = stationery ? STATIONERY_MAP.box : BOX;
+
   return createElement(
     "div",
-    { "data-place-map": "", className: WRAPPER },
+    {
+      "data-place-map": "",
+      ...(stationery ? { "data-scallop": "" } : {}),
+      className: stationery ? STATIONERY_MAP.wrapper : WRAPPER,
+    },
     // The canvas is decorative: the links beside it and the line below are what a guest reads.
     createElement(
       "div",
-      { "aria-hidden": "true", className: unavailable ? `${BOX} hidden` : BOX },
+      {
+        "aria-hidden": "true",
+        className: unavailable ? `${box} hidden` : box,
+        ...(stationery ? { style: STATIONERY_MAP.boxStyle } : {}),
+      },
       createElement("div", { className: CANVAS, ref: canvas }),
     ),
     ...(unavailable
@@ -211,7 +227,10 @@ export function PlaceMapIsland({
           ),
           createElement(
             "p",
-            { className: ATTRIBUTION, key: "attribution" },
+            {
+              className: stationery ? STATIONERY_MAP.attribution : ATTRIBUTION,
+              key: "attribution",
+            },
             guestText(locale, "map.attribution"),
           ),
         ]),

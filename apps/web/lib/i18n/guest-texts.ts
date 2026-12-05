@@ -208,6 +208,26 @@ export const SPANISH_GUEST_TEXTS = {
   // The envelope of the opening animation (F10; L14.2).
   "opening.tap": "Toca para abrir",
 
+  // The stationery skin of the shared block (S2): the small tab each insert hangs above its card, and the warm pair of
+  // answers of its reply card. They are words of this presentation only, so no other layout reads them.
+  "skin.tab.countdown": "Faltan",
+  "skin.tab.itinerary": "Programa",
+  "skin.tab.giftRegistry": "Regalos",
+  "skin.tab.lodging": "Hospedaje",
+  "skin.tab.livestream": "En vivo",
+  "skin.tab.map": "Mapa",
+  "skin.tab.calendar": "Agenda",
+  "skin.tab.whatsapp": "Contacto",
+  "skin.tab.music": "Música",
+  "skin.tab.gallery": "Fotos",
+  "skin.tab.guest": "Tus lugares",
+  "skin.tab.rsvp": "R.S.V.P.",
+  "skin.tab.pass": "Acceso",
+  "skin.tab.album": "Álbum",
+  "skin.tab.guestbook": "Firmas",
+  "skin.attendingYes": "Acepta con gusto",
+  "skin.attendingNo": "Declina con pesar",
+
   // The label the fixed parts of the celebration carry, and the footer credit (A8).
   "event.place": "Lugar",
   "event.ceremony": "Ceremonia",
@@ -381,6 +401,24 @@ export const ENGLISH_GUEST_TEXTS: Readonly<Record<GuestTextKey, string>> = {
   "lock.writeRefused": "This invitation asks for a password. Open it again to enter it.",
 
   "opening.tap": "Tap to open",
+
+  "skin.tab.countdown": "To go",
+  "skin.tab.itinerary": "Programme",
+  "skin.tab.giftRegistry": "Gifts",
+  "skin.tab.lodging": "Where to stay",
+  "skin.tab.livestream": "Live",
+  "skin.tab.map": "Map",
+  "skin.tab.calendar": "Calendar",
+  "skin.tab.whatsapp": "Contact",
+  "skin.tab.music": "Music",
+  "skin.tab.gallery": "Photos",
+  "skin.tab.guest": "Your seats",
+  "skin.tab.rsvp": "R.S.V.P.",
+  "skin.tab.pass": "Pass",
+  "skin.tab.album": "Album",
+  "skin.tab.guestbook": "Signatures",
+  "skin.attendingYes": "Joyfully accepts",
+  "skin.attendingNo": "Regretfully declines",
 
   "event.place": "Venue",
   "event.ceremony": "Ceremony",

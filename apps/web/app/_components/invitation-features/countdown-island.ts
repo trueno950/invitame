@@ -5,6 +5,7 @@ import { createElement, type ReactElement, useEffect, useState } from "react";
 import type { Locale } from "../../../lib/i18n/locale.ts";
 import { type CountdownParts, countdownParts } from "../../../lib/invitation-features/countdown.ts";
 import { countdownMarkup } from "./countdown-markup.ts";
+import type { FeatureSkin } from "./stationery-skin.ts";
 
 /**
  * The countdown island (S3, S4): the only client component of a guest invitation. It receives the parts the
@@ -27,6 +28,8 @@ export interface CountdownIslandProps {
   readonly initial: CountdownParts;
   /** The locale the page renders (F14; L19.2): the units and the accessible name follow it, the numbers do not. */
   readonly locale: Locale;
+  /** The presentation skin the layout asked for (S2): the designed cells of the stationery line, or today's look. */
+  readonly skin?: FeatureSkin;
 }
 
 export function CountdownIsland({
@@ -34,6 +37,7 @@ export function CountdownIsland({
   timeZone,
   initial,
   locale,
+  skin,
 }: CountdownIslandProps): ReactElement {
   const [parts, setParts] = useState<CountdownParts>(initial);
 
@@ -51,6 +55,6 @@ export function CountdownIsland({
   return createElement(
     "div",
     { "data-countdown-target": targetAt, "data-countdown-zone": timeZone },
-    countdownMarkup(parts, locale),
+    countdownMarkup(parts, locale, skin),
   );
 }
