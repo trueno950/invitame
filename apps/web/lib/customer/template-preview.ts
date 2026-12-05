@@ -7,6 +7,13 @@ import {
   themedLayoutTheme,
 } from "../renderers/themed-layouts.ts";
 import type { CreatorTemplate } from "../server/invitations-api.ts";
+import {
+  DESIGN_PARAM,
+  OCCASION_PARAM,
+  PACKAGE_PARAM,
+  STEP_PARAM,
+  THEME_PARAM,
+} from "./invitations.ts";
 
 /**
  * The cards the «Paso a paso» chooser is built from (T9; S9, S10, T7c; S13). A themed layout is one design
@@ -29,9 +36,41 @@ export const PREVIEW_PATHS = {
   preview: (versionId: string) => `/crear/vista/${encodeURIComponent(versionId)}`,
 } as const;
 
-/** The full sample preview of a version, for the «Ver completa» link of its switch. */
-export function previewPath(versionId: string): string {
-  return PREVIEW_PATHS.preview(versionId);
+/**
+ * What the full preview keeps of the chooser's choice (T3; S3, S4): the occasion, the design, the plan, and the
+ * step the visitor came from, plus the version on screen as `tema`. It is a structural type, so the chooser's
+ * own selection satisfies it without this module importing the state helpers.
+ */
+export interface PreviewSelection {
+  readonly occasion?: { readonly key: string } | undefined;
+  readonly design?: { readonly componentKey: string } | undefined;
+  readonly package?: { readonly value: string } | undefined;
+  readonly step?: number | undefined;
+}
+
+/**
+ * The full sample preview of a version, with the whole choice in its query, so closing it returns to the same
+ * place and its main action can advance to the plan (T3; S3, S4). The same address serves a signed-in customer
+ * and a visitor without a session: the preview page only changes its header, never its links.
+ */
+export function previewPath(selection: PreviewSelection, versionId: string): string {
+  const parameters = new URLSearchParams();
+
+  if (selection.occasion !== undefined) {
+    parameters.set(OCCASION_PARAM, selection.occasion.key);
+  }
+  if (selection.design !== undefined) {
+    parameters.set(DESIGN_PARAM, selection.design.componentKey);
+  }
+  // The version on screen is the theme, whether the visitor arrived from the theme step or from a plan switch.
+  parameters.set(THEME_PARAM, versionId);
+  if (selection.package !== undefined) {
+    parameters.set(PACKAGE_PARAM, selection.package.value);
+  }
+  if (selection.step !== undefined) {
+    parameters.set(STEP_PARAM, String(selection.step));
+  }
+  return `${PREVIEW_PATHS.preview(versionId)}?${parameters.toString()}`;
 }
 
 /** One theme of a themed design, and the published version it selects. */
@@ -40,6 +79,11 @@ export interface ThemeOptionView {
   versionId: string;
   /** The theme's neutral Spanish display name, read from the version's own configuration. */
   label: string;
+  /**
+   * The theme key inside the version's own configuration, so a change of design or occasion can keep the same
+   * theme when the next option offers it (T3; S1).
+   */
+  theme: string;
   /** The renderer props of the fixed sample, so the switch can change the miniature. */
   sample: SampleInvitation;
 }
@@ -195,6 +239,7 @@ export function templateChoiceCards(
             .map((member) => ({
               versionId: member.template.publishedVersion.id,
               label: themedLayoutTheme(entry.layout, member.theme)?.displayName ?? member.theme,
+              theme: member.theme,
               sample: member.sample,
             })),
         },

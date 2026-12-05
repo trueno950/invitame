@@ -10,27 +10,39 @@ import {
   THEMED_LAYOUT_KEYS,
 } from "../renderers/birthday-themes.ts";
 import type { CreatorPackage, CreatorTemplate } from "../server/invitations-api.ts";
+import { INVITATION_COPY, SAVE_CHOICE_COPY } from "./copy.ts";
 import { type ChoiceCard, packageChoices } from "./invitations.ts";
-import { templateChoiceCards } from "./template-preview.ts";
+import { previewPath, templateChoiceCards } from "./template-preview.ts";
 import {
   backHref,
+  CHOOSER_STEP_COUNT,
+  CHOOSER_STEPS,
   type ChooserQuery,
   type ChooserState,
   chooserAddress,
   chooserOccasions,
   continueHref,
+  designHref,
   DESIGN_PARAM,
   draftChoice,
   OCCASION_PARAM,
+  occasionHref,
   PACKAGE_PARAM,
+  planHref,
   previewAddress,
+  previewAdvanceHref,
+  previewCloseHref,
+  previewPlanHref,
   resolveChooserStep,
   STEP_PARAM,
   selectionSummary,
   chosenFacts,
   stepHref,
   THEME_PARAM,
+  themeHref,
   themeStepPath,
+  type OccasionChoice,
+  type StyleChoice,
 } from "./template-steps.ts";
 
 // The «Paso a paso» template chooser (T10b; S9, S10). Every step is a server URL with no client script:
@@ -114,6 +126,7 @@ function packagesFixture(): ChoiceCard[] {
       description: "Una selección inicial para empezar a planificar.",
       currentPrice: { amountMinor: 10000, currency: "MXN" },
       includedFeatureKeys: [],
+      durationDays: 30,
     },
     {
       id: "3f0b8a1e-6f3d-4c56-9a10-000000000002",
@@ -122,6 +135,7 @@ function packagesFixture(): ChoiceCard[] {
       description: "El catálogo más amplio para celebraciones con más necesidades.",
       currentPrice: { amountMinor: 20000, currency: "MXN" },
       includedFeatureKeys: [],
+      durationDays: 180,
     },
     {
       id: "3f0b8a1e-6f3d-4c56-9a10-000000000003",
@@ -130,6 +144,7 @@ function packagesFixture(): ChoiceCard[] {
       description: "Más recursos para una experiencia visual completa.",
       currentPrice: { amountMinor: 30000, currency: "MXN" },
       includedFeatureKeys: [],
+      durationDays: 90,
     },
   ];
 
@@ -233,20 +248,24 @@ describe("chooserOccasions", () => {
 });
 
 describe("resolveChooserStep", () => {
-  it("opens on step 1 with the first occasion and the first package, and nothing chosen", () => {
+  it("opens on the occasion step with the first occasion and the featured plan, and nothing chosen", () => {
     const state = resolve({});
 
     assert.equal(state.step, 1);
     assert.equal(state.occasion, OCCASIONS[0]);
     assert.equal(state.design, undefined);
     assert.equal(state.style, undefined);
-    assert.equal(state.package, PACKAGES[0]);
+    assert.equal(
+      state.package,
+      PACKAGES.find((card) => card.featured),
+    );
+    assert.equal(state.planChosen, false);
   });
 
-  it("moves to step 2 with the design the query names and its first style", () => {
+  it("moves to the theme step with the design the query names and its first style", () => {
     const state = resolve({ [DESIGN_PARAM]: "birthday-poster-01" });
 
-    assert.equal(state.step, 2);
+    assert.equal(state.step, 3);
     assert.equal(state.design?.componentKey, "birthday-poster-01");
     assert.equal(state.style?.versionId, themeVersion("birthday-poster-01", BIRTHDAY_THEMES[0]));
   });
@@ -255,7 +274,7 @@ describe("resolveChooserStep", () => {
     const version = themeVersion("birthday-story-01", "dinosaurs");
     const state = resolve({ [THEME_PARAM]: version });
 
-    assert.equal(state.step, 2);
+    assert.equal(state.step, 3);
     assert.equal(state.design?.componentKey, "birthday-story-01");
     assert.equal(state.style?.versionId, version);
     assert.equal(state.style?.label, "Dinosaurios");
@@ -270,20 +289,21 @@ describe("resolveChooserStep", () => {
     assert.equal(state.style?.label, "Bajo el mar");
   });
 
-  it("opens step 3 only when a published version is chosen", () => {
+  it("opens the plan step only when a published version is chosen", () => {
     const version = themeVersion("birthday-poster-01", "fairytale-princess");
     const chosen = PACKAGES[2];
 
-    assert.equal(resolve({ [STEP_PARAM]: "3" }).step, 1);
-    assert.equal(resolve({ [STEP_PARAM]: "3", [DESIGN_PARAM]: "birthday-poster-01" }).step, 2);
+    assert.equal(resolve({ [STEP_PARAM]: "4" }).step, 1);
+    assert.equal(resolve({ [STEP_PARAM]: "4", [DESIGN_PARAM]: "birthday-poster-01" }).step, 3);
 
     const state = resolve({
-      [STEP_PARAM]: "3",
+      [STEP_PARAM]: "4",
       [THEME_PARAM]: version,
       [PACKAGE_PARAM]: chosen?.value ?? "",
     });
-    assert.equal(state.step, 3);
+    assert.equal(state.step, 4);
     assert.equal(state.package, chosen);
+    assert.equal(state.planChosen, true);
   });
 
   it("falls back to the nearest step for an unknown or stale design and version", () => {
@@ -295,14 +315,14 @@ describe("resolveChooserStep", () => {
     assert.equal(resolve({ [THEME_PARAM]: stale }).style, undefined);
     // A stale version next to a valid design only loses the version, never the step the design allows.
     const keptDesign = resolve({ [DESIGN_PARAM]: "birthday-map-01", [THEME_PARAM]: stale });
-    assert.equal(keptDesign.step, 2);
+    assert.equal(keptDesign.step, 3);
     assert.equal(keptDesign.style?.versionId, themeVersion("birthday-map-01", BIRTHDAY_THEMES[0]));
     // The opposite way: a stale design next to a valid version keeps the version's own design.
     const keptVersion = resolve({
       [DESIGN_PARAM]: "no-such-layout",
       [THEME_PARAM]: themeVersion("birthday-story-01", "rescue-team"),
     });
-    assert.equal(keptVersion.step, 2);
+    assert.equal(keptVersion.step, 3);
     assert.equal(keptVersion.design?.componentKey, "birthday-story-01");
   });
 
@@ -310,17 +330,17 @@ describe("resolveChooserStep", () => {
     const version = themeVersion("birthday-map-01", "ice-kingdom");
     const state = resolve({ [DESIGN_PARAM]: "birthday-poster-01", [THEME_PARAM]: version });
 
-    assert.equal(state.step, 2);
+    assert.equal(state.step, 3);
     assert.equal(state.design?.componentKey, "birthday-poster-01");
     assert.equal(state.style?.versionId, themeVersion("birthday-poster-01", BIRTHDAY_THEMES[0]));
   });
 
   it("refuses a step number it does not know and a repeated parameter", () => {
-    for (const step of ["0", "4", "abc", "", "-1", "2.5"]) {
+    for (const step of ["0", "5", "abc", "", "-1", "2.5"]) {
       assert.equal(resolve({ [STEP_PARAM]: step }).step, 1, step);
       assert.equal(
         resolve({ [STEP_PARAM]: step, [DESIGN_PARAM]: "birthday-map-01" }).step,
-        2,
+        3,
         step,
       );
     }
@@ -328,15 +348,19 @@ describe("resolveChooserStep", () => {
     assert.equal(resolve({ [THEME_PARAM]: ["a", "b"] }).style, undefined);
   });
 
-  it("keeps the first package for an unknown package id", () => {
+  it("treats an unknown package id as the default plan", () => {
     const state = resolve({
-      [STEP_PARAM]: "3",
+      [STEP_PARAM]: "4",
       [THEME_PARAM]: themeVersion("birthday-map-01", "dinosaurs"),
       [PACKAGE_PARAM]: "3f0b8a1e-6f3d-4c56-9a10-0000000000ff",
     });
 
-    assert.equal(state.step, 3);
-    assert.equal(state.package, PACKAGES[0]);
+    assert.equal(state.step, 4);
+    assert.equal(
+      state.package,
+      PACKAGES.find((card) => card.featured),
+    );
+    assert.equal(state.planChosen, false);
   });
 
   it("follows the occasion of the published version, and never mixes two occasions", () => {
@@ -346,7 +370,8 @@ describe("resolveChooserStep", () => {
     const wedding = resolve({ [OCCASION_PARAM]: "wedding" }, { occasions });
     assert.equal(wedding.occasion?.key, "wedding");
     assert.equal(wedding.design, undefined);
-    assert.equal(wedding.step, 1);
+    // The chosen occasion opens the design step.
+    assert.equal(wedding.step, 2);
 
     const keptVersion = resolve({ [THEME_PARAM]: version }, { occasions });
     assert.equal(keptVersion.occasion?.key, "birthday");
@@ -357,10 +382,11 @@ describe("resolveChooserStep", () => {
     );
     assert.equal(conflict.occasion?.key, "wedding");
     assert.equal(conflict.style, undefined);
-    assert.equal(conflict.step, 1);
+    assert.equal(conflict.step, 2);
 
     const unknown = resolve({ [OCCASION_PARAM]: "no-such-occasion" }, { occasions });
     assert.equal(unknown.occasion?.key, "birthday");
+    assert.equal(unknown.step, 1);
   });
 
   it("answers step 1 with no design when the catalog is empty", () => {
@@ -400,13 +426,13 @@ describe("step-2 theme list", () => {
     }
   });
 
-  it("offers the single style of a design without themes, and stays on that step", () => {
+  it("offers the single style of a design without themes, and opens the theme step", () => {
     const state = resolve(
       { [OCCASION_PARAM]: "wedding", [DESIGN_PARAM]: "wedding-story-01" },
       { occasions: occasionsOf([...SEEDED, WEDDING_STORY]) },
     );
 
-    assert.equal(state.step, 2);
+    assert.equal(state.step, 3);
     assert.equal(state.design?.componentKey, "wedding-story-01");
     assert.equal(state.design?.styles.length, 1);
     assert.equal(state.style?.label, "Estilo único");
@@ -423,29 +449,31 @@ describe("stepHref", () => {
     });
 
     assert.equal(
-      stepHref(state, 3),
-      `/crear?paso=3&ocasion=birthday&diseno=birthday-map-01&tema=${themeVersion("birthday-map-01", "blocks-and-pixels")}&paquete=${PACKAGES[1]?.value ?? ""}#paso-paquete`,
+      stepHref(state, 4),
+      `/crear?paso=4&ocasion=birthday&diseno=birthday-map-01&tema=${themeVersion("birthday-map-01", "blocks-and-pixels")}&paquete=${PACKAGES[1]?.value ?? ""}#paso-plan`,
     );
     // A hand-made selection with no occasion still answers a usable URL.
     assert.equal(
       stepHref({ design: state.design }, 2),
-      `/crear?paso=2&diseno=birthday-map-01#paso-tema`,
+      `/crear?paso=2&diseno=birthday-map-01#paso-diseno`,
     );
   });
 
   it("goes back one step with the selection kept, and offers no back link on step 1", () => {
-    const third = resolve({
-      [STEP_PARAM]: "3",
+    const fourth = resolve({
+      [STEP_PARAM]: "4",
       [THEME_PARAM]: themeVersion("birthday-poster-01", "dinosaurs"),
       [PACKAGE_PARAM]: PACKAGES[2]?.value ?? "",
     });
-    const second = resolve({ [THEME_PARAM]: themeVersion("birthday-poster-01", "dinosaurs") });
+    const third = resolve({ [THEME_PARAM]: themeVersion("birthday-poster-01", "dinosaurs") });
 
+    assert.equal(backHref(fourth), stepHref(fourth, 3));
+    assert.ok(
+      backHref(fourth)?.includes(`tema=${themeVersion("birthday-poster-01", "dinosaurs")}`),
+    );
+    assert.ok(backHref(fourth)?.includes(`paquete=${PACKAGES[2]?.value ?? ""}`));
     assert.equal(backHref(third), stepHref(third, 2));
-    assert.ok(backHref(third)?.includes(`tema=${themeVersion("birthday-poster-01", "dinosaurs")}`));
-    assert.ok(backHref(third)?.includes(`paquete=${PACKAGES[2]?.value ?? ""}`));
-    assert.equal(backHref(second), stepHref(second, 1));
-    assert.ok(backHref(second)?.includes("diseno=birthday-poster-01"));
+    assert.ok(backHref(third)?.includes("diseno=birthday-poster-01"));
     assert.equal(backHref(resolve({ [STEP_PARAM]: "1" })), undefined);
   });
 
@@ -454,16 +482,16 @@ describe("stepHref", () => {
 
     assert.equal(
       continueToTheme,
-      `/crear?paso=2&ocasion=birthday&diseno=birthday-map-01&tema=${themeVersion("birthday-map-01", BIRTHDAY_THEMES[0])}&paquete=${PACKAGES[0]?.value ?? ""}#paso-tema`,
+      `/crear?paso=2&ocasion=birthday&paquete=${PACKAGES.find((card) => card.featured)?.value ?? ""}#paso-diseno`,
     );
     assert.equal(resolve({}).style, undefined);
 
     const second = resolve({ [DESIGN_PARAM]: "birthday-map-01" });
-    assert.ok(continueHref(second)?.startsWith("/crear?paso=3&"));
+    assert.ok(continueHref(second)?.startsWith("/crear?paso=4&"));
     assert.ok(continueHref(second)?.includes(`tema=${second.style?.versionId ?? ""}`));
-    // Step 3 is the form itself: the page renders the submit button, not a link.
+    // The plan step is the form itself: the page renders the submit button, not a link.
     assert.equal(
-      continueHref(resolve({ [STEP_PARAM]: "3", [THEME_PARAM]: second.style?.versionId ?? "" })),
+      continueHref(resolve({ [STEP_PARAM]: "4", [THEME_PARAM]: second.style?.versionId ?? "" })),
       undefined,
     );
   });
@@ -472,8 +500,8 @@ describe("stepHref", () => {
     const version = themeVersion("birthday-map-01", "spider-hero");
     const state = resolve({ [THEME_PARAM]: version });
 
-    assert.equal(themeStepPath(version), stepHref({ style: state.style }, 2));
-    assert.equal(themeStepPath(version), `/crear?paso=2&tema=${version}#paso-tema`);
+    assert.equal(themeStepPath(version), stepHref({ style: state.style }, 3));
+    assert.equal(themeStepPath(version), `/crear?paso=3&tema=${version}#paso-tema`);
   });
 });
 
@@ -519,7 +547,7 @@ describe("draftChoice", () => {
   it("posts the published version id and the chosen package", () => {
     const version = themeVersion("birthday-poster-01", "rescue-team");
     const state = resolve({
-      [STEP_PARAM]: "3",
+      [STEP_PARAM]: "4",
       [THEME_PARAM]: version,
       [PACKAGE_PARAM]: PACKAGES[1]?.value ?? "",
     });
@@ -551,7 +579,7 @@ describe("selectionSummary", () => {
     assert.equal(
       selectionSummary(
         resolve({
-          [STEP_PARAM]: "3",
+          [STEP_PARAM]: "4",
           [THEME_PARAM]: version,
           [PACKAGE_PARAM]: PACKAGES[1]?.value ?? "",
         }),
@@ -570,7 +598,7 @@ describe("chosenFacts (odd/tasks/start-without-account.md; S4)", () => {
     const version = themeVersion("birthday-poster-01", "dinosaurs");
     const facts = chosenFacts(
       resolve({
-        [STEP_PARAM]: "3",
+        [STEP_PARAM]: "4",
         [THEME_PARAM]: version,
         [PACKAGE_PARAM]: PACKAGES[1]?.value ?? "",
       }),
@@ -578,7 +606,7 @@ describe("chosenFacts (odd/tasks/start-without-account.md; S4)", () => {
 
     assert.deepEqual(
       facts.map((fact) => fact.label),
-      ["Ocasión", "Diseño", "Paleta", "Paquete"],
+      ["Ocasión", "Diseño", "Paleta", "Plan"],
     );
     assert.deepEqual(
       facts.slice(1).map((fact) => fact.value),
@@ -614,7 +642,11 @@ describe("the public chooser renders without client script (S2)", () => {
     const page = readFileSync(fileURLToPath(new URL("page.tsx", chooser)), "utf8");
 
     assert.match(dialog, /^"use client";/);
-    assert.match(page, /signedIn \|\| design === undefined \? undefined : \(\s*<SaveChoiceDialog/);
+    // The dialog is built once and rendered by both layouts: the desktop summary and the phone's fixed action bar.
+    assert.match(
+      page,
+      /const signedOutAction =\s*signedIn \|\| design === undefined \|\| preview === undefined\s*\? undefined\s*: \(\s*<SaveChoiceDialog/,
+    );
   });
 
   it("reads the page and its step components", () => {
@@ -656,6 +688,128 @@ describe("the public chooser renders without client script (S2)", () => {
     assert.match(text, /INVITATION_COPY\.noPackages/);
     assert.match(text, /INVITATION_COPY\.unavailableBody/);
     assert.match(text, /INVITATION_COPY\.retry/);
+  });
+});
+
+// --- T4: the desktop workspace, the phone flow, and the full example page (S2, S3, S4, S6, S7, S8) ---
+
+describe("the chooser's two layouts share one markup (T4; S6, S7)", () => {
+  const chooser = new URL("../../app/crear/", import.meta.url);
+  const account = new URL("../../app/cuenta/invitaciones/", import.meta.url);
+  const page = readFileSync(fileURLToPath(new URL("page.tsx", chooser)), "utf8");
+  const sections = readFileSync(
+    fileURLToPath(new URL("_components/chooser-sections.tsx", chooser)),
+    "utf8",
+  );
+  const preview = readFileSync(
+    fileURLToPath(new URL("_components/chooser-preview.tsx", chooser)),
+    "utf8",
+  );
+  const summary = readFileSync(
+    fileURLToPath(new URL("_components/chooser-summary.tsx", chooser)),
+    "utf8",
+  );
+
+  it("renders the four steps once, opening the current one and hiding the closed ones on a phone", () => {
+    // One list of sections builds the accordion, which states the value of every closed step with «Cambiar»…
+    assert.match(sections, /export function StepSection/);
+    assert.match(sections, /view\.open \? children : null/);
+    assert.match(sections, /INVITATION_COPY\.change/);
+    assert.match(sections, /hidden items-center gap-2 px-3\.5 py-2 lg:flex/);
+    // …and the page maps that one list, so both layouts read the same state.
+    assert.match(page, /sections\.map\(\(section\) => \(\s*<StepSection/);
+  });
+
+  it("gives every design and every theme a visible full-view button, never a text link (S2)", () => {
+    const cards = readFileSync(
+      fileURLToPath(new URL("_components/template-choice-card.tsx", account)),
+      "utf8",
+    );
+
+    // The button is bordered, at least 44 px high, and carries an eye icon on every option.
+    assert.match(cards, /export function PreviewAction/);
+    assert.match(cards, /min-h-11/);
+    assert.match(cards, /border-\[1\.5px\] border-field-border/);
+    assert.match(cards, /<EyeIcon \/>/);
+    assert.match(cards, /label=\{INVITATION_COPY\.previewFull\}/);
+    assert.match(cards, /label=\{INVITATION_COPY\.viewFull\}/);
+    assert.match(sections, /<DesignCard[\s\S]*previewHref=/);
+    assert.match(sections, /<ThemeTile[\s\S]*previewHref=/);
+  });
+
+  it("shows the full example invitation with the sample's features and the plan marks (S5, S6)", () => {
+    assert.match(page, /sampleFeaturesFor\(state\.occasion\.key, origin\)/);
+    assert.match(page, /previewMarksFor\(catalog\.packages, state\.package\?\.value/);
+    assert.match(preview, /features=\{features\}/);
+  });
+
+  it("switches the plan from the address, above the example invitation (S1, S6)", () => {
+    assert.match(
+      page,
+      /planOptions\(packageCards, state\.package, \(card\) => planHref\(state, card\)\)/,
+    );
+    assert.match(preview, /aria-current=\{option\.current \? "true" : undefined\}/);
+    assert.match(preview, /INVITATION_COPY\.mostChosen/);
+    assert.match(preview, /INVITATION_COPY\.fullViewAction/);
+    assert.match(preview, /previewPath\(state, preview\.style\.versionId\)/);
+    // Before a theme is chosen the column still shows the design's first theme, and no occasion is a prompt.
+    assert.match(preview, /INVITATION_COPY\.chooseOccasionHint/);
+  });
+
+  it("summarizes the four choices, the price, and the plans without inventing a price (S6)", () => {
+    assert.match(summary, /INVITATION_COPY\.summaryTitle/);
+    assert.match(summary, /plan\.meta/);
+    assert.match(summary, /planDays\(plan\)/);
+    assert.match(summary, /planIncludes\(plan\)/);
+    assert.match(summary, /hostOnlyNote\(feature\)/);
+    assert.match(page, /INVITATION_COPY\.changePlanNote/);
+    // The column always ends in one forward action: create once there is a draft, the next step before that.
+    assert.match(page, /const summaryAction: ReactNode =\s*createAction \?\?/);
+    assert.match(page, /\{summaryAction\}/);
+    // «Comparar planes» is a <details> with a features × plans table and the duration row.
+    assert.match(summary, /<details className=/);
+    assert.match(summary, /<table/);
+    assert.match(summary, /INVITATION_COPY\.durationLabel/);
+  });
+
+  it("names the previous step in «Atrás» and keeps «Paso N de 4» on the phone (S7)", () => {
+    const bar = readFileSync(
+      fileURLToPath(new URL("_components/chooser-stepper.tsx", account)),
+      "utf8",
+    );
+
+    assert.match(page, /<ChooserPhoneBar state=\{state\} \/>/);
+    assert.match(page, /INVITATION_COPY\.selectionTitle/);
+    assert.match(bar, /INVITATION_COPY\.backToStep\(previous\)/);
+    assert.match(bar, /INVITATION_COPY\.stepOf\(state\.step\)/);
+    assert.match(bar, /lg:hidden/);
+    assert.match(page, /INVITATION_COPY\.yourInvitation/);
+  });
+});
+
+describe("the full example page closes, advances, and switches the plan (T4; S3, S4, S5)", () => {
+  const view = readFileSync(
+    fileURLToPath(new URL("../../app/crear/vista/[versionId]/page.tsx", import.meta.url)),
+    "utf8",
+  );
+
+  it("closes back to the same place, for a signed-in and a signed-out visitor alike", () => {
+    assert.match(view, /previewCloseHref\(query\)/);
+    assert.match(view, /INVITATION_COPY\.closeAndReturn/);
+    // No way to the account's list: the header is the sample's own bar.
+    assert.doesNotMatch(view, /BackLink|INVITATION_COPY\.previewChoose/);
+  });
+
+  it("advances to the plan step, keeping the design and the theme", () => {
+    assert.match(view, /previewAdvanceHref\(query, versionId\)/);
+    assert.match(view, /INVITATION_COPY\.useTheme/);
+  });
+
+  it("stays in the preview when the plan changes, and marks the sections of that plan", () => {
+    assert.match(view, /previewPlanHref\(query, versionId, card\.value\)/);
+    assert.match(view, /previewMarksFor\(catalog\.packages, current\?\.value/);
+    assert.match(view, /<PlanSwitcher options=\{options\} \/>/);
+    assert.match(view, /robots: \{ index: false, follow: false \}/);
   });
 });
 
@@ -732,11 +886,423 @@ describe("single-layout occasion with themes", () => {
     assert.equal(packageStep.style?.versionId, version);
     assert.deepEqual(draftChoice(packageStep), {
       templateVersionId: version,
-      packageId: PACKAGES[0]?.value,
+      packageId: PACKAGES.find((card) => card.featured)?.value,
     });
     assert.equal(
-      stepHref(packageStep, 2),
-      `/crear?paso=2&ocasion=baby-shower&diseno=baby-shower-classic-01&tema=${version}&paquete=${PACKAGES[0]?.value}#paso-tema`,
+      stepHref(packageStep, 4),
+      `/crear?paso=4&ocasion=baby-shower&diseno=baby-shower-classic-01&tema=${version}&paquete=${PACKAGES.find((card) => card.featured)?.value}#paso-plan`,
     );
+  });
+});
+
+// --- T3: the four-step chooser, the choices it keeps, and the full-view addresses (S1, S3, S4) ---
+
+/** One occasion of the state helpers, built directly so two occasions can publish the same design. */
+function occasionFixture(
+  key: string,
+  name: string,
+  designs: ReadonlyArray<{ componentKey: string; title: string; themes: readonly string[] }>,
+): OccasionChoice {
+  return {
+    key,
+    name,
+    designs: designs.map((design) => ({
+      componentKey: design.componentKey,
+      title: design.title,
+      description: null,
+      styles: design.themes.map((theme) => ({
+        versionId: versionId(`${key}-${design.componentKey}-${theme}`),
+        label: BIRTHDAY_THEME[theme as keyof typeof BIRTHDAY_THEME].displayName,
+        theme,
+      })),
+    })),
+  };
+}
+
+/** The birthday occasion: two designs that both offer every theme, and one that offers all but one. */
+const SHARED_BIRTHDAY = occasionFixture("cumple", "Cumpleaños", [
+  { componentKey: "shared-classic-01", title: "Clásica", themes: BIRTHDAY_THEMES },
+  { componentKey: "shared-story-01", title: "Cuento", themes: BIRTHDAY_THEMES },
+  {
+    componentKey: "shared-keepsake-01",
+    title: "Recuerdo",
+    themes: BIRTHDAY_THEMES.filter((theme) => theme !== "dinosaurs"),
+  },
+]);
+
+/** A second occasion that publishes the same classic design, without one of the themes. */
+const SHARED_WEDDING = occasionFixture("boda", "Boda", [
+  {
+    componentKey: "shared-classic-01",
+    title: "Clásica",
+    themes: BIRTHDAY_THEMES.filter((theme) => theme !== "dinosaurs"),
+  },
+  { componentKey: "shared-story-01", title: "Cuento", themes: BIRTHDAY_THEMES },
+]);
+
+/** A third occasion with a design the birthday does not offer. */
+const SHARED_BAUTIZO = occasionFixture("bautizo", "Bautizo", [
+  { componentKey: "shared-keepsake-01", title: "Recuerdo", themes: BIRTHDAY_THEMES },
+]);
+
+const SHARED_OCCASIONS = [SHARED_BIRTHDAY, SHARED_WEDDING, SHARED_BAUTIZO];
+
+/** The query of one address this module builds, as the page reads it back. */
+function queryOf(href: string): ChooserQuery {
+  return Object.fromEntries(new URL(href, ORIGIN).searchParams);
+}
+
+function sharedResolve(query: ChooserQuery): ChooserState {
+  return resolve(query, { occasions: SHARED_OCCASIONS });
+}
+
+/** One style of one design of the shared birthday occasion. */
+function styleOf(occasion: OccasionChoice, componentKey: string, theme: string): StyleChoice {
+  const design = occasion.designs.find((candidate) => candidate.componentKey === componentKey);
+  const style = design?.styles.find((candidate) => candidate.theme === theme);
+
+  assert.notEqual(style, undefined, `${componentKey} ${theme}`);
+  return style as StyleChoice;
+}
+
+/** The birthday selection of one design and theme, at the plan step unless another step is named. */
+function sharedState(componentKey: string, theme: string, step = "4"): ChooserState {
+  return sharedResolve({
+    [OCCASION_PARAM]: "cumple",
+    [DESIGN_PARAM]: componentKey,
+    [THEME_PARAM]: styleOf(SHARED_BIRTHDAY, componentKey, theme).versionId,
+    [PACKAGE_PARAM]: PACKAGES[1]?.value ?? "",
+    [STEP_PARAM]: step,
+  });
+}
+
+describe("the four steps of the chooser (R1; S1)", () => {
+  it("counts four steps and names them in the order the flow shows them", () => {
+    assert.equal(CHOOSER_STEP_COUNT, 4);
+    assert.deepEqual([...CHOOSER_STEPS], [1, 2, 3, 4]);
+    assert.equal(INVITATION_COPY.stepOccasion, "Ocasión");
+    assert.equal(INVITATION_COPY.stepDesign, "Diseño");
+    assert.equal(INVITATION_COPY.stepTheme, "Tema");
+    assert.equal(INVITATION_COPY.stepPlan, "Plan");
+    assert.equal(INVITATION_COPY.stepOf(1), "Paso 1 de 4");
+    assert.equal(INVITATION_COPY.stepOf(4), "Paso 4 de 4");
+  });
+
+  it("resolves each of the four steps, clamped to the selection that is still missing", () => {
+    const version = themeVersion("birthday-map-01", "dinosaurs");
+
+    assert.equal(resolve({}).step, 1);
+    assert.equal(resolve({ [OCCASION_PARAM]: "birthday", [STEP_PARAM]: "2" }).step, 2);
+    assert.equal(resolve({ [DESIGN_PARAM]: "birthday-map-01", [STEP_PARAM]: "3" }).step, 3);
+    assert.equal(resolve({ [THEME_PARAM]: version, [STEP_PARAM]: "4" }).step, 4);
+    // The next decision is the default: the design step until a design is named, then the theme step.
+    assert.equal(resolve({ [OCCASION_PARAM]: "birthday" }).step, 2);
+    assert.equal(resolve({ [DESIGN_PARAM]: "birthday-map-01" }).step, 3);
+    assert.equal(resolve({ [THEME_PARAM]: version }).step, 3);
+    // A step past the selection falls back to the step that is still missing.
+    assert.equal(resolve({ [STEP_PARAM]: "2" }).step, 1);
+    assert.equal(resolve({ [DESIGN_PARAM]: "birthday-map-01", [STEP_PARAM]: "4" }).step, 3);
+  });
+
+  it("accepts ocasiones=1 as the alias of the occasion step, so an old link still lands", () => {
+    const version = themeVersion("birthday-map-01", "dinosaurs");
+    const state = resolve({
+      ocasiones: "1",
+      [OCCASION_PARAM]: "birthday",
+      [DESIGN_PARAM]: "birthday-map-01",
+      [THEME_PARAM]: version,
+      [PACKAGE_PARAM]: PACKAGES[1]?.value ?? "",
+    });
+
+    assert.equal(state.step, 1);
+    assert.equal(state.design?.componentKey, "birthday-map-01");
+    assert.equal(resolve({ ocasiones: "2" }).step, 1);
+    // A named step wins over the alias.
+    assert.equal(resolve({ ocasiones: "1", [STEP_PARAM]: "4", [THEME_PARAM]: version }).step, 4);
+  });
+
+  it("writes one fragment per step", () => {
+    const version = themeVersion("birthday-map-01", "dinosaurs");
+    const state = resolve({ [THEME_PARAM]: version });
+    const fragments = [
+      [1, "paso-ocasion"],
+      [2, "paso-diseno"],
+      [3, "paso-tema"],
+      [4, "paso-plan"],
+    ] as const;
+
+    for (const [step, fragment] of fragments) {
+      assert.equal(stepHref(state, step).split("#")[1], fragment, String(step));
+    }
+  });
+});
+
+describe("changing a choice keeps what is still valid (R2; S1)", () => {
+  it("choosing an occasion moves to the design step and keeps the plan", () => {
+    const state = sharedResolve({ [OCCASION_PARAM]: "cumple", [STEP_PARAM]: "1" });
+    const href = occasionHref(state, SHARED_WEDDING);
+    const next = sharedResolve(queryOf(href));
+
+    assert.match(href, /#paso-diseno$/);
+    assert.equal(next.step, 2);
+    assert.equal(next.occasion, SHARED_WEDDING);
+    // The plan the flow already holds is kept, chosen or defaulted.
+    assert.equal(next.package, state.package);
+  });
+
+  it("keeps the design and the theme the new occasion offers, and the plan", () => {
+    const state = sharedState("shared-classic-01", "under-the-sea");
+    const href = occasionHref(state, SHARED_WEDDING);
+    const next = sharedResolve(queryOf(href));
+
+    assert.match(href, /#paso-plan$/);
+    assert.equal(next.design?.componentKey, "shared-classic-01");
+    assert.equal(next.style?.theme, "under-the-sea");
+    assert.equal(next.package, PACKAGES[1]);
+    assert.equal(next.step, 4);
+  });
+
+  it("drops only the theme the new occasion does not offer, and keeps the design and the plan", () => {
+    const state = sharedState("shared-classic-01", "dinosaurs");
+    const href = occasionHref(state, SHARED_WEDDING);
+    const next = sharedResolve(queryOf(href));
+
+    assert.doesNotMatch(href, /tema=/);
+    assert.equal(next.design?.componentKey, "shared-classic-01");
+    assert.notEqual(next.style?.theme, "dinosaurs");
+    assert.equal(next.style?.theme, BIRTHDAY_THEMES[0]);
+    assert.equal(next.package, PACKAGES[1]);
+    // Losing the theme sends the visitor back to the theme step, never past it.
+    assert.equal(next.step, 3);
+  });
+
+  it("drops the design and the theme the new occasion does not offer, and keeps the plan", () => {
+    const state = sharedState("shared-classic-01", "dinosaurs");
+    const href = occasionHref(state, SHARED_BAUTIZO);
+    const next = sharedResolve(queryOf(href));
+
+    assert.doesNotMatch(href, /diseno=/);
+    assert.doesNotMatch(href, /tema=/);
+    assert.equal(next.design, undefined);
+    assert.equal(next.style, undefined);
+    assert.equal(next.package, PACKAGES[1]);
+    assert.equal(next.step, 2);
+  });
+
+  it("choosing a design moves to the theme step and keeps the theme that design offers", () => {
+    const state = sharedState("shared-classic-01", "dinosaurs", "2");
+    const story = SHARED_BIRTHDAY.designs.find(
+      (design) => design.componentKey === "shared-story-01",
+    );
+    const href = designHref(state, story as NonNullable<typeof story>);
+    const next = sharedResolve(queryOf(href));
+
+    assert.match(href, /#paso-tema$/);
+    assert.equal(next.step, 3);
+    assert.equal(next.design?.componentKey, "shared-story-01");
+    assert.equal(next.style?.theme, "dinosaurs");
+    assert.equal(next.package, PACKAGES[1]);
+  });
+
+  it("keeps the plan step when the theme survives a design change", () => {
+    const state = sharedState("shared-classic-01", "dinosaurs");
+    const story = SHARED_BIRTHDAY.designs.find(
+      (design) => design.componentKey === "shared-story-01",
+    );
+
+    assert.match(designHref(state, story as NonNullable<typeof story>), /#paso-plan$/);
+  });
+
+  it("drops the theme when the new design does not offer it", () => {
+    const state = sharedState("shared-classic-01", "dinosaurs");
+    const keepsake = SHARED_BIRTHDAY.designs.find(
+      (design) => design.componentKey === "shared-keepsake-01",
+    );
+    const href = designHref(state, keepsake as NonNullable<typeof keepsake>);
+    const next = sharedResolve(queryOf(href));
+
+    assert.doesNotMatch(href, /tema=/);
+    assert.equal(next.step, 3);
+    assert.notEqual(next.style?.theme, "dinosaurs");
+    assert.equal(next.package, PACKAGES[1]);
+  });
+
+  it("choosing a theme keeps the plan and the step it was chosen on", () => {
+    const state = sharedState("shared-classic-01", "dinosaurs", "3");
+    const other = styleOf(SHARED_BIRTHDAY, "shared-classic-01", "ice-kingdom");
+    const href = themeHref(state, other);
+    const next = sharedResolve(queryOf(href));
+
+    assert.match(href, /#paso-tema$/);
+    assert.equal(next.style?.theme, "ice-kingdom");
+    assert.equal(next.package, PACKAGES[1]);
+    assert.equal(next.step, 3);
+
+    // On the plan step, changing the theme stays on the plan step.
+    assert.match(themeHref(sharedState("shared-classic-01", "dinosaurs"), other), /#paso-plan$/);
+  });
+
+  it("choosing a plan keeps the whole choice on the plan step", () => {
+    const state = sharedState("shared-classic-01", "dinosaurs");
+    const href = planHref(state, PACKAGES[0] as ChoiceCard);
+    const next = sharedResolve(queryOf(href));
+
+    assert.match(href, /#paso-plan$/);
+    assert.deepEqual(draftChoice(next), {
+      templateVersionId: styleOf(SHARED_BIRTHDAY, "shared-classic-01", "dinosaurs").versionId,
+      packageId: PACKAGES[0]?.value,
+    });
+    assert.equal(next.planChosen, true);
+    assert.equal(next.step, 4);
+  });
+});
+
+describe("the default plan (R3; S1)", () => {
+  it("selects the featured plan and says it was defaulted", () => {
+    const state = resolve({});
+
+    assert.equal(
+      state.package,
+      PACKAGES.find((card) => card.featured),
+    );
+    assert.equal(state.package?.name, "Premium");
+    assert.equal(state.planChosen, false);
+  });
+
+  it("falls back to the cheapest plan when none is featured", () => {
+    const stored: CreatorPackage[] = [
+      {
+        id: "3f0b8a1e-6f3d-4c56-9a10-000000000011",
+        key: "basic",
+        name: "Basic",
+        description: "Una selección inicial.",
+        currentPrice: { amountMinor: 10000, currency: "MXN" },
+        includedFeatureKeys: [],
+        durationDays: 30,
+      },
+      {
+        id: "3f0b8a1e-6f3d-4c56-9a10-000000000012",
+        key: "deluxe",
+        name: "Deluxe",
+        description: "El catálogo más amplio.",
+        currentPrice: { amountMinor: 20000, currency: "MXN" },
+        includedFeatureKeys: [],
+        durationDays: 180,
+      },
+    ];
+    const plain = packageChoices(stored);
+    const state = resolve({}, { packages: plain });
+
+    assert.equal(state.package, plain[0]);
+    assert.equal(state.planChosen, false);
+  });
+
+  it("reads an explicit plan from the query and marks it chosen", () => {
+    const state = resolve({ [PACKAGE_PARAM]: PACKAGES[0]?.value ?? "" });
+
+    assert.equal(state.package, PACKAGES[0]);
+    assert.equal(state.planChosen, true);
+  });
+
+  it("treats an unknown plan id as the default plan", () => {
+    const state = resolve({ [PACKAGE_PARAM]: "3f0b8a1e-6f3d-4c56-9a10-0000000000ff" });
+
+    assert.equal(
+      state.package,
+      PACKAGES.find((card) => card.featured),
+    );
+    assert.equal(state.planChosen, false);
+  });
+});
+
+describe("leaving the full view returns to the same place (R4; S3, S4)", () => {
+  const version = themeVersion("birthday-map-01", "dinosaurs");
+  const query: ChooserQuery = {
+    [STEP_PARAM]: "3",
+    [OCCASION_PARAM]: "birthday",
+    [DESIGN_PARAM]: "birthday-map-01",
+    [THEME_PARAM]: version,
+    [PACKAGE_PARAM]: PACKAGES[1]?.value ?? "",
+    error: "package-does-not-fit",
+  };
+
+  it("closes back to the chooser with exactly the same query and the step's fragment", () => {
+    assert.equal(
+      previewCloseHref(query),
+      `/crear?paso=3&ocasion=birthday&diseno=birthday-map-01&tema=${version}&paquete=${PACKAGES[1]?.value}&error=package-does-not-fit#paso-tema`,
+    );
+    assert.equal(previewCloseHref({ ...query, [STEP_PARAM]: "4" }).endsWith("#paso-plan"), true);
+    // No step in the query means no fragment; the old occasion alias still names the first step.
+    assert.equal(previewCloseHref({ [OCCASION_PARAM]: "birthday" }), "/crear?ocasion=birthday");
+    assert.equal(previewCloseHref({ ocasiones: "1" }), "/crear?ocasiones=1#paso-ocasion");
+  });
+
+  it("advances to the plan step, never back to choosing", () => {
+    const shown = themeVersion("birthday-poster-01", "dinosaurs");
+    const href = previewAdvanceHref({ ...query, [THEME_PARAM]: shown }, version);
+    const next = resolve(queryOf(href));
+
+    assert.equal(
+      href,
+      `/crear?paso=4&ocasion=birthday&diseno=birthday-map-01&tema=${version}&paquete=${PACKAGES[1]?.value}&error=package-does-not-fit#paso-plan`,
+    );
+    assert.equal(next.step, 4);
+    assert.equal(next.design?.componentKey, "birthday-map-01");
+    assert.equal(next.style?.versionId, version);
+    assert.equal(next.package, PACKAGES[1]);
+  });
+
+  it("switches the plan without leaving the preview", () => {
+    assert.equal(
+      previewPlanHref(query, version, PACKAGES[0]?.value ?? ""),
+      `/crear/vista/${version}?paso=3&ocasion=birthday&diseno=birthday-map-01&tema=${version}&paquete=${PACKAGES[0]?.value}&error=package-does-not-fit`,
+    );
+  });
+
+  it("builds the preview of the whole choice from the chooser state", () => {
+    const state = resolve({
+      [STEP_PARAM]: "3",
+      [THEME_PARAM]: version,
+      [PACKAGE_PARAM]: PACKAGES[1]?.value ?? "",
+    });
+
+    assert.equal(
+      previewPath(state, version),
+      `/crear/vista/${version}?ocasion=birthday&diseno=birthday-map-01&tema=${version}&paquete=${PACKAGES[1]?.value}&paso=3`,
+    );
+  });
+});
+
+describe("the chooser copy (R1, R5; S7)", () => {
+  it("names the new actions, the plan, and the plan-aware feature notes", () => {
+    assert.equal(INVITATION_COPY.previewFull, "Ver invitación completa");
+    assert.equal(INVITATION_COPY.change, "Cambiar");
+    assert.equal(INVITATION_COPY.back, "Atrás");
+    assert.equal(INVITATION_COPY.closeAndReturn, "Cerrar y volver");
+    assert.equal(INVITATION_COPY.useTheme, "Usar este tema");
+    assert.equal(INVITATION_COPY.useDesign, "Usar este diseño");
+    assert.equal(INVITATION_COPY.comparePlans, "Comparar planes");
+    assert.equal(INVITATION_COPY.mostChosen, "El más elegido");
+    assert.equal(INVITATION_COPY.changePlanNote, "Puedes cambiar de plan antes de pagar");
+    assert.equal(INVITATION_COPY.includedIn("Premium"), "Incluido en Premium");
+    assert.equal(INVITATION_COPY.availableIn("Deluxe"), "Disponible en Deluxe");
+    assert.equal(INVITATION_COPY.addFeature, "Agregar");
+    assert.equal(INVITATION_COPY.yourInvitation, "Tu invitación");
+    assert.equal(INVITATION_COPY.days(90), "90 días");
+    assert.equal(INVITATION_COPY.days(1), "1 día");
+    assert.equal(INVITATION_COPY.includesFeatures(8), "Incluye 8 funciones");
+    assert.equal(INVITATION_COPY.includesFeatures(1), "Incluye 1 función");
+  });
+
+  it("reuses the existing price-missing wording instead of inventing one", () => {
+    assert.equal(INVITATION_COPY.priceMissing, "sin precio");
+    assert.equal(INVITATION_COPY.priceUndefined, "Precio por definir");
+  });
+
+  it("renames the package step to Plan in the chooser only", () => {
+    assert.equal(INVITATION_COPY.stepPlanHeading, "Elige el plan");
+    assert.equal(INVITATION_COPY.packageLabel, "Plan");
+    assert.equal(SAVE_CHOICE_COPY.factLabels.plan, "Plan");
+    assert.equal(Object.hasOwn(INVITATION_COPY, "stepPackage"), false);
   });
 });
