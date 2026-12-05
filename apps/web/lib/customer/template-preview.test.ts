@@ -309,10 +309,12 @@ const BABY_SHOWER_SEEDED: CreatorTemplate[] = BABY_SHOWER_THEMES.map((theme) =>
 const QUINCEANERA_CATEGORY = { key: "quinceanera", name: "XV años" };
 const WEDDING_CATEGORY = { key: "wedding", name: "Boda" };
 
-/** The elegant layouts of one occasion: «Papelería en capas» for weddings and XV años, two arch-era ones for baptism (T3; S4). */
+/** The elegant layouts of one occasion: the premium directions of weddings and XV años, and the two directions baptism keeps (T2, T3; S4). */
 type ElegantKey =
   | "xv-stationery-01"
   | "wedding-stationery-01"
+  | "xv-editorial-01"
+  | "wedding-editorial-01"
   | "baptism-arch-01"
   | "baptism-ornamental-01";
 
@@ -332,8 +334,8 @@ function elegantSeed(
 }
 
 /**
- * The four elegant layouts the catalog publishes (T3; S4): «Papelería en capas» for weddings and XV años, and
- * the two directions baptism keeps next to its themed layout.
+ * The elegant layouts the catalog publishes (T2, T3; S4): «Papelería en capas» and «Editorial de lujo» for
+ * weddings and XV años, and the two directions baptism keeps next to its themed layout.
  */
 const ELEGANT_LAYOUTS: ReadonlyArray<{
   componentKey: ElegantKey;
@@ -348,6 +350,12 @@ const ELEGANT_LAYOUTS: ReadonlyArray<{
   },
   { componentKey: "baptism-arch-01", title: "Arco y foto", category: BAPTISM_CATEGORY },
   { componentKey: "baptism-ornamental-01", title: "Ornamental", category: BAPTISM_CATEGORY },
+  { componentKey: "xv-editorial-01", title: "Editorial de lujo", category: QUINCEANERA_CATEGORY },
+  {
+    componentKey: "wedding-editorial-01",
+    title: "Editorial de lujo",
+    category: WEDDING_CATEGORY,
+  },
 ];
 
 /** The themed baptism templates, next to the two elegant directions of the same category. */

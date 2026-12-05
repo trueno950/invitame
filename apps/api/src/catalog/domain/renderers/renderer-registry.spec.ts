@@ -100,7 +100,7 @@ function issuesOf(result: ReturnType<typeof validate>): string[] {
 }
 
 describe("renderer registry", () => {
-  it("lists exactly the nine registered renderers", () => {
+  it("lists exactly the eleven registered renderers", () => {
     assert.deepEqual(listRendererKeys(), [
       "birthday-map-01",
       "birthday-poster-01",
@@ -109,6 +109,8 @@ describe("renderer registry", () => {
       "baptism-classic-01",
       "baptism-arch-01",
       "baptism-ornamental-01",
+      "xv-editorial-01",
+      "wedding-editorial-01",
       "xv-stationery-01",
       "wedding-stationery-01",
     ]);

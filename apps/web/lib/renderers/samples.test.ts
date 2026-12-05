@@ -61,8 +61,20 @@ const LAYOUT_SAMPLES = [
     themes: ELEGANT_THEMES,
     image: "/samples/baptism-emilia.svg",
   },
-  // «Papelería en capas» (T2; S1) is the only elegant layout the catalog publishes for weddings and XV años
-  // since T3 (S4), so it previews that occasion's sample.
+  // The two premium directions weddings and XV años publish (T2): «Papelería en capas» and «Editorial de
+  // lujo» both preview their occasion's own sample, because they read the same content contract.
+  {
+    componentKey: "xv-editorial-01",
+    category: "quinceanera",
+    themes: ELEGANT_THEMES,
+    image: "/samples/quinceanera-valentina.svg",
+  },
+  {
+    componentKey: "wedding-editorial-01",
+    category: "wedding",
+    themes: ELEGANT_THEMES,
+    image: "/samples/wedding-ana-sofia-daniel.svg",
+  },
   {
     componentKey: "xv-stationery-01",
     category: "quinceanera",
@@ -221,7 +233,7 @@ describe("chooser sample content", () => {
     }
     assert.equal(
       LAYOUT_SAMPLES.reduce((total, layout) => total + layout.themes.length, 0),
-      70,
+      86,
     );
   });
 
@@ -236,6 +248,8 @@ describe("chooser sample content", () => {
       ["birthday-poster-01", { componentKey: "birthday-poster-01" }],
       ["xv-stationery-01", themedConfiguration("xv-stationery-01", BAPTISM_THEMES[0])],
       ["wedding-stationery-01", themedConfiguration("wedding-stationery-01", "dove-olive")],
+      ["xv-editorial-01", themedConfiguration("xv-editorial-01", BAPTISM_THEMES[0])],
+      ["wedding-editorial-01", themedConfiguration("wedding-editorial-01", "dove-olive")],
       ["__proto__", themedConfiguration("birthday-map-01", BIRTHDAY_THEMES[0])],
     ] as const) {
       assert.equal(

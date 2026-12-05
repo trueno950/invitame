@@ -4,11 +4,15 @@ import { ELEGANT_TEXT_FONT } from "../../../lib/renderers/elegant-themes.ts";
 import { DISPLAY_FONT } from "../renderers/themed/theme.ts";
 
 /*
- * The stationery skin of the shared features block (S2, S3, S6): the presentation of the «Papelería en capas» suite,
- * drawn as one table of class strings, small styles, and the few decorations that have no `createElement` twin in the
+ * The presentation contract of the shared features block (S2, S3, S6): one table per skin, and the block reads the
+ * table of the skin a layout asks for. The stationery skin of «Papelería en capas» was the first table here; the
+ * editorial skin of «Editorial de lujo» is its sibling in `editorial-skin.ts`, and the contract below is what every
+ * skin fills, so the block keeps one data, form, and behaviour path and only the presentation changes.
+ *
+ * Each table is drawn as class strings, small styles, and the few decorations that have no `createElement` twin in the
  * default look — the tab above a card, its double hairline frame, the flourish beside a heading, the stamp of a
  * postcard. The block reads this table only when a layout asks for the skin, so every other layout keeps the markup it
- * ships today, byte for byte, and one data/behaviour path serves both.
+ * ships today, byte for byte.
  *
  * It is a `.ts` file with `createElement` for the reason the block is: `node --test` strips types but does not compile
  * JSX. Every colour comes from the `--inv-*` variables the layout's theme sets, and every decoration is our own line
@@ -16,16 +20,19 @@ import { DISPLAY_FONT } from "../renderers/themed/theme.ts";
  */
 
 /** The presentation skin a layout may ask the shared features block for. */
-export type FeatureSkin = "stationery";
+export type FeatureSkin = "stationery" | "editorial";
 
 /**
- * One part of an insert the block draws: its classes, the marks of the skin, and the style it carries. A plain part has
- * no marks and no style, which is what keeps the default look's markup exactly as it was.
+ * One part of an insert the block draws: its classes, the marks of the skin, the style it carries, and the arrow the
+ * skin adds to an outbound action. A plain part has no marks, no style, and no arrow, which is what keeps the default
+ * look's markup exactly as it was.
  */
 export interface FeatureLook {
   readonly className: string;
   readonly attrs: Record<string, string>;
   readonly style: { readonly style?: CSSProperties };
+  /** The arrow an outbound text action carries, or null when the skin draws none. */
+  readonly arrow: ReactElement | null;
 }
 
 /** What one card of the block needs to know about itself. */
@@ -58,6 +65,21 @@ export interface StopDotOptions {
   readonly index: number;
   /** The accessible name of the first dot, which the locale owns. */
   readonly firstLabel: string;
+}
+
+/** What the illustration block of one hotel card needs to know about itself. */
+export interface LodgingFigureOptions {
+  readonly index: number;
+}
+
+/** What the slim strip of the playlist draws: the provider's cover, the playlist's name, and the one action. */
+export interface MusicStripParts {
+  /** The provider's cover, or null when the API stored none and the strip draws its own figure. */
+  readonly cover: ReactElement | null;
+  /** The playlist's name, when the provider named one. */
+  readonly title: string | undefined;
+  /** The one action that opens the playlist. */
+  readonly action: ReactElement;
 }
 
 /** The class strings and decorations of one skin, in the order the block draws them. */
@@ -127,6 +149,7 @@ export interface FeaturesPresentation {
     readonly listClassName: string;
     readonly rowClassName: string;
     readonly timeClassName: string;
+    readonly timeStyle: CSSProperties;
     readonly railClassName: string;
     readonly lineClassName: string;
     readonly bodyClassName: string;
@@ -135,6 +158,8 @@ export interface FeaturesPresentation {
     readonly placeClassName: string;
     readonly placeStyle: CSSProperties;
     readonly linkClassName: string;
+    /** The arrow the directions link of a stop carries, or null when the skin draws none. */
+    readonly linkArrow: ReactElement | null;
     readonly fold: () => ReactElement | null;
     readonly dot: (options: StopDotOptions) => ReactElement;
   };
@@ -146,6 +171,8 @@ export interface FeaturesPresentation {
     readonly rowStyle: (index: number) => CSSProperties;
     readonly nameClassName: string;
     readonly nameStyle: CSSProperties;
+    /** The monogram of a store's tile, or null when the skin draws a plain row (S2). */
+    readonly monogram: ((name: string) => ReactElement | null) | undefined;
     readonly referenceClassName: string;
     readonly referenceStyle: CSSProperties;
     readonly storeLink: FeatureLook;
@@ -157,6 +184,8 @@ export interface FeaturesPresentation {
     readonly clabeClassName: string;
     /** Whether the copy button is drawn as a stamped label. */
     readonly stampedCopy: boolean;
+    /** Whether the copy button is drawn as an outlined action of the editorial line. */
+    readonly outlinedCopy: boolean;
   };
 
   /** The lodging and transport. */
@@ -164,6 +193,8 @@ export interface FeaturesPresentation {
     readonly listClassName: string;
     readonly cardClassName: string;
     readonly cardStyle: (index: number) => CSSProperties;
+    /** The illustration block of a hotel's feature card, or null when the skin draws a plain card (S2). */
+    readonly figure: ((options: LodgingFigureOptions) => ReactElement | null) | undefined;
     readonly bodyClassName: string;
     readonly nameClassName: string;
     readonly nameStyle: CSSProperties;
@@ -196,6 +227,15 @@ export interface FeaturesPresentation {
     readonly titleStyle: CSSProperties;
     /** The disc behind the sleeve, or null when the skin draws none. */
     readonly disc: () => ReactElement | null;
+    /** The slim strip the editorial line draws instead of a sleeve, or undefined for the sleeves above (S2). */
+    readonly strip: ((parts: MusicStripParts) => ReactElement) | undefined;
+    /** The one action that opens the playlist: the filled action of its section, or a quiet text action. */
+    readonly action: FeatureLook;
+  };
+
+  /** The WhatsApp insert and its one action, which some skins keep quieter than the rest of the block. */
+  readonly whatsapp: {
+    readonly action: FeatureLook;
   };
 
   /** The creator's gallery. */
@@ -213,6 +253,8 @@ export interface FeaturesPresentation {
     readonly labelClassName: string;
     readonly valueClassName: string;
     readonly tableValueClassName: string;
+    /** The face of the ticket's values: the theme's display face today, the editorial line's numerals. */
+    readonly valueStyle: CSSProperties;
     readonly tearClassName: string;
     readonly imageClassName: string;
     readonly gridClassName: string;
@@ -464,7 +506,7 @@ const PREVIEW_NOTE =
 
 /** The look of a plain part of the default skin: its own class and nothing else. */
 export function plainLook(className: string): FeatureLook {
-  return { className, attrs: {}, style: {} };
+  return { className, attrs: {}, style: {}, arrow: null };
 }
 
 /** The ribbon or the stamped label of the suite, with the mark that tells the two apart. */
@@ -475,6 +517,7 @@ function stationeryAction(primary: boolean, extra?: string): FeatureLook {
     className: extra === undefined ? base : `${base} ${extra}`,
     attrs: { "data-action": primary ? "primary" : "secondary" },
     style: { style: primary ? RIBBON_STYLE : STAMP_STYLE },
+    arrow: null,
   };
 }
 
@@ -666,6 +709,7 @@ export const STATIONERY: FeaturesPresentation = {
     listClassName: TIMELINE,
     rowClassName: TIMELINE_ROW,
     timeClassName: TIMELINE_TIME,
+    timeStyle: {},
     railClassName: TIMELINE_RAIL,
     lineClassName: TIMELINE_LINE,
     bodyClassName: "flex flex-col",
@@ -674,6 +718,7 @@ export const STATIONERY: FeaturesPresentation = {
     placeClassName: TIMELINE_PLACE,
     placeStyle: BODY_ITALIC,
     linkClassName: TIMELINE_LINK,
+    linkArrow: null,
     fold: () =>
       createElement("span", {
         key: "fold",
@@ -713,6 +758,7 @@ export const STATIONERY: FeaturesPresentation = {
     rowStyle: (index) => ({ transform: `rotate(${index % 2 === 0 ? "-1.1" : "1.1"}deg)` }),
     nameClassName: STORE_NAME,
     nameStyle: {},
+    monogram: undefined,
     referenceClassName: STORE_REFERENCE,
     referenceStyle: BODY,
     storeLink: stationeryAction(false),
@@ -723,11 +769,13 @@ export const STATIONERY: FeaturesPresentation = {
     valueClassName: TRANSFER_VALUE,
     clabeClassName: TRANSFER_CLABE,
     stampedCopy: true,
+    outlinedCopy: false,
   },
   lodging: {
     listClassName: HOTEL_LIST,
     cardClassName: HOTEL_CARD,
     cardStyle: (index) => ({ transform: `rotate(${index % 2 === 0 ? "0.9" : "-0.9"}deg)` }),
+    figure: undefined,
     bodyClassName: "min-w-0",
     nameClassName: HOTEL_NAME,
     nameStyle: BODY,
@@ -798,6 +846,11 @@ export const STATIONERY: FeaturesPresentation = {
         "aria-hidden": "true",
         className: SLEEVE_DISC,
       }),
+    strip: undefined,
+    action: stationeryAction(true),
+  },
+  whatsapp: {
+    action: stationeryAction(true),
   },
   gallery: {
     gridClassName: GALLERY_GRID,
@@ -816,6 +869,7 @@ export const STATIONERY: FeaturesPresentation = {
     labelClassName: PASS_LABEL,
     valueClassName: PASS_VALUE,
     tableValueClassName: PASS_TABLE_VALUE,
+    valueStyle: DISPLAY_FONT,
     tearClassName: PASS_TEAR,
     imageClassName: PASS_IMAGE,
     gridClassName: PASS_GRID,

@@ -9,6 +9,8 @@ import {
   LIVESTREAM_IFRAME_SANDBOX,
   LIVESTREAM_IFRAME_TITLES,
 } from "../../../lib/invitation-features/livestream.ts";
+import { EDITORIAL_LIVESTREAM, EDITORIAL_TEXT_FACE } from "./editorial-skin.ts";
+import type { FeatureSkin } from "./stationery-skin.ts";
 
 /**
  * The player of a guest invitation (F9; L12.3, L12.4): a click-to-load facade, so nothing reaches the provider until the
@@ -39,6 +41,8 @@ export interface LivestreamPlayerIslandProps {
   readonly note: string | null;
   /** The locale the page renders (F14; L19.2): the facade, the frame's title, and the fallback link follow it. */
   readonly locale: Locale;
+  /** The skin the insert asked for (S2): the editorial line draws its screen inside the insert's own frame. */
+  readonly skin?: FeatureSkin;
 }
 
 export function LivestreamPlayerIsland({
@@ -46,8 +50,16 @@ export function LivestreamPlayerIsland({
   embedUrl,
   note,
   locale,
+  skin,
 }: LivestreamPlayerIslandProps): ReactElement {
   const [loaded, setLoaded] = useState(false);
+  // The editorial screen lives inside the hairline frame the skin draws around it, so it carries no card of its own.
+  const editorial = skin === "editorial";
+  const facade = editorial ? EDITORIAL_LIVESTREAM.facade : FACADE;
+  const play = editorial ? EDITORIAL_LIVESTREAM.play : FACADE_PLAY;
+  const frame = editorial ? EDITORIAL_LIVESTREAM.frame : FRAME;
+  const caption = editorial ? EDITORIAL_LIVESTREAM.caption : CAPTION;
+  const captionStyle = editorial ? EDITORIAL_TEXT_FACE : undefined;
 
   return createElement(
     "div",
@@ -57,7 +69,7 @@ export function LivestreamPlayerIsland({
       ? createElement("iframe", {
           src: embedUrl,
           title: LIVESTREAM_IFRAME_TITLES[locale],
-          className: FRAME,
+          className: frame,
           sandbox: LIVESTREAM_IFRAME_SANDBOX,
           allow: LIVESTREAM_IFRAME_ALLOW,
           allowFullScreen: true,
@@ -71,18 +83,24 @@ export function LivestreamPlayerIsland({
             target: "_blank",
             rel: "noopener noreferrer",
             "aria-label": guestText(locale, "livestream.play"),
-            className: FACADE,
+            className: facade,
             onClick: (event: { preventDefault: () => void }) => {
               event.preventDefault();
               setLoaded(true);
             },
           },
-          createElement("span", { "aria-hidden": "true", className: FACADE_PLAY }, "▶"),
+          createElement("span", { "aria-hidden": "true", className: play }, "▶"),
         ),
-    note === null ? null : createElement("p", { className: CAPTION }, note),
+    note === null
+      ? null
+      : createElement(
+          "p",
+          { className: caption, ...(captionStyle === undefined ? {} : { style: captionStyle }) },
+          note,
+        ),
     createElement(
       "p",
-      { className: CAPTION },
+      { className: caption, ...(captionStyle === undefined ? {} : { style: captionStyle }) },
       createElement(
         "a",
         { href: url, target: "_blank", rel: "noopener noreferrer", className: FALLBACK_LINK },

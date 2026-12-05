@@ -12,9 +12,11 @@ import type { BirthdayContent } from "../renderers/birthday-content.ts";
 import { parseBirthdayMapContent } from "../renderers/birthday-map-01.ts";
 import { parseBirthdayPosterContent } from "../renderers/birthday-poster-01.ts";
 import { parseBirthdayStoryContent } from "../renderers/birthday-story-01.ts";
+import { parseWeddingEditorialContent } from "../renderers/wedding-editorial-01.ts";
 import { parseWeddingStationeryContent } from "../renderers/wedding-stationery-01.ts";
 import type { WeddingContent } from "../renderers/wedding-content.ts";
 import type { XVContent } from "../renderers/xv-content.ts";
+import { parseXVEditorialContent } from "../renderers/xv-editorial-01.ts";
 import { parseXVStationeryContent } from "../renderers/xv-stationery-01.ts";
 import { guestFormats, guestText } from "../i18n/guest-texts.ts";
 import type { Locale } from "../i18n/locale.ts";
@@ -260,9 +262,10 @@ export function baptismOrnamentalEventFacts(
   return baptismFacts(parseBaptismOrnamentalContent(content, hiddenFields), hiddenFields, locale);
 }
 
-// «Papelería en capas» (odd/tasks/elegant-stationery.md, T2) is the only elegant layout the catalog offers for
-// weddings and XV años since T3 (S4): it answers the wedding and XV content facts through its own parsers, so a
-// refusal names the layout that refused the snapshot.
+// «Papelería en capas» (odd/tasks/elegant-stationery.md, T2) and «Editorial de lujo»
+// (odd/tasks/elegant-editorial.md, T2) are the two premium directions the catalog offers for weddings and XV
+// años: each answers the wedding and XV content facts through its own parsers, so a refusal names the layout
+// that refused the snapshot, while both read the one content contract of their occasion.
 
 /** The facts of a stored `xv-stationery-01` invitation: the XV años facts, read through its parser. */
 export function xvStationeryEventFacts(
@@ -282,6 +285,24 @@ export function weddingStationeryEventFacts(
   return weddingFacts(parseWeddingStationeryContent(content, hiddenFields), hiddenFields, locale);
 }
 
+/** The facts of a stored `xv-editorial-01` invitation: the XV años facts, read through its parser. */
+export function xvEditorialEventFacts(
+  content: unknown,
+  hiddenFields: readonly string[] = [],
+  locale: Locale = "es",
+): EventFacts {
+  return xvFacts(parseXVEditorialContent(content, hiddenFields), hiddenFields, locale);
+}
+
+/** The facts of a stored `wedding-editorial-01` invitation: the wedding facts, read through its parser. */
+export function weddingEditorialEventFacts(
+  content: unknown,
+  hiddenFields: readonly string[] = [],
+  locale: Locale = "es",
+): EventFacts {
+  return weddingFacts(parseWeddingEditorialContent(content, hiddenFields), hiddenFields, locale);
+}
+
 /** The allow-listed facts functions, keyed by the `componentKey` they belong to. */
 export const EVENT_FACTS: ReadonlyMap<string, EventFactsOf> = new Map<string, EventFactsOf>([
   ["birthday-map-01", birthdayMapEventFacts],
@@ -293,6 +314,8 @@ export const EVENT_FACTS: ReadonlyMap<string, EventFactsOf> = new Map<string, Ev
   ["baptism-ornamental-01", baptismOrnamentalEventFacts],
   ["xv-stationery-01", xvStationeryEventFacts],
   ["wedding-stationery-01", weddingStationeryEventFacts],
+  ["xv-editorial-01", xvEditorialEventFacts],
+  ["wedding-editorial-01", weddingEditorialEventFacts],
 ]);
 
 /** The facts of a stored invitation, or undefined for a key this map does not allow. */

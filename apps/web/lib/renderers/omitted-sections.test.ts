@@ -10,7 +10,9 @@ import { BaptismOrnamentalRenderer } from "../../app/_components/renderers/bapti
 import { BirthdayMapRenderer } from "../../app/_components/renderers/birthday-map-01/birthday-map-renderer.ts";
 import { BirthdayPosterRenderer } from "../../app/_components/renderers/birthday-poster-01/birthday-poster-renderer.ts";
 import { BirthdayStoryRenderer } from "../../app/_components/renderers/birthday-story-01/birthday-story-renderer.ts";
+import { WeddingEditorialRenderer } from "../../app/_components/renderers/wedding-editorial-01/wedding-editorial-renderer.ts";
 import { WeddingStationeryRenderer } from "../../app/_components/renderers/wedding-stationery-01/wedding-stationery-renderer.ts";
+import { XVEditorialRenderer } from "../../app/_components/renderers/xv-editorial-01/xv-editorial-renderer.ts";
 import { XVStationeryRenderer } from "../../app/_components/renderers/xv-stationery-01/xv-stationery-renderer.ts";
 import { rendererAcceptsProps } from "../public/invitation-render.ts";
 import { parseBabyShowerClassicContent } from "./baby-shower-classic-01.ts";
@@ -275,6 +277,64 @@ const LAYOUTS: readonly LayoutCase[] = [
         group: "rsvpContact",
         fields: ["rsvpContact"],
         marker: /Confirma con Lucía/,
+        section: "rsvp",
+      },
+    ],
+  },
+  {
+    key: "xv-editorial-01",
+    Renderer: XVEditorialRenderer,
+    theme: "blush-gold",
+    content: XV,
+    identity: [/Valentina Ramírez/, /15 de agosto de 2026/],
+    groups: [
+      { group: "parents", fields: ["parents"], marker: /Miguel Ramírez Alcántara/ },
+      { group: "honorSponsors", fields: ["honorSponsors"], marker: /Joaquín Esquivel del Valle/ },
+      ...PLACES,
+      {
+        group: "dressCode",
+        fields: ["dressCode"],
+        marker: /Formal · etiqueta/,
+        section: "details",
+      },
+      {
+        group: "message",
+        fields: ["message"],
+        marker: /Hay días que se esperan toda una vida/,
+        section: "message",
+      },
+      {
+        group: "rsvpContact",
+        fields: ["rsvpContact"],
+        marker: /Adriana Solís · 55 8120 4471/,
+        section: "rsvp",
+      },
+    ],
+  },
+  {
+    key: "wedding-editorial-01",
+    Renderer: WeddingEditorialRenderer,
+    theme: "blush-gold",
+    content: WEDDING,
+    identity: [/Ana Sofía/, /12 de septiembre de 2026/],
+    groups: [
+      ...PLACES,
+      {
+        group: "dressCode",
+        fields: ["dressCode"],
+        marker: /Formal de etiqueta/,
+        section: "details",
+      },
+      {
+        group: "message",
+        fields: ["message"],
+        marker: /Nos encantaría celebrar contigo/,
+        section: "message",
+      },
+      {
+        group: "rsvpContact",
+        fields: ["rsvpContact"],
+        marker: /Confirma con Ana Sofía/,
         section: "rsvp",
       },
     ],

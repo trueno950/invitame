@@ -1,14 +1,22 @@
 {
   "version": 1,
-  "chosen": "02-papeleria-en-capas.html",
+  "chosen": "01-editorial-de-lujo.html",
   "handoffs": {
     "02-papeleria-en-capas.html": {
-      "status": "in_progress",
+      "status": "implemented",
       "queued": false,
       "sentAt": "2026-12-05T19:25:24.171Z",
       "startedAt": "2026-12-05T19:25:39.922Z",
-      "implementedAt": null,
-      "note": "Primero de tres diseños nuevos para boda y XV años (02 → 01 → 03). Mapeando renderers y catálogo."
+      "implementedAt": "2026-12-05T21:08:21.574Z",
+      "note": "Papelería en capas para boda y XV años (8 temas) con funciones en estilo papelería; rama feat/elegant-stationery.",
+      "previewUrl": "http://localhost:3000/crear/vista/655a7d8b-c65d-415f-9923-c54274012380?paso=3&ocasion=quinceanera&diseno=xv-stationery-01&tema=655a7d8b-c65d-415f-9923-c54274012380"
+    },
+    "01-editorial-de-lujo.html": {
+      "status": "sent",
+      "queued": false,
+      "sentAt": "2026-12-05T21:24:43.666Z",
+      "startedAt": null,
+      "implementedAt": null
     }
   }
 }

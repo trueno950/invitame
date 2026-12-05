@@ -94,6 +94,8 @@ const SECTION_FAMILY_BY_COMPONENT_KEY: Readonly<Record<string, ContentSectionFam
   "baptism-ornamental-01": "baptism",
   "xv-stationery-01": "xv",
   "wedding-stationery-01": "wedding",
+  "xv-editorial-01": "xv",
+  "wedding-editorial-01": "wedding",
 };
 
 /** The two top-level extensions one version schema gains, as plain JSON data. */

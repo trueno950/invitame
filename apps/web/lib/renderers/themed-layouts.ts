@@ -79,9 +79,10 @@ export const THEMED_LAYOUTS: readonly ThemedLayoutDefinition[] = [
     themes: ELEGANT_THEMES,
     theme: ELEGANT_THEME,
   },
-  // «Papelería en capas» (T2; S1): the invitation as a suite of paper — a sealed envelope, a main card with a
-  // double gold rule, and one insert per detail. Same eight themes and the same content contracts the removed
-  // wedding and XV años layouts used.
+  // «Papelería en capas» (T2; S1) and «Editorial de lujo» (T2, `odd/tasks/elegant-editorial.md`) are the two
+  // premium directions the catalog offers for weddings and XV años: a suite of paper and a magazine spread.
+  // Both take the same eight themes and the same content contract of their occasion, so no invitation content
+  // differs between them.
   {
     componentKey: "xv-stationery-01",
     title: "Papelería en capas",
@@ -95,6 +96,22 @@ export const THEMED_LAYOUTS: readonly ThemedLayoutDefinition[] = [
     title: "Papelería en capas",
     description:
       "Una suite de papelería para la boda: sobre sellado, tarjeta principal con doble filete y una tarjeta por detalle.",
+    themes: ELEGANT_THEMES,
+    theme: ELEGANT_THEME,
+  },
+  {
+    componentKey: "xv-editorial-01",
+    title: "Editorial de lujo",
+    description:
+      "Una invitación de XV años con portada a sangre, su nombre en grande y capítulos numerados.",
+    themes: ELEGANT_THEMES,
+    theme: ELEGANT_THEME,
+  },
+  {
+    componentKey: "wedding-editorial-01",
+    title: "Editorial de lujo",
+    description:
+      "Una invitación de boda como revista: portada a sangre, nombres en grande y capítulos numerados.",
     themes: ELEGANT_THEMES,
     theme: ELEGANT_THEME,
   },

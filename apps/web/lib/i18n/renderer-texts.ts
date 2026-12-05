@@ -35,6 +35,16 @@ export const RENDERER_SPANISH_TEXTS = {
   /** The thanks on the closing seal of the stationery suite. */
   "stationery.thanks": "Gracias por acompañarnos",
 
+  /** The editorial layout: the folio of its cover, the numbered chapters of the spread, and its closing thanks. */
+  "editorial.folio": "Invitación",
+  "editorial.storyCouple": "Nuestra historia",
+  "editorial.storyXV": "Mi historia",
+  "editorial.celebration": "La celebración",
+  "editorial.familyCouple": "Las familias",
+  "editorial.familyXV": "La familia",
+  "editorial.details": "Los detalles",
+  "editorial.thanks": "Gracias por acompañarnos",
+
   /** The label of one value inside a card: the date, the hour, the place, the address. */
   "label.date": "Fecha",
   "label.time": "Hora",
@@ -131,6 +141,15 @@ export const RENDERER_ENGLISH_TEXTS: Readonly<Record<RendererTextKey, string>> =
   "invitation.photoAlt": "Photo of",
   "invitation.portrait": "Portrait",
   "stationery.thanks": "Thank you for celebrating with us",
+
+  "editorial.folio": "Invitation",
+  "editorial.storyCouple": "Our story",
+  "editorial.storyXV": "My story",
+  "editorial.celebration": "The celebration",
+  "editorial.familyCouple": "The families",
+  "editorial.familyXV": "The family",
+  "editorial.details": "The details",
+  "editorial.thanks": "Thank you for celebrating with us",
 
   "label.date": "Date",
   "label.time": "Time",

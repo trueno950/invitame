@@ -9,7 +9,9 @@ import { BaptismClassicRenderer } from "../../app/_components/renderers/baptism-
 import { BirthdayMapRenderer } from "../../app/_components/renderers/birthday-map-01/birthday-map-renderer.ts";
 import { BirthdayPosterRenderer } from "../../app/_components/renderers/birthday-poster-01/birthday-poster-renderer.ts";
 import { BirthdayStoryRenderer } from "../../app/_components/renderers/birthday-story-01/birthday-story-renderer.ts";
+import { WeddingEditorialRenderer } from "../../app/_components/renderers/wedding-editorial-01/wedding-editorial-renderer.ts";
 import { WeddingStationeryRenderer } from "../../app/_components/renderers/wedding-stationery-01/wedding-stationery-renderer.ts";
+import { XVEditorialRenderer } from "../../app/_components/renderers/xv-editorial-01/xv-editorial-renderer.ts";
 import { XVStationeryRenderer } from "../../app/_components/renderers/xv-stationery-01/xv-stationery-renderer.ts";
 import { BABY_SHOWER_THEMES } from "../renderers/baby-shower-themes.ts";
 import { BAPTISM_THEMES } from "../renderers/baptism-themes.ts";
@@ -266,6 +268,65 @@ const LAYOUTS: readonly LayoutCase[] = [
       "rsvp",
     ],
     minimal: BAPTISM_ARCH_MINIMAL,
+    places: ["Ceremonia", "Recepción"],
+  },
+  {
+    key: "xv-editorial-01",
+    Renderer: XVEditorialRenderer,
+    themes: ELEGANT_THEMES,
+    content: XV_CONTENT,
+    sectionsWithFeatures: [
+      "cover",
+      "message",
+      "family",
+      "ceremony",
+      "reception",
+      "details",
+      "features",
+      "rsvp",
+      "closing",
+    ],
+    minimalSectionsWithFeatures: [
+      "cover",
+      "message",
+      "family",
+      "ceremony",
+      "reception",
+      "details",
+      "features",
+      "rsvp",
+      "closing",
+    ],
+    minimal: XV_MINIMAL,
+    places: ["Ceremonia", "Recepción"],
+  },
+  {
+    key: "wedding-editorial-01",
+    Renderer: WeddingEditorialRenderer,
+    themes: ELEGANT_THEMES,
+    content: WEDDING_CONTENT,
+    sectionsWithFeatures: [
+      "cover",
+      "message",
+      "family",
+      "ceremony",
+      "reception",
+      "details",
+      "features",
+      "rsvp",
+      "closing",
+    ],
+    minimalSectionsWithFeatures: [
+      "cover",
+      "message",
+      "ceremony",
+      "reception",
+      "details",
+      "features",
+      "rsvp",
+      "closing",
+    ],
+    minimal: WEDDING_MINIMAL,
     places: ["Ceremonia", "Recepción"],
   },
   {

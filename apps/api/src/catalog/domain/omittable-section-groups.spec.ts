@@ -157,6 +157,8 @@ describe("contentSectionFamilyOf", () => {
       "baptism-ornamental-01": "baptism",
       "xv-stationery-01": "xv",
       "wedding-stationery-01": "wedding",
+      "xv-editorial-01": "xv",
+      "wedding-editorial-01": "wedding",
     };
 
     assert.deepEqual([...listRendererKeys()].sort(), Object.keys(expected).sort());

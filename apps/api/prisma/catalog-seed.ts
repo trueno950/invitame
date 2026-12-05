@@ -1057,6 +1057,35 @@ const ELEGANT_STATIONERY_LAYOUT_SEEDS = [
 ] as const satisfies readonly ElegantLayoutSeed[];
 
 /**
+ * One row per elegant «Editorial de lujo» layout the catalog publishes (T2, `odd/tasks/elegant-editorial.md`):
+ * the invitation as a bridal-magazine spread — a full-bleed cover print, the names very large in the display
+ * face, a thin date line, and numbered chapters with hairline rules. Like «Papelería en capas» it reuses the
+ * wedding and XV años content schemas, so an occasion's two premium directions read the same version schema
+ * and no template migrates. Baptism keeps its own templates: the editorial direction is published for weddings
+ * and XV años only.
+ */
+const ELEGANT_EDITORIAL_LAYOUT_SEEDS = [
+  {
+    slug: "xv-editorial",
+    categoryKey: "quinceanera",
+    componentKey: "xv-editorial-01",
+    label: "Editorial de lujo",
+    schema: XV_CONTENT_SCHEMA,
+    description:
+      "Una invitación de XV años como revista: portada a sangre, corona de rosas y capítulos numerados.",
+  },
+  {
+    slug: "wedding-editorial",
+    categoryKey: "wedding",
+    componentKey: "wedding-editorial-01",
+    label: "Editorial de lujo",
+    schema: WEDDING_CONTENT_SCHEMA,
+    description:
+      "Una invitación de boda como revista: portada a sangre, bodegón floral y capítulos numerados.",
+  },
+] as const satisfies readonly ElegantLayoutSeed[];
+
+/**
  * One published template per elegant layout and theme, in the theme order the owner chose (S4, S5, T2). Every
  * template takes exactly `{ componentKey, theme }` as configuration and its occasion's content schema, so the
  * elegant layouts of an occasion differ only in the renderer they name. Catalog names stay generic: a theme
@@ -1090,6 +1119,10 @@ export const ELEGANT_ORNAMENTAL_TEMPLATE_SEEDS: readonly ElegantTemplateSeed[] =
 export const ELEGANT_STATIONERY_TEMPLATE_SEEDS: readonly ElegantTemplateSeed[] =
   elegantTemplateSeeds(ELEGANT_STATIONERY_LAYOUT_SEEDS);
 
+/** The elegant «Editorial de lujo» templates (2 layouts x 8 themes), in the owner's theme order (T2). */
+export const ELEGANT_EDITORIAL_TEMPLATE_SEEDS: readonly ElegantTemplateSeed[] =
+  elegantTemplateSeeds(ELEGANT_EDITORIAL_LAYOUT_SEEDS);
+
 /** The templates of one elegant layout, in the theme order the owner chose. */
 function elegantSeedsOf(
   seeds: readonly ElegantTemplateSeed[],
@@ -1120,6 +1153,18 @@ export const XV_STATIONERY_TEMPLATE_SEEDS: readonly ElegantTemplateSeed[] = eleg
 export const WEDDING_STATIONERY_TEMPLATE_SEEDS: readonly ElegantTemplateSeed[] = elegantSeedsOf(
   ELEGANT_STATIONERY_TEMPLATE_SEEDS,
   "wedding-stationery-01",
+);
+
+/** The editorial templates of XV años, in the theme order the owner chose (T2). */
+export const XV_EDITORIAL_TEMPLATE_SEEDS: readonly ElegantTemplateSeed[] = elegantSeedsOf(
+  ELEGANT_EDITORIAL_TEMPLATE_SEEDS,
+  "xv-editorial-01",
+);
+
+/** The editorial templates of weddings, in the theme order the owner chose (T2). */
+export const WEDDING_EDITORIAL_TEMPLATE_SEEDS: readonly ElegantTemplateSeed[] = elegantSeedsOf(
+  ELEGANT_EDITORIAL_TEMPLATE_SEEDS,
+  "wedding-editorial-01",
 );
 
 /** How many rows one run created; all zero when the catalog was already seeded. */
@@ -1288,6 +1333,9 @@ async function seedThemedTemplates(
     { categoryKey: "baptism", seeds: BAPTISM_ORNAMENTAL_TEMPLATE_SEEDS },
     { categoryKey: "quinceanera", seeds: XV_STATIONERY_TEMPLATE_SEEDS },
     { categoryKey: "wedding", seeds: WEDDING_STATIONERY_TEMPLATE_SEEDS },
+    // «Editorial de lujo» joins the premium directions of the same two occasions (T2).
+    { categoryKey: "quinceanera", seeds: XV_EDITORIAL_TEMPLATE_SEEDS },
+    { categoryKey: "wedding", seeds: WEDDING_EDITORIAL_TEMPLATE_SEEDS },
   ] as const;
   let templates = 0;
   let templateVersions = 0;

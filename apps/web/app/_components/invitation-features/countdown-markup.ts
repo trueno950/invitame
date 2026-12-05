@@ -8,6 +8,7 @@ import {
   countdownLabel,
 } from "../../../lib/invitation-features/countdown.ts";
 import { DISPLAY_FONT } from "../renderers/themed/theme.ts";
+import { EDITORIAL_COUNTDOWN } from "./editorial-skin.ts";
 import { type CountdownSkin, type FeatureSkin, STATIONERY_COUNTDOWN } from "./stationery-skin.ts";
 
 /**
@@ -16,8 +17,8 @@ import { type CountdownSkin, type FeatureSkin, STATIONERY_COUNTDOWN } from "./st
  * JavaScript reads exactly the numbers the server computed.
  *
  * The group carries the readable sentence as its accessible name and hides the numbers it repeats, so a
- * screen reader hears «Faltan 4 días, 4 horas y 30 minutos» and not a stream of digits. A layout of the stationery
- * line asks for the designed cells of its artboard through `skin`; every other layout keeps the look below.
+ * screen reader hears «Faltan 4 días, 4 horas y 30 minutos» and not a stream of digits. The layouts of the elegant
+ * line ask for the countdown of their artboard through `skin`; every other layout keeps the look below.
  */
 
 /** The look of the default countdown: three numbers and their units under the card's heading. */
@@ -36,7 +37,12 @@ export function countdownMarkup(
   skin?: FeatureSkin,
 ): ReactElement {
   const groups = countdownGroups(parts, locale);
-  const look = skin === "stationery" ? STATIONERY_COUNTDOWN : DEFAULT_COUNTDOWN;
+  const look =
+    skin === "stationery"
+      ? STATIONERY_COUNTDOWN
+      : skin === "editorial"
+        ? EDITORIAL_COUNTDOWN
+        : DEFAULT_COUNTDOWN;
   const note =
     parts.status === "today"
       ? guestText(locale, "countdown.today")
@@ -76,7 +82,7 @@ export function countdownMarkup(
                 key: group.key,
                 "aria-hidden": "true",
                 "data-countdown-part": group.key,
-                ...(skin === "stationery" ? { "data-countdown-cell": group.key } : {}),
+                ...(skin === undefined ? {} : { "data-countdown-cell": group.key }),
                 className: look.cell,
               },
               createElement(

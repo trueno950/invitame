@@ -401,10 +401,12 @@ real layout.
 
 ## Elegant layouts
 
-Status: **current** for «Papelería en capas» (T2; S1), «Arco y foto» (E3c) and «Ornamental» (E4b;
-`odd/tasks/elegant-line.md` S4, S5; `odd/tasks/elegant-stationery.md`). Bodas and XV años offer only «Papelería en
-capas» today: the owner removed the wedding and XV años templates of the two older directions, and two more
-premium directions are planned for the same occasions. Baptism keeps «Clásica», «Arco y foto» and «Ornamental».
+Status: **current** for «Papelería en capas» (T2; S1) and «Editorial de lujo» (T2; S1;
+`odd/tasks/elegant-stationery.md`, `odd/tasks/elegant-editorial.md`), «Arco y foto» (E3c) and «Ornamental» (E4b;
+`odd/tasks/elegant-line.md` S4, S5). Bodas and XV años offer the two premium directions: «Papelería en capas» and
+«Editorial de lujo». The owner removed the wedding and XV años templates of the two older directions, and the third
+premium direction of `design/elegant-premium/` («Escenas inmersivas») is planned for the same occasions. Baptism
+keeps «Clásica», «Arco y foto» and «Ornamental».
 
 - «Papelería en capas» (`xv-stationery-01`, `wedding-stationery-01`) is one shared server component,
   `app/_components/renderers/elegant-stationery/stationery-layout.ts`, with two thin renderers: the invitation as a
@@ -415,6 +417,18 @@ premium directions are planned for the same occasions. Baptism keeps «Clásica�
   celebrant's monogram for the XV años, whose special moment is the vals. It reads the wedding and XV años content
   contracts (`lib/renderers/wedding-content.ts`, `xv-content.ts`) unchanged, so the versions the removed
   directions used render as they are and the creator form does not change.
+- «Editorial de lujo» (`xv-editorial-01`, `wedding-editorial-01`) is one shared server component,
+  `app/_components/renderers/elegant-editorial/editorial-layout.ts`, with two thin renderers: the invitation as a
+  bridal-magazine spread — a full-bleed cover print (the client's own photograph, or original line art when the
+  invitation has none: a floral still life with the rings for a wedding, a tiara over roses for an XV años), the
+  names very large in the theme's display face with a thin «15 · 05 · 2027» date line in lining figures and the place
+  the day starts, numbered chapters with hairline rules and small-caps kickers («01 — Nuestra historia», «02 — La
+  celebración»…, renumbered over the chapters the customer keeps), the message as an italic pull-quote, the family
+  and padrinos as an aligned two-column list, the ceremony and the reception, the dress code beside its own small
+  drawing, the gift registry, the shared features block with its own `skin`, the reply line, and a closing with the
+  monogram and the thanks. A theme whose display face is the line's script keeps it for the names and the monogram
+  only, and the numerals take the line's text face, so nothing is ever tracked script (S3). It reads the same
+  wedding and XV años content contracts as «Papelería en capas», so the two directions render one snapshot.
 - «Arco y foto» (`baptism-arch-01`) is one shared server component,
   `app/_components/renderers/elegant-arch/arch-layout.ts`, with a thin renderer that keeps its own content parser;
   the formal baptism reuses the themed baptism schema exactly. It opens with the photo in an arch, or with a
@@ -428,13 +442,15 @@ premium directions are planned for the same occasions. Baptism keeps «Clásica�
   gift registry, the shared features block, the message, and the RSVP in one centered column. It reads the arch
   baptism parser instead of declaring a second schema, so the creator form does not change.
   `ORNAMENTAL_NAME_FONT` sets every ornamental and stationery name in Great Vibes, the only licensed script face.
-- All three share the eight themes of `lib/renderers/elegant-themes.ts`: seven colors, one licensed display font at
-  a single weight, and one original fine-line ornament drawn only through theme variables; every text pair keeps
+- All of them share the eight themes of `lib/renderers/elegant-themes.ts`: seven colors, one licensed display font
+  at a single weight, and one original fine-line ornament drawn only through theme variables; every text pair keeps
   4.5:1.
-- The five keys are registered in the web registry and the public props checks, expose ceremony and reception as
+- The seven keys are registered in the web registry and the public props checks, expose ceremony and reception as
   event facts (with «Boda de <uno> y <dos>» as the wedding title), and preview their category's fixed sample. In the
-  chooser, XV años and weddings group «Papelería en capas»; baptism groups «Clásica», «Arco y foto», and
-  «Ornamental», each design offering its own themes on the theme step (step 3).
+  chooser, XV años and weddings group «Papelería en capas» and «Editorial de lujo»; baptism groups «Clásica», «Arco
+  y foto», and «Ornamental», each design offering its own themes on the theme step (step 3). The chooser's full
+  example reads the example's facts through the parser of the design on screen, so an occasion with two designs
+  previews each with its own layout.
 - XV años and wedding fields have Spanish labels and short editor sections; lists are multi-line text with one name
   per line, times are time inputs, and optional fields say «(opcional)». There is no client script, and decoration
   never sits behind text.
