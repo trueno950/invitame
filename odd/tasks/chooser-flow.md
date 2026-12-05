@@ -89,3 +89,7 @@ Invitación en inglés, Animación de apertura) are listed beside the invitation
   themed renderer; preview inert; `durationDays` additive, landing unchanged. Advisories applied: deploy-order rule
   in `docs/development/deployment.md` (API before web), and `preview-inert.test.ts` pinning the inert preview. The
   always-on `calendar` section carries no plan badge on purpose (no catalog key).
+- L7 — Native review: the full range exceeded the reviewer context budget, so the high-risk unit d3dc6a8 (T2) was
+  reviewed alone (lenses risk + reliability) and approved; three non-blocking advisories stay as follow-ups: broaden
+  the guest-markup baseline to every section (R3-001), assert RSVP/pass inertness on the sample (R3-002), assert the
+  complete section set in `feature-plans.test.ts` (R3-003). Design handoff 02 marked implemented.
