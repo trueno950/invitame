@@ -339,6 +339,40 @@ describe("the stationery skin of the features block (S2, S3, S6)", () => {
     }
   });
 
+  it("sets every insert heading in the text face, never in the theme's display face", () => {
+    // The suite's headings are letterspaced capitals, and a script display face turns them into an illegible ribbon
+    // («C O N F I R M A T U A S I S T E N C I A»): a script face is never letterspaced. The block's own title and every
+    // engraved label therefore take the line's text face, whatever theme the invitation wears.
+    const html = stationery();
+    const tag = (match: string): string => match.slice(0, match.indexOf(">") + 1);
+    const headings = html.match(/<h3[^>]*>[\s\S]*?<\/h3>/g) ?? [];
+    const nameHeadings = headings.filter((heading) => heading.includes('data-heading="name"'));
+    const labelHeadings = headings.filter((heading) => !heading.includes('data-heading="name"'));
+
+    assert.ok(labelHeadings.length >= 9, String(labelHeadings.length));
+    for (const heading of labelHeadings) {
+      const style = attributeOf(tag(heading), "style") ?? "";
+
+      assert.match(style, /font-family:var\(--font-cormorant-garamond\)/, heading);
+      assert.doesNotMatch(style, /var\(--inv-display\)/, heading);
+    }
+
+    const blockTitle = html.match(/<h2[^>]*id="[^"]*-features"[^>]*>/) ?? [];
+
+    assert.equal(blockTitle.length, 1);
+    assert.match(
+      attributeOf(blockTitle[0] ?? "", "style") ?? "",
+      /var\(--font-cormorant-garamond\)/,
+    );
+
+    // The one heading the suite still sets in the display face is a guest's own name, and it is never letterspaced.
+    assert.equal(nameHeadings.length, 1);
+    for (const heading of nameHeadings) {
+      assert.match(attributeOf(tag(heading), "style") ?? "", /var\(--inv-display\)/);
+      assert.doesNotMatch(attributeOf(tag(heading), "class") ?? "", /uppercase|tracking-/);
+    }
+  });
+
   it("draws the countdown as designed numeral cells and keeps its island", () => {
     const html = stationery();
 
@@ -351,6 +385,30 @@ describe("the stationery skin of the features block (S2, S3, S6)", () => {
     assert.match(html, />días</);
     assert.match(html, />horas</);
     assert.match(html, />minutos</);
+  });
+
+  it("sets the countdown in lining figures of the text face, except in the look that ships today", () => {
+    // A script display face reads «252» as a squiggle: the suite's cells take the line's text face with lining
+    // figures, as the artboard's numerals rule does. The default look keeps the theme's display face.
+    const numerals = (html: string, marker: string): string[] =>
+      (html.match(new RegExp(`data-countdown-${marker}="[^"]+"[^>]*><b[^>]*>`, "g")) ?? []).map(
+        (cell) => cell.slice(cell.indexOf("<b")),
+      );
+    const suite = numerals(stationery(), "cell");
+
+    assert.equal(suite.length, 3);
+    for (const cell of suite) {
+      assert.match(cell, /var\(--font-cormorant-garamond\)/, cell);
+      assert.match(cell, /lining-nums/, cell);
+      assert.doesNotMatch(cell, /var\(--inv-display\)/, cell);
+    }
+
+    const today = numerals(render(RICH), "part");
+
+    assert.equal(today.length, 3);
+    for (const cell of today) {
+      assert.match(cell, /var\(--inv-display\)/, cell);
+    }
   });
 
   it("folds the itinerary into a programme and marks each stop with its own glyph", () => {
@@ -422,6 +480,27 @@ describe("the stationery skin of the features block (S2, S3, S6)", () => {
     assert.match(html, />Abrir en Spotify</);
   });
 
+  it("keeps the sleeve compact and the vinyl inside the paper", () => {
+    // The artboard's sleeve is a small square beside its record, not a full-width empty page: about 60 % of the
+    // insert's content width, with the disc peeking to its right and never crossing the paper's own edge.
+    const playlist = insertSlices(stationery()).get("music") ?? "";
+    const sleeve = /<div[^>]*data-sleeve=""[^>]*>/.exec(playlist)?.[0] ?? "";
+    const sleeveClass = attributeOf(sleeve, "class") ?? "";
+
+    assert.match(sleeveClass, /w-\[6[0-5]%\]/, sleeve);
+    assert.match(sleeveClass, /aspect-square/, sleeve);
+    assert.doesNotMatch(sleeveClass, /w-full/, sleeve);
+
+    const disc = /<span[^>]*rounded-full[^>]*>/.exec(playlist)?.[0] ?? "";
+    const discClass = attributeOf(disc, "class") ?? "";
+
+    assert.match(disc, /aria-hidden="true"/, disc);
+    assert.match(discClass, /size-full/, disc);
+    // The disc stands to the right of the sleeve and stays there: no negative offset pushes it past the paper.
+    assert.match(discClass, /left-\[\d+%\]/, disc);
+    assert.doesNotMatch(discClass, /-right-|right-\[/, disc);
+  });
+
   it("hangs the gallery as taped polaroids, one per photo", () => {
     const html = stationery();
 
@@ -457,6 +536,45 @@ describe("the stationery skin of the features block (S2, S3, S6)", () => {
     assert.match(yes[0] ?? "", /required=""/);
     assert.equal(attributeOf(yes[1] ?? "", "value"), "si");
     assert.match(html, /data-reply=""/);
+  });
+
+  it("hides the native circle of an answer and shows the choice on its chip", () => {
+    // The card drew both the browser's radio circle and the skin's glyph. The real radio keeps its field, its name and
+    // its value, is invisible, and covers its whole chip so the pointer, the keyboard and the focus ring still land on
+    // it; the chosen answer is the chip's accent hairline and tinted paper with the glyph at full strength, and the
+    // focused answer is an outline around the chip, so a guest never confuses the two states.
+    const html = stationery();
+    const chips = html.match(/<label[^>]*data-choice="[^"]+"[^>]*>/g) ?? [];
+    const radios = html.match(/<input[^>]*name="attending"[^>]*>/g) ?? [];
+    const glyphs = html.match(/<span[^>]*data-choice-glyph=""[^>]*>/g) ?? [];
+
+    assert.equal(chips.length, 4);
+    for (const chip of chips) {
+      const chipClass = attributeOf(chip, "class") ?? "";
+
+      assert.match(chipClass, /has-checked:border-\(--inv-accent\)/, chip);
+      assert.match(chipClass, /has-checked:bg-/, chip);
+      assert.match(chipClass, /has-\[\:focus-visible\]:outline-2/, chip);
+    }
+
+    assert.equal(radios.length, 4);
+    for (const radio of radios) {
+      const radioClass = attributeOf(radio, "class") ?? "";
+
+      assert.equal(attributeOf(radio, "type"), "radio");
+      assert.equal(attributeOf(radio, "name"), "attending");
+      assert.ok(["si", "no"].includes(attributeOf(radio, "value") ?? ""), radio);
+      assert.match(radioClass, /appearance-none/, radio);
+      assert.match(radioClass, /opacity-0/, radio);
+      assert.match(radioClass, /absolute inset-0/, radio);
+      assert.doesNotMatch(radioClass, /size-4/, radio);
+    }
+
+    assert.equal(glyphs.length, 4);
+    for (const glyph of glyphs) {
+      assert.equal(attributeOf(glyph, "aria-hidden"), "true");
+      assert.match(attributeOf(glyph, "class") ?? "", /group-has-checked:opacity-100/, glyph);
+    }
   });
 
   it("writes the warm answer in both languages and leaves the default copy alone", () => {

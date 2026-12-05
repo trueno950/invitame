@@ -83,7 +83,7 @@ export function countdownMarkup(
                 "b",
                 {
                   className: look.value,
-                  style: DISPLAY_FONT,
+                  style: look.valueStyle ?? DISPLAY_FONT,
                 },
                 String(group.value),
               ),

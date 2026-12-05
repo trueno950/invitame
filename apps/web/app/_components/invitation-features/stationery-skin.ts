@@ -276,6 +276,15 @@ const BODY: CSSProperties = {
 
 const BODY_ITALIC: CSSProperties = { ...BODY, fontStyle: "italic" };
 
+/**
+ * The face of every insert heading, of the block's own title, and of the labels a guest has to read before acting
+ * (T1b). It is the line's text face, never the theme's display face: the headings of the suite are letterspaced
+ * capitals, and a script display face such as Great Vibes turns them into an illegible ribbon («C O N F I R M A T U
+ * A S I S T E N C I A»). The display face stays where the artboard uses it — the celebrant's and the guest's names, the
+ * signature, the playlist — so one rule keeps every theme legible: a script face is never letterspaced.
+ */
+const LABEL_FACE: CSSProperties = { fontFamily: TEXT_FAMILY };
+
 /** Paper: the suite's tooth and its slight shadow, drawn from the theme's own ink and decoration. */
 const PAPER: CSSProperties = {
   backgroundImage:
@@ -332,10 +341,17 @@ const RADIO_LABEL = "flex min-h-11 items-center gap-2 text-[0.95rem] text-(color
 const RADIO = "size-4 shrink-0 accent-(--inv-accent)";
 const HONEYPOT = "absolute -left-[9999px] h-px w-px overflow-hidden";
 const CHOICE_FIELDSET = "m-0 flex flex-col gap-2 border-0 p-0";
+/*
+ * One answer of the reply card (S2, T1b): a large choice chip that carries the selection itself. The real radio keeps
+ * its field, its name, its value, its keyboard and its focus, but its native circle is hidden — the chip was drawing
+ * both the browser's circle and the skin's glyph. The chosen answer is a chip: accent hairline, tinted paper and the
+ * glyph in full; the focused answer is an outline around the whole chip, so the two states never look alike.
+ */
 const CHOICE =
-  "relative grid min-h-[3.9rem] grid-cols-[1rem_1.9rem_1fr] items-center gap-2.5 border border-[color-mix(in_srgb,var(--inv-decoration-one)_45%,transparent)] bg-[color-mix(in_srgb,var(--inv-surface)_92%,var(--inv-soft))] px-3 py-2.5 has-checked:border-(--inv-accent) has-checked:shadow-[inset_0_0_0_1px_var(--inv-accent)]";
+  "group relative grid min-h-[3.9rem] cursor-pointer grid-cols-[1.9rem_1fr] items-center gap-2.5 border border-[color-mix(in_srgb,var(--inv-decoration-one)_45%,transparent)] bg-[color-mix(in_srgb,var(--inv-surface)_92%,var(--inv-soft))] px-3 py-2.5 has-checked:border-(--inv-accent) has-checked:bg-[color-mix(in_srgb,var(--inv-accent)_9%,var(--inv-surface))] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-(--inv-accent)";
+const CHOICE_INPUT = "absolute inset-0 size-full cursor-pointer appearance-none opacity-0";
 const CHOICE_GLYPH =
-  "flex size-[1.9rem] items-center justify-center rounded-full border border-(color:--inv-accent)/40 text-(color:--inv-accent)";
+  "flex size-[1.9rem] items-center justify-center rounded-full border border-(color:--inv-accent)/40 text-(color:--inv-accent) opacity-40 transition-opacity group-has-checked:border-(--inv-accent) group-has-checked:opacity-100";
 const CHOICE_TEXT = "text-[0.95rem] leading-tight font-medium text-(color:--inv-ink)";
 
 const REPLY_FRAME =
@@ -387,12 +403,19 @@ const MATTE =
   "mt-3 bg-[linear-gradient(150deg,var(--inv-decoration-one),color-mix(in_srgb,var(--inv-decoration-one)_55%,var(--inv-surface))_60%,var(--inv-decoration-one))] p-2.5";
 const MATTE_INNER = "bg-(--inv-soft) p-2";
 
-const SLEEVE = "relative mx-auto mt-4 aspect-square w-full max-w-[18rem]";
+/*
+ * The record sleeve (S2, T1b): the artboard's compact square, 60 % of the insert's content width, standing at the left
+ * of the paper with the disc peeking out to its right and reaching, but never crossing, the paper's content edge — the
+ * proportions of the artboard's own LP wrap (its sleeve is 58 % of the sheet and its vinyl ends at the opposite margin).
+ */
+const SLEEVE = "relative mt-4 aspect-square w-[60%]";
 const SLEEVE_INNER =
-  "relative flex size-full flex-col items-center justify-center overflow-hidden border border-[color-mix(in_srgb,var(--inv-decoration-one)_55%,transparent)] bg-(--inv-surface) p-3";
+  "relative z-10 flex size-full flex-col items-center justify-center overflow-hidden border border-[color-mix(in_srgb,var(--inv-decoration-one)_55%,transparent)] bg-[color-mix(in_srgb,var(--inv-decoration-two)_30%,var(--inv-surface))] p-3";
+const SLEEVE_DISC =
+  "absolute top-0 left-[66%] size-full rounded-full bg-[radial-gradient(circle,color-mix(in_srgb,var(--inv-soft)_92%,var(--inv-surface))_0_14%,color-mix(in_srgb,var(--inv-ink)_84%,var(--inv-surface))_15%_100%)] shadow-[0_8px_16px_-10px_color-mix(in_srgb,var(--inv-ink)_70%,transparent)] opacity-90";
 const MUSIC_COVER = "relative h-full w-full object-cover";
 const MUSIC_TITLE =
-  "mt-2 text-center text-[1.2rem] leading-tight break-words text-(color:--inv-ink)";
+  "mt-2 text-center text-[1.2rem] leading-tight text-(color:--inv-ink) [overflow-wrap:anywhere]";
 
 const GALLERY_GRID = "mt-3 grid grid-cols-2 gap-3";
 const GALLERY_TILE =
@@ -473,10 +496,15 @@ function flourish(side: "left" | "right"): ReactElement {
 }
 
 /** One heading of the suite: the words between the two flourishes of the engraved rule. */
-function engraved(className: string, style: CSSProperties, text: string): ReactElement {
+function engraved(
+  className: string,
+  style: CSSProperties,
+  text: string,
+  attrs: Record<string, string> = {},
+): ReactElement {
   return createElement(
     "h3",
-    { className: `flex items-center justify-center gap-2.5 ${className}`, style },
+    { ...attrs, className: `flex items-center justify-center gap-2.5 ${className}`, style },
     flourish("left"),
     createElement("span", { key: "text", className: "min-w-0 px-0.5" }, text),
     flourish("right"),
@@ -499,7 +527,7 @@ export const STATIONERY: FeaturesPresentation = {
     attrs: { "data-skin": "stationery" },
     titleClassName:
       "text-center text-[1.05rem] leading-tight font-medium tracking-[0.3em] uppercase text-(color:--inv-ink)",
-    titleStyle: DISPLAY_FONT,
+    titleStyle: LABEL_FACE,
     decoration: createElement(
       "span",
       {
@@ -561,11 +589,13 @@ export const STATIONERY: FeaturesPresentation = {
     );
   },
   heading: {
-    title: (text) => engraved(TITLE, DISPLAY_FONT, text),
-    sectionTitle: (text) => engraved(SECTION_TITLE, DISPLAY_FONT, text),
-    spacedTitle: (text) => engraved(`${SECTION_TITLE} mt-2`, DISPLAY_FONT, text),
-    name: (text) => engraved(SECTION_NAME, DISPLAY_FONT, text),
-    lockedName: (text) => engraved(`${TITLE} mt-1`, DISPLAY_FONT, text),
+    title: (text) => engraved(TITLE, LABEL_FACE, text),
+    sectionTitle: (text) => engraved(SECTION_TITLE, LABEL_FACE, text),
+    spacedTitle: (text) => engraved(`${SECTION_TITLE} mt-2`, LABEL_FACE, text),
+    // A guest's name is a name, not a label: the suite sets it in the theme's display face, as the artboard sets the
+    // holder of a ticket in its script, and it is never letterspaced.
+    name: (text) => engraved(SECTION_NAME, DISPLAY_FONT, text, { "data-heading": "name" }),
+    lockedName: (text) => engraved(`${TITLE} mt-1`, LABEL_FACE, text),
     kicker: (text) => createElement("p", { className: KICKER }, text),
   },
   text: {
@@ -611,11 +641,11 @@ export const STATIONERY: FeaturesPresentation = {
           value: options.value,
           ...(options.required ? { required: true } : {}),
           ...(options.checked ? { defaultChecked: true } : {}),
-          className: RADIO,
+          className: CHOICE_INPUT,
         }),
         createElement(
           "span",
-          { "aria-hidden": "true", className: CHOICE_GLYPH },
+          { "aria-hidden": "true", "data-choice-glyph": "", className: CHOICE_GLYPH },
           createElement(
             "svg",
             { viewBox: "0 0 16 16", className: "size-3.5", focusable: "false" },
@@ -764,8 +794,7 @@ export const STATIONERY: FeaturesPresentation = {
       createElement("span", {
         key: "disc",
         "aria-hidden": "true",
-        className:
-          "absolute top-1/2 -right-2 size-[78%] -translate-y-1/2 rounded-full bg-[radial-gradient(circle,color-mix(in_srgb,var(--inv-ink)_78%,var(--inv-surface))_0_26%,color-mix(in_srgb,var(--inv-ink)_88%,var(--inv-surface))_27%_100%)] opacity-80",
+        className: SLEEVE_DISC,
       }),
   },
   gallery: {
@@ -824,7 +853,8 @@ export const STATIONERY: FeaturesPresentation = {
     listClassName: PLACE_LIST,
     labelClassName: PLACE_LABEL,
     nameClassName: PLACE_NAME,
-    nameStyle: DISPLAY_FONT,
+    // The venue's name is read, not admired: the line's text face, as the artboard sets its place names (T1b).
+    nameStyle: BODY,
     addressClassName: PLACE_ADDRESS,
     addressStyle: BODY,
   },
@@ -847,6 +877,8 @@ export interface CountdownSkin {
   readonly groups: string;
   readonly cell: string;
   readonly value: string;
+  /** The face of the numbers: today's look sets the theme's display face, the suite its own text face (T1b). */
+  readonly valueStyle?: CSSProperties;
   readonly unit: string;
 }
 
@@ -857,6 +889,9 @@ export const STATIONERY_COUNTDOWN: CountdownSkin = {
   cell: "border border-[color-mix(in_srgb,var(--inv-decoration-one)_45%,transparent)] bg-[color-mix(in_srgb,var(--inv-surface)_80%,var(--inv-soft))] px-1 py-2.5 text-center",
   value:
     "block text-[1.55rem] leading-none font-medium lining-nums tabular-nums text-(color:--inv-accent)",
+  // The artboard sets its numerals in a lining face, and the suite never borrows the theme's display face for them:
+  // in the theme whose display face is the line's script, a «252» reads as a squiggle (T1b).
+  valueStyle: BODY,
   unit: "mt-1.5 block text-[0.5rem] font-medium tracking-[0.18em] uppercase text-(color:--inv-ink)",
 };
 
