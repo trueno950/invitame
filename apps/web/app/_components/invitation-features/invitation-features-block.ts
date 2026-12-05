@@ -1,4 +1,4 @@
-import { createElement, type ReactElement, useId } from "react";
+import { createElement, type ReactElement, type ReactNode, useId } from "react";
 
 import { guestFormats, guestText } from "../../../lib/i18n/guest-texts.ts";
 import type { Locale } from "../../../lib/i18n/locale.ts";
@@ -18,12 +18,15 @@ import {
   guestAlbumPhotoAlt,
 } from "../../../lib/invitation-features/guest-album.ts";
 import {
+  type FeaturePreviewMark,
+  type FeatureSectionId,
   type GuestAlbumBlockView,
   type GuestbookBlockView,
   type GuestPassBlockView,
   type GuestRsvpBlockView,
   hasAnyFeature,
   type InvitationFeatures,
+  PREVIEW_FORM_NOTE,
   type RsvpBlockView,
 } from "../../../lib/invitation-features/invitation-features.ts";
 import {
@@ -206,6 +209,170 @@ const COMPANION_ROW = "grid gap-1.5 sm:grid-cols-[1fr_auto] sm:items-center sm:g
 const COMPANION_CHILD = `${RADIO_LABEL} whitespace-nowrap`;
 const DIETARY_AREA = `${FIELD} min-h-16 resize-y`;
 
+// The preview marks of the chooser's example invitation (S5): the plan badge above an included section and the compact
+// card that replaces a section the chosen plan does not include. Both draw with the theme's own variables, like every
+// other card of the block, and both state the plan in words, never in color alone.
+const PREVIEW_SECTION = "flex flex-col gap-2";
+const PREVIEW_BADGE =
+  "inline-flex items-center gap-1.5 self-end rounded-full bg-(--inv-surface) px-2.5 py-1 text-[0.7rem] font-semibold tracking-[0.06em] uppercase text-(color:--inv-accent) ring-1 ring-inset ring-(--inv-accent)";
+const PREVIEW_LOCKED_CARD = "rounded-2xl bg-(--inv-soft) p-4 ring-1 ring-inset ring-(--inv-accent)";
+const PREVIEW_LOCKED_HEAD = "flex items-start justify-between gap-3";
+const PREVIEW_LOCKED_NAME = "text-lg leading-tight font-medium break-words text-(color:--inv-ink)";
+const PREVIEW_LOCKED_BADGE =
+  "inline-flex shrink-0 items-center gap-1.5 rounded-full border border-dashed border-(color:--inv-ink) px-2.5 py-1 text-[0.7rem] font-semibold tracking-[0.06em] uppercase text-(color:--inv-ink)";
+const PREVIEW_LOCKED_ACTION =
+  "mt-3 inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full bg-(--inv-accent) px-5 text-sm font-medium text-(color:--inv-on-accent)";
+/** The note of a preview card: the fields are a sample, and the card says so instead of pretending to accept one. */
+const PREVIEW_NOTE =
+  "text-[0.7rem] font-medium uppercase tracking-[0.16em] text-(color:--inv-accent)";
+
+/** The check of an included section's badge: decorative, because the badge's own label is the text that must be read. */
+function previewCheckIcon(): ReactElement {
+  return h(
+    "svg",
+    {
+      viewBox: "0 0 16 16",
+      "aria-hidden": "true",
+      focusable: "false",
+      className: "size-3.5 shrink-0",
+    },
+    h("path", {
+      d: "M3 8.5l3 3 7-7",
+      fill: "none",
+      stroke: "currentColor",
+      strokeWidth: 1.9,
+      strokeLinecap: "round",
+      strokeLinejoin: "round",
+    }),
+  );
+}
+
+/** The lock of a locked card, drawn like the artboard's: decorative, so a reader hears the words only. */
+function previewLockIcon(): ReactElement {
+  return h(
+    "svg",
+    {
+      viewBox: "0 0 16 16",
+      "aria-hidden": "true",
+      focusable: "false",
+      className: "size-3.5 shrink-0",
+    },
+    h("rect", {
+      x: 3.2,
+      y: 7,
+      width: 9.6,
+      height: 6.6,
+      rx: 1.7,
+      fill: "none",
+      stroke: "currentColor",
+      strokeWidth: 1.5,
+    }),
+    h("path", {
+      d: "M5.4 7V5.5a2.6 2.6 0 015.2 0V7",
+      fill: "none",
+      stroke: "currentColor",
+      strokeWidth: 1.5,
+    }),
+  );
+}
+
+/**
+ * The address of one outbound action. A guest page renders the action as the real link it is; a preview
+ * (`features.preview`) renders it with no address at all, because the sample invitation must never send a visitor to a
+ * maps search, a messaging service, or a music provider. The words and the 44 px target stay either way.
+ */
+function linkHref(href: string, preview: boolean): Record<string, string> {
+  return preview ? { "data-preview-demo": "" } : { href };
+}
+
+/**
+ * The form of one card. A guest page renders it exactly as its server action posts it; a preview keeps every field on
+ * screen, disables them under a fieldset, and drops the address, so a sample card can never submit anything anywhere.
+ * The note above the fields says what the card is.
+ */
+function featureForm(
+  attributes: Record<string, unknown>,
+  preview: boolean,
+  ...children: ReactNode[]
+): ReactElement {
+  if (!preview) {
+    return h("form", attributes, ...children);
+  }
+
+  const inert: Record<string, unknown> = { ...attributes };
+  delete inert.action;
+  delete inert.method;
+  delete inert.encType;
+
+  return h(
+    "form",
+    { ...inert, "data-preview-form": "" },
+    h(
+      "p",
+      { key: "preview-note", "data-preview-note": "", className: PREVIEW_NOTE },
+      PREVIEW_FORM_NOTE,
+    ),
+    h(
+      "fieldset",
+      {
+        key: "preview-fields",
+        disabled: true,
+        className: "m-0 flex min-w-0 flex-col gap-3 border-0 p-0",
+      },
+      ...children,
+    ),
+  );
+}
+
+/**
+ * One section of the example invitation with its plan mark (S5): the plan badge above the section it keeps, or the
+ * compact card that replaces a section the chosen plan lacks. The unlock action is a real link, so a visitor who wants
+ * the feature changes plan instead of the sample pretending to have it.
+ */
+function previewMarkedSection(
+  id: FeatureSectionId,
+  mark: FeaturePreviewMark,
+  section: ReactElement,
+): ReactElement {
+  if (mark.locked === true) {
+    return h(
+      "div",
+      { key: id, "data-feature": id, "data-preview-locked": "", className: PREVIEW_LOCKED_CARD },
+      h(
+        "div",
+        { className: PREVIEW_LOCKED_HEAD },
+        h("h3", { className: PREVIEW_LOCKED_NAME }, mark.name),
+        h("span", { className: PREVIEW_LOCKED_BADGE }, previewLockIcon(), mark.label),
+      ),
+      h("p", { className: HINT }, mark.unlockLabel),
+      h(
+        "a",
+        {
+          "data-preview-unlock": "",
+          ...linkHref(mark.unlockHref, false),
+          "aria-label": `${mark.unlockActionLabel}: ${mark.name}`,
+          className: PREVIEW_LOCKED_ACTION,
+        },
+        previewLockIcon(),
+        mark.unlockActionLabel,
+      ),
+    );
+  }
+
+  return h(
+    "div",
+    { key: id, "data-preview-mark": id, className: PREVIEW_SECTION },
+    h("p", { "data-preview-badge": "", className: PREVIEW_BADGE }, previewCheckIcon(), mark.label),
+    section,
+  );
+}
+
+/** One section of the block with the id a preview mark names it by, or no id for a block no catalog feature owns. */
+interface FeatureSection {
+  readonly id: FeatureSectionId | null;
+  readonly section: ReactElement;
+}
+
 /**
  * The companion rows of one RSVP card (F3; S2.3, L6.1, L6.3): the names of the people who come with the guest and, next
  * to each one, whether they are a child — which is what the creator's totals and exports count apart. The rows are
@@ -340,6 +507,7 @@ function rsvpSection(
   timeZone: string,
   idPrefix: string,
   locale: Locale,
+  preview: boolean,
 ): ReactElement {
   const sentence = deadlineSentence(rsvp, timeZone, locale);
   const attendingLegend = guestText(locale, "rsvp.attendingLegend");
@@ -358,9 +526,9 @@ function rsvpSection(
     ...(rsvp.closed
       ? []
       : [
-          h(
-            "form",
+          featureForm(
             { key: "form", "data-rsvp-form": "", action: rsvp.action, className: FORM },
+            preview,
             h("input", { type: "hidden", name: "slug", value: rsvp.slug }),
             h(
               "div",
@@ -525,6 +693,7 @@ function guestRsvpSection(
   timeZone: string,
   idPrefix: string,
   locale: Locale,
+  preview: boolean,
 ): ReactElement {
   const sentence = deadlineSentence(rsvp, timeZone, locale);
   const attendingLegend = guestText(locale, "rsvp.attendingLegend");
@@ -543,9 +712,9 @@ function guestRsvpSection(
     ...(rsvp.closed
       ? []
       : [
-          h(
-            "form",
+          featureForm(
             { key: "form", "data-guest-rsvp-form": "", action: rsvp.action, className: FORM },
+            preview,
             h("input", { type: "hidden", name: "slug", value: rsvp.slug }),
             h("input", { type: "hidden", name: "token", value: rsvp.token }),
             h(
@@ -648,7 +817,11 @@ function guestRsvpSection(
  * photo links to its full image in a new tab without handing the opener to the other document, and there is no client
  * script at all: the grid is plain markup over the theme's own variables.
  */
-function gallerySection(photos: readonly GalleryPhoto[], locale: Locale): ReactElement {
+function gallerySection(
+  photos: readonly GalleryPhoto[],
+  locale: Locale,
+  preview: boolean,
+): ReactElement {
   return h(
     "div",
     { key: "gallery", "data-feature": "gallery", className: SURFACE_CARD },
@@ -665,7 +838,7 @@ function gallerySection(photos: readonly GalleryPhoto[], locale: Locale): ReactE
           "a",
           {
             key: photo.url,
-            href: photo.url,
+            ...linkHref(photo.url, preview),
             target: "_blank",
             rel: "noopener noreferrer",
             className: "block overflow-hidden rounded-lg ring-1 ring-(--inv-soft)",
@@ -770,8 +943,10 @@ function guestPassSection(
  * transport card, which a transport line alone still shows. Every text is React's own text node, so the owner's words
  * are escaped and nothing they typed can become markup.
  */
-function lodgingSection(lodging: Lodging, locale: Locale): ReactElement {
-  const hotelCards = lodging.hotels.map((hotel, index) => lodgingHotelCard(hotel, index, locale));
+function lodgingSection(lodging: Lodging, locale: Locale, preview: boolean): ReactElement {
+  const hotelCards = lodging.hotels.map((hotel, index) =>
+    lodgingHotelCard(hotel, index, locale, preview),
+  );
 
   return h(
     "div",
@@ -806,7 +981,12 @@ function lodgingSection(lodging: Lodging, locale: Locale): ReactElement {
 }
 
 /** One hotel card of the lodging section: the badge, the address and price line, the code, and the two actions. */
-function lodgingHotelCard(hotel: LodgingHotel, index: number, locale: Locale): ReactElement {
+function lodgingHotelCard(
+  hotel: LodgingHotel,
+  index: number,
+  locale: Locale,
+  preview: boolean,
+): ReactElement {
   const formats = guestFormats(locale);
   const addressAndPrice = [hotel.address, hotel.price].filter(
     (text): text is string => text !== undefined,
@@ -819,7 +999,7 @@ function lodgingHotelCard(hotel: LodgingHotel, index: number, locale: Locale): R
         "a",
         {
           key: "book",
-          href: hotel.bookingUrl,
+          ...linkHref(hotel.bookingUrl, preview),
           target: "_blank",
           rel: "noopener noreferrer",
           "aria-label": formats.hotelBookAria(hotel.name),
@@ -835,7 +1015,7 @@ function lodgingHotelCard(hotel: LodgingHotel, index: number, locale: Locale): R
         "a",
         {
           key: "directions",
-          href: lodgingDirectionsUrl(hotel.address),
+          ...linkHref(lodgingDirectionsUrl(hotel.address), preview),
           target: "_blank",
           rel: "noopener noreferrer",
           "aria-label": formats.hotelDirectionsAria(hotel.name),
@@ -880,7 +1060,7 @@ function lodgingHotelCard(hotel: LodgingHotel, index: number, locale: Locale): R
  * other link shows only the action that opens the transmission in a new tab. The owner's note sits under the player, and
  * every text is React's own text node, so nothing the owner typed can become markup.
  */
-function livestreamSection(livestream: Livestream, locale: Locale): ReactElement {
+function livestreamSection(livestream: Livestream, locale: Locale, preview: boolean): ReactElement {
   const embedUrl = livestreamEmbedUrl(livestream.videoId);
 
   return h(
@@ -898,7 +1078,7 @@ function livestreamSection(livestream: Livestream, locale: Locale): ReactElement
           h(
             "a",
             {
-              href: livestream.url,
+              ...linkHref(livestream.url, preview),
               target: "_blank",
               rel: "noopener noreferrer",
               "aria-label": guestFormats(locale).livestreamOpenAria(),
@@ -924,7 +1104,11 @@ function livestreamSection(livestream: Livestream, locale: Locale): ReactElement
  * so the timeline has a start. A moment with an address offers «Cómo llegar» as a Google Maps search of that address;
  * a moment without one offers no link, because a title is not a destination anyone can navigate to.
  */
-function itinerarySection(moments: readonly ItineraryMoment[], locale: Locale): ReactElement {
+function itinerarySection(
+  moments: readonly ItineraryMoment[],
+  locale: Locale,
+  preview: boolean,
+): ReactElement {
   return h(
     "div",
     { key: "itinerary", "data-feature": "itinerary", className: SURFACE_CARD },
@@ -966,7 +1150,7 @@ function itinerarySection(moments: readonly ItineraryMoment[], locale: Locale): 
               : h(
                   "a",
                   {
-                    href: itineraryDirectionsUrl(moment.address),
+                    ...linkHref(itineraryDirectionsUrl(moment.address), preview),
                     target: "_blank",
                     rel: "noopener noreferrer",
                     "aria-label": guestFormats(locale).itineraryDirectionsAria(moment.title),
@@ -992,6 +1176,7 @@ function guestbookSection(
   guestbook: GuestbookBlockView,
   idPrefix: string,
   locale: Locale,
+  preview: boolean,
 ): ReactElement {
   const notes =
     guestbook.entries.length === 0
@@ -1022,9 +1207,9 @@ function guestbookSection(
     ...(guestbook.closed
       ? [h("p", { key: "closed", className: HINT }, guestText(locale, "guestbook.closed"))]
       : [
-          h(
-            "form",
+          featureForm(
             { key: "form", "data-guestbook-form": "", action: guestbook.action, className: FORM },
+            preview,
             h("input", { type: "hidden", name: "slug", value: guestbook.slug }),
             h(
               "div",
@@ -1107,6 +1292,7 @@ function guestAlbumSection(
   album: GuestAlbumBlockView,
   idPrefix: string,
   locale: Locale,
+  preview: boolean,
 ): ReactElement {
   const grid =
     album.photos.length === 0
@@ -1124,7 +1310,7 @@ function guestAlbumSection(
               h(
                 "a",
                 {
-                  href: photo.url,
+                  ...linkHref(photo.url, preview),
                   target: "_blank",
                   rel: "noopener noreferrer",
                   className: "block",
@@ -1152,8 +1338,7 @@ function guestAlbumSection(
     ...(album.closed
       ? [h("p", { key: "closed", className: HINT }, guestText(locale, "album.closed"))]
       : [
-          h(
-            "form",
+          featureForm(
             {
               key: "form",
               "data-guest-album-form": "",
@@ -1162,6 +1347,7 @@ function guestAlbumSection(
               encType: "multipart/form-data",
               className: FORM,
             },
+            preview,
             h("input", { type: "hidden", name: "slug", value: album.slug }),
             // A guest's own page gets its upload back on that page, so the token travels with the form (F8; L11.5).
             album.guestToken === undefined
@@ -1227,6 +1413,7 @@ function giftRegistrySection(
   registry: GiftRegistry,
   idPrefix: string,
   locale: Locale,
+  preview: boolean,
 ): ReactElement {
   const formats = guestFormats(locale);
   const transfer = registry.transfer;
@@ -1252,7 +1439,7 @@ function giftRegistrySection(
               h(
                 "a",
                 {
-                  href: store.url,
+                  ...linkHref(store.url, preview),
                   target: "_blank",
                   rel: "noopener noreferrer",
                   "aria-label": formats.storeLinkAria(store.name),
@@ -1330,7 +1517,7 @@ function mapPlace(place: EventPlace, places: InvitationFeatures["places"]): MapP
 }
 
 /** The two «Cómo llegar» actions of one place, each with the accessible name that names its service. */
-function placeLinks(place: MapPlace, locale: Locale): ReactElement {
+function placeLinks(place: MapPlace, locale: Locale, preview: boolean): ReactElement {
   const formats = guestFormats(locale);
   const maps = guestText(locale, "map.googleMaps");
   const waze = guestText(locale, "map.waze");
@@ -1341,7 +1528,7 @@ function placeLinks(place: MapPlace, locale: Locale): ReactElement {
     h(
       "a",
       {
-        href: googleMapsUrl(place),
+        ...linkHref(googleMapsUrl(place), preview),
         target: "_blank",
         rel: "noopener noreferrer",
         "aria-label": formats.mapDirectionsAria(place.name, maps),
@@ -1352,7 +1539,7 @@ function placeLinks(place: MapPlace, locale: Locale): ReactElement {
     h(
       "a",
       {
-        href: wazeUrl(place),
+        ...linkHref(wazeUrl(place), preview),
         target: "_blank",
         rel: "noopener noreferrer",
         "aria-label": formats.mapDirectionsAria(place.name, waze),
@@ -1381,10 +1568,17 @@ export function InvitationFeaturesBlock({
     features.countdown || features.calendar
       ? startInstant(facts.date, facts.time, features.timeZone)
       : undefined;
-  const sections: ReactElement[] = [];
+  // A preview marks every section with the plan that includes it (S5). A guest page carries no preview field at all,
+  // so each block below is collected with the id a mark names it by and rendered exactly as it always was.
+  const preview = features.preview === true;
+  const sections: FeatureSection[] = [];
+  const addSection = (id: FeatureSectionId | null, section: ReactElement): void => {
+    sections.push({ id, section });
+  };
 
   if (features.countdown && start !== undefined) {
-    sections.push(
+    addSection(
+      "countdown",
       h(
         "div",
         { key: "countdown", "data-feature": "countdown", className: COUNTDOWN_CARD },
@@ -1401,22 +1595,25 @@ export function InvitationFeaturesBlock({
 
   // The plan of the day comes right after the countdown: what is left to wait for, and then what happens when it starts.
   if (features.itinerary !== undefined && features.itinerary.length > 0) {
-    sections.push(itinerarySection(features.itinerary, locale));
+    addSection("itinerary", itinerarySection(features.itinerary, locale, preview));
   }
 
   // The gift registry follows the plan: where to look once a guest knows when the celebration starts (F2; L4.5).
   if (features.giftRegistryDetails !== undefined) {
-    sections.push(giftRegistrySection(features.giftRegistryDetails, idPrefix, locale));
+    addSection(
+      "gift-registry",
+      giftRegistrySection(features.giftRegistryDetails, idPrefix, locale, preview),
+    );
   }
 
   // The lodging follows the gifts: where to sleep and how to move, once a guest knows the day and the presents (F4).
   if (features.lodging !== undefined && lodgingHasContent(features.lodging)) {
-    sections.push(lodgingSection(features.lodging, locale));
+    addSection("lodging", lodgingSection(features.lodging, locale, preview));
   }
 
   // The livestream follows: the one part of the day a guest who cannot attend still joins (F9; L12.5).
   if (features.livestream !== undefined && livestreamHasContent(features.livestream)) {
-    sections.push(livestreamSection(features.livestream, locale));
+    addSection("livestream", livestreamSection(features.livestream, locale, preview));
   }
 
   if (features.map) {
@@ -1431,7 +1628,8 @@ export function InvitationFeaturesBlock({
         : [{ label: place.label, name: place.name, lat: point.lat, lng: point.lng }];
     });
 
-    sections.push(
+    addSection(
+      "map",
       h(
         "div",
         { key: "map", "data-feature": "map", className: SURFACE_CARD },
@@ -1446,7 +1644,7 @@ export function InvitationFeaturesBlock({
               h("p", { className: PLACE_LABEL }, place.label),
               h("p", { className: PLACE_NAME, style: DISPLAY_FONT }, place.name),
               h("p", { className: PLACE_ADDRESS }, place.address),
-              placeLinks(places[index] ?? place, locale),
+              placeLinks(places[index] ?? place, locale, preview),
             ),
           ),
         ),
@@ -1456,7 +1654,8 @@ export function InvitationFeaturesBlock({
   }
 
   if (features.calendar && start !== undefined) {
-    sections.push(
+    addSection(
+      "calendar",
       h(
         "div",
         { key: "calendar", "data-feature": "calendar", className: SURFACE_CARD },
@@ -1468,7 +1667,7 @@ export function InvitationFeaturesBlock({
           h(
             "a",
             {
-              href: googleCalendarUrl(calendarEventFor(facts, start)),
+              ...linkHref(googleCalendarUrl(calendarEventFor(facts, start)), preview),
               target: "_blank",
               rel: "noopener noreferrer",
               className: ACTION,
@@ -1479,7 +1678,7 @@ export function InvitationFeaturesBlock({
             ? null
             : h(
                 "a",
-                { href: calendarHref, className: ACTION },
+                { ...linkHref(calendarHref, preview), className: ACTION },
                 guestText(locale, "calendar.download"),
               ),
         ),
@@ -1488,7 +1687,8 @@ export function InvitationFeaturesBlock({
   }
 
   if (features.whatsapp !== null) {
-    sections.push(
+    addSection(
+      "whatsapp",
       h(
         "div",
         { key: "whatsapp", "data-feature": "whatsapp", className: SURFACE_CARD },
@@ -1500,7 +1700,7 @@ export function InvitationFeaturesBlock({
           h(
             "a",
             {
-              href: whatsappUrl(features.whatsapp.phone, facts.title, locale),
+              ...linkHref(whatsappUrl(features.whatsapp.phone, facts.title, locale), preview),
               target: "_blank",
               rel: "noopener noreferrer",
               "aria-label": guestFormats(locale).whatsappAria(facts.title),
@@ -1521,7 +1721,8 @@ export function InvitationFeaturesBlock({
     const cover = features.music.coverUrl;
     const title = features.music.title;
 
-    sections.push(
+    addSection(
+      "music",
       h(
         "div",
         { key: "music", "data-feature": "music", className: SURFACE_CARD },
@@ -1548,7 +1749,7 @@ export function InvitationFeaturesBlock({
           h(
             "a",
             {
-              href: features.music.url,
+              ...linkHref(features.music.url, preview),
               target: "_blank",
               rel: "noopener noreferrer",
               className: ACTION,
@@ -1562,12 +1763,14 @@ export function InvitationFeaturesBlock({
 
   // The creator's own photos, before the guest's own cards: nothing to decide, so they never push an action away.
   if (features.gallery !== undefined && features.gallery.length > 0) {
-    sections.push(gallerySection(features.gallery, locale));
+    addSection("gallery", gallerySection(features.gallery, locale, preview));
   }
 
-  // The guest's own block first: their greeting and their seats, before anything else the invitation shows (G4).
+  // The guest's own block first: their greeting and their seats, before anything else the invitation shows (G4). A
+  // guest's personal link is not a catalog feature, so this block carries no plan mark.
   if (features.guest !== undefined) {
-    sections.push(
+    addSection(
+      null,
       h(
         "div",
         { key: "guest", "data-feature": "guest", className: SURFACE_CARD },
@@ -1579,10 +1782,13 @@ export function InvitationFeaturesBlock({
   // The guest's own cards come last, after everything they might need to decide: the answer first (M6 G3; S4), and the
   // wall of messages after it (F7; L10.5).
   if (features.rsvp !== undefined) {
-    sections.push(rsvpSection(features.rsvp, features.timeZone, idPrefix, locale));
+    addSection("rsvp", rsvpSection(features.rsvp, features.timeZone, idPrefix, locale, preview));
   }
   if (features.guest?.rsvp !== undefined) {
-    sections.push(guestRsvpSection(features.guest.rsvp, features.timeZone, idPrefix, locale));
+    addSection(
+      null,
+      guestRsvpSection(features.guest.rsvp, features.timeZone, idPrefix, locale, preview),
+    );
   }
   if (features.guest?.pass !== undefined) {
     // The venue is the last place the invitation shows: the reception when there is one, the only place otherwise.
@@ -1593,19 +1799,33 @@ export function InvitationFeaturesBlock({
     );
 
     if (pass !== null) {
-      sections.push(pass);
+      addSection("pass", pass);
     }
   }
 
   // The guests' own photos come next: the grid and its upload form, before the wall that closes the block (F8; L11.5).
   if (features.guestAlbum !== undefined) {
-    sections.push(guestAlbumSection(features.guestAlbum, idPrefix, locale));
+    addSection("guestAlbum", guestAlbumSection(features.guestAlbum, idPrefix, locale, preview));
   }
 
   // Last of all: the wall of messages, which closes the block with its notes and its form (F7; L10.5).
   if (features.guestbook !== undefined) {
-    sections.push(guestbookSection(features.guestbook, idPrefix, locale));
+    addSection("guestbook", guestbookSection(features.guestbook, idPrefix, locale, preview));
   }
+
+  // The one place the preview marks are applied (S5): a section with no mark, and every block of a render that carries
+  // no marks at all, is passed through untouched, which is what keeps the guest page byte for byte as it was.
+  const marks = features.previewMarks;
+  const renderedSections =
+    marks === undefined
+      ? sections.map((entry) => entry.section)
+      : sections.map((entry) => {
+          const mark = entry.id === null ? undefined : marks[entry.id];
+
+          return mark === undefined || entry.id === null
+            ? entry.section
+            : previewMarkedSection(entry.id, mark, entry.section);
+        });
 
   return h(
     "section",
@@ -1619,6 +1839,6 @@ export function InvitationFeaturesBlock({
       { id: `${idPrefix}-features`, className: SECTION_TITLE, style: DISPLAY_FONT },
       features.guest?.greeting ?? guestText(locale, "block.heading"),
     ),
-    sections,
+    renderedSections,
   );
 }
