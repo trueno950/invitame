@@ -111,6 +111,25 @@ export const THEMED_LAYOUTS: readonly ThemedLayoutDefinition[] = [
     themes: ELEGANT_THEMES,
     theme: ELEGANT_THEME,
   },
+  // The third direction of the same line (T2; S1), «Papelería en capas»: the invitation as a suite of paper —
+  // a sealed envelope, a main card with a double gold rule, and one insert per detail. Same eight themes and
+  // the same content contracts as the two directions already published for each occasion.
+  {
+    componentKey: "xv-stationery-01",
+    title: "Papelería en capas",
+    description:
+      "Una suite de papelería para los XV años: sobre sellado, corona floral y una tarjeta por detalle.",
+    themes: ELEGANT_THEMES,
+    theme: ELEGANT_THEME,
+  },
+  {
+    componentKey: "wedding-stationery-01",
+    title: "Papelería en capas",
+    description:
+      "Una suite de papelería para la boda: sobre sellado, tarjeta principal con doble filete y una tarjeta por detalle.",
+    themes: ELEGANT_THEMES,
+    theme: ELEGANT_THEME,
+  },
 ];
 
 /** The layout a `componentKey` names, or undefined for a key without themes. Compared by equality only. */

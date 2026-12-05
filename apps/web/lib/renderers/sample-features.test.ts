@@ -105,7 +105,7 @@ describe("the sample features of one occasion (S5)", () => {
     const wedding = sampleFeaturesFor("wedding", ORIGIN);
     const baptism = sampleFeaturesFor("baptism", ORIGIN);
 
-    assert.equal(xv?.facts.date, "2026-08-15");
+    assert.equal(xv?.facts.date, "2027-08-14");
     assert.deepEqual(
       xv?.facts.places.map((place) => place.name),
       ["Parroquia de San Agustín", "Jardín de los Olivos"],

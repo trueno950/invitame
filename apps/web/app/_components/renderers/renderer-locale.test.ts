@@ -19,8 +19,10 @@ import { BirthdayPosterRenderer } from "./birthday-poster-01/birthday-poster-ren
 import { BirthdayStoryRenderer } from "./birthday-story-01/birthday-story-renderer.ts";
 import { WeddingArchRenderer } from "./wedding-arch-01/wedding-arch-renderer.ts";
 import { WeddingOrnamentalRenderer } from "./wedding-ornamental-01/wedding-ornamental-renderer.ts";
+import { WeddingStationeryRenderer } from "./wedding-stationery-01/wedding-stationery-renderer.ts";
 import { XVArchRenderer } from "./xv-arch-01/xv-arch-renderer.ts";
 import { XVOrnamentalRenderer } from "./xv-ornamental-01/xv-ornamental-renderer.ts";
+import { XVStationeryRenderer } from "./xv-stationery-01/xv-stationery-renderer.ts";
 
 /*
  * The fixed texts of every renderer in English (F14; S2.14, L19.2): a guest whose invitation renders English reads
@@ -534,6 +536,96 @@ const LAYOUTS: readonly RendererCase[] = [
       /abril/,
     ],
     spanishMarker: /Bautizo de/,
+  },
+  // The stationery direction of the same line (T2; S1): the suite's own fixed texts follow the page locale,
+  // including the programme title the layout joins from the two place labels.
+  {
+    key: "xv-stationery-01",
+    Renderer: XVStationeryRenderer,
+    configuration: { componentKey: "xv-stationery-01", theme: ELEGANT_THEMES[0] },
+    content: XV_CONTENT,
+    english: [
+      /aria-label="Quinceañera invitation for Valentina Ramírez"/,
+      /My quinceañera/,
+      /aria-label="Portrait"/,
+      /The family/,
+      />Parents</,
+      /Honorary sponsors/,
+      /Chambelanes/,
+      />Mass</,
+      />Reception</,
+      /Ceremony and Reception/,
+      /Dress code/,
+      /Details/,
+      /Gift registry/,
+      /Message/,
+      /Confirm your attendance/,
+      /August 15, 2026/,
+      /6:00 PM/,
+      /Thank you for celebrating with us/,
+    ],
+    spanish: [
+      /Mis XV años/,
+      /Invitación de XV años/,
+      /Retrato/,
+      /La familia/,
+      />Padres</,
+      /Padrinos de honor/,
+      />Misa</,
+      />Recepción</,
+      /Ceremonia y Recepción/,
+      /Vestimenta/,
+      /Detalles/,
+      /Mesa de regalos/,
+      /Mensaje/,
+      /Confirma tu asistencia/,
+      /agosto/,
+      /18:00 h/,
+      /Gracias por acompañarnos/,
+    ],
+    spanishMarker: /Mis XV años/,
+  },
+  {
+    key: "wedding-stationery-01",
+    Renderer: WeddingStationeryRenderer,
+    configuration: { componentKey: "wedding-stationery-01", theme: ELEGANT_THEMES[0] },
+    content: WEDDING_CONTENT,
+    english: [
+      /aria-label="Wedding invitation for Ana Sofía and Daniel"/,
+      /Our wedding/,
+      /aria-label="Portrait"/,
+      /Family of Ana Sofía/,
+      />Sponsors</,
+      />Ceremony</,
+      />Reception</,
+      /Ceremony and Reception/,
+      /Dress code/,
+      /Details/,
+      /Gift registry/,
+      /Message/,
+      /Confirm your attendance/,
+      /September 12, 2026/,
+      /5:00 PM/,
+      /Thank you for celebrating with us/,
+    ],
+    spanish: [
+      /Nuestra boda/,
+      /Invitación de boda/,
+      /Retrato/,
+      /Familia de/,
+      />Padrinos</,
+      />Ceremonia</,
+      /Ceremonia y Recepción/,
+      /Vestimenta/,
+      /Detalles/,
+      /Mesa de regalos/,
+      /Mensaje/,
+      /Confirma tu asistencia/,
+      /septiembre/,
+      /17:00 h/,
+      /Gracias por acompañarnos/,
+    ],
+    spanishMarker: /Nuestra boda/,
   },
 ];
 

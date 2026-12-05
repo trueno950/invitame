@@ -25,10 +25,15 @@ import { BIRTHDAY_STORY_COMPONENT_KEY, birthdayStoryRenderer } from "./birthday-
 import type { RendererContract } from "./renderer-contract";
 import { WEDDING_ARCH_COMPONENT_KEY, weddingArchRenderer } from "./wedding-arch-01.renderer";
 import {
+  WEDDING_STATIONERY_COMPONENT_KEY,
+  weddingStationeryRenderer,
+} from "./wedding-stationery-01.renderer";
+import {
   WEDDING_ORNAMENTAL_COMPONENT_KEY,
   weddingOrnamentalRenderer,
 } from "./wedding-ornamental-01.renderer";
 import { XV_ARCH_COMPONENT_KEY, xvArchRenderer } from "./xv-arch-01.renderer";
+import { XV_STATIONERY_COMPONENT_KEY, xvStationeryRenderer } from "./xv-stationery-01.renderer";
 import { XV_ORNAMENTAL_COMPONENT_KEY, xvOrnamentalRenderer } from "./xv-ornamental-01.renderer";
 
 const RENDERERS: ReadonlyMap<string, RendererContract> = new Map([
@@ -43,6 +48,10 @@ const RENDERERS: ReadonlyMap<string, RendererContract> = new Map([
   [XV_ORNAMENTAL_COMPONENT_KEY, xvOrnamentalRenderer],
   [WEDDING_ORNAMENTAL_COMPONENT_KEY, weddingOrnamentalRenderer],
   [BAPTISM_ORNAMENTAL_COMPONENT_KEY, baptismOrnamentalRenderer],
+  // The stationery direction of the elegant line (T2; S1): «Papelería en capas», the invitation as a suite of
+  // paper. Same eight themes and the same content contracts as the other layouts of each occasion.
+  [XV_STATIONERY_COMPONENT_KEY, xvStationeryRenderer],
+  [WEDDING_STATIONERY_COMPONENT_KEY, weddingStationeryRenderer],
 ]);
 
 export function listRendererKeys(): readonly string[] {

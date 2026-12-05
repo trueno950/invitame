@@ -122,7 +122,7 @@ export function sampleContentFor(categoryKey: string, origin: string): unknown |
 function sampleQuinceaneraContent(mainPhoto: string): unknown {
   return {
     celebrantName: "Valentina Ramírez",
-    date: "2026-08-15",
+    date: "2027-08-14",
     parents: "Miguel Ramírez Alcántara\nAdriana Solís de Ramírez",
     honorSponsors: "Joaquín Esquivel del Valle\nMariana Robles de Esquivel",
     ceremonyPlace: "Parroquia de San Agustín",
@@ -132,7 +132,7 @@ function sampleQuinceaneraContent(mainPhoto: string): unknown {
     receptionAddress: "Camino Real a Santa Fe 41, Santa Fe, Ciudad de México",
     receptionTime: "20:30",
     dressCode: "Formal · etiqueta",
-    message: "Hay días que se esperan toda una vida. El 15 de agosto quiero celebrar contigo.",
+    message: "Hay días que se esperan toda una vida. El 14 de agosto quiero celebrar contigo.",
     rsvpContact: "Confirma con Adriana al 55 8120 4471",
     giftRegistry: "Mesa de regalos Liverpool · Código 5089 4421",
     mainPhoto,
@@ -144,7 +144,7 @@ function sampleWeddingContent(mainPhoto: string): unknown {
   return {
     coupleNameOne: "Ana Sofía",
     coupleNameTwo: "Daniel",
-    date: "2026-09-12",
+    date: "2027-05-15",
     firstFamilyParents: "Roberto Sánchez y Elena Vargas",
     secondFamilyParents: "Jorge Medina y Lucía Peña",
     weddingSponsors: "Andrés Reyes\nCamila Reyes",

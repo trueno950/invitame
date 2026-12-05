@@ -16,6 +16,8 @@ import { parseWeddingArchContent, type WeddingArchContent } from "../renderers/w
 import { parseWeddingOrnamentalContent } from "../renderers/wedding-ornamental-01.ts";
 import { parseXVArchContent, type XVArchContent } from "../renderers/xv-arch-01.ts";
 import { parseXVOrnamentalContent } from "../renderers/xv-ornamental-01.ts";
+import { parseWeddingStationeryContent } from "../renderers/wedding-stationery-01.ts";
+import { parseXVStationeryContent } from "../renderers/xv-stationery-01.ts";
 import { guestFormats, guestText } from "../i18n/guest-texts.ts";
 import type { Locale } from "../i18n/locale.ts";
 
@@ -307,6 +309,31 @@ export function baptismOrnamentalEventFacts(
   return baptismFacts(parseBaptismOrnamentalContent(content, hiddenFields), hiddenFields, locale);
 }
 
+// The stationery layouts (odd/tasks/elegant-stationery.md, T2) read the wedding and XV content too, so they answer the
+// same facts as the arch layout, read through their own parsers.
+
+/** The facts of a stored `xv-stationery-01` invitation: the arch layout's facts, read through its parser. */
+export function xvStationeryEventFacts(
+  content: unknown,
+  hiddenFields: readonly string[] = [],
+  locale: Locale = "es",
+): EventFacts {
+  return xvArchFacts(parseXVStationeryContent(content, hiddenFields), hiddenFields, locale);
+}
+
+/** The facts of a stored `wedding-stationery-01` invitation, the same as the arch layout's. */
+export function weddingStationeryEventFacts(
+  content: unknown,
+  hiddenFields: readonly string[] = [],
+  locale: Locale = "es",
+): EventFacts {
+  return weddingArchFacts(
+    parseWeddingStationeryContent(content, hiddenFields),
+    hiddenFields,
+    locale,
+  );
+}
+
 /** The allow-listed facts functions, keyed by the `componentKey` they belong to. */
 export const EVENT_FACTS: ReadonlyMap<string, EventFactsOf> = new Map<string, EventFactsOf>([
   ["birthday-map-01", birthdayMapEventFacts],
@@ -320,6 +347,8 @@ export const EVENT_FACTS: ReadonlyMap<string, EventFactsOf> = new Map<string, Ev
   ["xv-ornamental-01", xvOrnamentalEventFacts],
   ["wedding-ornamental-01", weddingOrnamentalEventFacts],
   ["baptism-ornamental-01", baptismOrnamentalEventFacts],
+  ["xv-stationery-01", xvStationeryEventFacts],
+  ["wedding-stationery-01", weddingStationeryEventFacts],
 ]);
 
 /** The facts of a stored invitation, or undefined for a key this map does not allow. */

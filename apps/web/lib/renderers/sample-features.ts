@@ -34,8 +34,8 @@ export const SAMPLE_FEATURE_COMPONENT_KEYS: Readonly<Record<string, string>> = {
   birthday: "birthday-map-01",
   "baby-shower": "baby-shower-classic-01",
   baptism: "baptism-classic-01",
-  quinceanera: "xv-arch-01",
-  wedding: "wedding-arch-01",
+  quinceanera: "xv-stationery-01",
+  wedding: "wedding-stationery-01",
 };
 
 /** The dimensions of each sample illustration, read from the `viewBox` of the file under `public/samples/`. */

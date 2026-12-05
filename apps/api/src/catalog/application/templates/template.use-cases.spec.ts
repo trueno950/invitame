@@ -224,6 +224,8 @@ describe("ListRenderersUseCase", () => {
       { componentKey: "xv-ornamental-01" },
       { componentKey: "wedding-ornamental-01" },
       { componentKey: "baptism-ornamental-01" },
+      { componentKey: "xv-stationery-01" },
+      { componentKey: "wedding-stationery-01" },
     ]);
   });
 });

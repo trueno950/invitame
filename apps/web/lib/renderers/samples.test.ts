@@ -87,6 +87,20 @@ const LAYOUT_SAMPLES = [
     themes: ELEGANT_THEMES,
     image: "/samples/baptism-emilia.svg",
   },
+  // The stationery layouts of the elegant line (T2; S1) read the same content as their arch and ornamental
+  // siblings, so they preview the same sample of the same category.
+  {
+    componentKey: "xv-stationery-01",
+    category: "quinceanera",
+    themes: ELEGANT_THEMES,
+    image: "/samples/quinceanera-valentina.svg",
+  },
+  {
+    componentKey: "wedding-stationery-01",
+    category: "wedding",
+    themes: ELEGANT_THEMES,
+    image: "/samples/wedding-ana-sofia-daniel.svg",
+  },
 ] as const;
 
 /** A configuration one themed layout accepts, for each layout the web knows. */
@@ -150,7 +164,7 @@ describe("chooser sample content", () => {
   it("keeps the XV años and wedding samples of the elegant boards", () => {
     assert.deepEqual(sampleContentFor("quinceanera", ORIGIN), {
       celebrantName: "Valentina Ramírez",
-      date: "2026-08-15",
+      date: "2027-08-14",
       parents: "Miguel Ramírez Alcántara\nAdriana Solís de Ramírez",
       honorSponsors: "Joaquín Esquivel del Valle\nMariana Robles de Esquivel",
       ceremonyPlace: "Parroquia de San Agustín",
@@ -160,7 +174,7 @@ describe("chooser sample content", () => {
       receptionAddress: "Camino Real a Santa Fe 41, Santa Fe, Ciudad de México",
       receptionTime: "20:30",
       dressCode: "Formal · etiqueta",
-      message: "Hay días que se esperan toda una vida. El 15 de agosto quiero celebrar contigo.",
+      message: "Hay días que se esperan toda una vida. El 14 de agosto quiero celebrar contigo.",
       rsvpContact: "Confirma con Adriana al 55 8120 4471",
       giftRegistry: "Mesa de regalos Liverpool · Código 5089 4421",
       mainPhoto: `${ORIGIN}/samples/quinceanera-valentina.svg`,
@@ -168,7 +182,7 @@ describe("chooser sample content", () => {
     assert.deepEqual(sampleContentFor("wedding", ORIGIN), {
       coupleNameOne: "Ana Sofía",
       coupleNameTwo: "Daniel",
-      date: "2026-09-12",
+      date: "2027-05-15",
       firstFamilyParents: "Roberto Sánchez y Elena Vargas",
       secondFamilyParents: "Jorge Medina y Lucía Peña",
       weddingSponsors: "Andrés Reyes\nCamila Reyes",
@@ -233,7 +247,7 @@ describe("chooser sample content", () => {
     }
     assert.equal(
       LAYOUT_SAMPLES.reduce((total, layout) => total + layout.themes.length, 0),
-      86,
+      102,
     );
   });
 

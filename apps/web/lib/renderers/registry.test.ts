@@ -24,10 +24,13 @@ const THEMED_KEYS = [
   "xv-ornamental-01",
   "wedding-ornamental-01",
   "baptism-ornamental-01",
+  // The stationery direction of the same line (T2; S1): «Papelería en capas», the invitation as a suite of paper.
+  "xv-stationery-01",
+  "wedding-stationery-01",
 ] as const;
 
 describe("web renderer registry", () => {
-  it("lists exactly the eleven themed layouts, in registration order", () => {
+  it("lists exactly the thirteen themed layouts, in registration order", () => {
     assert.deepEqual(listRendererKeys(), [...THEMED_KEYS]);
     for (const key of THEMED_KEYS) {
       assert.equal(typeof findRenderer(key), "function", key);

@@ -11,8 +11,10 @@ import { BirthdayPosterRenderer } from "../../app/_components/renderers/birthday
 import { BirthdayStoryRenderer } from "../../app/_components/renderers/birthday-story-01/birthday-story-renderer.ts";
 import { WeddingArchRenderer } from "../../app/_components/renderers/wedding-arch-01/wedding-arch-renderer.ts";
 import { WeddingOrnamentalRenderer } from "../../app/_components/renderers/wedding-ornamental-01/wedding-ornamental-renderer.ts";
+import { WeddingStationeryRenderer } from "../../app/_components/renderers/wedding-stationery-01/wedding-stationery-renderer.ts";
 import { XVArchRenderer } from "../../app/_components/renderers/xv-arch-01/xv-arch-renderer.ts";
 import { XVOrnamentalRenderer } from "../../app/_components/renderers/xv-ornamental-01/xv-ornamental-renderer.ts";
+import { XVStationeryRenderer } from "../../app/_components/renderers/xv-stationery-01/xv-stationery-renderer.ts";
 import type { InvitationFeatures } from "../invitation-features/invitation-features.ts";
 import { BABY_SHOWER_CLASSIC_COMPONENT_KEY } from "./baby-shower-classic-01.ts";
 import { BAPTISM_ARCH_COMPONENT_KEY } from "./baptism-arch-01.ts";
@@ -23,8 +25,10 @@ import { BIRTHDAY_POSTER_COMPONENT_KEY } from "./birthday-poster-01.ts";
 import { BIRTHDAY_STORY_COMPONENT_KEY } from "./birthday-story-01.ts";
 import { WEDDING_ARCH_COMPONENT_KEY } from "./wedding-arch-01.ts";
 import { WEDDING_ORNAMENTAL_COMPONENT_KEY } from "./wedding-ornamental-01.ts";
+import { WEDDING_STATIONERY_COMPONENT_KEY } from "./wedding-stationery-01.ts";
 import { XV_ARCH_COMPONENT_KEY } from "./xv-arch-01.ts";
 import { XV_ORNAMENTAL_COMPONENT_KEY } from "./xv-ornamental-01.ts";
+import { XV_STATIONERY_COMPONENT_KEY } from "./xv-stationery-01.ts";
 
 // The web renderer map (M3 T7; S2, S3, S6): the only place where a `componentKey` becomes code. The API owns
 // the allow-list and validates a version's schema and configuration before it is published; the web owns
@@ -76,6 +80,10 @@ const RENDERERS: ReadonlyMap<string, RendererComponent> = new Map([
   [XV_ORNAMENTAL_COMPONENT_KEY, XVOrnamentalRenderer],
   [WEDDING_ORNAMENTAL_COMPONENT_KEY, WeddingOrnamentalRenderer],
   [BAPTISM_ORNAMENTAL_COMPONENT_KEY, BaptismOrnamentalRenderer],
+  // The third direction of the same formal line (T2; S1): «Papelería en capas», the invitation as a suite of
+  // paper. Same eight themes and the same content contracts as the two layouts of each occasion.
+  [XV_STATIONERY_COMPONENT_KEY, XVStationeryRenderer],
+  [WEDDING_STATIONERY_COMPONENT_KEY, WeddingStationeryRenderer],
 ]);
 
 export function listRendererKeys(): readonly string[] {

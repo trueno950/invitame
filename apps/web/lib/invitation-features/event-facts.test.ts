@@ -233,6 +233,8 @@ describe("event facts per layout", () => {
         "xv-ornamental-01",
         "wedding-ornamental-01",
         "baptism-ornamental-01",
+        "xv-stationery-01",
+        "wedding-stationery-01",
       ],
     );
     assert.deepEqual(eventFactsFor("birthday-map-01", BIRTHDAY), birthdayMapEventFacts(BIRTHDAY));

@@ -41,6 +41,11 @@ import {
   WEDDING_ARCH_COMPONENT_KEY,
 } from "../renderers/wedding-arch-01.ts";
 import {
+  parseWeddingStationeryConfiguration,
+  parseWeddingStationeryContent,
+  WEDDING_STATIONERY_COMPONENT_KEY,
+} from "../renderers/wedding-stationery-01.ts";
+import {
   parseWeddingOrnamentalConfiguration,
   parseWeddingOrnamentalContent,
   WEDDING_ORNAMENTAL_COMPONENT_KEY,
@@ -55,6 +60,11 @@ import {
   parseXVOrnamentalContent,
   XV_ORNAMENTAL_COMPONENT_KEY,
 } from "../renderers/xv-ornamental-01.ts";
+import {
+  parseXVStationeryConfiguration,
+  parseXVStationeryContent,
+  XV_STATIONERY_COMPONENT_KEY,
+} from "../renderers/xv-stationery-01.ts";
 
 /**
  * Whether a registered renderer will accept the stored props of an invitation (M5 T5; A3). A renderer
@@ -148,6 +158,20 @@ const PROPS_CHECKS: ReadonlyMap<string, PropsCheck> = new Map<string, PropsCheck
     (props) => {
       parseBaptismOrnamentalConfiguration(props.configuration);
       parseBaptismOrnamentalContent(props.content, props.hiddenFields);
+    },
+  ],
+  [
+    XV_STATIONERY_COMPONENT_KEY,
+    (props) => {
+      parseXVStationeryConfiguration(props.configuration);
+      parseXVStationeryContent(props.content, props.hiddenFields);
+    },
+  ],
+  [
+    WEDDING_STATIONERY_COMPONENT_KEY,
+    (props) => {
+      parseWeddingStationeryConfiguration(props.configuration);
+      parseWeddingStationeryContent(props.content, props.hiddenFields);
     },
   ],
 ]);

@@ -258,6 +258,18 @@ describe("planOmittableSectionUpgrade", () => {
         family: "wedding",
         schema: WEDDING_ARCH_CONTENT_SCHEMA,
       },
+      {
+        templateKey: "xv-stationery-blush-gold",
+        componentKey: "xv-stationery-01",
+        family: "xv",
+        schema: XV_ARCH_CONTENT_SCHEMA,
+      },
+      {
+        templateKey: "wedding-stationery-blush-gold",
+        componentKey: "wedding-stationery-01",
+        family: "wedding",
+        schema: WEDDING_ARCH_CONTENT_SCHEMA,
+      },
     ] as const;
 
     for (const version of published) {

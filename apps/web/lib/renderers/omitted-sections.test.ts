@@ -12,8 +12,10 @@ import { BirthdayPosterRenderer } from "../../app/_components/renderers/birthday
 import { BirthdayStoryRenderer } from "../../app/_components/renderers/birthday-story-01/birthday-story-renderer.ts";
 import { WeddingArchRenderer } from "../../app/_components/renderers/wedding-arch-01/wedding-arch-renderer.ts";
 import { WeddingOrnamentalRenderer } from "../../app/_components/renderers/wedding-ornamental-01/wedding-ornamental-renderer.ts";
+import { WeddingStationeryRenderer } from "../../app/_components/renderers/wedding-stationery-01/wedding-stationery-renderer.ts";
 import { XVArchRenderer } from "../../app/_components/renderers/xv-arch-01/xv-arch-renderer.ts";
 import { XVOrnamentalRenderer } from "../../app/_components/renderers/xv-ornamental-01/xv-ornamental-renderer.ts";
+import { XVStationeryRenderer } from "../../app/_components/renderers/xv-stationery-01/xv-stationery-renderer.ts";
 import { rendererAcceptsProps } from "../public/invitation-render.ts";
 import { parseBabyShowerClassicContent } from "./baby-shower-classic-01.ts";
 import { parseBirthdayMapContent } from "./birthday-map-01.ts";
@@ -362,6 +364,66 @@ const LAYOUTS: readonly LayoutCase[] = [
     groups: [
       ...PLACES,
       { group: "dressCode", fields: ["dressCode"], marker: /Formal de etiqueta/ },
+      {
+        group: "message",
+        fields: ["message"],
+        marker: /Nos encantaría celebrar contigo/,
+        section: "message",
+      },
+      {
+        group: "rsvpContact",
+        fields: ["rsvpContact"],
+        marker: /Confirma con Ana Sofía/,
+        section: "rsvp",
+      },
+    ],
+  },
+  // The stationery direction of the same line (T2; S1) reads the same content and hides exactly the same
+  // sections: the suite's inserts name the arch layout's own section ids.
+  {
+    key: "xv-stationery-01",
+    Renderer: XVStationeryRenderer,
+    theme: "blush-gold",
+    content: XV,
+    identity: [/Valentina Ramírez/, /15 de agosto de 2026/],
+    groups: [
+      { group: "parents", fields: ["parents"], marker: /Miguel Ramírez Alcántara/ },
+      { group: "honorSponsors", fields: ["honorSponsors"], marker: /Joaquín Esquivel del Valle/ },
+      ...PLACES,
+      {
+        group: "dressCode",
+        fields: ["dressCode"],
+        marker: /Formal · etiqueta/,
+        section: "details",
+      },
+      {
+        group: "message",
+        fields: ["message"],
+        marker: /Hay días que se esperan toda una vida/,
+        section: "message",
+      },
+      {
+        group: "rsvpContact",
+        fields: ["rsvpContact"],
+        marker: /Adriana Solís · 55 8120 4471/,
+        section: "rsvp",
+      },
+    ],
+  },
+  {
+    key: "wedding-stationery-01",
+    Renderer: WeddingStationeryRenderer,
+    theme: "blush-gold",
+    content: WEDDING,
+    identity: [/Ana Sofía/, /12 de septiembre de 2026/],
+    groups: [
+      ...PLACES,
+      {
+        group: "dressCode",
+        fields: ["dressCode"],
+        marker: /Formal de etiqueta/,
+        section: "details",
+      },
       {
         group: "message",
         fields: ["message"],
