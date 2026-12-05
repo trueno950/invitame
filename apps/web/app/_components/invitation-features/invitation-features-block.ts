@@ -474,9 +474,12 @@ const PRESENTATIONS: Readonly<Record<FeatureSkin, FeaturesPresentation>> = {
   editorial: EDITORIAL,
 };
 
-/** The presentation table of the skin a layout asked for, which is the default one unless it names a skin. */
+/**
+ * The presentation table of the skin a layout asked for: the default one unless it names a known skin, so a value
+ * that reaches the block at runtime without a table still renders today's look instead of failing.
+ */
 function presentationOf(skin: FeatureSkin | undefined): FeaturesPresentation {
-  return skin === undefined ? DEFAULT_PRESENTATION : PRESENTATIONS[skin];
+  return (skin === undefined ? undefined : PRESENTATIONS[skin]) ?? DEFAULT_PRESENTATION;
 }
 
 /**
