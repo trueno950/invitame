@@ -708,8 +708,8 @@ export function EditorialLayout({
           places.length === 0 && dressCode === undefined,
         ),
     // The features the API gated for this invitation keep the layout's language through the block's own skin
-    // (T1; S2). They close the spread's chapters, before the reply line.
-    featuresBlock,
+    // (T1; S2). They close the spread's chapters, before the reply line, on the same 24px page margin as the chapters.
+    featuresBlock === null ? null : h("div", { className: "px-6" }, featuresBlock),
     // 7 · The reply line: confirming attendance is the one thing a guest has to do.
     rsvpContact === undefined
       ? null
