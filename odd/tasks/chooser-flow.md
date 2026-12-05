@@ -106,3 +106,9 @@ Invitación en inglés, Animación de apertura) are listed beside the invitation
   9696a92 (state), f334505 (sections), a6805e7 (pages) so native review fits its budget; reviews approved so far:
   d3dc6a8 (T2), 1ec7cc6 (T1), 9696a92 (state; advisories: default plan becomes explicit after any navigation,
   `previewPath` drops a carried `error`).
+- L9 — Native review by slices: f334505..HEAD (pages, e2e, docs, T6) approved with non-blocking advisories; f334505
+  (sections) stopped at `corrupted_or_unverifiable_authority` after its reviewer raised a BLOCKER that is a false
+  positive on the split commit (it claimed `ChooserStep` still had three steps; at f334505 `CHOOSER_STEPS` is
+  `[1, 2, 3, 4]`, from 9696a92) — the correction could not run on a detached historical commit. Its WARNING (a design
+  without themes would get a «Ver invitación completa» link to an empty version id) and the «Vista previa en vivo»
+  caption floating outside the frame were fixed in the follow-up commit.
