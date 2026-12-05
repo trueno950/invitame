@@ -50,6 +50,8 @@ interface PackageRow {
   featureKeys: Array<{ key: string; included: boolean }>;
   /** The prices in force, one per currency. */
   currentPrices: Array<{ currency: string; amountMinor: number }>;
+  /** How many days a published invitation of this package stays live (S6). */
+  durationDays: number;
 }
 
 /**
@@ -100,6 +102,8 @@ class MemoryCatalogPublicReader implements CatalogPublicReader {
             .filter((feature) => feature.included)
             .map((feature) => feature.key)
             .sort(),
+          // The duration travels in the application contract; the landing's price list keeps its own fields.
+          durationDays: stored.durationDays,
         };
       });
   }
@@ -112,6 +116,7 @@ function packageRow(overrides: Partial<PackageRow> & { key: string }): PackageRo
     status: "ACTIVE",
     featureKeys: [],
     currentPrices: [],
+    durationDays: 30,
     ...overrides,
   };
 }

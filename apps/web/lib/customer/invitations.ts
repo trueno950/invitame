@@ -512,6 +512,8 @@ export interface ChoiceCard {
   features: string[];
   /** Whether this is the recommended package (premium), shown with a badge. */
   featured: boolean;
+  /** How many days a published invitation of this package stays live, shown as «{n} días». */
+  durationDays: number;
 }
 
 /**
@@ -545,6 +547,7 @@ export function packageChoices(packages: readonly CreatorPackage[]): ChoiceCard[
         return label === undefined ? [] : [label];
       }),
       featured: stored.key === "premium",
+      durationDays: stored.durationDays,
     }));
 }
 
@@ -652,7 +655,7 @@ function failedCreateTarget(
   choice: { templateVersionId?: string | undefined; packageId?: string | undefined },
   code: InvitationErrorCode,
 ): string {
-  const parameters = new URLSearchParams([[STEP_PARAM, "3"]]);
+  const parameters = new URLSearchParams([[STEP_PARAM, "4"]]);
   const put = (name: string, value: string | undefined) => {
     if (value !== undefined) {
       parameters.set(name, value);
@@ -665,10 +668,10 @@ function failedCreateTarget(
   put(PACKAGE_PARAM, choice.packageId);
   parameters.set(ERROR_PARAM, code);
 
-  return `${INVITATION_PATHS.create}?${parameters.toString()}#paso-paquete`;
+  return `${INVITATION_PATHS.create}?${parameters.toString()}#paso-plan`;
 }
 
-/** Creates a free draft and goes to it (S1, S6); a refusal returns to step 3 with the selection kept (S12). */
+/** Creates a free draft and goes to it (S1, S6); a refusal returns to the plan step with the selection kept (S12). */
 export async function createInvitation(api: InvitationsClient, form: FormData): Promise<string> {
   const templateVersionId = text(form, "templateVersionId");
   const packageId = text(form, "packageId");

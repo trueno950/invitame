@@ -156,6 +156,68 @@ export interface GuestAlbumBlockView {
   readonly pass?: GuestPassBlockView;
 }
 
+/**
+ * The sections the shared features block draws, in the order the product names them (S5). One guest-visible feature
+ * can draw one section, so this is the vocabulary a preview mark, a plan summary, and a test share.
+ */
+export const FEATURE_SECTION_IDS = [
+  "countdown",
+  "itinerary",
+  "gift-registry",
+  "lodging",
+  "livestream",
+  "map",
+  "calendar",
+  "whatsapp",
+  "music",
+  "gallery",
+  "rsvp",
+  "pass",
+  "guestAlbum",
+  "guestbook",
+] as const;
+
+export type FeatureSectionId = (typeof FEATURE_SECTION_IDS)[number];
+
+/**
+ * The mark of one section on the chooser's example invitation (S5): the section stays as it is and carries, above it,
+ * the plan that includes it, in text and never in color alone.
+ */
+export interface IncludedFeaturePreviewMark {
+  /** The feature's own name, in the page's Spanish: «Música» (the locked card heads with it). */
+  readonly name: string;
+  /** The plan that includes it, as one visible sentence: «Incluido en Premium». */
+  readonly label: string;
+  readonly locked?: false;
+}
+
+/**
+ * The mark of a section the chosen plan does not include (S5): the block replaces the section with one compact card
+ * that says which plan grants it and links to the action that switches to that plan. The link is real, so a visitor
+ * who wants the feature asks for the plan instead of the preview posting anything.
+ */
+export interface LockedFeaturePreviewMark {
+  /** The feature's own name, in the page's Spanish: «Galería de fotos». */
+  readonly name: string;
+  /** The plan that grants it, short enough for the card's badge: «Deluxe». */
+  readonly label: string;
+  readonly locked: true;
+  /** The sentence the card states: «Disponible en Deluxe». */
+  readonly unlockLabel: string;
+  /** Where the unlock action goes: the chooser address of that plan. */
+  readonly unlockHref: string;
+  /** The unlock action's own words: «Agregar». */
+  readonly unlockActionLabel: string;
+}
+
+export type FeaturePreviewMark = IncludedFeaturePreviewMark | LockedFeaturePreviewMark;
+
+/**
+ * The note a preview card states above its fields (S5). A sample invitation never posts anywhere, so its forms stay
+ * on screen — disabled, and saying so — instead of pretending to accept an answer nobody receives.
+ */
+export const PREVIEW_FORM_NOTE = "Vista de ejemplo";
+
 /** The features of one invitation, as the public read returns them. */
 export interface InvitationFeatures {
   /** The invitation's IANA time zone: every wall clock of the page is read in it. */
@@ -221,6 +283,18 @@ export interface InvitationFeatures {
   readonly places?: StoredPlaces;
   /** The open RSVP form of the guest page, or absent when the invitation has no open RSVP (G3; S4). */
   readonly rsvp?: RsvpBlockView;
+  /**
+   * Preview-only (S5): this render is the chooser's example invitation, never a published page. A preview sends no
+   * visitor to another service and no form anywhere, so the block draws every outbound action inert and every form
+   * disabled. Absent on every guest page, which is why the guest markup is untouched by it.
+   */
+  readonly preview?: boolean;
+  /**
+   * Preview-only (S5): the plan mark of each section, or absent for a render that shows no plan at all. The marks
+   * travel inside the features so every renderer passes them to the block without a code change of its own, and a
+   * section with no mark renders exactly the markup it renders on a guest page.
+   */
+  readonly previewMarks?: Readonly<Partial<Record<FeatureSectionId, FeaturePreviewMark>>>;
   /** The personal block of one guest, or absent on a public page (G4; S4). */
   readonly guest?: GuestPageBlockView;
 }

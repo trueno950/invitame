@@ -265,8 +265,30 @@ describe("previewPath", () => {
   it("builds the public preview page of a version (S2)", () => {
     const version = "0b6f3e0e-8c1e-4b8e-9a51-2f7d1c3a9e14";
 
-    assert.equal(previewPath(version), `/crear/vista/${version}`);
-    assert.equal(previewPath("a/b?c"), "/crear/vista/a%2Fb%3Fc");
+    assert.equal(previewPath({}, version), `/crear/vista/${version}?tema=${version}`);
+    assert.equal(previewPath({}, "a/b?c"), "/crear/vista/a%2Fb%3Fc?tema=a%2Fb%3Fc");
+  });
+
+  it("carries the occasion, the design, the version, the plan, and the step (R4; S3)", () => {
+    const version = "0b6f3e0e-8c1e-4b8e-9a51-2f7d1c3a9e14";
+
+    assert.equal(
+      previewPath(
+        {
+          occasion: { key: "birthday" },
+          design: { componentKey: "birthday-map-01" },
+          package: { value: "3f0b8a1e-6f3d-4c56-9a10-000000000002" },
+          step: 3,
+        },
+        version,
+      ),
+      `/crear/vista/${version}?ocasion=birthday&diseno=birthday-map-01&tema=${version}&paquete=3f0b8a1e-6f3d-4c56-9a10-000000000002&paso=3`,
+    );
+    // A selection with no step yet still names the version it opens.
+    assert.equal(
+      previewPath({ occasion: { key: "birthday" } }, version),
+      `/crear/vista/${version}?ocasion=birthday&tema=${version}`,
+    );
   });
 });
 

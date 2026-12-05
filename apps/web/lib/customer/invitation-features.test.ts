@@ -63,6 +63,8 @@ function creatorPackage(
     description: null,
     currentPrice: { amountMinor: 150000, currency: "MXN" },
     includedFeatureKeys,
+    // The package's lifetime in days (S6); these fixtures only read the feature keys it grants.
+    durationDays: 30,
   };
 }
 

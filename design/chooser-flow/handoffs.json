@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "chosen": "02-vista-previa-protagonista.html",
+  "handoffs": {
+    "02-vista-previa-protagonista.html": {
+      "status": "implemented",
+      "queued": false,
+      "sentAt": "2026-12-05T03:35:56.975Z",
+      "startedAt": "2026-12-05T03:36:29.234Z",
+      "implementedAt": "2026-12-05T05:22:13.082Z",
+      "note": "Escritorio según 02 y teléfono según 03 en la misma página /crear (rama feat/chooser-flow).",
+      "previewUrl": "http://localhost:3000/crear?ocasion=quinceanera&paso=3"
+    }
+  }
+}

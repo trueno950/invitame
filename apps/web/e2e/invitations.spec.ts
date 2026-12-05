@@ -51,9 +51,9 @@ async function createDraft(page: Page): Promise<void> {
   await page.getByRole("link", { name: INVITATION_COPY.newLink }).click();
   await expect(page).toHaveURL("/crear");
 
-  // Four clicks through the chooser, each one a server URL (T10b; S10): the picker opens on the occasion, whose designs
-  // are step 1; the design is step 2; the theme stays on step 2 with the theme in the query; «Continuar» is the only way
-  // to step 3, which holds the packages and the create form.
+  // Four clicks through the chooser, each one a server URL (T10b; S10; S1): the picker opens on the occasion (step 1),
+  // which opens the occasion's designs (step 2); choosing one shows its themes (step 3), a theme tile stays on that step
+  // with the theme in the query; «Continuar» is the only way to the plan step, which holds the create form.
   await chooseOccasion(page);
   await chooseFirstDesign(page);
   await chooseFirstTheme(page);

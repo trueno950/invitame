@@ -1,49 +1,63 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { connection } from "next/server";
-import type { ReactElement } from "react";
+import type { ReactNode } from "react";
 
+import {
+  chooserSections,
+  planComparison,
+  planOptions,
+  previewChoice,
+  summaryValues,
+} from "../../lib/customer/chooser-view.ts";
 import { INVITATION_COPY } from "../../lib/customer/copy.ts";
+import { hostOnlyFeatures, previewMarksFor } from "../../lib/customer/feature-plans.ts";
 import {
   INVITATION_PATHS,
   invitationPageNotices,
   packageChoices,
 } from "../../lib/customer/invitations.ts";
-import {
-  previewPath,
-  TEMPLATE_FIELD_NAME,
-  templateChoiceCards,
-} from "../../lib/customer/template-preview.ts";
+import { sampleFeaturesFor } from "../../lib/renderers/sample-features.ts";
+import { TEMPLATE_FIELD_NAME, templateChoiceCards } from "../../lib/customer/template-preview.ts";
 import {
   chooserOccasions,
   chosenFacts,
+  type ChooserStep,
+  continueHref,
   DESIGN_PARAM,
   draftChoice,
   OCCASION_PARAM,
+  planHref,
   resolveChooserStep,
   stepHref,
 } from "../../lib/customer/template-steps.ts";
 import { sessionCookieHeader } from "../../lib/server/api-client.ts";
 import { requestOrigin } from "../../lib/server/request-origin.ts";
+import { CustomerPageFrame } from "../_components/customer-shell.tsx";
+import { pageActionButton } from "../_components/customer-workspace-shell.tsx";
+import { errorNote, primaryButton, quietButton } from "../_components/ui.ts";
 import {
-  CustomerWorkspaceShell,
-  pageActionButton,
-} from "../_components/customer-workspace-shell.tsx";
-import { errorNote, quietButton, textButton } from "../_components/ui.ts";
-import {
-  ChooserStepper,
+  ChooserPhoneBar,
   ChooserSummaryBar,
 } from "../cuenta/invitaciones/_components/chooser-stepper.tsx";
 import { Notices } from "../cuenta/invitaciones/_components/notices.tsx";
-import { OptionCard } from "../cuenta/invitaciones/_components/option-card.tsx";
-import {
-  ChoiceSample,
-  DesignCard,
-  OccasionCard,
-  SampleStage,
-  ThemeTile,
-} from "../cuenta/invitaciones/_components/template-choice-card.tsx";
+import { ChoiceSample } from "../cuenta/invitaciones/_components/template-choice-card.tsx";
 import { createInvitationAction } from "../cuenta/invitaciones/actions.ts";
+import { ChooserHeader } from "./_components/chooser-header.tsx";
+import { ChooserPreview } from "./_components/chooser-preview.tsx";
+import {
+  DesignPanel,
+  OccasionPanel,
+  PlanPanel,
+  StepSection,
+  ThemePanel,
+} from "./_components/chooser-sections.tsx";
+import {
+  ChoiceRows,
+  ComparePlans,
+  HostOnlyFeatures,
+  PlanFacts,
+} from "./_components/chooser-summary.tsx";
 import { SaveChoiceDialog } from "./_components/save-choice-dialog.tsx";
 import { chooserCatalog } from "./_lib/catalog.ts";
 
@@ -53,35 +67,45 @@ export const metadata: Metadata = {
 
 type SearchParameters = Promise<Record<string, string | string[] | undefined>>;
 
-/** The id the footer bar's «Crear mi invitación» button submits, so the create form stays one field set. */
+/** The id of the page's one create form, so both «Crear mi invitación» buttons submit it. */
 const CREATE_FORM_ID = "chooser-create";
 
-/** The query flag that reopens the occasion picker after an occasion is already chosen. */
-const PICK_OCCASION_PARAM = "ocasiones";
+/**
+ * The height of the columns on a wide screen (T6; D1): the viewport minus the compact header above the workspace — the
+ * page's own top padding, the navigation bar, the header row and the gap under it. Each column then fills the screen and
+ * scrolls inside itself, so the example invitation starts as high as the layout allows and never runs past the fold.
+ * The subtracted length is the measured offset of the workspace (169 px of header and 11 px of air under it).
+ */
+const WORKSPACE_HEIGHT = "lg:h-[calc(100dvh-11.25rem)]";
 
-/** The heading of one step: the title only, because the stepper already carries the step number. */
-function StepHeading({ id, title }: { id: string; title: string }): ReactElement {
-  return (
-    <h2 className="font-display text-[1.375rem] font-semibold text-ink" id={id}>
-      {title}
-    </h2>
-  );
-}
+/** The same height from `xl` up, where the summary returns to its own column on the right (D5). */
+const SUMMARY_COLUMN_HEIGHT = "xl:h-[calc(100dvh-11.25rem)]";
 
 /**
- * `/crear` (odd/tasks/start-without-account.md; S2, S6; M4 T5, T8; T9, T10b; S8, S9, S10, S11): the public
- * «Paso a paso» chooser. A visitor picks the occasion, the design, the theme, then the package, each one a server URL
- * addressed by its own query (`paso`, `ocasion`, `diseno`, `tema`, `paquete`) and resolved against the catalog, so the
- * whole flow ships no client script. Step 1 shows the occasion's designs in a row with a live miniature of the real
- * renderer; step 2 shows the chosen design in each of its themes beside the large sample of the chosen one; step 3
- * shows the packages and the create form, which still posts the published version id. «Ver completa» opens that sample
- * at phone width. The API is the authority on whether a package fits the pinned version. Creating and editing the
- * draft is free (S6).
+ * `/crear` (odd/tasks/start-without-account.md; S2, S6; M4 T5, T8; T9, T10b; T3, T4; S1, S3, S4, S6, S7, S8): the
+ * public «Paso a paso» chooser, one workspace on a wide screen and a guided walkthrough on a phone.
+ *
+ * The choice lives in the address (`paso`, `ocasion`, `diseno`, `tema`, `paquete`) and is resolved against the catalog
+ * on every request, so the whole flow still ships no client script beyond the save dialog a visitor without a session
+ * needs. One markup serves both layouts: the four steps are rendered once, the desktop workspace shows them as an
+ * accordion whose open section is the current step beside the example invitation and the summary, and the phone flow
+ * hides every closed section so each screen holds one decision — with «Atrás» naming the previous step, «Paso N de 4»,
+ * a summary of the choices, and a fixed bottom action (S6, S7).
+ *
+ * The center column renders the full example invitation of the chosen design and theme — the real renderer, with the
+ * sample's features and the plan marks of the chosen plan — above the plan switcher, so the visitor sees what each plan
+ * includes while changing it (S5, S6). Its «Abrir a pantalla completa» opens the same example as a page of its own, and
+ * closing that page returns here with the same query and the same step (S3).
+ *
+ * The header above it is the chooser's own, smaller than the shared page header (T6; D1, M1): on a wide screen the badge,
+ * the title and one short line, and a workspace that fills the viewport with each column scrolling inside itself; on a
+ * phone the full introduction only on the first step, since the other steps must show their one decision without
+ * scrolling.
  *
  * The catalog comes from the anonymous public read for everyone, so a signed-in customer and a visitor without a
  * session see exactly the same designs and packages. A visitor with a session keeps the account header, the
  * «← Mis invitaciones» pill, and the create form it posts; a visitor without one sees the public header, and the same
- * summary bar, whose «Crear mi invitación» opens the save dialog that signs the visitor in and then posts that form (S4). The old account address redirects here.
+ * actions, whose «Crear mi invitación» opens the save dialog that signs the visitor in and then posts that form (S8).
  */
 export default async function ChooserPage({ searchParams }: { searchParams: SearchParameters }) {
   await connection();
@@ -93,213 +117,159 @@ export default async function ChooserPage({ searchParams }: { searchParams: Sear
   const signedIn = sessionCookieHeader(requestHeaders.get("cookie")) !== undefined;
   const catalog = await chooserCatalog();
   const available = catalog !== undefined;
-  // A page with no trustworthy origin still offers every template; only the miniatures need one, so they
-  // are dropped instead of the choice (`samples.ts` builds the sample photo from the origin).
+  // A page with no trustworthy origin still offers every template; only the miniatures and the example invitation need
+  // one, so they are dropped instead of the choice (`samples.ts` builds the sample photo from the origin).
   const cards = catalog === undefined ? [] : templateChoiceCards(catalog.templates, origin ?? "");
   const packageCards = catalog === undefined ? [] : packageChoices(catalog.packages);
   const occasions = chooserOccasions(cards);
   const state = resolveChooserStep(occasions, packageCards, parameters);
-  const pickingOccasion =
-    parameters[PICK_OCCASION_PARAM] === "1" || parameters[OCCASION_PARAM] === undefined;
-  const hasChosenOccasion = parameters[OCCASION_PARAM] !== undefined;
+  const sections = chooserSections(state);
+  const preview = previewChoice(state);
   const draft = draftChoice(state);
-  const designs = state.occasion?.designs ?? [];
   const design = state.design;
-  const style = state.style;
+  const designs = state.occasion?.designs ?? [];
+
+  // The example invitation: the fixed sample of the occasion, with the mark of the plan each of its sections needs and
+  // the chosen plan's own lock on the sections it does not include (S5). The unlock action keeps the visitor on this
+  // step with that plan chosen, so the section opens in place.
+  const sampleBlock =
+    preview === undefined || state.occasion === undefined || origin === undefined
+      ? undefined
+      : sampleFeaturesFor(state.occasion.key, origin);
+  const features =
+    sampleBlock === undefined || catalog === undefined
+      ? undefined
+      : {
+          ...sampleBlock.features,
+          previewMarks: previewMarksFor(catalog.packages, state.package?.value, (packageId) => {
+            const card = packageCards.find((candidate) => candidate.value === packageId);
+            return card === undefined ? stepHref(state, 4) : planHref(state, card);
+          }),
+        };
+
+  const options = planOptions(packageCards, state.package, (card) => planHref(state, card));
+  const comparison = planComparison(packageCards);
+  const hostOnly =
+    catalog === undefined ? [] : hostOnlyFeatures(catalog.packages, state.package?.value);
+
+  // A visitor without a session creates through the save dialog, which signs them in and then submits this same form;
+  // a signed-in customer's buttons submit it directly. Both buttons live outside the form and name it (S8).
+  const signedOutAction =
+    signedIn || design === undefined || preview === undefined ? undefined : (
+      <SaveChoiceDialog
+        facts={chosenFacts(state)}
+        formId={CREATE_FORM_ID}
+        sample={
+          <ChoiceSample componentKey={preview.design.componentKey} sample={preview.style.sample} />
+        }
+        triggerClass={pageActionButton}
+      />
+    );
+  const createAction: ReactNode =
+    draft === undefined
+      ? null
+      : (signedOutAction ?? (
+          <button className={`${primaryButton} min-h-12`} form={CREATE_FORM_ID} type="submit">
+            {INVITATION_COPY.createSubmit}
+          </button>
+        ));
+  // The summary always ends in one forward action: creating once there is a version and a plan, and the next step
+  // before that, so the column never leaves the visitor without a way on.
+  const forward = continueHref(state);
+  const summaryAction: ReactNode =
+    createAction ??
+    (forward === undefined ? null : (
+      <a className={`${primaryButton} min-h-12`} href={forward}>
+        {INVITATION_COPY.continueStep}
+      </a>
+    ));
+
+  const panels: Readonly<Record<ChooserStep, ReactNode>> = {
+    1: <OccasionPanel occasions={occasions} state={state} />,
+    2: <DesignPanel designs={designs} state={state} />,
+    3: <ThemePanel design={design} state={state} style={state.style} />,
+    4: <PlanPanel packages={packageCards} state={state} />,
+  };
+
+  /** The phone's summary line (M2): the values chosen so far, never the step count the bar above already states. */
+  const chosenSummary = summaryValues(state).join(" · ");
 
   return (
-    <CustomerWorkspaceShell
-      back={signedIn}
-      eyebrow={INVITATION_COPY.createEyebrow}
-      heading={available ? INVITATION_COPY.createHeading : INVITATION_COPY.unavailableHeading}
-      intro={available ? INVITATION_COPY.createIntro : INVITATION_COPY.unavailableBody}
-      nav={signedIn ? "account" : "public"}
-    >
-      <div className="flex flex-col gap-5 pb-24">
+    <CustomerPageFrame className="pb-28 lg:pb-3" nav={signedIn ? "account" : "public"}>
+      <div className="mx-auto flex w-full max-w-[100rem] flex-col gap-3 pt-4 lg:pt-3">
+        <ChooserHeader available={available} back={signedIn} step={state.step} />
         <Notices error={notices.error} notice={notices.notice} />
 
         {available ? (
           <>
-            <div className="flex flex-col gap-4">
-              <ChooserStepper state={state} />
-              {pickingOccasion ? (
-                <section aria-labelledby="ocasion" className="flex flex-col gap-3">
-                  <h2 className="font-display text-[1.375rem] font-semibold text-ink" id="ocasion">
-                    {INVITATION_COPY.occasionLabel}
-                  </h2>
-                  <ul
-                    aria-label={INVITATION_COPY.occasionLabel}
-                    className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5"
-                  >
-                    {occasions.map((occasion) => (
-                      <li key={occasion.key}>
-                        <OccasionCard
-                          href={stepHref({ occasion }, 1)}
-                          occasion={occasion}
-                          selected={hasChosenOccasion && occasion.key === state.occasion?.key}
-                        />
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              ) : (
-                <p className="flex flex-wrap items-center gap-2 text-sm text-muted">
-                  <span>{INVITATION_COPY.occasionLabel}:</span>
-                  <span className="font-semibold text-ink">{state.occasion?.name ?? ""}</span>
-                  <a
-                    className={textButton}
-                    href={`${stepHref({ occasion: state.occasion }, 1)}&${PICK_OCCASION_PARAM}=1`}
-                  >
-                    {INVITATION_COPY.changeOccasion}
-                  </a>
-                </p>
-              )}
-            </div>
+            <ChooserPhoneBar state={state} />
 
-            {!pickingOccasion && state.step === 1 ? (
-              <section aria-labelledby="paso-diseno" className="flex flex-col gap-3">
-                <StepHeading id="paso-diseno" title={INVITATION_COPY.stepDesignHeading} />
-                <p className="text-sm leading-6 text-pretty text-muted">
-                  {state.design === undefined
-                    ? INVITATION_COPY.designStepHint
-                    : INVITATION_COPY.chosenNote(state.design.title)}
-                </p>
-                <ul
-                  aria-label={INVITATION_COPY.templateLabel}
-                  className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-4 sm:overflow-visible sm:px-0 lg:grid-cols-4"
-                >
-                  {designs.map((design) => (
-                    <li
-                      className="w-[78%] shrink-0 snap-center sm:w-auto sm:shrink"
-                      key={design.componentKey}
-                    >
-                      <DesignCard
-                        design={design}
-                        href={stepHref(
-                          { occasion: state.occasion, design, package: state.package },
-                          2,
-                        )}
-                        selected={design.componentKey === state.design?.componentKey}
-                      />
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            ) : null}
-
-            {!pickingOccasion && state.step === 2 && design !== undefined && style !== undefined ? (
-              <section aria-labelledby="paso-tema" className="flex flex-col gap-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <StepHeading id="paso-tema" title={INVITATION_COPY.stepThemeHeading} />
-                  <a className={textButton} href={previewPath(style.versionId)}>
-                    {INVITATION_COPY.viewFull}
-                  </a>
-                </div>
-                <p className="text-sm leading-6 text-pretty text-muted">
-                  {design.styles.length === 1
-                    ? INVITATION_COPY.singleStyleNote
-                    : INVITATION_COPY.chosenNote(style.label)}
-                </p>
-                <div className="grid gap-4 lg:grid-cols-2">
-                  <SampleStage componentKey={design.componentKey} sample={style.sample} />
-                  <div className="flex flex-col gap-2">
-                    <p className="text-[0.6875rem] font-semibold uppercase tracking-[0.1em] text-muted">
-                      {INVITATION_COPY.themeLabel}
-                    </p>
-                    <ul
-                      aria-label={INVITATION_COPY.themeLabel}
-                      className="grid grid-cols-4 gap-2 sm:gap-3"
-                    >
-                      {design.styles.map((option) => (
-                        <li key={option.versionId}>
-                          <ThemeTile
-                            componentKey={design.componentKey}
-                            href={stepHref(
-                              {
-                                occasion: state.occasion,
-                                design,
-                                style: option,
-                                package: state.package,
-                              },
-                              2,
-                            )}
-                            selected={option.versionId === style.versionId}
-                            style={option}
-                          />
-                        </li>
-                      ))}
-                    </ul>
-                    <p className="text-xs leading-5 text-pretty text-muted">
-                      {INVITATION_COPY.themeNote}
-                    </p>
-                  </div>
-                </div>
-              </section>
-            ) : null}
-
-            {!pickingOccasion && state.step === 3 && design !== undefined && style !== undefined ? (
-              <section aria-labelledby="paso-paquete" className="flex flex-col gap-3">
-                <StepHeading id="paso-paquete" title={INVITATION_COPY.stepPackageHeading} />
-                <p className="text-sm leading-6 text-pretty text-muted">
-                  {INVITATION_COPY.packageNote}
-                </p>
-                <ul
-                  aria-label={INVITATION_COPY.packageLabel}
-                  className="grid items-stretch gap-3 pt-3 sm:grid-cols-3"
-                >
-                  {packageCards.map((card) => (
-                    <li className={card.featured ? "lg:-mt-2" : ""} key={card.value}>
-                      <OptionCard
-                        description={card.description}
-                        features={card.features}
-                        featured={card.featured}
-                        href={stepHref(
-                          {
-                            occasion: state.occasion,
-                            design,
-                            style,
-                            package: card,
-                          },
-                          3,
-                        )}
-                        meta={card.meta}
-                        selected={card.value === state.package?.value}
-                        title={card.name}
-                        value={card.value}
-                      />
-                    </li>
-                  ))}
-                </ul>
-                {/*
-                  Both paths post this same form (S2, S4): a signed-in customer's «Crear mi invitación» submits it at
-                  once, and a visitor's save dialog submits it once the email code has signed them in.
-                */}
-                {draft === undefined || design === undefined ? null : (
-                  <form
-                    action={createInvitationAction}
-                    className="flex justify-end"
-                    id={CREATE_FORM_ID}
-                  >
-                    <input
-                      name={TEMPLATE_FIELD_NAME}
-                      type="hidden"
-                      value={draft.templateVersionId}
-                    />
-                    <input name="packageId" type="hidden" value={draft.packageId} />
-                    {/*
-                      The occasion and the design come back with the form so a refused create returns to this
-                      step with the selection kept (S12). The server rebuilds the URL from them, adding the
-                      theme and the package from the two values above, and the page resolves every value
-                      against the catalog again before it renders anything.
-                    */}
-                    {state.occasion === undefined ? null : (
-                      <input name={OCCASION_PARAM} type="hidden" value={state.occasion.key} />
-                    )}
-                    <input name={DESIGN_PARAM} type="hidden" value={design.componentKey} />
-                  </form>
+            <details className="rounded-panel bg-surface px-3 py-2 ring-[1.5px] ring-rose-100 lg:hidden">
+              <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-sm font-semibold text-ink">
+                {INVITATION_COPY.selectionTitle}
+                {chosenSummary === "" ? null : (
+                  <span className="min-w-0 truncate text-xs font-normal text-muted">
+                    {chosenSummary}
+                  </span>
                 )}
-              </section>
-            ) : null}
+              </summary>
+              <ChoiceRows sections={sections} />
+            </details>
+
+            <div className="grid gap-3 lg:grid-cols-[minmax(0,19rem)_minmax(0,1fr)] lg:items-start xl:grid-cols-[20rem_minmax(0,1fr)_19rem]">
+              {/*
+                The four steps, rendered once: the desktop accordion opens the current one and states the value of every
+                closed one with its «Cambiar», and the phone shows only the open section. The steps that live inside the
+                plan step are the phone's last screen (S7).
+              */}
+              <div
+                className={`divide-y divide-rose-100 overflow-hidden rounded-panel bg-surface ring-[1.5px] ring-rose-100 lg:overflow-y-auto ${WORKSPACE_HEIGHT}`}
+              >
+                {sections.map((section) => (
+                  <StepSection key={section.step} view={section}>
+                    {panels[section.step]}
+                    {section.step === 4 ? (
+                      <div className="flex flex-col gap-3 rounded-field bg-rose-50/70 p-3 lg:hidden">
+                        <h3 className="font-display text-base font-semibold text-ink">
+                          {INVITATION_COPY.yourInvitation}
+                        </h3>
+                        <ChoiceRows sections={sections} />
+                        {state.package === undefined ? null : <PlanFacts plan={state.package} />}
+                        {hostOnly.length === 0 ? null : <HostOnlyFeatures features={hostOnly} />}
+                        <p className="text-xs leading-5 text-pretty text-muted">
+                          {INVITATION_COPY.changePlanNote}
+                        </p>
+                      </div>
+                    ) : null}
+                  </StepSection>
+                ))}
+              </div>
+
+              <div className={`hidden min-h-0 flex-col lg:flex ${WORKSPACE_HEIGHT}`}>
+                <ChooserPreview
+                  features={features}
+                  options={options}
+                  preview={preview}
+                  state={state}
+                />
+              </div>
+
+              <aside
+                className={`hidden flex-col gap-3 rounded-panel bg-surface p-3.5 ring-[1.5px] ring-rose-100 lg:col-span-2 lg:flex xl:col-span-1 xl:overflow-y-auto ${SUMMARY_COLUMN_HEIGHT}`}
+              >
+                <h2 className="font-display text-lg font-semibold text-ink">
+                  {INVITATION_COPY.summaryTitle}
+                </h2>
+                <ChoiceRows sections={sections} />
+                {state.package === undefined ? null : <PlanFacts plan={state.package} />}
+                {hostOnly.length === 0 ? null : <HostOnlyFeatures features={hostOnly} />}
+                <p className="text-xs leading-5 text-pretty text-muted">
+                  {INVITATION_COPY.changePlanNote}
+                </p>
+                {packageCards.length === 0 ? null : <ComparePlans comparison={comparison} />}
+                {summaryAction}
+              </aside>
+            </div>
           </>
         ) : null}
 
@@ -319,25 +289,30 @@ export default async function ChooserPage({ searchParams }: { searchParams: Sear
             </a>
           </div>
         )}
+
+        {/*
+          The one create form of the page (S8): both «Crear mi invitación» buttons submit it by id, and the API still
+          validates the version and the package. The occasion and the design travel with it so a refused create returns
+          to the plan step with the selection kept; the theme and the package are the two values above.
+        */}
+        {draft === undefined || design === undefined ? null : (
+          <form action={createInvitationAction} id={CREATE_FORM_ID}>
+            <input name={TEMPLATE_FIELD_NAME} type="hidden" value={draft.templateVersionId} />
+            <input name="packageId" type="hidden" value={draft.packageId} />
+            <input name={OCCASION_PARAM} type="hidden" value={state.occasion?.key ?? ""} />
+            <input name={DESIGN_PARAM} type="hidden" value={design.componentKey} />
+          </form>
+        )}
       </div>
 
       {available && cards.length > 0 ? (
         <ChooserSummaryBar
           canCreate={draft !== undefined}
           formId={CREATE_FORM_ID}
-          signedOutAction={
-            signedIn || design === undefined ? undefined : (
-              <SaveChoiceDialog
-                facts={chosenFacts(state)}
-                formId={CREATE_FORM_ID}
-                sample={<ChoiceSample componentKey={design.componentKey} sample={style?.sample} />}
-                triggerClass={pageActionButton}
-              />
-            )
-          }
+          signedOutAction={signedOutAction}
           state={state}
         />
       ) : null}
-    </CustomerWorkspaceShell>
+    </CustomerPageFrame>
   );
 }

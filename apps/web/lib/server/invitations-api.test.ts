@@ -177,6 +177,7 @@ const PACKAGE = {
   description: null,
   currentPrice: { amountMinor: 150000, currency: "MXN" },
   includedFeatureKeys: ["COUNTDOWN"],
+  durationDays: 90,
 };
 
 // The payment routes of the owner (M7 S4): the checkout, the state the panel renders, and the development emit.
@@ -912,6 +913,8 @@ describe("validators", () => {
     assert.deepEqual(parseOwnedInvitation({ ...OWNED, ownerId: "leak" }), OWNED);
     assert.deepEqual(parseCreatorTemplates([TEMPLATE]), [TEMPLATE]);
     assert.deepEqual(parseCreatorPackages([{ ...PACKAGE, status: "ACTIVE" }]), [PACKAGE]);
+    // The package's duration travels with it, so the chooser can say how long the invitation stays live (S6).
+    assert.equal(parseCreatorPackages([PACKAGE])?.[0]?.durationDays, 90);
   });
 
   it("reads the reminder switches and the capability, and tolerates a body written before them (F6; L9.1, L9.5, L20)", () => {
@@ -1326,6 +1329,14 @@ describe("validators", () => {
       undefined,
     );
     assert.equal(parseCreatorPackages([{ ...PACKAGE, includedFeatureKeys: [1] }]), undefined);
+    // How many days the invitation stays live (S6): a positive whole number, refused otherwise.
+    for (const durationDays of [undefined, null, 0, -30, 1.5, "30", Number.NaN]) {
+      assert.equal(
+        parseCreatorPackages([{ ...PACKAGE, durationDays }]),
+        undefined,
+        String(durationDays),
+      );
+    }
     assert.deepEqual(parseCreatorPackages([{ ...PACKAGE, currentPrice: null }]), [
       { ...PACKAGE, currentPrice: null },
     ]);

@@ -281,6 +281,7 @@ const PACKAGE: CreatorPackage = {
   description: null,
   currentPrice: { amountMinor: 150000, currency: "MXN" },
   includedFeatureKeys: ["COUNTDOWN"],
+  durationDays: 30,
 };
 
 describe("contentFields", () => {
@@ -753,6 +754,7 @@ describe("creation choices", () => {
         description: null,
         features: ["Cuenta regresiva"],
         featured: false,
+        durationDays: 30,
       },
     ]);
   });
@@ -830,6 +832,7 @@ describe("creation choices", () => {
         description: null,
         features: ["Cuenta regresiva"],
         featured: false,
+        durationDays: 30,
       },
     ]);
   });
@@ -1106,7 +1109,7 @@ describe("createInvitation", () => {
     assert.deepEqual(calls, [`create:${VERSION_ID}:${PACKAGE_ID}`]);
   });
 
-  it("returns to step 3 with the selection kept and the reason the API refused the package", async () => {
+  it("returns to the plan step with the selection kept and the reason the API refused the package", async () => {
     const { api } = stub({ create: async () => ({ ok: false, failure: "package-does-not-fit" }) });
 
     assert.equal(
@@ -1119,7 +1122,7 @@ describe("createInvitation", () => {
           diseno: "birthday-poster-01",
         }),
       ),
-      `/crear?paso=3&ocasion=birthday&diseno=birthday-poster-01&tema=${VERSION_ID}&paquete=${PACKAGE_ID}&error=package-does-not-fit#paso-paquete`,
+      `/crear?paso=4&ocasion=birthday&diseno=birthday-poster-01&tema=${VERSION_ID}&paquete=${PACKAGE_ID}&error=package-does-not-fit#paso-plan`,
     );
   });
 
@@ -1132,7 +1135,7 @@ describe("createInvitation", () => {
 
     assert.equal(
       target,
-      `/crear?paso=3&tema=${VERSION_ID}&paquete=${PACKAGE_ID}&error=validation#paso-paquete`,
+      `/crear?paso=4&tema=${VERSION_ID}&paquete=${PACKAGE_ID}&error=validation#paso-plan`,
     );
   });
 
@@ -1142,7 +1145,7 @@ describe("createInvitation", () => {
     // The URL the step still answers: the code, the theme, and the package, plus each carried value only when
     // it is shaped like a catalog key. A slash, a space, a colon, or 65 characters is not one.
     const kept = (ocasion?: string, diseno?: string) =>
-      `/crear?paso=3${ocasion === undefined ? "" : `&ocasion=${ocasion}`}${diseno === undefined ? "" : `&diseno=${diseno}`}&tema=${VERSION_ID}&paquete=${PACKAGE_ID}&error=package-not-found#paso-paquete`;
+      `/crear?paso=4${ocasion === undefined ? "" : `&ocasion=${ocasion}`}${diseno === undefined ? "" : `&diseno=${diseno}`}&tema=${VERSION_ID}&paquete=${PACKAGE_ID}&error=package-not-found#paso-plan`;
 
     for (const [ocasion, diseno, keptOcasion, keptDiseno] of [
       ["../../etc/passwd", "birthday-poster-01&error=not-found", undefined, undefined],
@@ -1178,7 +1181,7 @@ describe("createInvitation", () => {
 
     assert.equal(
       target,
-      `/crear?paso=3&ocasion=no-such-occasion&diseno=birthday-nope-01&tema=${stale}&paquete=${PACKAGE_ID}&error=version-not-published#paso-paquete`,
+      `/crear?paso=4&ocasion=no-such-occasion&diseno=birthday-nope-01&tema=${stale}&paquete=${PACKAGE_ID}&error=version-not-published#paso-plan`,
     );
 
     // The page re-reads every parameter against the creator catalog, so a stale or tampered one only loses
@@ -1209,7 +1212,7 @@ describe("createInvitation", () => {
     const incomplete = stub();
     assert.equal(
       await createInvitation(incomplete.api, formData({ templateVersionId: VERSION_ID })),
-      `/crear?paso=3&tema=${VERSION_ID}&error=invalid-form#paso-paquete`,
+      `/crear?paso=4&tema=${VERSION_ID}&error=invalid-form#paso-plan`,
     );
     assert.deepEqual(incomplete.calls, []);
 
@@ -1223,7 +1226,7 @@ describe("createInvitation", () => {
         failing.api,
         formData({ templateVersionId: VERSION_ID, packageId: PACKAGE_ID }),
       ),
-      `/crear?paso=3&tema=${VERSION_ID}&paquete=${PACKAGE_ID}&error=unavailable#paso-paquete`,
+      `/crear?paso=4&tema=${VERSION_ID}&paquete=${PACKAGE_ID}&error=unavailable#paso-plan`,
     );
   });
 });
@@ -1594,7 +1597,7 @@ describe("refused create keeps the selection", () => {
 
       assert.equal(resolved.origin, "https://invitame.test", target);
       assert.equal(resolved.pathname, "/crear", target);
-      assert.equal(resolved.searchParams.get("paso"), "3", target);
+      assert.equal(resolved.searchParams.get("paso"), "4", target);
       assert.equal(resolved.searchParams.get("tema"), posted.templateVersionId, target);
       assert.equal(resolved.searchParams.get("paquete"), posted.packageId, target);
       assert.equal(resolved.searchParams.get("error"), "validation", target);
@@ -1602,7 +1605,7 @@ describe("refused create keeps the selection", () => {
     }
   });
 
-  it("resolves the refused-create URL back to step 3 with the whole selection (S12)", async () => {
+  it("resolves the refused-create URL back to the plan step with the whole selection (S12)", async () => {
     const { api } = stub({ create: async () => ({ ok: false, failure: "package-does-not-fit" }) });
     const target = await createInvitation(
       api,
@@ -1618,14 +1621,14 @@ describe("refused create keeps the selection", () => {
     const query = Object.fromEntries(new URLSearchParams(target.split("?")[1] ?? ""));
     const state = resolveChooserStep(occasions, packages, query);
 
-    assert.equal(state.step, 3);
+    assert.equal(state.step, 4);
     assert.equal(state.occasion?.key, TEMPLATE.category.key);
     assert.equal(state.design?.componentKey, TEMPLATE.publishedVersion.componentKey);
     assert.equal(state.style?.versionId, VERSION_ID);
     assert.equal(state.package?.value, PACKAGE_ID);
     assert.equal(
       target,
-      stepHref(state, 3).replace("#paso-paquete", "&error=package-does-not-fit#paso-paquete"),
+      stepHref(state, 4).replace("#paso-plan", "&error=package-does-not-fit#paso-plan"),
     );
   });
 });

@@ -115,6 +115,17 @@ the disabled sign-out button on `/cuenta` and `/admin` shows its line asking for
 web origin; the web proxies `/api/auth` to the real API and reads `GET /me` and `get-session` from its server,
 and the API stores users and sessions in PostgreSQL.
 
+The chooser workspace has its own journey (`e2e/chooser-flow.spec.ts`; odd/tasks/chooser-flow.md). Signed out at
+1440×900 it walks Ocasión → Diseño → Tema → Plan and proves that «Cambiar» on an earlier step keeps the plan (and the
+design and theme when the new occasion still offers them), that a theme's visible «Ver completa» button opens
+`/crear/vista/<versionId>` with the whole choice in its query, that «Cerrar y volver» returns to the same occasion,
+design, theme, plan, and step while «Usar este tema» advances to `paso=4#paso-plan`, that the example marks each section
+with the plan that includes it and a locked section's «Agregar» switches the plan, and that «Crear mi invitación» still
+opens the save dialog. At 390×844 it proves one decision per screen, «Paso N de 4», and «Atrás: <step>» with the choice
+kept, and a signed-in customer still creates directly, with no dialog. The four-step navigation the older journeys reuse
+lives in `e2e/support/invitation-fixture.ts`, which reads each choice through its accessible list name — «Ocasión»,
+«Plantilla», «Tema», «Plan» — instead of a layout.
+
 The guest features added by the v2 scope have their own journeys (F15; `e2e/password-lock.spec.ts`,
 `e2e/co-hosts.spec.ts`, `e2e/invitation-language.spec.ts`, `e2e/guest-rsvp-guestbook.spec.ts`, with the shared
 fixture in `e2e/support/invitation-fixture.ts`). Each case creates and publishes its own invitation through the

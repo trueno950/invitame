@@ -1,6 +1,7 @@
 import type { ReactElement, ReactNode } from "react";
 
 import { INVITATION_COPY } from "../../../../lib/customer/copy.ts";
+import { previousStepName } from "../../../../lib/customer/chooser-view.ts";
 import {
   backHref,
   CHOOSER_STEPS,
@@ -14,17 +15,21 @@ import { pageActionButton } from "../../../_components/customer-workspace-shell.
 import { textButton } from "../../../_components/ui.ts";
 
 /*
- * The progress of the «Paso a paso» chooser (T10b; S10): the stepper that says which step is done, which is
- * current, and which comes next, and the footer bar that repeats the step and the current selection beside
- * the two ways forward and back. A done step is a plain link to its own server URL with the whole selection
- * kept, so going back never loses a choice; nothing here needs client script.
+ * The progress and the two bars of the chooser (T10b; S10; T4; S6, S7), following `design/chooser-flow/`. The desktop
+ * workspace states the four steps in its accordion, so the stepper belongs to the phone flow: it says how far the
+ * visitor is, and the steps already done are plain links to their own server URL with the whole selection kept, so
+ * going back never loses a choice. The fixed bar under the step carries the way back and the primary action; on the
+ * plan step that action submits the create form.
+ *
+ * Nothing here needs client script: every control is a link or a submit button of the page's one form.
  */
 
-/** The Spanish name of each step, in the order the stepper shows them. */
+/** The Spanish name of each step, in the order the stepper shows them (T3; S1, S7). */
 const STEP_NAMES: Readonly<Record<ChooserStep, string>> = {
-  1: INVITATION_COPY.stepDesign,
-  2: INVITATION_COPY.stepTheme,
-  3: INVITATION_COPY.stepPackage,
+  1: INVITATION_COPY.stepOccasion,
+  2: INVITATION_COPY.stepDesign,
+  3: INVITATION_COPY.stepTheme,
+  4: INVITATION_COPY.stepPlan,
 };
 
 /** The numbered circle of one step: filled when done, outlined when current, pale when still ahead. */
@@ -67,13 +72,14 @@ function StepFace({ state, step }: { state: ChooserState; step: ChooserStep }): 
 
 /**
  * Where the flow is: one item per step, the done ones as links back to their own URL, the current one marked
- * `aria-current="step"`, and the ones ahead as plain text.
+ * `aria-current="step"`, and the ones ahead as plain text (S7). The bar it belongs to draws the card, so the steps sit in
+ * its own surface: the page's flowers run behind this corner, and a row of pale text over them was unreadable (T6).
  */
 export function ChooserStepper({ state }: { state: ChooserState }): ReactElement {
   return (
     <ol
       aria-label={INVITATION_COPY.stepsLabel}
-      className="flex flex-wrap items-center gap-x-1.5 gap-y-2 rounded-field bg-surface px-3 py-2.5 ring-[1.5px] ring-rose-100"
+      className="flex flex-wrap items-center gap-x-1.5 gap-y-2"
     >
       {CHOOSER_STEPS.map((step) => (
         <li
@@ -101,13 +107,44 @@ export function ChooserStepper({ state }: { state: ChooserState }): ReactElement
 }
 
 /**
- * The footer bar of the artboard: which step the customer is on, the current selection (design · theme ·
- * package), and the two ways forward and back. On step 3 its primary action submits the create form, which
- * posts the published version id and the chosen package, so creating a draft stays one click.
- *
- * A visitor without a session cannot create yet, so the page passes `signedOutAction` instead: the same place and the
- * same label, opening the save dialog that signs the visitor in and then submits the form
+ * The top bar of the phone flow (S7): the way back naming the step it returns to («Atrás: Diseño»), how far the
+ * visitor is («Paso 2 de 4»), and the same four steps as the stepper. It is hidden from `lg` up, where the accordion
+ * carries the same information.
+ */
+export function ChooserPhoneBar({ state }: { state: ChooserState }): ReactElement {
+  const back = backHref(state);
+  const previous = previousStepName(state.step);
+
+  return (
+    <div className="flex flex-col gap-2 rounded-field bg-surface px-3 py-2 ring-[1.5px] ring-rose-100 lg:hidden">
+      <div className="flex items-center justify-between gap-3">
+        {back === undefined || previous === undefined ? (
+          <span aria-hidden="true" />
+        ) : (
+          <a
+            className={`${textButton} inline-flex min-h-11 items-center gap-1.5 px-1 no-underline`}
+            href={back}
+          >
+            <span aria-hidden="true">←</span>
+            {INVITATION_COPY.backToStep(previous)}
+          </a>
+        )}
+        <p className="text-xs font-semibold uppercase tracking-[0.1em] text-muted">
+          {INVITATION_COPY.stepOf(state.step)}
+        </p>
+      </div>
+      <ChooserStepper state={state} />
+    </div>
+  );
+}
+
+/**
+ * The fixed action bar of the phone flow (S7): the way back, the step, and the primary action — «Continuar» on a step
+ * with a next one, and the create form's own submit on the plan step. Both paths post the one form: a signed-in
+ * customer's button submits it at once, and a visitor's save dialog submits it once the email code signs them in
  * (odd/tasks/start-without-account.md; S2, S4).
+ *
+ * It is hidden from `lg` up, where the summary column carries «Crear mi invitación».
  */
 export function ChooserSummaryBar({
   canCreate,
@@ -115,22 +152,22 @@ export function ChooserSummaryBar({
   signedOutAction,
   state,
 }: {
-  /** Whether the create form exists: step 3 without packages has nothing to submit. */
+  /** Whether the create form exists: a plan step without packages has nothing to submit. */
   canCreate: boolean;
   formId: string;
   /**
    * What the signed-out «Crear mi invitación» does instead of submitting the create form. When it is set, it is the
-   * step-3 action, and it must own its click; when it is not, the bar renders the form's submit button.
+   * plan step's action, and it must own its click; when it is not, the bar renders the form's submit button.
    */
   signedOutAction?: ReactNode;
   state: ChooserState;
 }): ReactElement {
-  const summary = selectionSummary(state);
   const back = backHref(state);
   const forward = continueHref(state);
+  const previous = previousStepName(state.step);
   let action: ReactNode = null;
 
-  if (state.step === 3) {
+  if (state.step === 4) {
     action = !canCreate
       ? null
       : (signedOutAction ?? (
@@ -151,24 +188,20 @@ export function ChooserSummaryBar({
   }
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-10 px-4 pb-4 sm:px-10">
+    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-10 px-3 pb-3 lg:hidden">
       <div className="pointer-events-auto mx-auto flex max-w-6xl items-center gap-3 rounded-[1.375rem] bg-surface/95 p-2 pl-4 shadow-soft ring-[1.5px] ring-gold/70 backdrop-blur">
-        <p className="min-w-0 flex-1">
-          <span className="block text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-muted">
-            {INVITATION_COPY.stepOf(state.step)}
+        {back === undefined || previous === undefined ? (
+          <span className="min-w-0 flex-1 truncate text-sm font-semibold text-ink">
+            {selectionSummary(state) ?? INVITATION_COPY.stepOf(state.step)}
           </span>
-          <span className="block truncate text-sm font-semibold text-ink">
-            {summary ?? INVITATION_COPY.stepDesignHeading}
-          </span>
-        </p>
-        {/*
-          Both ways are on the bar at every width (T2; S2.5): the owner could not find the way back on a phone while
-          it lived only in the step's own content. The summary truncates first and the primary action never shrinks,
-          so «Atrás» fits beside «Continuar» or «Crear mi invitación» without crowding it.
-        */}
-        {back === undefined ? null : (
-          <a className={`${textButton} shrink-0 whitespace-nowrap px-1`} href={back}>
-            {INVITATION_COPY.backStep}
+        ) : (
+          /*
+            The way back names the step it returns to, at every width of the phone flow (S7): the owner could not find
+            the way back while it lived only in the step's own content. The label truncates first and the primary
+            action never shrinks, so both fit on a small screen.
+          */
+          <a className={`${textButton} min-w-0 flex-1 truncate py-3 text-left`} href={back}>
+            {INVITATION_COPY.backToStep(previous)}
           </a>
         )}
         {action}

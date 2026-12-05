@@ -1,6 +1,6 @@
 # InvitaMe design system
 
-Synced on 2026-11-30 from the project sources below. Values are copied from those files; nothing here is invented.
+Synced on 2026-12-04 from the project sources below. Values are copied from those files; nothing here is invented.
 Artboards use only self-contained HTML, so the project fonts are named first and followed by system fallbacks.
 
 ## Scope
@@ -76,10 +76,33 @@ Thirty themes exist across four sets: birthday 8, baby shower 8, baptism 6, eleg
 
 Guest invitation themes load their own licensed display font per theme and use the `font-sans` stack for body text.
 
-## Radius and shadows (`apps/web/app/globals.css`)
+## Radius (`apps/web/app/globals.css`)
 
-- Radius: `field` 1rem, `panel` 1.6rem, `card` 2rem.
-- Shadows: `soft`, `paper`, `button` — wine-tinted (`primary-deep`/`primary`) layered shadows.
+| Token | Value | Usage |
+| --- | --- | --- |
+| `--radius-field` | `1rem` | Inputs and small controls |
+| `--radius-panel` | `1.6rem` | Panels |
+| `--radius-card` | `2rem` | Cards |
+
+## Shadows (`apps/web/app/globals.css`)
+
+| Token | Value | Usage |
+| --- | --- | --- |
+| `--shadow-soft` | `0 2px 6px color-mix(in srgb, var(--color-primary-deep) 5%, transparent), 0 24px 60px -28px color-mix(in srgb, var(--color-primary-deep) 30%, transparent)` | Resting cards |
+| `--shadow-paper` | `0 1px 1px color-mix(in srgb, var(--color-primary-deep) 6%, transparent), 0 10px 24px -8px color-mix(in srgb, var(--color-primary-deep) 18%, transparent), 0 34px 60px -24px color-mix(in srgb, var(--color-primary-deep) 28%, transparent)` | Paper sheets, previews |
+| `--shadow-button` | `inset 0 1px 0 color-mix(in srgb, var(--color-on-primary) 22%, transparent), 0 14px 30px -12px color-mix(in srgb, var(--color-primary) 65%, transparent)` | Primary buttons |
+
+## Motion (`apps/web/app/globals.css`)
+
+| Token | Value | Usage |
+| --- | --- | --- |
+| `--ease-out-soft` | `cubic-bezier(0.23, 1, 0.32, 1)` | Default easing for entrances and transitions |
+
+- Reduced motion: under `prefers-reduced-motion: reduce` every animation and transition runs for `0.01ms` once and
+  smooth scrolling is off; smooth scrolling is enabled only under `no-preference`.
+- Guest opening animation (keyframes `inv-opening-seal-fade`, `inv-opening-flap-open`, `inv-opening-card-rise`,
+  `inv-opening-envelope-drop`, `inv-opening-overlay-fade`): about three seconds, `transform` and `opacity` only;
+  guests who ask for reduced motion never receive the overlay.
 
 ## Component rules
 

@@ -9,6 +9,8 @@ interface OptionCardProperties {
   title: string;
   /** The price in force of a package, always shown with the name. */
   meta: string;
+  /** How long a published invitation of this plan stays live, in the copy's own words: «90 días» (S6, S7). */
+  days: string;
   description: string | null;
   selected: boolean;
   /** The included features as Spanish labels, in the catalog's order. */
@@ -18,17 +20,18 @@ interface OptionCardProperties {
 }
 
 /**
- * One package of «Nueva invitación» as a card (M4 T8, T10b; S11, S10). Every choice of the step flow is a
- * server URL, so the card is a link carrying the package id: choosing it reloads the step with that package
- * selected, the summary follows, and the create form posts it. The chosen card is filled in wine with white
- * text and named «Elegido», so its state never relies on color alone. Each card lists what the package
- * includes, and the recommended one carries a gold badge.
+ * One plan of «Nueva invitación» as a card (M4 T8, T10b; S11, S10; T4; S6, S7). Every choice of the step flow is a
+ * server URL, so the card is a link carrying the package id: choosing it reloads the step with that package selected,
+ * the summary follows, and the create form posts it. The chosen card is filled in wine with white text and named
+ * «Elegido», so its state never relies on color alone. Each card states its price, how many days it stays published,
+ * and what it includes, and the recommended one carries a gold badge.
  */
 export function OptionCard({
   href,
   value,
   title,
   meta,
+  days,
   description,
   selected,
   features,
@@ -64,6 +67,7 @@ export function OptionCard({
         ) : null}
       </span>
       <span className={`text-sm font-medium ${accent}`}>{meta}</span>
+      <span className={`text-xs font-medium ${muted}`}>{days}</span>
       {description === null ? null : (
         <span className={`text-sm leading-6 ${muted}`}>{description}</span>
       )}

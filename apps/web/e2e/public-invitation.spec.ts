@@ -58,8 +58,8 @@ test.describe("public invitation", () => {
   }) => {
     await signIn(page, customerEmail);
 
-    // The chooser's three steps: the occasion and its designs, the theme, then the package and the create form (T10b;
-    // S10). The picker opens on the occasion, so the catalog's own designs exist only once one is chosen.
+    // The chooser's four steps: the occasion, its designs, its themes, then the plan and the create form (T10b; S10;
+    // S1). The picker opens on the occasion, so the catalog's own designs exist only once one is chosen.
     await page.goto("/crear");
     await chooseOccasion(page);
     await chooseFirstDesign(page);

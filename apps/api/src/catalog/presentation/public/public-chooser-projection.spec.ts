@@ -10,7 +10,7 @@ import {
 // grows a field never answers it. No spread of the stored row, no `schema`, no lifecycle/audit/owner field.
 
 const FORBIDDEN =
-  /^(status|owner|ownerId|userId|createdAt|updatedAt|publishedAt|archivedAt|retiredAt|durationDays|schema|internalNotes)$/;
+  /^(status|owner|ownerId|userId|createdAt|updatedAt|publishedAt|archivedAt|retiredAt|schema|internalNotes)$/;
 
 function keysOf(value: unknown, path = "body"): string[] {
   if (Array.isArray(value)) {
@@ -103,6 +103,7 @@ describe("public chooser projection (S3)", () => {
     assert.deepEqual(Object.keys(body).sort(), [
       "currentPrice",
       "description",
+      "durationDays",
       "id",
       "includedFeatureKeys",
       "key",
@@ -110,6 +111,8 @@ describe("public chooser projection (S3)", () => {
     ]);
     assert.deepEqual(body.currentPrice, { amountMinor: 19_900, currency: "MXN" });
     assert.deepEqual(body.includedFeatureKeys, ["RSVP", "MAP"]);
+    // How long a published invitation stays live, so the chooser can say «30 días» without a second read (S6).
+    assert.equal(body.durationDays, 30);
   });
 
   it("owns its nested values: the REST body is not the stored row", () => {

@@ -34,7 +34,7 @@ export const SAVE_CHOICE_COPY = {
   free: "Empiezas gratis. Pagas solo cuando decidas publicarla.",
   saveAndOpen: "Guardar y abrir el editor",
   opening: "Abriendo tu invitación…",
-  factLabels: { occasion: "Ocasión", design: "Diseño", palette: "Paleta", package: "Paquete" },
+  factLabels: { occasion: "Ocasión", design: "Diseño", palette: "Paleta", plan: "Plan" },
 } as const;
 
 export const SIGN_IN_COPY = {
@@ -276,20 +276,29 @@ export const INVITATION_COPY = {
   createEyebrow: "Nueva invitación",
   createHeading: "Crea tu invitación",
   createIntro:
-    "Primero el diseño, después el tema y al final el paquete. Crear y editar el borrador es gratis; el cobro del paquete se hace al publicar.",
+    "Primero la ocasión, después el diseño, el tema y al final el plan. Crear y editar el borrador es gratis; el cobro del plan se hace al publicar.",
+  /**
+   * The same introduction in one line, for the compact header of the wide workspace (T6; D1): the hero of the shared
+   * page header took almost a third of a laptop screen, and the example invitation it introduces started below the
+   * fold. The long sentence stays on the phone's first screen, which has the room for it.
+   */
+  createIntroShort:
+    "Ocasión, diseño, tema y plan: crear el borrador es gratis y el cobro se hace al publicar.",
   templateLabel: "Plantilla",
-  /** The three steps of the chooser, in the order the stepper shows them (T10b; S10). */
+  /** The four steps of the chooser, in the order the stepper shows them (T3; S1, S7). */
+  stepOccasion: "Ocasión",
   stepDesign: "Diseño",
   stepTheme: "Tema",
-  stepPackage: "Paquete",
+  stepPlan: "Plan",
   stepsLabel: "Pasos",
-  stepOf: (step: number) => `Paso ${step} de 3`,
+  stepOf: (step: number) => `Paso ${step} de 4`,
   /** What the stepper says besides the name of a step, for screen readers only. */
   stepDone: "completado",
   stepCurrent: "paso actual",
+  stepOccasionHeading: "Elige la ocasión",
   stepDesignHeading: "Elige el diseño",
   stepThemeHeading: "Elige el tema",
-  stepPackageHeading: "Elige el paquete",
+  stepPlanHeading: "Elige el plan",
   /** The note of a step whose choice is already made, as the artboard writes it. */
   chosenNote: (label: string) => `Elegido: ${label}`,
   designStepHint: "Toca un diseño para verlo en sus temas, con datos de ejemplo.",
@@ -308,10 +317,21 @@ export const INVITATION_COPY = {
   packageNote: "El cobro se hace al publicar. Puedes cambiarlo después.",
   continueStep: "Continuar",
   backStep: "Atrás",
+  /** The one control of a made choice that reopens its step, on every screen (S1, S7). */
+  change: "Cambiar",
+  /** The previous step of the phone flow, naming it in the button (S7). */
+  back: "Atrás",
+  /** Leaving the full example invitation, back to the same place (S3, S4). */
+  closeAndReturn: "Cerrar y volver",
   /** Shown instead of the stage when a renderer refuses its sample: no miniature, no error page. */
   sampleMissing: "No pudimos cargar la vista previa de este diseño. Puedes seguir con tu elección.",
   /** The switches of a layout card: one per published theme, named as the theme board names it. */
   themeLabel: "Tema",
+  /**
+   * The visible action that opens the full example invitation of a design or a theme (S2): a bordered button with
+   * an icon and a label, never a text link.
+   */
+  previewFull: "Ver invitación completa",
   /** The link that opens the full sample invitation of the selected theme (S9). */
   viewFull: "Ver completa",
   /** What a preview is, so nobody mistakes the sample for their own invitation (S9). */
@@ -319,16 +339,67 @@ export const INVITATION_COPY = {
   previewPageTitle: "Vista previa | InvitaMe",
   previewEyebrow: "Vista previa",
   previewIntro:
-    "Así se ve la invitación con datos de ejemplo. Si te gusta, elige esta plantilla y escribe los tuyos.",
+    "Así se ve la invitación con datos de ejemplo. Si te gusta, usa este tema y después escribe tus datos.",
   previewHeading: (name: string) => `Vista previa de «${name}»`,
-  previewChoose: "Elegir esta plantilla",
+  /**
+   * The main action of the full example invitation (S4): it keeps the design and the theme it shows and moves the
+   * visitor to the plan step, never back to choosing a design or a theme.
+   */
+  useTheme: "Usar este tema",
+  /** The same main action when the option is a design rather than one of its themes (S6). */
+  useDesign: "Usar este diseño",
   previewBack: "Volver a elegir el tema",
   previewNotFoundHeading: "No encontramos esa plantilla",
   previewNotFoundBody: "Puede que ya no esté publicada. Vuelve a elegir una plantilla.",
   previewUnavailableHeading: "No pudimos cargar la vista previa",
-  packageLabel: "Paquete",
+  /** The plan instead of the package: the chooser names the last step «Plan» (S1, S7). */
+  packageLabel: "Plan",
   createSubmit: "Crear mi invitación",
+  /**
+   * The actions and notes of the plan step and the full example (S5, S6, S7): every plan line states its price, its
+   * duration, and how many features it includes, and every feature states which plan includes it in text.
+   */
+  comparePlans: "Comparar planes",
+  changePlanNote: "Puedes cambiar de plan antes de pagar",
+  includedIn: (plan: string) => `Incluido en ${plan}`,
+  availableIn: (plan: string) => `Disponible en ${plan}`,
+  /**
+   * The heading of the full example's feature list (T6; V1): what the chosen plan grants, and what the plans above it
+   * still offer. It is the «Incluye N funciones» count of the summary, written out feature by feature.
+   */
+  includesPlan: (plan: string) => `Qué incluye ${plan}`,
+  /** The same list as a screen reader reads it, where the ✓ of an included feature needs its words (T6; V1). */
+  includedFeature: "Incluido",
+  addFeature: "Agregar",
+  /** The last screen of the phone flow, where every choice is editable again (S7). */
+  yourInvitation: "Tu invitación",
+  days: (count: number) => (count === 1 ? "1 día" : `${count} días`),
+  includesFeatures: (count: number) => `Incluye ${count} ${count === 1 ? "función" : "funciones"}`,
   priceMissing: "sin precio",
+  /** The price line of a plan the administration has not priced yet, the same wording as the landing (S8). */
+  priceUndefined: "Precio por definir",
+  /**
+   * The desktop workspace and the phone walkthrough of the chooser (S6, S7). The summary beside the invitation and
+   * the summary the phone opens are two names for two different things, so they never share a heading.
+   */
+  summaryTitle: "Tu resumen",
+  selectionTitle: "Tu elección",
+  /** The link that opens the example invitation as a page of its own (S6). */
+  fullViewAction: "Abrir a pantalla completa",
+  /** What the center column says the invitation it shows is (S6). */
+  livePreview: "Vista previa en vivo",
+  /** The row of the plans × features table that states how long each plan stays published (S6). */
+  durationLabel: "Duración",
+  featureColumn: "Función",
+  /** The two answers of the plans × features table, in words, so a cell never relies on a symbol alone (S6). */
+  includedCell: "Incluido",
+  notIncludedCell: "No incluido",
+  /** The one sentence above the plans × features table (S6). */
+  compareIntro: "Cada función viene incluida desde un plan.",
+  /** Shown where the example invitation would be when the catalog answered no occasion at all (S6). */
+  chooseOccasionHint: "Elige una ocasión para ver un ejemplo de la invitación.",
+  /** The way back of the phone flow, naming the step it returns to (S7). */
+  backToStep: (label: string) => `Atrás: ${label}`,
   noTemplates: "Aún no hay plantillas publicadas. Vuelve más tarde.",
   noPackages: "Aún no hay paquetes disponibles. Vuelve más tarde.",
   backToAccount: "Volver a mi cuenta",
