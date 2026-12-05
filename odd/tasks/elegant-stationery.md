@@ -43,7 +43,7 @@ production); local invitations created with them stop rendering.
   themes, omittable families, per-key test suites). Route: writer + parent (event facts, placement rows,
   `stationery.thanks`, lining figures). Commit: 81c487f
 - T3 — S4, S7: remove the wedding and XV «Arco y foto» and «Ornamental» layouts everywhere (keep baptism). Route:
-  writer after T2. Commit: —
+  writer after T2 + parent deletions of the 12 retired files. Commit: 07a1dc8
 - T4 — S5, S7: future sample dates, docs, visual review at 390/1440, e2e, handoff. Route: inline/writer. Commit: —
 
 ## Log
