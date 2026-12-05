@@ -120,3 +120,8 @@ Invitación en inglés, Animación de apertura) are listed beside the invitation
   template-steps.ts` declares `CHOOSER_STEPS = [1, 2, 3, 4]`; at a6805e7 `tsc --noEmit` exits 0 and
   `chooser-view.test.ts` passes 17/17. The reviewer only sees changed paths, not that unchanged file. Its WARNING
   (missing origin shown as «not found» on /crear/vista) remains a follow-up.
+- L11 — Owner (2026-12-05): «1» — accepts the sections slice (f334505) without a native approval: the BLOCKER is
+  disproved by evidence (L10) and the unit, structural and browser tests cover it. Native review of the branch is
+  closed. Open follow-ups: default plan becomes explicit after navigation; `previewPath` drops a carried `error`;
+  missing origin shows «not found» on /crear/vista; layout tests read source strings; broaden the guest-markup
+  baseline; RSVP/pass inertness on the sample; full section set in `feature-plans.test.ts`.
