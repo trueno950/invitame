@@ -468,9 +468,11 @@ export const EDITORIAL: FeaturesPresentation = {
     clabeClassName: TRANSFER_CLABE,
     stampedCopy: false,
     outlinedCopy: true,
+    scenesCopy: false,
   },
   lodging: {
     listClassName: HOTEL_LIST,
+    listAttrs: () => ({}),
     cardClassName: HOTEL_CARD,
     cardStyle: () => ({}),
     figure: () =>
@@ -580,6 +582,7 @@ export const EDITORIAL: FeaturesPresentation = {
   },
   gallery: {
     gridClassName: GALLERY_GRID,
+    gridAttrs: () => ({}),
     tileClassName: GALLERY_TILE,
     tileStyle: () => ({}),
     imageClassName: GALLERY_IMAGE,

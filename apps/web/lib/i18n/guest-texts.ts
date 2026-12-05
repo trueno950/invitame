@@ -230,6 +230,12 @@ export const SPANISH_GUEST_TEXTS = {
   "skin.attendingNo": "Declina con pesar",
   "skin.editorialYes": "Sí, ahí estaré",
   "skin.editorialNo": "No podré ir",
+  // The scenes of «Escenas inmersivas» (S2): its own pair of answers and the accessible name of the two carousels no
+  // script scrolls. They are words of that presentation only, so no other layout reads them.
+  "skin.scenesYes": "Cuenta conmigo",
+  "skin.scenesNo": "No podré acompañarte",
+  "skin.carousel.lodging": "Hoteles sugeridos",
+  "skin.carousel.gallery": "Fotos de la celebración",
 
   // The label the fixed parts of the celebration carry, and the footer credit (A8).
   "event.place": "Lugar",
@@ -424,6 +430,10 @@ export const ENGLISH_GUEST_TEXTS: Readonly<Record<GuestTextKey, string>> = {
   "skin.attendingNo": "Regretfully declines",
   "skin.editorialYes": "I'll be there",
   "skin.editorialNo": "I won't be able to make it",
+  "skin.scenesYes": "Count me in",
+  "skin.scenesNo": "I can't be there",
+  "skin.carousel.lodging": "Suggested hotels",
+  "skin.carousel.gallery": "Photos of the celebration",
 
   "event.place": "Venue",
   "event.ceremony": "Ceremony",

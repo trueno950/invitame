@@ -20,7 +20,7 @@ import { DISPLAY_FONT } from "../renderers/themed/theme.ts";
  */
 
 /** The presentation skin a layout may ask the shared features block for. */
-export type FeatureSkin = "stationery" | "editorial";
+export type FeatureSkin = "stationery" | "editorial" | "scenes";
 
 /**
  * One part of an insert the block draws: its classes, the marks of the skin, the style it carries, and the arrow the
@@ -186,11 +186,18 @@ export interface FeaturesPresentation {
     readonly stampedCopy: boolean;
     /** Whether the copy button is drawn as an outlined action of the editorial line. */
     readonly outlinedCopy: boolean;
+    /** Whether the copy button is drawn as the one filled action of a scene (S2). */
+    readonly scenesCopy: boolean;
   };
 
   /** The lodging and transport. */
   readonly lodging: {
     readonly listClassName: string;
+    /**
+     * The marks the list of hotels carries: a scene makes it a labelled, keyboard-scrollable snap region, and every
+     * other skin answers with no attribute at all, which is what keeps its markup byte for byte as it was.
+     */
+    readonly listAttrs: (label: string) => Record<string, string>;
     readonly cardClassName: string;
     readonly cardStyle: (index: number) => CSSProperties;
     /** The illustration block of a hotel's feature card, or null when the skin draws a plain card (S2). */
@@ -241,6 +248,8 @@ export interface FeaturesPresentation {
   /** The creator's gallery. */
   readonly gallery: {
     readonly gridClassName: string;
+    /** The marks the grid carries, for the same reason the hotels' list carries its own. */
+    readonly gridAttrs: (label: string) => Record<string, string>;
     readonly tileClassName: string;
     readonly tileStyle: (index: number) => CSSProperties;
     readonly imageClassName: string;
@@ -770,9 +779,11 @@ export const STATIONERY: FeaturesPresentation = {
     clabeClassName: TRANSFER_CLABE,
     stampedCopy: true,
     outlinedCopy: false,
+    scenesCopy: false,
   },
   lodging: {
     listClassName: HOTEL_LIST,
+    listAttrs: () => ({}),
     cardClassName: HOTEL_CARD,
     cardStyle: (index) => ({ transform: `rotate(${index % 2 === 0 ? "0.9" : "-0.9"}deg)` }),
     figure: undefined,
@@ -854,6 +865,7 @@ export const STATIONERY: FeaturesPresentation = {
   },
   gallery: {
     gridClassName: GALLERY_GRID,
+    gridAttrs: () => ({}),
     tileClassName: GALLERY_TILE,
     tileStyle: (index) => ({ transform: `rotate(${index % 2 === 0 ? "-1.4" : "1.2"}deg)` }),
     imageClassName: GALLERY_IMAGE,

@@ -1,6 +1,6 @@
 import { createElement, type ReactElement, type ReactNode, useId } from "react";
 
-import { guestFormats, guestText } from "../../../lib/i18n/guest-texts.ts";
+import { guestFormats, guestText, type GuestTextKey } from "../../../lib/i18n/guest-texts.ts";
 import type { Locale } from "../../../lib/i18n/locale.ts";
 import { calendarEventFor, googleCalendarUrl } from "../../../lib/invitation-features/calendar.ts";
 import {
@@ -67,6 +67,7 @@ import { DISPLAY_FONT } from "../renderers/themed/theme.ts";
 import { CompanionRowsIsland } from "./companion-rows-island.ts";
 import { CopyClabeIsland } from "./copy-clabe-island.ts";
 import { EDITORIAL } from "./editorial-skin.ts";
+import { SCENES } from "./scenes-skin.ts";
 import { LivestreamPlayerIsland } from "./livestream-player-island.ts";
 import { CountdownIsland } from "./countdown-island.ts";
 import { type MapMarker, PlaceMapIsland } from "./place-map-island.ts";
@@ -369,9 +370,11 @@ const DEFAULT_PRESENTATION: FeaturesPresentation = {
     clabeClassName: TRANSFER_CLABE,
     stampedCopy: false,
     outlinedCopy: false,
+    scenesCopy: false,
   },
   lodging: {
     listClassName: "mt-3 flex flex-col gap-2.5",
+    listAttrs: () => ({}),
     cardClassName: "rounded-2xl bg-(--inv-soft) p-4",
     cardStyle: () => ({}),
     figure: undefined,
@@ -406,6 +409,7 @@ const DEFAULT_PRESENTATION: FeaturesPresentation = {
   },
   gallery: {
     gridClassName: "mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3",
+    gridAttrs: () => ({}),
     tileClassName: "block overflow-hidden rounded-lg ring-1 ring-(--inv-soft)",
     tileStyle: () => ({}),
     imageClassName: "h-auto w-full",
@@ -472,7 +476,36 @@ const DEFAULT_PRESENTATION: FeaturesPresentation = {
 const PRESENTATIONS: Readonly<Record<FeatureSkin, FeaturesPresentation>> = {
   stationery: STATIONERY,
   editorial: EDITORIAL,
+  scenes: SCENES,
 };
+
+/**
+ * The two answers of the reply card, in the words of the skin the layout asked for (S2, T6c): a skin states its own pair
+ * and the default table keeps today's words, so the same form asks the same question in every design.
+ */
+const ATTENDING_COPY: Readonly<
+  Record<FeatureSkin, { readonly yes: GuestTextKey; readonly no: GuestTextKey }>
+> = {
+  stationery: { yes: "skin.attendingYes", no: "skin.attendingNo" },
+  editorial: { yes: "skin.editorialYes", no: "skin.editorialNo" },
+  scenes: { yes: "skin.scenesYes", no: "skin.scenesNo" },
+};
+
+/** The two answers of one skin, in the locale the page renders. */
+function attendingCopy(
+  skin: FeaturesPresentation,
+  locale: Locale,
+): { readonly yes: string; readonly no: string } {
+  if (skin.kind === undefined) {
+    return {
+      yes: guestText(locale, "rsvp.attendingYes"),
+      no: guestText(locale, "rsvp.attendingNo"),
+    };
+  }
+  const keys = ATTENDING_COPY[skin.kind];
+
+  return { yes: guestText(locale, keys.yes), no: guestText(locale, keys.no) };
+}
 
 /**
  * The presentation table of the skin a layout asked for: the default one unless it names a known skin, so a value
@@ -815,22 +848,7 @@ function rsvpSection(
 ): ReactElement {
   const sentence = deadlineSentence(rsvp, timeZone, locale);
   const attendingLegend = guestText(locale, "rsvp.attendingLegend");
-  const attendingYes = guestText(
-    locale,
-    skin.kind === "stationery"
-      ? "skin.attendingYes"
-      : skin.kind === "editorial"
-        ? "skin.editorialYes"
-        : "rsvp.attendingYes",
-  );
-  const attendingNo = guestText(
-    locale,
-    skin.kind === "stationery"
-      ? "skin.attendingNo"
-      : skin.kind === "editorial"
-        ? "skin.editorialNo"
-        : "rsvp.attendingNo",
-  );
+  const attending = attendingCopy(skin, locale);
   const submit = skin.action(true, "self-start border-0");
   const replyFrame = skin.form.frame();
 
@@ -914,14 +932,14 @@ function rsvpSection(
               skin.form.choice({
                 id: `${idPrefix}-rsvp-yes`,
                 value: "si",
-                label: attendingYes,
+                label: attending.yes,
                 required: true,
                 checked: false,
               }),
               skin.form.choice({
                 id: `${idPrefix}-rsvp-no`,
                 value: "no",
-                label: attendingNo,
+                label: attending.no,
                 required: false,
                 checked: false,
               }),
@@ -1051,22 +1069,7 @@ function guestRsvpSection(
 ): ReactElement {
   const sentence = deadlineSentence(rsvp, timeZone, locale);
   const attendingLegend = guestText(locale, "rsvp.attendingLegend");
-  const attendingYes = guestText(
-    locale,
-    skin.kind === "stationery"
-      ? "skin.attendingYes"
-      : skin.kind === "editorial"
-        ? "skin.editorialYes"
-        : "rsvp.attendingYes",
-  );
-  const attendingNo = guestText(
-    locale,
-    skin.kind === "stationery"
-      ? "skin.attendingNo"
-      : skin.kind === "editorial"
-        ? "skin.editorialNo"
-        : "rsvp.attendingNo",
-  );
+  const attending = attendingCopy(skin, locale);
   const replyFrame = skin.form.frame();
   const submit = skin.action(true, "self-start border-0");
 
@@ -1118,14 +1121,14 @@ function guestRsvpSection(
               skin.form.choice({
                 id: `${idPrefix}-guest-yes`,
                 value: "si",
-                label: attendingYes,
+                label: attending.yes,
                 required: true,
                 checked: rsvp.answer?.attending === true,
               }),
               skin.form.choice({
                 id: `${idPrefix}-guest-no`,
                 value: "no",
-                label: attendingNo,
+                label: attending.no,
                 required: false,
                 checked: rsvp.answer?.attending === false,
               }),
@@ -1229,6 +1232,7 @@ function gallerySection(
       {
         "data-gallery-grid": "",
         className: skin.gallery.gridClassName,
+        ...skin.gallery.gridAttrs(guestText(locale, "skin.carousel.gallery")),
       },
       photos.map((photo, index) =>
         h(
@@ -1372,7 +1376,14 @@ function lodgingSection(
     ),
     hotelCards.length === 0
       ? null
-      : h("div", { className: skin.lodging.listClassName }, hotelCards),
+      : h(
+          "div",
+          {
+            className: skin.lodging.listClassName,
+            ...skin.lodging.listAttrs(guestText(locale, "skin.carousel.lodging")),
+          },
+          hotelCards,
+        ),
     lodging.transport === null
       ? null
       : h(
@@ -2146,6 +2157,7 @@ function giftRegistrySection(
             locale,
             ...(skin.gift.stampedCopy ? { stamped: true } : {}),
             ...(skin.gift.outlinedCopy ? { outlined: true } : {}),
+            ...(skin.gift.scenesCopy ? { scenes: true } : {}),
           }),
         ),
     registry.envelopes
