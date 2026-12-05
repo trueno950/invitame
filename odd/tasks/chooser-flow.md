@@ -61,6 +61,10 @@ Invitación en inglés, Animación de apertura) are listed beside the invitation
 - T5 — S8, S9: e2e journey and helpers, docs (`docs/design/theme.md`, quality gates, runbooks), full checks.
   Route: writer (context backstop). Commit: see L5
 
+- T6 — S2, S5, S6, S7: layout refinement after the owner's review (L8): compact hero, wider and taller example,
+  compact plan switcher, two-column theme tiles, two layouts at 1024–1279px, desktop full view with a side panel,
+  phone hero only on step 1. Route: writer (context backstop). Commit: —
+
 ## Log
 
 - L1 — Owner request (2026-12-04): «creo podemos mejorar los flujos cuando estamos eligiendo diseno si es xv anos,
@@ -93,3 +97,12 @@ Invitación en inglés, Animación de apertura) are listed beside the invitation
   reviewed alone (lenses risk + reliability) and approved; three non-blocking advisories stay as follow-ups: broaden
   the guest-markup baseline to every section (R3-001), assert RSVP/pass inertness on the sample (R3-002), assert the
   complete section set in `feature-plans.test.ts` (R3-003). Design handoff 02 marked implemented.
+- L8 — Owner (2026-12-05): «mejoro bastante, pero quiero que lo veas tu con herramienras que tengas instaladas, y le
+  des una reafinacion mas siento que hay espacio reducidos en la vista previa, se nota muy angosto pero dale en general
+  una revision para que veas si esta bien distribuido y aplica correcciones». Parent screenshots (1920/1440/1280/1024/
+  390): hero takes ~290px, example frame fixed at 390px and cut at the fold, tall plan cards duplicated, 10px «Ver
+  completa» labels, cramped three columns at 1024px, desktop full view a single 390px column with a fixed bar over
+  the invitation, phone hero repeated on every step, «Paso N de 4» shown twice. The T3+T4 commit was split into
+  9696a92 (state), f334505 (sections), a6805e7 (pages) so native review fits its budget; reviews approved so far:
+  d3dc6a8 (T2), 1ec7cc6 (T1), 9696a92 (state; advisories: default plan becomes explicit after any navigation,
+  `previewPath` drops a carried `error`).
