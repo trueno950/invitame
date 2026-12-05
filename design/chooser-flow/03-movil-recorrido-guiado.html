@@ -1,0 +1,2348 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Móvil: recorrido guiado con funciones señaladas — InvitaMe</title>
+<style>
+  /*
+   * App tokens, copied from design/system.md (apps/web/app/globals.css).
+   * The guest invitation preview only uses the seven invitation-theme roles plus
+   * the constant white contrast partner, never an app color for guest content.
+   */
+  :root {
+    --background: #fff7f5;
+    --surface: #ffffff;
+    --rose-50: #fdeef2;
+    --rose-100: #f8d7e0;
+    --ink: #3b1424;
+    --muted: #6b3a4c;
+    --placeholder: #8a6070;
+    --primary: #8c1c3a;
+    --primary-deep: #6e1530;
+    --on-primary: #ffffff;
+    --field-border: #a06e7e;
+    --rose: #e9a3b5;
+    --gold: #c29a54;
+
+    --radius-field: 1rem;
+    --radius-panel: 1.6rem;
+    --radius-card: 2rem;
+
+    --shadow-soft: 0 2px 6px color-mix(in srgb, var(--primary-deep) 5%, transparent),
+      0 24px 60px -28px color-mix(in srgb, var(--primary-deep) 30%, transparent);
+    --shadow-paper: 0 1px 1px color-mix(in srgb, var(--primary-deep) 6%, transparent),
+      0 10px 24px -8px color-mix(in srgb, var(--primary-deep) 18%, transparent),
+      0 34px 60px -24px color-mix(in srgb, var(--primary-deep) 28%, transparent);
+    --shadow-button: inset 0 1px 0 color-mix(in srgb, var(--on-primary) 22%, transparent),
+      0 14px 30px -12px color-mix(in srgb, var(--primary) 65%, transparent);
+
+    --ease-out-soft: cubic-bezier(0.23, 1, 0.32, 1);
+    --font-display: "Cormorant Garamond", "Iowan Old Style", Palatino, Georgia, serif;
+    --font-script: "Great Vibes", "Snell Roundhand", "Apple Chancery", cursive;
+    --font-sans: "Jost", "Avenir Next", Avenir, "Segoe UI", system-ui, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    overflow-x: hidden;
+    background: var(--background);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  [hidden] { display: none !important; }
+  :focus-visible { outline: 3px solid var(--primary-deep); outline-offset: 3px; border-radius: 8px; }
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      transition: none !important;
+      animation: none !important;
+      scroll-behavior: auto !important;
+    }
+  }
+
+  /* ---------- App shell: fixed top bar, scrolling screens, fixed action bar ---------- */
+  .app {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    width: 100%;
+    max-width: 420px;
+    height: 100vh;
+    height: 100dvh;
+    margin: 0 auto;
+    background: var(--background);
+    box-shadow: 0 0 0 1px var(--rose-100);
+  }
+
+  .appbar {
+    position: relative;
+    z-index: 20;
+    padding: 6px 10px 0;
+    background: var(--surface);
+    box-shadow: 0 1px 0 var(--rose-100);
+  }
+  .appbar-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .nav-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: 12px;
+    background: none;
+    color: var(--primary);
+    font-family: inherit;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .nav-back:hover { background: var(--rose-50); }
+  .nav-back svg { flex: 0 0 auto; width: 16px; height: 16px; }
+  .selection-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 8px 0 12px;
+    border: 1.5px solid var(--rose-100);
+    border-radius: 999px;
+    background: var(--rose-50);
+    color: var(--primary);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .selection-btn:hover { border-color: var(--primary); }
+  .selection-btn svg { width: 14px; height: 14px; }
+  .progress-row { display: flex; align-items: center; gap: 10px; padding: 0 8px 9px; }
+  .progress-text {
+    flex: 0 0 auto;
+    margin: 0;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+  }
+  .progress-track { display: flex; flex: 1; gap: 4px; margin: 0; padding: 0; list-style: none; }
+  .progress-track li { flex: 1; height: 4px; border-radius: 999px; background: var(--rose-100); }
+  .progress-track li.is-done, .progress-track li.is-current { background: var(--primary); }
+  .progress-track li.is-current { height: 6px; }
+
+  .screens { position: relative; min-height: 0; overflow: hidden; }
+  .screen {
+    position: absolute;
+    inset: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 16px 16px 26px;
+    transform: translateX(100%);
+    transition: transform 0.4s var(--ease-out-soft);
+  }
+  .screen.is-active { transform: none; }
+  .screen h1 { outline: none; }
+
+  .screen-head { margin-bottom: 14px; }
+  .eyebrow {
+    display: inline-block;
+    margin: 0;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--rose-50);
+    box-shadow: inset 0 0 0 1px var(--rose-100);
+    color: var(--primary);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+  h1 {
+    margin: 8px 0 0;
+    font-family: var(--font-display);
+    font-size: 29px;
+    font-weight: 600;
+    line-height: 1.08;
+  }
+  .lede { margin: 6px 0 0; color: var(--muted); font-size: 13.5px; line-height: 1.5; }
+  .context {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    margin: 0 0 2px;
+    color: var(--muted);
+    font-size: 12.5px;
+  }
+  .context b { color: var(--ink); font-weight: 600; }
+  .inline-change {
+    min-height: 44px;
+    padding: 0 6px;
+    border: 0;
+    border-radius: 10px;
+    background: none;
+    color: var(--primary);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-color: var(--rose);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+    cursor: pointer;
+  }
+  .inline-change:hover { text-decoration-color: var(--primary); }
+  .note { margin: 14px 2px 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+  .price-note { margin: 8px 0 0; color: var(--muted); font-size: 12px; }
+
+  /* Hidden radio + stretched label: the whole card is the selection target. */
+  .card-input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .card-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: inherit;
+    cursor: pointer;
+  }
+  .chip {
+    display: none;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--primary);
+    color: var(--on-primary);
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  :has(> .card-input:checked) > .chip,
+  :has(> .card-input:checked) .chip { display: inline-flex; }
+  :has(> .card-input:focus-visible) { outline: 3px solid var(--primary-deep); outline-offset: 3px; }
+
+  /* ---------- Step 1: occasion, one large card per choice ---------- */
+  .occasion-list { display: grid; gap: 9px; margin-top: 12px; }
+  .occasion-row {
+    position: relative;
+    display: grid;
+    grid-template-columns: 48px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    min-height: 76px;
+    padding: 12px 14px;
+    border-radius: var(--radius-panel);
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1.5px var(--field-border);
+    cursor: pointer;
+  }
+  .occasion-row:has(.card-input:checked) { background: var(--rose-50); box-shadow: inset 0 0 0 2px var(--primary); }
+  .occasion-mark {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: var(--rose-50);
+    box-shadow: inset 0 0 0 1px var(--rose-100);
+    color: var(--primary);
+    font-family: var(--font-display);
+    font-size: 19px;
+    font-weight: 600;
+  }
+  .occasion-row:has(.card-input:checked) .occasion-mark { background: var(--primary); color: var(--on-primary); box-shadow: none; }
+  .occasion-name { display: block; font-size: 16px; font-weight: 600; }
+  .occasion-meta { display: block; color: var(--muted); font-size: 12px; }
+  .occasion-row .occasion-check {
+    display: none;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--primary);
+    color: var(--on-primary);
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 22px;
+    text-align: center;
+  }
+  .occasion-row:has(.card-input:checked) .occasion-check { display: block; }
+
+  .soon { margin-top: 20px; }
+  .group-title {
+    margin: 0;
+    font-family: var(--font-sans);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .group-note { margin: 4px 0 8px; color: var(--muted); font-size: 12px; }
+  .soon-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+  .soon-list li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-height: 48px;
+    padding: 0 14px;
+    border-radius: var(--radius-field);
+    background: color-mix(in srgb, var(--surface) 70%, var(--background));
+    box-shadow: inset 0 0 0 1px var(--rose-100);
+    color: var(--muted);
+    font-size: 13.5px;
+  }
+  .soon-list span {
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--muted);
+    font-size: 9.5px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  /* ---------- Step 2: design cards with a mini invitation ---------- */
+  .design-list { display: grid; gap: 14px; margin-top: 12px; }
+  .design-card {
+    position: relative;
+    padding: 10px 10px 12px;
+    border-radius: var(--radius-panel);
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1.5px var(--field-border);
+  }
+  .design-card:has(.card-input:checked) { background: var(--rose-50); box-shadow: inset 0 0 0 2px var(--primary); }
+  .design-thumb { border-radius: 13px; overflow: hidden; }
+  .design-line { display: flex; align-items: center; gap: 8px; padding: 10px 4px 0; }
+  .design-name { font-size: 16px; font-weight: 600; }
+  .design-line .chip { margin-left: auto; }
+  .design-desc { margin: 2px 4px 10px; color: var(--muted); font-size: 12.5px; line-height: 1.45; }
+
+  .btn-secondary {
+    position: relative;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    width: 100%;
+    min-height: 46px;
+    padding: 0 14px;
+    border: 1.5px solid var(--field-border);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--primary);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn-secondary:hover { border-color: var(--primary); background: var(--rose-50); }
+  .btn-secondary svg { flex: 0 0 auto; width: 17px; height: 17px; }
+  .btn-secondary--sm { min-height: 44px; gap: 5px; padding: 0 6px; font-size: 12.5px; }
+  .btn-secondary--sm svg { width: 14px; height: 14px; }
+
+  /* ---------- Step 3: two-column theme grid, each tile with "Ver completa" ---------- */
+  .theme-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+  .theme-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    padding: 8px 8px 10px;
+    border-radius: var(--radius-field);
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1.5px var(--field-border);
+  }
+  .theme-card:has(.card-input:checked) { background: var(--rose-50); box-shadow: inset 0 0 0 2px var(--primary); }
+  .theme-thumb { position: relative; border-radius: 10px; overflow: hidden; }
+  .theme-line { display: flex; align-items: center; gap: 6px; padding: 0 2px; }
+  .theme-name { font-size: 13px; font-weight: 600; line-height: 1.25; }
+  .theme-thumb .chip {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    z-index: 2;
+    padding: 2px 7px;
+    font-size: 9.5px;
+    box-shadow: 0 1px 4px color-mix(in srgb, var(--primary-deep) 45%, transparent);
+  }
+  .theme-card .btn-secondary { margin-top: auto; }
+
+  /* ---------- Step 4: plans with expand/collapse and a comparison ---------- */
+  .compare-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 12px;
+    padding: 2px 4px 2px 12px;
+    border-radius: var(--radius-field);
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1.5px var(--rose-100);
+  }
+  .compare-text { margin: 0; color: var(--muted); font-size: 12.5px; }
+  .btn-quiet {
+    min-height: 44px;
+    padding: 0 6px;
+    border: 0;
+    border-radius: 10px;
+    background: none;
+    color: var(--primary);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-color: var(--rose);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+    cursor: pointer;
+  }
+  .btn-quiet:hover { text-decoration-color: var(--primary); }
+  .cmp-wrap {
+    margin-top: 10px;
+    overflow-x: auto;
+    border-radius: var(--radius-field);
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1.5px var(--rose-100);
+  }
+  table.cmp { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  .cmp th, .cmp td { padding: 7px 5px; border-bottom: 1px solid var(--rose-100); text-align: center; }
+  .cmp thead th { color: var(--muted); font-size: 10.5px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+  .cmp thead th span { display: block; font-size: 11px; letter-spacing: 0; text-transform: none; color: var(--ink); }
+  .cmp thead th:first-child { text-align: left; }
+  .cmp tbody th[scope="row"] { padding-left: 8px; text-align: left; color: var(--ink); font-weight: 500; }
+  .cmp td { color: var(--primary); font-weight: 700; }
+  .cmp td .no { color: var(--placeholder); font-weight: 400; }
+  .cmp .group th {
+    padding: 6px 8px;
+    background: var(--rose-50);
+    color: var(--ink);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-align: left;
+    text-transform: uppercase;
+  }
+
+  .plan-list { display: grid; gap: 10px; margin-top: 12px; }
+  .plan {
+    position: relative;
+    overflow: hidden;
+    border-radius: var(--radius-panel);
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1.5px var(--field-border);
+  }
+  .plan:has(.card-input:checked) { background: var(--rose-50); box-shadow: inset 0 0 0 2px var(--primary); }
+  .plan-top { padding: 13px 14px 0; }
+  .plan-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .plan-name { margin: 0; font-family: var(--font-display); font-size: 23px; font-weight: 600; line-height: 1.1; }
+  .tag-popular {
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--primary);
+    color: var(--on-primary);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+  }
+  .plan-head .chip { margin-left: auto; }
+  .plan-price { margin: 2px 0 0; color: var(--ink); font-size: 12px; font-weight: 500; }
+  .plan-price b { font-family: var(--font-display); font-size: 27px; font-weight: 600; }
+  .plan-days { margin: 0; color: var(--muted); font-size: 12.5px; }
+  .plan-desc { margin: 6px 0 8px; color: var(--muted); font-size: 13px; line-height: 1.45; }
+  .plan-more {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 0;
+    border-top: 1px dashed var(--rose-100);
+    background: transparent;
+    color: var(--primary);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .plan-more svg { flex: 0 0 auto; width: 16px; height: 16px; transition: transform 0.2s var(--ease-out-soft); }
+  .plan-more[aria-expanded="true"] svg { transform: rotate(180deg); }
+  .plan-features { position: relative; z-index: 2; padding: 0 14px 12px; }
+  .inherit { margin: 0 0 6px; color: var(--muted); font-size: 12.5px; }
+  .feat-list { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; }
+  .feat-list li { display: flex; gap: 8px; color: var(--ink); font-size: 13px; line-height: 1.35; }
+  .feat-list li::before { content: "✓"; flex: 0 0 auto; color: var(--primary); font-weight: 700; }
+
+  /* ---------- Final summary ---------- */
+  .summary-hero { margin-top: 12px; }
+  .summary-paper {
+    display: grid;
+    place-items: center;
+    padding: 14px;
+    border-radius: var(--radius-panel);
+    background: var(--rose-50);
+    box-shadow: inset 0 0 0 1px var(--rose-100);
+  }
+  .summary-paper .hero { width: 172px; }
+  .summary-hero .btn-secondary { margin-top: 8px; }
+  .choice-list { display: grid; gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
+  .choice {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    border-radius: var(--radius-field);
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1.5px var(--rose-100);
+  }
+  .choice-label { display: block; color: var(--muted); font-size: 10.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+  .choice-value { display: block; color: var(--ink); font-size: 14px; font-weight: 600; line-height: 1.35; }
+  .status {
+    margin-top: 12px;
+    padding: 12px 14px;
+    border-radius: var(--radius-field);
+    background: var(--rose-50);
+    box-shadow: inset 0 0 0 1.5px var(--primary);
+    color: var(--ink);
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  .status b { display: block; margin-bottom: 2px; color: var(--primary); }
+
+  /* ---------- Fixed action bar ---------- */
+  .actionbar {
+    position: relative;
+    z-index: 20;
+    padding: 9px 16px calc(11px + env(safe-area-inset-bottom, 0px));
+    background: var(--surface);
+    box-shadow: 0 -1px 0 var(--rose-100), 0 -18px 30px -26px color-mix(in srgb, var(--primary-deep) 55%, transparent);
+  }
+  .bar-note {
+    margin: 0 2px 7px;
+    overflow: hidden;
+    color: var(--muted);
+    font-size: 11.5px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 52px;
+    padding: 0 20px;
+    border: 0;
+    border-radius: 999px;
+    background: linear-gradient(180deg, var(--primary) 55%, var(--primary-deep));
+    box-shadow: var(--shadow-button);
+    color: var(--on-primary);
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .btn-primary:hover { background: var(--primary-deep); }
+  .btn-primary:active { transform: translateY(1px); }
+
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(108px + env(safe-area-inset-bottom, 0px));
+    z-index: 70;
+    width: min(388px, calc(100% - 32px));
+    padding: 11px 14px;
+    border-radius: 14px;
+    background: var(--ink);
+    box-shadow: var(--shadow-soft);
+    color: var(--on-primary);
+    font-size: 12.5px;
+    line-height: 1.4;
+    transform: translateX(-50%);
+    animation: toast-in 0.22s var(--ease-out-soft);
+  }
+  @keyframes toast-in { from { opacity: 0; transform: translate(-50%, 8px); } }
+
+  /* ---------- Dialogs: bottom sheets and the full-screen preview ---------- */
+  .overlay { position: fixed; inset: 0; z-index: 50; display: flex; }
+  .overlay:not(.is-open) { pointer-events: none; }
+  .overlay--sheet { align-items: flex-end; justify-content: center; }
+  .scrim {
+    position: absolute;
+    inset: 0;
+    background: color-mix(in srgb, var(--ink) 58%, transparent);
+    opacity: 0;
+    transition: opacity 0.26s var(--ease-out-soft);
+  }
+  .overlay.is-open .scrim { opacity: 1; }
+  .sheet {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 420px;
+    max-height: 88%;
+    padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    border-radius: 24px 24px 0 0;
+    background: var(--surface);
+    box-shadow: var(--shadow-paper);
+    transform: translateY(100%);
+    transition: transform 0.32s var(--ease-out-soft);
+  }
+  .overlay.is-open .sheet { transform: none; }
+  .sheet-grab { width: 38px; height: 4px; margin: 9px auto 2px; border-radius: 999px; background: var(--rose-100); }
+  .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 12px 4px 16px; }
+  .sheet-head h2 { margin: 0; font-family: var(--font-display); font-size: 22px; font-weight: 600; }
+  .icon-btn {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--rose-50);
+    color: var(--primary);
+    font-family: inherit;
+    font-size: 16px;
+    cursor: pointer;
+  }
+  .icon-btn:hover { background: var(--rose-100); }
+  .sheet-body { overflow-y: auto; padding: 2px 16px 0; overscroll-behavior: contain; }
+  .sheet-note { margin: 10px 16px 0; color: var(--muted); font-size: 12px; line-height: 1.45; }
+  .sheet-actions { margin-top: 12px; }
+  .ps-price { margin: 6px 0 0; color: var(--ink); font-size: 13px; }
+  .ps-price b { font-family: var(--font-display); font-size: 30px; font-weight: 600; }
+  .ps-summary { margin: 2px 0 8px; color: var(--muted); font-size: 13.5px; }
+  .ps-inherit {
+    margin: 10px 0 4px;
+    padding: 7px 10px;
+    border-radius: 10px;
+    background: var(--rose-50);
+    color: var(--primary);
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+  .ps-note { margin: 12px 0 10px; color: var(--muted); font-size: 12px; line-height: 1.5; }
+  .plan-sheet-body .feat-list { gap: 6px; }
+
+  /* Preview: full-screen invitation, own top and bottom bars. */
+  .overlay--preview {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    max-width: 420px;
+    margin: 0 auto;
+    background: var(--background);
+    box-shadow: 0 0 0 1px var(--rose-100);
+    transform: translateX(100%);
+    transition: transform 0.34s var(--ease-out-soft);
+  }
+  .overlay--preview.is-open { transform: none; }
+  .preview-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 10px;
+    background: var(--surface);
+    box-shadow: 0 1px 0 var(--rose-100);
+  }
+  .preview-close {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 44px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 12px;
+    background: none;
+    color: var(--primary);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .preview-close:hover { background: var(--rose-50); }
+  .preview-close svg { width: 15px; height: 15px; }
+  .preview-sub {
+    margin: 0 4px 0 auto;
+    max-width: 58%;
+    overflow: hidden;
+    color: var(--muted);
+    font-size: 11.5px;
+    text-align: right;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .preview-body { overflow-y: auto; overscroll-behavior: contain; background: var(--t-bg, var(--background)); }
+  .preview-bar--bottom { display: block; padding-bottom: calc(9px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 -1px 0 var(--rose-100); }
+  .preview-note {
+    margin: 0 4px 6px;
+    overflow: hidden;
+    color: var(--muted);
+    font-size: 11.5px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .preview-guide {
+    margin: 12px 14px 0;
+    padding: 10px 14px 12px;
+    border-radius: 18px;
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1.5px var(--rose-100);
+  }
+  .guide-title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; font-size: 13px; font-weight: 600; }
+  .guide-tag {
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--rose-50);
+    color: var(--muted);
+    font-size: 9.5px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .guide-badges { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 1px; }
+  .guide-note { margin: 0; color: var(--muted); font-size: 12px; }
+
+  /* Badges are the plan labels: 44px tall hit area, compact visible pill. */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    background: none;
+    font-family: inherit;
+    cursor: pointer;
+  }
+  .badge-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 11px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+  .badge-pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .badge--basico .badge-pill { background: var(--rose-50); color: var(--primary); box-shadow: inset 0 0 0 1px var(--rose-100); }
+  .badge--premium .badge-pill { background: var(--surface); color: var(--primary); box-shadow: inset 0 0 0 1.5px var(--gold); }
+  .badge--deluxe .badge-pill { background: var(--primary); color: var(--on-primary); }
+
+  .coach {
+    position: relative;
+    margin: 12px 14px 0;
+    padding: 11px 14px 10px;
+    border-radius: 16px;
+    background: var(--surface);
+    box-shadow: 0 0 0 1.5px var(--gold), var(--shadow-soft);
+  }
+  .coach-arrow {
+    position: absolute;
+    top: -7px;
+    left: 34px;
+    width: 13px;
+    height: 13px;
+    background: var(--surface);
+    box-shadow: -1.5px -1.5px 0 0 var(--gold);
+    transform: rotate(45deg);
+  }
+  .coach p { margin: 0; color: var(--ink); font-size: 13px; font-weight: 500; line-height: 1.45; }
+  .btn-coach {
+    min-height: 44px;
+    margin-top: 2px;
+    padding: 0 6px;
+    border: 0;
+    border-radius: 10px;
+    background: none;
+    color: var(--primary);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-color: var(--rose);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+    cursor: pointer;
+  }
+
+  /* ---------- Guest invitation: hero component at three scales ---------- */
+  .invite { background: var(--t-bg); color: var(--t-ink); padding-bottom: 6px; --inv-on-accent: #ffffff; }
+  .hero {
+    position: relative;
+    overflow: hidden;
+    background: var(--t-bg);
+    color: var(--t-ink);
+    --inv-on-accent: #ffffff;
+    font-size: 15px;
+    line-height: 1.35;
+  }
+  .hero-lockup { position: relative; z-index: 2; padding: 2.4em 1.2em 1.9em; text-align: center; }
+  .hero-kicker {
+    margin: 0;
+    color: var(--t-accent);
+    font-size: 0.7em;
+    font-weight: 500;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+  }
+  .hero-name {
+    margin: 0.16em 0 0;
+    font-family: var(--font-display);
+    font-size: 2.9em;
+    font-weight: 600;
+    line-height: 0.96;
+  }
+  .hero-age {
+    margin: 0.18em 0 0;
+    color: var(--t-accent);
+    font-family: var(--font-script);
+    font-size: 1.75em;
+    line-height: 1;
+  }
+  .hero-when {
+    margin: 1.05em 0 0;
+    font-size: 0.73em;
+    font-weight: 500;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+  }
+  .hero-city {
+    margin: 0.35em 0 0;
+    color: var(--t-accent);
+    font-size: 0.66em;
+    letter-spacing: 0.17em;
+    text-transform: uppercase;
+  }
+
+  .hero-frame { position: absolute; inset: 0.7em; z-index: 1; border: 1px solid var(--t-d1); border-radius: 0.45em; pointer-events: none; }
+  .hero-frame::after {
+    content: "";
+    position: absolute;
+    inset: 0.32em;
+    border: 0.5px solid color-mix(in srgb, var(--t-d1) 55%, transparent);
+    border-radius: 0.3em;
+  }
+
+  /* Arch: photo wash with a scrim strong enough for white text (>= 4.5:1). */
+  .hero--arco {
+    display: flex;
+    align-items: flex-end;
+    min-height: 22em;
+    border-radius: 46% 46% 0.8em 0.8em / 28% 28% 0.8em 0.8em;
+  }
+  .hero--arco .hero-art { position: absolute; inset: 0; z-index: 0; }
+  .hero--arco .hero-art svg { display: block; width: 100%; height: 100%; }
+  .hero--arco .hero-lockup {
+    width: 100%;
+    padding-top: 3.4em;
+    background: linear-gradient(
+      to top,
+      color-mix(in srgb, var(--t-ink) 88%, transparent) 0%,
+      color-mix(in srgb, var(--t-ink) 86%, transparent) 62%,
+      color-mix(in srgb, var(--t-ink) 72%, transparent) 100%
+    );
+    color: var(--inv-on-accent);
+  }
+  .hero--arco .hero-kicker,
+  .hero--arco .hero-when,
+  .hero--arco .hero-city { color: var(--inv-on-accent); }
+
+  .hero--ornamental { border-radius: 0.7em; background: var(--t-surface); padding: 1em; }
+  .hero--ornamental .hero-lockup { padding: 2.5em 1.2em; }
+  .hero--clasica { border-radius: 0.55em; background: var(--t-surface); padding: 0.9em; }
+  .hero--clasica .hero-frame { inset: 0.45em; border-radius: 0; }
+  .hero--clasica .hero-frame::after { border-radius: 0; }
+  .hero--clasica .hero-lockup { padding: 2.7em 0.9em; }
+
+  .hero--mapa {
+    border-radius: 0.7em;
+    background-image: radial-gradient(var(--t-d2) 1.1px, transparent 1.2px);
+    background-size: 1.5em 1.5em;
+  }
+  .hero--mapa .hero-art { position: absolute; inset: 0; display: grid; place-items: center; opacity: 0.55; }
+  .hero--mapa .hero-art svg { width: 62%; max-width: 15em; }
+  .hero--mapa .hero-lockup { padding: 3.2em 1em 2.8em; }
+
+  .hero--cartel { border-radius: 0.7em; background: var(--t-surface); }
+  .hero-band { position: relative; z-index: 2; padding: 1.5em 1em 2.9em; background: var(--t-accent); color: var(--inv-on-accent); text-align: center; }
+  .hero--cartel .hero-kicker,
+  .hero--cartel .hero-age,
+  .hero--cartel .hero-city { color: var(--inv-on-accent); }
+  .hero--cartel .hero-photo {
+    position: relative;
+    z-index: 2;
+    display: block;
+    width: 46%;
+    margin: -2.1em auto 0;
+    padding: 0.3em 0.3em 1.5em;
+    background: var(--t-surface);
+    box-shadow: 0 0.5em 1em -0.6em color-mix(in srgb, var(--t-ink) 60%, transparent);
+    transform: rotate(3deg);
+  }
+  .hero--cartel .hero-photo svg { display: block; width: 100%; height: auto; }
+  .hero--cartel .hero-lockup { padding: 1em 1em 1.7em; }
+
+  .hero--cuento { border-radius: 0.7em; background: var(--t-bg); padding: 0.9em; }
+  .hero-sheet {
+    border-radius: 0.4em 0.4em 1.1em 1.1em;
+    background: var(--t-surface);
+    padding: 1.3em 1em 1.5em;
+    box-shadow: 0 0.4em 1em -0.6em color-mix(in srgb, var(--t-ink) 45%, transparent);
+  }
+  .hero-arch {
+    display: block;
+    width: 7em;
+    height: 8em;
+    margin: 0 auto;
+    overflow: hidden;
+    border: 0.35em solid var(--t-soft);
+    border-radius: 4em 4em 0.4em 0.4em;
+  }
+  .hero-arch svg { display: block; width: 100%; height: 100%; }
+  .hero--cuento .hero-lockup { padding: 1.2em 0.4em 0.4em; }
+
+  .is-mini.hero { font-size: 12px; }
+  .is-tiny.hero { font-size: 7px; }
+  .is-summary.hero { font-size: 9px; }
+  .is-full.hero { font-size: clamp(15px, 4.5vw, 18px); }
+  .is-full.hero--arco { border-radius: 46% 46% 0 0 / 26% 26% 0 0; }
+
+  /* ---------- Guest sections inside the preview ---------- */
+  .inv-sections { display: grid; gap: 11px; padding: 12px 14px 4px; }
+  .sec {
+    border-radius: 15px;
+    background: var(--t-surface);
+    padding: 13px 14px;
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--t-ink) 9%, transparent);
+  }
+  .sec-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 4px; }
+  .sec-head h3 { margin: 0; font-family: var(--font-display); font-size: 19px; font-weight: 600; line-height: 1.15; }
+  .sec-text { margin: 8px 0 0; color: color-mix(in srgb, var(--t-ink) 82%, transparent); font-size: 13px; line-height: 1.5; }
+
+  .envelope { display: grid; place-items: center; padding: 6px 0 2px; }
+  .env-body {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 148px;
+    height: 88px;
+    border-radius: 6px;
+    background: var(--t-soft);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--t-ink) 12%, transparent);
+  }
+  .env-flap {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 46px;
+    background: var(--t-surface);
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+    opacity: 0.85;
+  }
+  .env-seal {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    margin-top: 12px;
+    border-radius: 50%;
+    background: var(--t-accent);
+    color: var(--inv-on-accent);
+    font-family: var(--font-display);
+    font-size: 16px;
+    font-weight: 600;
+  }
+  .count { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .count div { padding: 8px 4px; border-radius: 10px; background: var(--t-soft); text-align: center; }
+  .count b { display: block; font-family: var(--font-display); font-size: 24px; font-weight: 600; line-height: 1; }
+  .count span { display: block; margin-top: 3px; font-size: 10px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; }
+  .timeline { margin: 2px 0 0; padding: 0; list-style: none; }
+  .timeline li { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 10px; padding: 7px 0; border-bottom: 1px dashed color-mix(in srgb, var(--t-ink) 18%, transparent); }
+  .timeline li:last-child { border-bottom: 0; }
+  .timeline time { color: var(--t-accent); font-size: 12.5px; font-weight: 600; }
+  .timeline b { display: block; font-size: 13.5px; font-weight: 600; }
+  .timeline span { display: block; color: color-mix(in srgb, var(--t-ink) 76%, transparent); font-size: 12px; }
+  .map { margin-top: 2px; overflow: hidden; border-radius: 10px; background: var(--t-soft); }
+  .map svg { display: block; width: 100%; height: 104px; }
+  .map-links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .map-chip {
+    min-height: 44px;
+    padding: 0 12px;
+    border: 1.5px solid var(--t-accent);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--t-accent);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .rsvp { display: grid; gap: 8px; margin-top: 2px; }
+  .field-label { color: color-mix(in srgb, var(--t-ink) 82%, transparent); font-size: 12px; font-weight: 600; }
+  .field {
+    width: 100%;
+    min-height: 44px;
+    padding: 0 12px;
+    border: 1.5px solid color-mix(in srgb, var(--t-ink) 60%, transparent);
+    border-radius: 10px;
+    background: var(--t-surface);
+    color: var(--t-ink);
+    font-family: inherit;
+    font-size: 14px;
+  }
+  .field::placeholder { color: color-mix(in srgb, var(--t-ink) 72%, transparent); }
+  .rsvp-options { display: flex; flex-wrap: wrap; gap: 8px; }
+  .rsvp-opt {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 999px;
+    box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--t-ink) 60%, transparent);
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .rsvp-opt:has(input:checked) { background: var(--t-soft); box-shadow: inset 0 0 0 2px var(--t-accent); }
+  .rsvp-opt input { width: 16px; height: 16px; accent-color: var(--t-accent); }
+  .btn-ghost {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 1.5px solid var(--t-accent);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--t-accent);
+    font-family: inherit;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .tracks { display: grid; gap: 6px; margin: 2px 0 0; padding: 0; list-style: none; }
+  .tracks li { display: flex; align-items: center; gap: 10px; min-height: 40px; }
+  .play { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--t-soft); color: var(--t-accent); font-size: 10px; }
+  .track-name { flex: 1; font-size: 13.5px; font-weight: 500; }
+  .track-note { color: color-mix(in srgb, var(--t-ink) 68%, transparent); font-size: 11px; }
+  .gallery { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .gallery span { display: block; aspect-ratio: 1; border-radius: 8px; background: linear-gradient(140deg, var(--t-soft), var(--t-d2)); }
+  .gallery span:nth-child(2) { background: linear-gradient(40deg, var(--t-d1), var(--t-soft)); }
+  .gallery span:nth-child(3) { background: linear-gradient(210deg, var(--t-soft), var(--t-d1)); }
+  .info-list { display: grid; gap: 8px; margin: 2px 0 0; padding: 0; list-style: none; }
+  .info-list li { padding-left: 10px; border-left: 2px solid var(--t-d1); }
+  .info-list b { display: block; font-size: 13.5px; font-weight: 600; }
+  .info-list span { display: block; color: color-mix(in srgb, var(--t-ink) 76%, transparent); font-size: 12.5px; }
+  .notes { display: grid; gap: 8px; margin: 2px 0 0; padding: 0; list-style: none; }
+  .notes li { padding: 8px 10px; border-radius: 10px; background: var(--t-soft); }
+  .notes b { display: block; font-size: 12px; font-weight: 600; }
+  .notes span { display: block; font-size: 13px; }
+  .live { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .live-dot { flex: 0 0 auto; width: 10px; height: 10px; border-radius: 50%; background: var(--t-accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--t-accent) 22%, transparent); }
+  .live b { display: block; font-size: 13.5px; font-weight: 600; }
+  .live span { display: block; color: color-mix(in srgb, var(--t-ink) 76%, transparent); font-size: 12.5px; }
+  .big-line { margin: 0; font-family: var(--font-display); font-size: 19px; font-weight: 600; }
+  .album-thumbs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px; }
+  .album-thumbs span { display: block; height: 46px; border-radius: 8px; background: linear-gradient(150deg, var(--t-d1), var(--t-soft)); opacity: 0.8; }
+  .qr-row { display: flex; align-items: center; gap: 12px; }
+  .qr { flex: 0 0 auto; width: 78px; height: 78px; padding: 5px; border-radius: 8px; background: var(--t-surface); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--t-ink) 22%, transparent); }
+  .qr svg { display: block; width: 100%; height: 100%; }
+  .qr-row b { display: block; font-size: 13.5px; font-weight: 600; }
+  .qr-row span { display: block; color: color-mix(in srgb, var(--t-ink) 76%, transparent); font-size: 12.5px; }
+  .lang { display: inline-flex; overflow: hidden; border-radius: 999px; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--t-ink) 40%, transparent); }
+  .lang span { display: inline-grid; place-items: center; min-width: 44px; min-height: 36px; font-size: 12px; font-weight: 600; }
+  .lang-on { background: var(--t-accent); color: var(--inv-on-accent); }
+  .lang-off { color: color-mix(in srgb, var(--t-ink) 80%, transparent); }
+  .lang-sample { margin: 8px 0 0; font-family: var(--font-display); font-size: 15px; font-style: italic; line-height: 1.4; }
+  .invite-foot { margin: 14px 14px 20px; color: color-mix(in srgb, var(--t-ink) 70%, transparent); font-size: 11.5px; text-align: center; }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="appbar">
+    <div class="appbar-row">
+      <button type="button" class="nav-back" id="back">
+        <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 8H3"/><path d="M7 4 3 8l4 4"/></svg>
+        <span id="back-label">Atrás: Inicio</span>
+      </button>
+      <button type="button" class="selection-btn" id="open-summary" aria-haspopup="dialog" aria-controls="summary-sheet">
+        Tu selección
+        <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg>
+      </button>
+    </div>
+    <div class="progress-row">
+      <p class="progress-text" id="progress-text">Paso 1 de 4</p>
+      <ol class="progress-track" id="progress-track" aria-hidden="true"><li class="is-current"></li><li></li><li></li><li></li></ol>
+    </div>
+  </header>
+
+  <main class="screens" id="screens">
+    <section class="screen" data-screen="ocasion" aria-labelledby="h-ocasion">
+      <div class="screen-head">
+        <p class="eyebrow">Nueva invitación</p>
+        <h1 id="h-ocasion" tabindex="-1">¿Qué vas a celebrar?</h1>
+        <p class="lede">Elige la ocasión. Después verás sus diseños y sus temas.</p>
+      </div>
+      <div class="occasion-list" id="occasion-list"></div>
+      <section class="soon" aria-labelledby="h-soon">
+        <h2 id="h-soon" class="group-title">Próximamente</h2>
+        <p class="group-note">Estas ocasiones todavía no tienen diseños.</p>
+        <ul class="soon-list">
+          <li>Graduación <span>Próximamente</span></li>
+          <li>Aniversario <span>Próximamente</span></li>
+          <li>Evento corporativo <span>Próximamente</span></li>
+        </ul>
+      </section>
+    </section>
+
+    <section class="screen" data-screen="diseno" aria-labelledby="h-diseno">
+      <div class="screen-head">
+        <p class="context" id="context-diseno"></p>
+        <h1 id="h-diseno" tabindex="-1">Elige el diseño</h1>
+        <p class="lede">Cada diseño cambia la portada y el orden de la invitación.</p>
+      </div>
+      <div class="design-list" id="design-list"></div>
+    </section>
+
+    <section class="screen" data-screen="tema" aria-labelledby="h-tema">
+      <div class="screen-head">
+        <p class="context" id="context-tema"></p>
+        <h1 id="h-tema" tabindex="-1">Elige el tema</h1>
+        <p class="lede">Toca «Ver completa» para abrir la invitación de ejemplo con todas sus funciones.</p>
+      </div>
+      <div class="theme-grid" id="theme-grid"></div>
+      <p class="note" id="theme-note"></p>
+    </section>
+
+    <section class="screen" data-screen="plan" aria-labelledby="h-plan">
+      <div class="screen-head">
+        <p class="context" id="context-plan"></p>
+        <h1 id="h-plan" tabindex="-1">Elige tu plan</h1>
+        <p class="lede">Las funciones de la invitación dependen del plan. Puedes cambiar de plan antes de pagar.</p>
+        <p class="price-note">Precios de ejemplo.</p>
+      </div>
+      <div class="compare-bar">
+        <p class="compare-text">Compara las 18 funciones.</p>
+        <button type="button" class="btn-quiet" id="compare-toggle" aria-expanded="false" aria-controls="compare">Comparar</button>
+      </div>
+      <div class="cmp-wrap" id="compare" hidden></div>
+      <div class="plan-list" id="plan-list"></div>
+      <p class="note">El cobro se hace al publicar. Puedes cambiar el plan cuando quieras antes de pagar.</p>
+    </section>
+
+    <section class="screen" data-screen="resumen" aria-labelledby="h-resumen">
+      <div class="screen-head">
+        <p class="eyebrow">Paso final</p>
+        <h1 id="h-resumen" tabindex="-1">Tu invitación</h1>
+        <p class="lede">Revisa tu elección. Cada dato se puede cambiar.</p>
+      </div>
+      <div class="summary-hero" id="summary-hero"></div>
+      <ul class="choice-list" id="choice-list"></ul>
+      <div class="status" id="status" role="status" aria-live="polite" hidden></div>
+      <p class="price-note">Precios de ejemplo. Creas tu invitación como borrador y puedes cambiar de plan antes de pagar.</p>
+    </section>
+  </main>
+
+  <div class="actionbar">
+    <p class="bar-note" id="bar-note">Ocasión: XV años</p>
+    <button type="button" class="btn-primary" id="advance">Continuar al diseño</button>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+</div>
+
+<!-- Selection summary: every choice is one click away from here. -->
+<div class="overlay overlay--sheet" id="summary-sheet" role="dialog" aria-modal="true" aria-labelledby="summary-title" hidden>
+  <div class="scrim" aria-hidden="true" data-close></div>
+  <div class="sheet">
+    <div class="sheet-grab" aria-hidden="true"></div>
+    <div class="sheet-head">
+      <h2 id="summary-title">Tu selección</h2>
+      <button type="button" class="icon-btn" data-close data-autofocus aria-label="Cerrar tu selección">✕</button>
+    </div>
+    <div class="sheet-body" id="summary-body"></div>
+    <p class="sheet-note">Cambiar una elección conserva las demás. Los precios son de ejemplo.</p>
+  </div>
+</div>
+
+<!-- Plan sheet: opened by any plan badge inside the preview. -->
+<div class="overlay overlay--sheet" id="plan-sheet" role="dialog" aria-modal="true" aria-labelledby="plan-sheet-title" hidden>
+  <div class="scrim" aria-hidden="true" data-close></div>
+  <div class="sheet">
+    <div class="sheet-grab" aria-hidden="true"></div>
+    <div class="sheet-head">
+      <h2 id="plan-sheet-title">Plan Premium</h2>
+      <button type="button" class="icon-btn" data-close data-autofocus aria-label="Cerrar la información del plan">✕</button>
+    </div>
+    <div class="sheet-body plan-sheet-body" id="plan-sheet-body"></div>
+  </div>
+</div>
+
+<!-- Full preview: the example invitation with every feature and its plan badge. -->
+<div class="overlay overlay--preview" id="preview" role="dialog" aria-modal="true" aria-labelledby="preview-title" hidden>
+  <h2 id="preview-title" class="sr-only">Vista completa de la invitación</h2>
+  <header class="preview-bar">
+    <button type="button" class="preview-close" id="preview-close" data-close data-autofocus>
+      <svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 4l8 8M12 4l-8 8"/></svg>
+      Cerrar
+    </button>
+    <p class="preview-sub" id="preview-sub">Arco y foto · Champaña</p>
+  </header>
+  <div class="preview-body" id="preview-body"></div>
+  <div class="preview-bar preview-bar--bottom">
+    <p class="preview-note" id="preview-note">El plan se elige después. Puedes cambiar el tema cuando quieras.</p>
+    <button type="button" class="btn-primary" id="use-theme">Usar este tema →</button>
+  </div>
+</div>
+
+<script>
+  /* ============================================================
+   * InvitaMe chooser prototype — mobile guided walkthrough.
+   * One decision per screen, a persistent selection summary,
+   * and a full preview whose feature badges explain the plans.
+   * ============================================================ */
+
+  /* ---------- Catalog: real theme palettes from apps/web/lib/renderers ---------- */
+  const THEME_SETS = {
+    elegant: [
+      { id: 'rosa', name: 'Rosa empolvado y oro', bg: '#faf0ee', surface: '#fffdfc', soft: '#f3dcdf', ink: '#2b1f22', accent: '#8a3e52', d1: '#c99a62', d2: '#e3b7be' },
+      { id: 'marfil', name: 'Marfil y negro', bg: '#f3f0e9', surface: '#fbfaf6', soft: '#e4dfd3', ink: '#16150f', accent: '#4a4238', d1: '#a98f5e', d2: '#8c8578' },
+      { id: 'medianoche', name: 'Azul medianoche y oro', bg: '#eef1f5', surface: '#ffffff', soft: '#dde3ec', ink: '#101a2b', accent: '#1e3355', d1: '#c6a15b', d2: '#8fa3be' },
+      { id: 'olivo', name: 'Verde olivo y crema', bg: '#f5f2e8', surface: '#fffdf7', soft: '#e5e3ce', ink: '#23281c', accent: '#4a5a34', d1: '#a8b48a', d2: '#c7b98d' },
+      { id: 'champana', name: 'Champaña', bg: '#f7f0df', surface: '#fffcf2', soft: '#efe2c6', ink: '#2a2318', accent: '#6a4a16', d1: '#b08a3c', d2: '#d8c48e' },
+      { id: 'lavanda', name: 'Lavanda y plata', bg: '#f4f2f7', surface: '#ffffff', soft: '#e5e0ee', ink: '#221e2b', accent: '#4c3d63', d1: '#a9a2b8', d2: '#c8bfd9' },
+      { id: 'terracota', name: 'Terracota y salvia', bg: '#faf3ee', surface: '#fffdfb', soft: '#f0e1d7', ink: '#2c211d', accent: '#8a4a2f', d1: '#a9b39b', d2: '#c98e6e' },
+      { id: 'borgona', name: 'Borgoña y oro', bg: '#f8f0f0', surface: '#fffcfc', soft: '#eedcdc', ink: '#241417', accent: '#6b1f33', d1: '#c09a5a', d2: '#b0808c' }
+    ],
+    baptism: [
+      { id: 'paloma', name: 'Paloma y olivo', bg: '#f6f6ee', surface: '#ffffff', soft: '#e3e6d3', ink: '#26301f', accent: '#4b6134', d1: '#a9b389', d2: '#d7c9a3' },
+      { id: 'angelitos', name: 'Angelitos', bg: '#f2f7fd', surface: '#ffffff', soft: '#dbe8f7', ink: '#1f2d47', accent: '#3f6291', d1: '#e2c47a', d2: '#b9d3ef' },
+      { id: 'cielo', name: 'Cielo y nubes', bg: '#eff8fb', surface: '#ffffff', soft: '#d3ecf2', ink: '#16323d', accent: '#1f6a7a', d1: '#9ccfdd', d2: '#f3e2b6' },
+      { id: 'floral', name: 'Floral suave', bg: '#fbf3f5', surface: '#ffffff', soft: '#f2dde3', ink: '#3d2530', accent: '#8e4258', d1: '#a8b99c', d2: '#e5bfc9' },
+      { id: 'corderito', name: 'Corderito', bg: '#faf6ee', surface: '#ffffff', soft: '#ece2cf', ink: '#332a1e', accent: '#6b5a33', d1: '#b8c8a6', d2: '#dcc0a0' },
+      { id: 'estrella', name: 'Luz de estrella', bg: '#eef3f6', surface: '#ffffff', soft: '#d8e4ea', ink: '#142a36', accent: '#1f4f63', d1: '#c9a24e', d2: '#8fb0c4' }
+    ],
+    birthday: [
+      { id: 'hielo', name: 'Reino de hielo', bg: '#eef5fc', surface: '#ffffff', soft: '#d9e8f7', ink: '#162544', accent: '#2c5aa0', d1: '#b9a8e3', d2: '#8fd0f2' },
+      { id: 'rescate', name: 'Equipo de rescate', bg: '#fff8e7', surface: '#ffffff', soft: '#ffe8ad', ink: '#14213d', accent: '#b5121b', d1: '#1f5fbf', d2: '#f6c312' },
+      { id: 'aracnido', name: 'Héroe arácnido', bg: '#f3f5fb', surface: '#ffffff', soft: '#dde5f5', ink: '#0f172a', accent: '#b91c1c', d1: '#1d4ed8', d2: '#0f172a' },
+      { id: 'raton', name: 'Ratón clásico', bg: '#fff9ec', surface: '#ffffff', soft: '#fde9b4', ink: '#1a1a1a', accent: '#b5121b', d1: '#f5c400', d2: '#1a1a1a' },
+      { id: 'dino', name: 'Dinosaurios', bg: '#f1f6e8', surface: '#ffffff', soft: '#ddebc6', ink: '#1f2d16', accent: '#3b6a1c', d1: '#e07a1f', d2: '#a3c06b' },
+      { id: 'mar', name: 'Bajo el mar', bg: '#eafaf7', surface: '#ffffff', soft: '#c9eee8', ink: '#0d3340', accent: '#0f6d66', d1: '#8a6bd1', d2: '#f2a7c3' },
+      { id: 'princesa', name: 'Princesa de cuento', bg: '#fff3f7', surface: '#ffffff', soft: '#fadbe7', ink: '#3a1230', accent: '#a32b65', d1: '#e9b6d2', d2: '#d4af37' },
+      { id: 'pixel', name: 'Bloques y píxeles', bg: '#f0f4ea', surface: '#ffffff', soft: '#d8e6c6', ink: '#1f2a1a', accent: '#3a6f27', d1: '#8b5a2b', d2: '#6fb3d2' }
+    ],
+    baby: [
+      { id: 'osito', name: 'Osito y miel', bg: '#fdf6ec', surface: '#ffffff', soft: '#f7e3c3', ink: '#3d2a12', accent: '#8a5a12', d1: '#e0a83c', d2: '#b3763a' },
+      { id: 'nubes', name: 'Nubes y estrellas', bg: '#eef4fd', surface: '#ffffff', soft: '#d6e6fa', ink: '#1b2c4a', accent: '#2f5a9e', d1: '#f5c96b', d2: '#9fc4ef' },
+      { id: 'safari', name: 'Safari bebé', bg: '#f6f1e7', surface: '#ffffff', soft: '#e3d8c0', ink: '#2f2a1c', accent: '#3f5b20', d1: '#d18a4f', d2: '#b6c4a0' },
+      { id: 'globos', name: 'Globos aerostáticos', bg: '#fbf3ee', surface: '#ffffff', soft: '#f3ddd2', ink: '#33202c', accent: '#35647f', d1: '#e08a6a', d2: '#dcae57' },
+      { id: 'arcoiris', name: 'Arcoíris boho', bg: '#fdf4ef', surface: '#ffffff', soft: '#f2ded2', ink: '#3b2620', accent: '#9c4a2f', d1: '#e2b19a', d2: '#9aa88f' },
+      { id: 'lunita', name: 'Lunita', bg: '#f4f1e8', surface: '#ffffff', soft: '#e2ddc9', ink: '#1e2a44', accent: '#4b5a92', d1: '#d9b26a', d2: '#a7b6d9' },
+      { id: 'bosque', name: 'Amigos del bosque', bg: '#f2f5ee', surface: '#ffffff', soft: '#dde7d6', ink: '#24301f', accent: '#41633a', d1: '#c07a4b', d2: '#9fbe8a' },
+      { id: 'conejito', name: 'Conejito dulce', bg: '#fdf2f4', surface: '#ffffff', soft: '#f8dde3', ink: '#4a2230', accent: '#a63d5e', d1: '#8fc9b6', d2: '#e8b0bf' }
+    ]
+  };
+
+  const PLANS = [
+    {
+      id: 'basico',
+      name: 'Básico',
+      price: '$299',
+      days: '30 días publicada',
+      summary: 'Lo esencial para avisar a tus invitados y confirmar asistencia.',
+      features: ['Itinerario', 'Cuenta regresiva', 'Mapa y cómo llegar', 'Enlace de WhatsApp', 'Animación de apertura', 'Invitación en inglés']
+    },
+    {
+      id: 'premium',
+      name: 'Premium',
+      price: '$599',
+      days: '90 días publicada',
+      popular: true,
+      summary: 'La opción más completa para una celebración con invitados de varios lugares.',
+      features: ['Música', 'Galería de fotos', 'Confirmar asistencia (RSVP)', 'Hospedaje y transporte', 'Libro de firmas', 'Transmisión en vivo', 'Coanfitriones']
+    },
+    {
+      id: 'deluxe',
+      name: 'Deluxe',
+      price: '$999',
+      days: '180 días publicada',
+      summary: 'Todo lo de Premium y las funciones para un evento con acceso controlado.',
+      features: ['Mesa de regalos', 'Álbum de fotos de invitados', 'Lista de invitados', 'Pase con código QR', 'Invitación con contraseña']
+    }
+  ];
+
+  const FEATURE_ROWS = [
+    { label: 'Cuenta regresiva', min: 'basico' },
+    { label: 'Itinerario', min: 'basico' },
+    { label: 'Mapa y cómo llegar', min: 'basico' },
+    { label: 'Enlace de WhatsApp', min: 'basico' },
+    { label: 'Animación de apertura', min: 'basico' },
+    { label: 'Invitación en inglés', min: 'basico' },
+    { label: 'Música', min: 'premium' },
+    { label: 'Galería de fotos', min: 'premium' },
+    { label: 'Confirmar asistencia', min: 'premium' },
+    { label: 'Hospedaje y transporte', min: 'premium' },
+    { label: 'Libro de firmas', min: 'premium' },
+    { label: 'Transmisión en vivo', min: 'premium' },
+    { label: 'Coanfitriones', min: 'premium' },
+    { label: 'Mesa de regalos', min: 'deluxe' },
+    { label: 'Álbum de invitados', min: 'deluxe' },
+    { label: 'Lista de invitados', min: 'deluxe' },
+    { label: 'Pase con código QR', min: 'deluxe' },
+    { label: 'Invitación con contraseña', min: 'deluxe' }
+  ];
+
+  const OCCASIONS = [
+    {
+      id: 'xv',
+      name: 'XV años',
+      mark: 'XV',
+      designs: [
+        { id: 'arco', name: 'Arco y foto', themeSet: 'elegant', desc: 'La foto manda: un arco abre la invitación y el nombre va sobre un velo.' },
+        { id: 'ornamental', name: 'Ornamental', themeSet: 'elegant', desc: 'Marco de línea fina y ornamentos dorados, sin foto.' }
+      ],
+      sample: {
+        kicker: 'Mis XV años',
+        name: 'Valentina',
+        age: '',
+        when: 'Sábado 14 de marzo de 2026',
+        city: 'Ciudad de México',
+        stops: [
+          { time: '19:00', title: 'Misa', note: 'Parroquia de San Juan' },
+          { time: '20:30', title: 'Recepción', note: 'Salón Jardín Real' },
+          { time: '23:00', title: 'Baile y brindis', note: 'Salón Jardín Real' }
+        ],
+        places: ['Parroquia de San Juan', 'Salón Jardín Real'],
+        rsvp: 'Antes del sábado 7 de marzo.',
+        hotel: 'Hotel Casa Real · a 8 min del salón',
+        shuttle: 'Transporte del hotel al salón a las 18:15',
+        live: 'Sábado 14 de marzo, 19:00 · enlace privado',
+        registry: 'Liverpool · Evento 51234567',
+        registryNote: 'Lista «Valentina»',
+        password: 'familia',
+        album: '12 fotos compartidas'
+      }
+    },
+    {
+      id: 'boda',
+      name: 'Boda',
+      mark: 'B',
+      designs: [
+        { id: 'arco', name: 'Arco y foto', themeSet: 'elegant', desc: 'La foto de los dos abre la invitación en un arco.' },
+        { id: 'ornamental', name: 'Ornamental', themeSet: 'elegant', desc: 'Un marco clásico para una boda formal.' }
+      ],
+      sample: {
+        kicker: 'Nuestra boda',
+        name: 'Ana & Diego',
+        age: '',
+        when: 'Sábado 6 de junio de 2026',
+        city: 'Ciudad de México',
+        stops: [
+          { time: '17:00', title: 'Ceremonia', note: 'Parroquia de San Miguel' },
+          { time: '19:00', title: 'Cóctel', note: 'Hacienda San Gabriel' },
+          { time: '21:00', title: 'Cena y baile', note: 'Hacienda San Gabriel' }
+        ],
+        places: ['Parroquia de San Miguel', 'Hacienda San Gabriel'],
+        rsvp: 'Antes del sábado 30 de mayo.',
+        hotel: 'Hotel Hacienda San Gabriel · tarifa especial',
+        shuttle: 'Transporte del hotel a la ceremonia a las 16:15',
+        live: 'Sábado 6 de junio, 17:00 · enlace privado',
+        registry: 'Liverpool · Evento 52345678',
+        registryNote: 'Lista «Ana y Diego»',
+        password: 'boda2026',
+        album: '9 fotos compartidas'
+      }
+    },
+    {
+      id: 'bautizo',
+      name: 'Bautizo',
+      mark: 'Ba',
+      designs: [
+        { id: 'arco', name: 'Arco y foto', themeSet: 'elegant', desc: 'La foto de Sofía en un arco con los datos de la ceremonia.' },
+        { id: 'ornamental', name: 'Ornamental', themeSet: 'elegant', desc: 'Ornamentos finos y una lectura tranquila.' },
+        { id: 'clasica', name: 'Clásica', themeSet: 'baptism', desc: 'Sencilla y luminosa, con los temas propios de bautizo.' }
+      ],
+      sample: {
+        kicker: 'Bautizo de',
+        name: 'Sofía',
+        age: '',
+        when: 'Domingo 19 de abril de 2026',
+        city: 'Ciudad de México',
+        stops: [
+          { time: '11:00', title: 'Ceremonia', note: 'Parroquia de Santa María' },
+          { time: '13:00', title: 'Comida', note: 'Casa de la familia' },
+          { time: '16:00', title: 'Pastel', note: 'Casa de la familia' }
+        ],
+        places: ['Parroquia de Santa María', 'Casa de la familia'],
+        rsvp: 'Antes del domingo 12 de abril.',
+        hotel: 'Hotel Casa Real · a 10 min de la ceremonia',
+        shuttle: 'Transporte del hotel a la ceremonia a las 10:15',
+        live: 'Domingo 19 de abril, 11:00 · enlace privado',
+        registry: 'Liverpool · Evento 53456789',
+        registryNote: 'Lista «Sofía»',
+        password: 'sofia2026',
+        album: '6 fotos compartidas'
+      }
+    },
+    {
+      id: 'cumple',
+      name: 'Cumpleaños',
+      mark: 'C',
+      designs: [
+        { id: 'mapa', name: 'Mapa', themeSet: 'birthday', desc: 'La edad en una brújula y las paradas de la fiesta.' },
+        { id: 'cartel', name: 'Cartel', themeSet: 'birthday', desc: 'Un cartel con foto y un boleto con los datos. El más festivo.' },
+        { id: 'cuento', name: 'Cuento', themeSet: 'birthday', desc: 'La fiesta contada como un cuento ilustrado.' }
+      ],
+      sample: {
+        kicker: '¡Es mi fiesta!',
+        name: 'Mateo',
+        age: '8 años',
+        when: 'Sábado 5 de diciembre de 2026',
+        city: 'Ciudad de México',
+        stops: [
+          { time: '16:30', title: 'Fiesta', note: 'Jardín Los Arcos' },
+          { time: '18:00', title: 'Pastel', note: 'Jardín Los Arcos' },
+          { time: '19:30', title: 'Piñata', note: 'Jardín Los Arcos' }
+        ],
+        places: ['Jardín Los Arcos'],
+        rsvp: 'Antes del sábado 28 de noviembre.',
+        hotel: 'Hotel Casa Real · a 12 min del jardín',
+        shuttle: 'Transporte del hotel al jardín a las 15:45',
+        live: 'Sábado 5 de diciembre, 16:30 · enlace privado',
+        registry: 'Liverpool · Evento 54567890',
+        registryNote: 'Lista «Mateo»',
+        password: 'mateo8',
+        album: '15 fotos compartidas'
+      }
+    },
+    {
+      id: 'babyshower',
+      name: 'Baby shower',
+      mark: 'BS',
+      designs: [
+        { id: 'clasica', name: 'Clásica', themeSet: 'baby', desc: 'Luminosa y tierna, con los ocho temas de baby shower.' }
+      ],
+      sample: {
+        kicker: 'Baby shower de',
+        name: 'Emilia',
+        age: '',
+        when: 'Sábado 22 de agosto de 2026',
+        city: 'Ciudad de México',
+        stops: [
+          { time: '16:00', title: 'Reunión', note: 'Casa de Mariana' },
+          { time: '17:30', title: 'Juegos', note: 'Casa de Mariana' },
+          { time: '18:30', title: 'Pastel', note: 'Casa de Mariana' }
+        ],
+        places: ['Casa de Mariana'],
+        rsvp: 'Antes del sábado 15 de agosto.',
+        hotel: 'Hotel Casa Real · a 6 min',
+        shuttle: 'Transporte del hotel a la reunión a las 15:15',
+        live: 'Sábado 22 de agosto, 16:00 · enlace privado',
+        registry: 'Liverpool · Evento 55678901',
+        registryNote: 'Lista «Emilia»',
+        password: 'emilia',
+        album: '4 fotos compartidas'
+      }
+    }
+  ];
+
+  const STEP_ORDER = ['ocasion', 'diseno', 'tema', 'plan', 'resumen'];
+  const STEP_META = {
+    ocasion: { step: 1, back: 'Inicio', cta: 'Continuar al diseño' },
+    diseno: { step: 2, back: 'Ocasión', cta: 'Continuar a los temas' },
+    tema: { step: 3, back: 'Diseño', cta: 'Continuar al plan' },
+    plan: { step: 4, back: 'Tema', cta: 'Ver mi resumen' },
+    resumen: { step: 4, back: 'Plan', cta: 'Crear mi invitación' }
+  };
+
+  const state = {
+    screen: 'ocasion',
+    occasionId: 'xv',
+    designId: 'arco',
+    themeId: 'champana',
+    planId: 'premium',
+    tipSeen: false,
+    previewDesignId: 'arco',
+    previewThemeId: 'champana'
+  };
+
+  const scrollMemory = {};
+  const screens = Array.from(document.querySelectorAll('.screen'));
+  let currentIndex = 0;
+  let toastTimer = null;
+  const dialogStack = [];
+
+  const app = document.getElementById('app');
+  const backLabel = document.getElementById('back-label');
+  const progressText = document.getElementById('progress-text');
+  const progressTrack = document.getElementById('progress-track');
+  const barNote = document.getElementById('bar-note');
+  const advanceBtn = document.getElementById('advance');
+  const toastEl = document.getElementById('toast');
+  const preview = document.getElementById('preview');
+  const previewBody = document.getElementById('preview-body');
+  const previewSub = document.getElementById('preview-sub');
+  const previewNote = document.getElementById('preview-note');
+  const summarySheet = document.getElementById('summary-sheet');
+  const summaryBody = document.getElementById('summary-body');
+  const planSheet = document.getElementById('plan-sheet');
+  const planSheetTitle = document.getElementById('plan-sheet-title');
+  const planSheetBody = document.getElementById('plan-sheet-body');
+  const compareToggle = document.getElementById('compare-toggle');
+  const compareWrap = document.getElementById('compare');
+
+  /* ---------- Small helpers ---------- */
+  function occasion() {
+    return OCCASIONS.find((o) => o.id === state.occasionId) || OCCASIONS[0];
+  }
+  function designOf(id) {
+    const occ = occasion();
+    return occ.designs.find((d) => d.id === id) || occ.designs[0];
+  }
+  function themeSetOf(design) {
+    return THEME_SETS[design.themeSet] || THEME_SETS.elegant;
+  }
+  function themeForDesign(design, preferredId) {
+    const set = themeSetOf(design);
+    return set.find((t) => t.id === preferredId) || set[0];
+  }
+  function activeDesign() {
+    return designOf(state.designId);
+  }
+  function activeTheme() {
+    return themeForDesign(activeDesign(), state.themeId);
+  }
+  function planById(id) {
+    return PLANS.find((p) => p.id === id) || PLANS[1];
+  }
+  function plan() {
+    return planById(state.planId);
+  }
+  function themeVars(t) {
+    return '--t-bg:' + t.bg + ';--t-surface:' + t.surface + ';--t-soft:' + t.soft + ';--t-ink:' + t.ink +
+      ';--t-accent:' + t.accent + ';--t-d1:' + t.d1 + ';--t-d2:' + t.d2 + ';';
+  }
+  function themeCountLabel(occ) {
+    const sizes = occ.designs.map((d) => themeSetOf(d).length);
+    const min = Math.min.apply(null, sizes);
+    const max = Math.max.apply(null, sizes);
+    return min === max ? min + ' temas' : min + ' a ' + max + ' temas';
+  }
+  function toast(message) {
+    toastEl.textContent = message;
+    toastEl.hidden = false;
+    window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(() => { toastEl.hidden = true; }, 3800);
+  }
+
+  /* ---------- Guest artwork (inline SVG, theme colors only) ---------- */
+  function washSVG(t) {
+    return '<svg viewBox="0 0 210 280" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">' +
+      '<defs><linearGradient id="wash-' + t.id + '" x1="0" y1="0" x2="0.45" y2="1">' +
+      '<stop offset="0" stop-color="' + t.surface + '"/><stop offset="0.48" stop-color="' + t.soft + '"/>' +
+      '<stop offset="1" stop-color="' + t.d1 + '" stop-opacity="0.5"/></linearGradient></defs>' +
+      '<rect width="210" height="280" fill="url(#wash-' + t.id + ')"/>' +
+      '<circle cx="64" cy="54" r="42" fill="' + t.d1 + '" opacity="0.16"/>' +
+      '<g fill="none" stroke="' + t.d1 + '" stroke-width="0.9" stroke-linecap="round" opacity="0.8">' +
+      '<path d="M196 286C168 226 166 170 188 112"/><path d="M188 112c14-18 30-26 44-24"/>' +
+      '<ellipse cx="182" cy="250" rx="9" ry="3.4" transform="rotate(-62 182 250)"/>' +
+      '<ellipse cx="172" cy="222" rx="9" ry="3.4" transform="rotate(-118 172 222)"/>' +
+      '<ellipse cx="180" cy="196" rx="8.4" ry="3.2" transform="rotate(-58 180 196)"/>' +
+      '<ellipse cx="172" cy="170" rx="8" ry="3" transform="rotate(-122 172 170)"/>' +
+      '<ellipse cx="182" cy="146" rx="7.4" ry="2.8" transform="rotate(-54 182 146)"/>' +
+      '<ellipse cx="176" cy="124" rx="6.8" ry="2.6" transform="rotate(-126 176 124)"/>' +
+      '<circle cx="188" cy="112" r="2"/></g>' +
+      '<circle cx="86" cy="96" r="46" fill="none" stroke="' + t.surface + '" stroke-width="1.2" opacity="0.5"/>' +
+      '</svg>';
+  }
+  function compassSVG(t) {
+    return '<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">' +
+      '<circle cx="50" cy="50" r="44" fill="none" stroke="' + t.accent + '" stroke-width="1.4" stroke-dasharray="2 6"/>' +
+      '<circle cx="50" cy="50" r="33" fill="none" stroke="' + t.d1 + '" stroke-width="0.8" opacity="0.8"/>' +
+      '<path d="M50 18l6 26 26 6-26 6-6 26-6-26-26-6 26-6z" fill="' + t.d1 + '" opacity="0.5"/>' +
+      '</svg>';
+  }
+  function photoSVG(t) {
+    return '<svg viewBox="0 0 100 120" aria-hidden="true" focusable="false">' +
+      '<defs><linearGradient id="photo-' + t.id + '" x1="0" y1="0" x2="1" y2="1">' +
+      '<stop offset="0" stop-color="' + t.soft + '"/><stop offset="1" stop-color="' + t.d2 + '"/></linearGradient></defs>' +
+      '<rect width="100" height="120" fill="url(#photo-' + t.id + ')"/>' +
+      '<circle cx="50" cy="46" r="18" fill="' + t.surface + '" opacity="0.55"/>' +
+      '<path d="M0 100q25-20 50-6t50-4v30H0z" fill="' + t.accent + '" opacity="0.26"/>' +
+      '</svg>';
+  }
+  function storySVG(t) {
+    return '<svg viewBox="0 0 100 112" aria-hidden="true" focusable="false">' +
+      '<rect width="100" height="112" fill="' + t.soft + '"/>' +
+      '<circle cx="72" cy="30" r="12" fill="' + t.d1 + '" opacity="0.55"/>' +
+      '<path d="M0 86q24-12 50-4t50 0v30H0z" fill="' + t.d2 + '" opacity="0.7"/>' +
+      '<path d="M12 30q18 8 36 0" fill="none" stroke="' + t.accent + '" stroke-width="1.6" stroke-linecap="round"/>' +
+      '</svg>';
+  }
+  function mapSVG(t) {
+    return '<svg viewBox="0 0 300 104" preserveAspectRatio="none" aria-hidden="true" focusable="false">' +
+      '<rect width="300" height="104" fill="' + t.soft + '"/>' +
+      '<g stroke="' + t.surface + '" stroke-width="6" fill="none" opacity="0.85">' +
+      '<path d="M-10 78C50 78 66 30 128 30s78 44 182 44"/>' +
+      '<path d="M40 -10v124"/><path d="M212 -10v124"/></g>' +
+      '<g stroke="' + t.d2 + '" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-dasharray="7 7">' +
+      '<path d="M46 84C104 84 120 44 168 44"/></g>' +
+      '<circle cx="46" cy="84" r="7" fill="' + t.accent + '"/>' +
+      '<circle cx="168" cy="44" r="7" fill="' + t.d1 + '"/>' +
+      '<circle cx="168" cy="44" r="14" fill="none" stroke="' + t.d1 + '" stroke-width="1.4" opacity="0.7"/>' +
+      '</svg>';
+  }
+  function qrSVG(t) {
+    const cells = [
+      [0,0],[1,0],[2,0],[3,0],[0,1],[2,1],[3,1],[0,2],[1,2],[3,2],[0,3],[2,3],[3,3],
+      [5,0],[6,0],[5,1],[6,2],[5,3],[6,3],[4,2],[4,0],[0,5],[1,5],[3,5],[0,6],[2,6],[3,6],
+      [5,5],[6,5],[4,6],[6,6],[5,4],[2,4],[1,4],[4,4]
+    ];
+    return '<svg viewBox="0 0 7 7" aria-hidden="true" focusable="false">' +
+      '<rect width="7" height="7" fill="' + t.surface + '"/>' +
+      '<g fill="' + t.ink + '">' + cells.map((c) => '<rect x="' + c[0] + '" y="' + c[1] + '" width="1" height="1"/>').join('') + '</g>' +
+      '</svg>';
+  }
+
+  /* ---------- Hero: one component reused at mini and full scale ---------- */
+  function heroHTML(design, t, s, extraClass) {
+    const age = s.age ? '<p class="hero-age">' + s.age + '</p>' : '';
+    const lockup = '<div class="hero-lockup">' +
+      '<p class="hero-kicker">' + s.kicker + '</p>' +
+      '<p class="hero-name">' + s.name + '</p>' + age +
+      '<p class="hero-when">' + s.when + '</p>' +
+      '<p class="hero-city">' + s.city + '</p>' +
+      '</div>';
+
+    let inner = '';
+    if (design.id === 'cartel') {
+      inner = '<div class="hero-band"><p class="hero-kicker">' + s.kicker + '</p>' +
+        '<p class="hero-name">' + s.name + '</p>' + age + '</div>' +
+        '<span class="hero-photo" aria-hidden="true">' + photoSVG(t) + '</span>' +
+        '<div class="hero-lockup"><p class="hero-when">' + s.when + '</p>' +
+        '<p class="hero-city">' + s.city + '</p></div>';
+    } else if (design.id === 'cuento') {
+      inner = '<div class="hero-sheet"><span class="hero-arch" aria-hidden="true">' + storySVG(t) + '</span>' + lockup + '</div>';
+    } else if (design.id === 'mapa') {
+      inner = '<span class="hero-art" aria-hidden="true">' + compassSVG(t) + '</span>' + lockup;
+    } else if (design.id === 'arco') {
+      inner = '<span class="hero-art" aria-hidden="true">' + washSVG(t) + '</span>' + lockup;
+    } else {
+      inner = '<span class="hero-frame" aria-hidden="true"></span>' + lockup;
+    }
+
+    return '<div class="hero hero--' + design.id + (extraClass ? ' ' + extraClass : '') + '" style="' + themeVars(t) + '">' + inner + '</div>';
+  }
+
+  /* ---------- Step renders ---------- */
+  function renderOccasions() {
+    document.getElementById('occasion-list').innerHTML = OCCASIONS.map((o) =>
+      '<div class="occasion-row">' +
+        '<input class="card-input" type="radio" name="ocasion" id="ocasion-' + o.id + '" value="' + o.id + '"' + (o.id === state.occasionId ? ' checked' : '') + '>' +
+        '<label class="card-overlay" for="ocasion-' + o.id + '"><span class="sr-only">Elegir ' + o.name + '</span></label>' +
+        '<span class="occasion-mark" aria-hidden="true">' + o.mark + '</span>' +
+        '<span class="occasion-text"><span class="occasion-name">' + o.name + '</span>' +
+        '<span class="occasion-meta">' + o.designs.length + (o.designs.length === 1 ? ' diseño · ' : ' diseños · ') + themeCountLabel(o) + '</span></span>' +
+        '<span class="occasion-check" aria-hidden="true">✓</span>' +
+      '</div>'
+    ).join('');
+  }
+
+  function renderDesigns() {
+    const occ = occasion();
+    document.getElementById('design-list').innerHTML = occ.designs.map((d) => {
+      const t = themeForDesign(d, state.themeId);
+      return '<article class="design-card">' +
+        '<input class="card-input" type="radio" name="diseno" id="diseno-' + d.id + '" value="' + d.id + '"' + (d.id === state.designId ? ' checked' : '') + '>' +
+        '<label class="card-overlay" for="diseno-' + d.id + '"><span class="sr-only">Elegir el diseño ' + d.name + '</span></label>' +
+        '<div class="design-thumb" aria-hidden="true">' + heroHTML(d, t, occ.sample, 'is-mini') + '</div>' +
+        '<div class="design-line"><span class="design-name">' + d.name + '</span><span class="chip">✓ Elegido</span></div>' +
+        '<p class="design-desc">' + d.desc + '</p>' +
+        '<button type="button" class="btn-secondary" data-preview-design="' + d.id + '">' +
+          '<svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1.8 10s3-5.4 8.2-5.4S18.2 10 18.2 10s-3 5.4-8.2 5.4S1.8 10 1.8 10Z"/><circle cx="10" cy="10" r="2.6"/></svg>' +
+          'Ver completa</button>' +
+      '</article>';
+    }).join('');
+  }
+
+  function renderThemes() {
+    const occ = occasion();
+    const d = activeDesign();
+    const set = themeSetOf(d);
+    document.getElementById('theme-grid').innerHTML = set.map((t) =>
+      '<article class="theme-card">' +
+        '<input class="card-input" type="radio" name="tema" id="tema-' + t.id + '" value="' + t.id + '"' + (t.id === state.themeId ? ' checked' : '') + '>' +
+        '<label class="card-overlay" for="tema-' + t.id + '"><span class="sr-only">Elegir el tema ' + t.name + '</span></label>' +
+        '<div class="theme-thumb" aria-hidden="true">' + heroHTML(d, t, occ.sample, 'is-tiny') + '<span class="chip">✓ Elegido</span></div>' +
+        '<div class="theme-line"><span class="theme-name">' + t.name + '</span></div>' +
+        '<button type="button" class="btn-secondary btn-secondary--sm" data-preview-theme="' + t.id + '" aria-label="Ver completa la invitación con el tema ' + t.name + '">' +
+          '<svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1.8 10s3-5.4 8.2-5.4S18.2 10 18.2 10s-3 5.4-8.2 5.4S1.8 10 1.8 10Z"/><circle cx="10" cy="10" r="2.6"/></svg>' +
+          'Ver completa</button>' +
+      '</article>'
+    ).join('');
+    document.getElementById('theme-note').textContent =
+      set.length + ' temas disponibles con «' + d.name + '». Tu plan se conserva al cambiar de tema.';
+  }
+
+  function renderPlans() {
+    document.getElementById('plan-list').innerHTML = PLANS.map((p) => {
+      const inherited = p.id === 'premium' ? 'Básico' : p.id === 'deluxe' ? 'Premium' : '';
+      return '<article class="plan">' +
+        '<input class="card-input" type="radio" name="plan" id="plan-' + p.id + '" value="' + p.id + '"' + (p.id === state.planId ? ' checked' : '') + '>' +
+        '<label class="card-overlay" for="plan-' + p.id + '"><span class="sr-only">Elegir el plan ' + p.name + ', ' + p.price + ' MXN, ' + p.days + '</span></label>' +
+        '<div class="plan-top">' +
+          '<div class="plan-head"><h2 class="plan-name">' + p.name + '</h2>' +
+            (p.popular ? '<span class="tag-popular">El más elegido</span>' : '') +
+            '<span class="chip">✓ Elegido</span></div>' +
+          '<p class="plan-price"><b>' + p.price + '</b> MXN</p>' +
+          '<p class="plan-days">' + p.days + '</p>' +
+          '<p class="plan-desc">' + p.summary + '</p>' +
+        '</div>' +
+        '<button type="button" class="plan-more" data-more aria-expanded="false" aria-controls="feat-' + p.id + '">' +
+          '<span class="more-label">Ver funciones</span>' +
+          '<svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7.5 10 13l6-5.5"/></svg>' +
+        '</button>' +
+        '<div class="plan-features" id="feat-' + p.id + '" hidden>' +
+          (inherited ? '<p class="inherit">Incluye todo lo de ' + inherited + '.</p>' : '') +
+          '<ul class="feat-list">' + p.features.map((f) => '<li>' + f + '</li>').join('') + '</ul>' +
+        '</div>' +
+      '</article>';
+    }).join('');
+  }
+
+  function renderCompare() {
+    const rank = { basico: 0, premium: 1, deluxe: 2 };
+    const groups = [
+      { min: 'basico', title: 'En todos los planes' },
+      { min: 'premium', title: 'Con Premium o Deluxe' },
+      { min: 'deluxe', title: 'Solo con Deluxe' }
+    ];
+    const head = '<table class="cmp"><caption class="sr-only">Comparación de funciones por plan</caption><thead><tr>' +
+      '<th scope="col">Función</th>' +
+      PLANS.map((p) => '<th scope="col">' + p.name + '<span>' + p.price + '</span></th>').join('') +
+      '</tr></thead><tbody>';
+
+    let body = '';
+    groups.forEach((group) => {
+      const rows = FEATURE_ROWS.filter((f) => f.min === group.min);
+      body += '<tr class="group"><th scope="colgroup" colspan="4">' + group.title + '</th></tr>';
+      rows.forEach((f) => {
+        body += '<tr><th scope="row">' + f.label + '</th>' + PLANS.map((p) => {
+          const included = rank[p.id] >= rank[f.min];
+          return included
+            ? '<td><span aria-hidden="true">✓</span><span class="sr-only">Incluido</span></td>'
+            : '<td><span class="no" aria-hidden="true">—</span><span class="sr-only">No incluido</span></td>';
+        }).join('') + '</tr>';
+      });
+    });
+
+    compareWrap.innerHTML = head + body + '</tbody></table>';
+  }
+
+  function choiceRows() {
+    const occ = occasion();
+    const d = activeDesign();
+    const t = themeForDesign(d, state.themeId);
+    const p = plan();
+    return [
+      { label: 'Ocasión', value: occ.name, goto: 'ocasion' },
+      { label: 'Diseño', value: d.name, goto: 'diseno' },
+      { label: 'Tema', value: t.name, goto: 'tema' },
+      { label: 'Plan', value: p.name + ' · ' + p.price + ' MXN · ' + p.days, goto: 'plan' }
+    ];
+  }
+
+  function choiceListHTML(rows) {
+    return rows.map((r) =>
+      '<li class="choice">' +
+        '<span class="choice-text"><span class="choice-label">' + r.label + '</span>' +
+        '<span class="choice-value">' + r.value + '</span></span>' +
+        '<button type="button" class="btn-quiet" data-goto="' + r.goto + '">Cambiar<span class="sr-only"> ' + r.label.toLowerCase() + '</span></button>' +
+      '</li>'
+    ).join('');
+  }
+
+  function renderContexts() {
+    const occ = occasion();
+    const d = activeDesign();
+    const t = themeForDesign(d, state.themeId);
+    document.getElementById('context-diseno').innerHTML =
+      'Ocasión: <b>' + occ.name + '</b> <button type="button" class="inline-change" data-goto="ocasion">Cambiar</button>';
+    document.getElementById('context-tema').innerHTML =
+      'Diseño: <b>' + d.name + '</b> <button type="button" class="inline-change" data-goto="diseno">Cambiar</button>';
+    document.getElementById('context-plan').innerHTML =
+      'Tema: <b>' + t.name + '</b> <button type="button" class="inline-change" data-goto="tema">Cambiar</button>';
+  }
+
+  function renderSummary() {
+    const occ = occasion();
+    const d = activeDesign();
+    const t = themeForDesign(d, state.themeId);
+
+    document.getElementById('summary-hero').innerHTML =
+      '<div class="summary-paper" aria-hidden="true">' + heroHTML(d, t, occ.sample, 'is-summary') + '</div>' +
+      '<button type="button" class="btn-secondary" data-preview-design="' + d.id + '">' +
+        '<svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M1.8 10s3-5.4 8.2-5.4S18.2 10 18.2 10s-3 5.4-8.2 5.4S1.8 10 1.8 10Z"/><circle cx="10" cy="10" r="2.6"/></svg>' +
+        'Ver invitación completa</button>';
+
+    document.getElementById('choice-list').innerHTML = choiceListHTML(choiceRows());
+  }
+
+  function renderSummarySheet() {
+    summaryBody.innerHTML =
+      '<ul class="choice-list">' + choiceListHTML(choiceRows()) + '</ul>' +
+      '<div class="sheet-actions">' +
+        '<button type="button" class="btn-secondary" data-goto="resumen">Ver mi resumen</button>' +
+      '</div>';
+  }
+
+  function syncInputs() {
+    document.querySelectorAll('input[name="ocasion"]').forEach((i) => { i.checked = i.value === state.occasionId; });
+    document.querySelectorAll('input[name="diseno"]').forEach((i) => { i.checked = i.value === state.designId; });
+    document.querySelectorAll('input[name="tema"]').forEach((i) => { i.checked = i.value === state.themeId; });
+    document.querySelectorAll('input[name="plan"]').forEach((i) => { i.checked = i.value === state.planId; });
+  }
+
+  function barNoteFor(screen) {
+    const occ = occasion();
+    const d = activeDesign();
+    const t = themeForDesign(d, state.themeId);
+    const p = plan();
+    if (screen === 'ocasion') return 'Ocasión: ' + occ.name;
+    if (screen === 'diseno') return occ.name + ' · ' + d.name;
+    if (screen === 'tema') return d.name + ' · ' + t.name;
+    if (screen === 'plan') return t.name + ' · Plan ' + p.name + ' ' + p.price + ' MXN';
+    return 'Plan ' + p.name + ' · ' + p.price + ' MXN · Precios de ejemplo';
+  }
+
+  function renderChrome() {
+    const meta = STEP_META[state.screen];
+    backLabel.textContent = 'Atrás: ' + meta.back;
+    progressText.textContent = state.screen === 'resumen' ? 'Paso 4 de 4 · Resumen' : 'Paso ' + meta.step + ' de 4';
+    Array.from(progressTrack.children).forEach((li, i) => {
+      li.className = i < meta.step - 1 ? 'is-done' : i === meta.step - 1 ? 'is-current' : '';
+    });
+    barNote.textContent = barNoteFor(state.screen);
+    advanceBtn.textContent = meta.cta;
+  }
+
+  /* ---------- Navigation ---------- */
+  function showScreen(id) {
+    const nextIndex = STEP_ORDER.indexOf(id);
+    if (nextIndex < 0 || nextIndex === currentIndex) return;
+
+    scrollMemory[STEP_ORDER[currentIndex]] = screens[currentIndex].scrollTop;
+
+    screens.forEach((s, i) => {
+      const isActive = i === nextIndex;
+      s.classList.toggle('is-active', isActive);
+      s.style.transform = isActive ? '' : 'translateX(' + (i < nextIndex ? -100 : 100) + '%)';
+      s.inert = !isActive;
+      if (isActive) s.removeAttribute('aria-hidden');
+      else s.setAttribute('aria-hidden', 'true');
+    });
+
+    currentIndex = nextIndex;
+    state.screen = id;
+    renderChrome();
+
+    const target = screens[nextIndex];
+    window.requestAnimationFrame(() => {
+      target.scrollTop = scrollMemory[id] || 0;
+    });
+    const heading = target.querySelector('h1');
+    if (heading) heading.focus({ preventScroll: true });
+  }
+
+  /* ---------- State changes: keep every later choice that is still valid ---------- */
+  function setOccasion(id, announce) {
+    const occ = OCCASIONS.find((o) => o.id === id);
+    if (!occ) return;
+    state.occasionId = id;
+
+    const adjusted = [];
+    if (!occ.designs.some((d) => d.id === state.designId)) {
+      state.designId = occ.designs[0].id;
+      adjusted.push('diseño');
+    }
+    const d = designOf(state.designId);
+    if (!themeSetOf(d).some((t) => t.id === state.themeId)) {
+      state.themeId = themeSetOf(d)[0].id;
+      adjusted.push('tema');
+    }
+
+    renderDesigns();
+    renderThemes();
+    renderContexts();
+    renderSummary();
+    syncInputs();
+    renderChrome();
+
+    if (announce) {
+      if (adjusted.length) {
+        toast('Ajustamos tu ' + adjusted.join(' y ') + ' porque no existe en ' + occ.name + '. Conservamos tu plan.');
+      } else {
+        toast('Ocasión: ' + occ.name + '. Conservamos tu diseño, tema y plan.');
+      }
+    }
+  }
+
+  function setDesign(id, announce) {
+    const d = designOf(id);
+    if (!d) return;
+    state.designId = d.id;
+
+    const set = themeSetOf(d);
+    const keptTheme = set.some((t) => t.id === state.themeId);
+    if (!keptTheme) state.themeId = set[0].id;
+
+    renderThemes();
+    renderContexts();
+    renderSummary();
+    syncInputs();
+    renderChrome();
+
+    if (announce) {
+      toast(keptTheme
+        ? 'Diseño: ' + d.name + '. Conservamos tu tema y tu plan.'
+        : 'Diseño: ' + d.name + '. Este diseño no tiene tu tema, así que elegimos uno de su paleta; tu plan se conserva.');
+    }
+  }
+
+  function setTheme(id) {
+    state.themeId = id;
+    // The design miniatures show the current theme; that screen is hidden when a theme changes.
+    renderDesigns();
+    renderSummary();
+    renderContexts();
+    syncInputs();
+    renderChrome();
+  }
+
+  function setPlan(id, announce) {
+    const p = planById(id);
+    state.planId = p.id;
+    renderSummary();
+    syncInputs();
+    renderChrome();
+    if (announce) toast('Plan ' + p.name + ' · ' + p.price + ' MXN. Puedes cambiarlo antes de pagar.');
+  }
+
+  /* ---------- Dialogs: focus in, Escape, focus back to the trigger ---------- */
+  function syncInert() {
+    dialogStack.forEach((entry, i) => {
+      entry.dialog.inert = i !== dialogStack.length - 1;
+    });
+    app.inert = dialogStack.length > 0;
+  }
+
+  function focusables(container) {
+    const selector = 'button:not([disabled]), [href], input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])';
+    return Array.from(container.querySelectorAll(selector)).filter((el) =>
+      !el.closest('[hidden]') && el.getClientRects().length > 0
+    );
+  }
+
+  function openDialog(dialog, trigger) {
+    dialogStack.push({ dialog: dialog, trigger: trigger || null });
+    dialog.hidden = false;
+    void dialog.offsetHeight;
+    dialog.classList.add('is-open');
+    syncInert();
+    const first = dialog.querySelector('[data-autofocus]') || focusables(dialog)[0] || dialog;
+    first.focus({ preventScroll: true });
+  }
+
+  function closeDialog(dialog) {
+    if (!dialog) return;
+    const index = dialogStack.findIndex((entry) => entry.dialog === dialog);
+    if (index < 0) return;
+    const entry = dialogStack.splice(index, 1)[0];
+    dialog.classList.remove('is-open');
+    syncInert();
+    window.setTimeout(() => {
+      if (!dialog.classList.contains('is-open')) dialog.hidden = true;
+    }, 380);
+    if (entry.trigger && typeof entry.trigger.focus === 'function') {
+      entry.trigger.focus({ preventScroll: true });
+    }
+  }
+
+  function trapFocus(event, container) {
+    const items = focusables(container);
+    if (!items.length) return;
+    const first = items[0];
+    const last = items[items.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+
+  /* ---------- Selection summary and plan sheets ---------- */
+  function openSummarySheet() {
+    renderSummarySheet();
+    openDialog(summarySheet, document.getElementById('open-summary'));
+  }
+
+  function openPlanSheet(planId, trigger) {
+    const p = planById(planId);
+    planSheetTitle.textContent = 'Plan ' + p.name;
+    const inherited = p.id === 'premium' ? 'Básico' : p.id === 'deluxe' ? 'Premium' : '';
+    planSheetBody.innerHTML =
+      '<p class="ps-price"><b>' + p.price + '</b> MXN · ' + p.days + '</p>' +
+      '<p class="ps-summary">' + p.summary + '</p>' +
+      (inherited ? '<p class="ps-inherit">Incluye todo lo de ' + inherited + '.</p>' : '') +
+      '<ul class="feat-list">' + p.features.map((f) => '<li>' + f + '</li>').join('') + '</ul>' +
+      '<p class="ps-note">Precios de ejemplo. Puedes cambiar de plan antes de pagar.</p>' +
+      '<button type="button" class="btn-primary" data-choose-plan="' + p.id + '">Elegir ' + p.name + '</button>';
+    openDialog(planSheet, trigger);
+  }
+
+  /* ---------- Full preview: every section, every feature badge ---------- */
+  function badgeHTML(planId) {
+    const p = planById(planId);
+    const label = planId === 'basico' ? 'Incluido' : p.name;
+    const explanation = planId === 'basico'
+      ? 'Incluido en todos los planes. Ver funciones y precio del plan Básico.'
+      : 'Requiere el plan ' + p.name + '. Ver funciones y precio del plan ' + p.name + '.';
+    return '<button type="button" class="badge badge--' + planId + '" data-plan-badge="' + planId + '" aria-label="' + label + ': ' + explanation + '">' +
+      '<span class="badge-pill">' + label + '</span></button>';
+  }
+
+  function sec(title, planId, body) {
+    return '<section class="sec"><div class="sec-head"><h3>' + title + '</h3>' + badgeHTML(planId) + '</div>' + body + '</section>';
+  }
+
+  function sectionsHTML(occ, t) {
+    const s = occ.sample;
+    const stops = s.stops.map((stop) =>
+      '<li><time>' + stop.time + '</time><div><b>' + stop.title + '</b><span>' + stop.note + '</span></div></li>'
+    ).join('');
+
+    const places = s.places.map((place) =>
+      '<button type="button" class="map-chip" data-demo="mapa">' + place + '</button>'
+    ).join('');
+
+    const tracks = ['Canción de entrada', 'Vals', 'Fiesta'].map((track, i) =>
+      '<li><span class="play" aria-hidden="true">▶</span><span class="track-name">' + track + '</span>' +
+      '<span class="track-note">' + (i + 1) + ' de 3</span></li>'
+    ).join('');
+
+    const opening =
+      '<div class="envelope" aria-hidden="true"><span class="env-body"><span class="env-flap"></span>' +
+      '<span class="env-seal">' + s.name.charAt(0) + '</span></span></div>' +
+      '<p class="sec-text">Un sobre con sello se abre y la invitación sube. Si tu invitado prefiere menos movimiento, se abre al instante.</p>';
+
+    const countdown =
+      '<div class="count" role="group" aria-label="Cuenta regresiva para el evento">' +
+      '<div><b>78</b><span>Días</span></div><div><b>06</b><span>Horas</span></div><div><b>42</b><span>Minutos</span></div></div>' +
+      '<p class="sec-text">Se calcula sola con la fecha y la hora del evento.</p>';
+
+    const itinerary = '<ol class="timeline">' + stops + '</ol>';
+
+    const map = '<div class="map">' + mapSVG(t) + '</div>' +
+      '<div class="map-links">' + places + '</div>' +
+      '<p class="sec-text">Cada sede abre su ubicación en el mapa.</p>';
+
+    const whatsapp = '<p class="sec-text">Comparte la invitación con un toque y recibe las confirmaciones en tu WhatsApp.</p>' +
+      '<div style="margin-top:8px"><button type="button" class="btn-ghost" data-demo="whatsapp">Compartir por WhatsApp</button></div>';
+
+    const english = '<div class="lang" aria-hidden="true"><span class="lang-on">ES</span><span class="lang-off">EN</span></div>' +
+      '<p class="lang-sample">We are happy to invite you to celebrate with us.</p>' +
+      '<p class="sec-text">Tus invitados pueden cambiar la invitación a inglés cuando quieran.</p>';
+
+    const music = '<ul class="tracks">' + tracks + '</ul>' +
+      '<p class="sec-text">La música empieza solo si tu invitado la activa.</p>';
+
+    const gallery = '<div class="gallery" aria-hidden="true"><span></span><span></span><span></span></div>' +
+      '<p class="sec-text">Fotos de ejemplo: aquí van las fotos que suba la festejada.</p>';
+
+    const rsvp =
+      '<div class="rsvp">' +
+        '<label class="field-label" for="rsvp-name">Tu nombre</label>' +
+        '<input class="field" id="rsvp-name" type="text" placeholder="Escribe tu nombre" autocomplete="name">' +
+        '<div class="rsvp-options" role="group" aria-label="¿Asistirás?">' +
+          '<label class="rsvp-opt"><input type="radio" name="rsvp-demo" value="si" checked><span>Sí asistiré</span></label>' +
+          '<label class="rsvp-opt"><input type="radio" name="rsvp-demo" value="no"><span>No podré</span></label>' +
+        '</div>' +
+        '<button type="button" class="btn-ghost" data-demo="rsvp">Confirmar asistencia</button>' +
+      '</div>' +
+      '<p class="sec-text">' + s.rsvp + '</p>';
+
+    const lodging = '<ul class="info-list">' +
+      '<li><b>' + s.hotel + '</b><span>Tarifa especial con el nombre del evento</span></li>' +
+      '<li><b>Transporte</b><span>' + s.shuttle + '</span></li></ul>';
+
+    const guestbook = '<ul class="notes">' +
+      '<li><b>Tía Luisa</b><span>¡Felicidades! Ahí estaremos.</span></li>' +
+      '<li><b>Mariana</b><span>Qué emoción acompañarte en este día.</span></li></ul>' +
+      '<p class="sec-text">Los mensajes quedan guardados en la invitación.</p>';
+
+    const live = '<div class="live"><span class="live-dot" aria-hidden="true"></span><div><b>Transmisión en vivo</b>' +
+      '<span>' + s.live + '</span></div></div>' +
+      '<button type="button" class="btn-ghost" data-demo="live">Ver transmisión</button>';
+
+    const registry = '<p class="big-line">' + s.registry + '</p>' +
+      '<p class="sec-text">' + s.registryNote + '. También puedes enviar tu regalo el día del evento.</p>';
+
+    const album = '<div class="album-thumbs" aria-hidden="true"><span></span><span></span><span></span></div>' +
+      '<p class="sec-text">' + s.album + '. Aquí se reúnen las fotos de tus invitados.</p>' +
+      '<div style="margin-top:8px"><button type="button" class="btn-ghost" data-demo="album">Subir una foto</button></div>';
+
+    const qr = '<div class="qr-row"><span class="qr">' + qrSVG(t) + '</span>' +
+      '<div><b>Un pase por invitado</b><span>Se escanea en la entrada del evento.</span></div></div>';
+
+    const password = '<p class="big-line">Contraseña: ' + s.password + '</p>' +
+      '<p class="sec-text">Solo quien tenga la contraseña puede abrir la invitación. La eliges al publicar.</p>';
+
+    return [
+      sec('Animación de apertura', 'basico', opening),
+      sec('Cuenta regresiva', 'basico', countdown),
+      sec('Itinerario', 'basico', itinerary),
+      sec('Cómo llegar', 'basico', map),
+      sec('Enlace de WhatsApp', 'basico', whatsapp),
+      sec('Invitación en inglés', 'basico', english),
+      sec('Música', 'premium', music),
+      sec('Galería de fotos', 'premium', gallery),
+      sec('Confirma tu asistencia', 'premium', rsvp),
+      sec('Hospedaje y transporte', 'premium', lodging),
+      sec('Libro de firmas', 'premium', guestbook),
+      sec('Transmisión en vivo', 'premium', live),
+      sec('Mesa de regalos', 'deluxe', registry),
+      sec('Álbum de fotos de invitados', 'deluxe', album),
+      sec('Pase con código QR', 'deluxe', qr),
+      sec('Invitación con contraseña', 'deluxe', password)
+    ].join('');
+  }
+
+  function previewHTML(occ, design, t) {
+    return '<div class="invite" style="' + themeVars(t) + '">' +
+      heroHTML(design, t, occ.sample, 'is-full') +
+      '<div class="preview-guide">' +
+        '<p class="guide-title">Funciones de esta invitación <span class="guide-tag">Datos de ejemplo</span></p>' +
+        '<div class="guide-badges">' + badgeHTML('basico') + badgeHTML('premium') + badgeHTML('deluxe') + '</div>' +
+        '<p class="guide-note">Toca una etiqueta para ver qué incluye cada plan y su precio.</p>' +
+      '</div>' +
+      (state.tipSeen ? '' :
+        '<div class="coach" id="coach" role="note">' +
+          '<span class="coach-arrow" aria-hidden="true"></span>' +
+          '<p>Las etiquetas te muestran qué plan incluye cada función.</p>' +
+          '<button type="button" class="btn-coach" data-dismiss-tip>Entendido</button>' +
+        '</div>') +
+      '<div class="inv-sections">' + sectionsHTML(occ, t) + '</div>' +
+      '<p class="invite-foot">Invitación de ejemplo con datos ficticios · Hecha con InvitaMe</p>' +
+    '</div>';
+  }
+
+  function openPreview(designId, themeId, trigger) {
+    const occ = occasion();
+    const design = designOf(designId);
+    const t = themeForDesign(design, themeId);
+    state.previewDesignId = design.id;
+    state.previewThemeId = t.id;
+
+    preview.style.setProperty('--t-bg', t.bg);
+    previewBody.style.background = t.bg;
+    previewBody.innerHTML = previewHTML(occ, design, t);
+    previewBody.scrollTop = 0;
+    previewSub.textContent = design.name + ' · ' + t.name;
+    previewNote.textContent = 'El plan se elige después. Puedes cambiar el tema cuando quieras.';
+
+    openDialog(preview, trigger);
+  }
+
+  /* ---------- Wiring ---------- */
+  document.getElementById('back').addEventListener('click', () => {
+    if (currentIndex > 0) showScreen(STEP_ORDER[currentIndex - 1]);
+    else toast('Salir del flujo te llevaría al inicio de InvitaMe.');
+  });
+
+  advanceBtn.addEventListener('click', () => {
+    if (state.screen === 'resumen') {
+      const status = document.getElementById('status');
+      const p = plan();
+      status.innerHTML = '<b>Listo para crear tu borrador.</b> En la app, aquí se crea tu invitación con el plan ' +
+        p.name + ' (' + p.price + ' MXN). Puedes cambiar de plan antes de pagar.';
+      status.hidden = false;
+      status.scrollIntoView({ block: 'nearest' });
+      toast('Crearías tu invitación con el plan ' + p.name + '.');
+      return;
+    }
+    const next = { ocasion: 'diseno', diseno: 'tema', tema: 'plan', plan: 'resumen' }[state.screen];
+    if (next) showScreen(next);
+  });
+
+  document.getElementById('open-summary').addEventListener('click', openSummarySheet);
+
+  compareToggle.addEventListener('click', () => {
+    const open = compareToggle.getAttribute('aria-expanded') === 'true';
+    compareToggle.setAttribute('aria-expanded', String(!open));
+    compareToggle.textContent = open ? 'Comparar' : 'Ocultar comparación';
+    compareWrap.hidden = open;
+  });
+
+  document.getElementById('screens').addEventListener('change', (event) => {
+    const input = event.target;
+    if (!input.name) return;
+    if (input.name === 'ocasion') setOccasion(input.value, true);
+    else if (input.name === 'diseno') setDesign(input.value, true);
+    else if (input.name === 'tema') setTheme(input.value);
+    else if (input.name === 'plan') setPlan(input.value, true);
+  });
+
+  document.addEventListener('click', (event) => {
+    const closer = event.target.closest('[data-close]');
+    if (closer) {
+      closeDialog(closer.closest('.overlay'));
+      return;
+    }
+
+    const goto = event.target.closest('[data-goto]');
+    if (goto) {
+      const target = goto.getAttribute('data-goto');
+      const sheet = goto.closest('.overlay');
+      if (sheet) closeDialog(sheet);
+      showScreen(target);
+      return;
+    }
+
+    const previewDesign = event.target.closest('[data-preview-design]');
+    if (previewDesign) {
+      openPreview(previewDesign.getAttribute('data-preview-design'), state.themeId, previewDesign);
+      return;
+    }
+
+    const previewTheme = event.target.closest('[data-preview-theme]');
+    if (previewTheme) {
+      openPreview(state.designId, previewTheme.getAttribute('data-preview-theme'), previewTheme);
+      return;
+    }
+
+    const badge = event.target.closest('[data-plan-badge]');
+    if (badge) {
+      state.tipSeen = true;
+      const coach = document.getElementById('coach');
+      if (coach) coach.remove();
+      openPlanSheet(badge.getAttribute('data-plan-badge'), badge);
+      return;
+    }
+
+    const choosePlan = event.target.closest('[data-choose-plan]');
+    if (choosePlan) {
+      const chosen = planById(choosePlan.getAttribute('data-choose-plan'));
+      setPlan(chosen.id, false);
+      closeDialog(planSheet);
+      toast('Elegiste el plan ' + chosen.name + ' · ' + chosen.price + ' MXN. Puedes cambiarlo antes de pagar.');
+      return;
+    }
+
+    const dismiss = event.target.closest('[data-dismiss-tip]');
+    if (dismiss) {
+      state.tipSeen = true;
+      const coach = document.getElementById('coach');
+      if (coach) coach.remove();
+      const firstBadge = previewBody.querySelector('[data-plan-badge]');
+      if (firstBadge) firstBadge.focus({ preventScroll: true });
+      return;
+    }
+
+    const more = event.target.closest('[data-more]');
+    if (more) {
+      const panel = document.getElementById(more.getAttribute('aria-controls'));
+      const open = more.getAttribute('aria-expanded') === 'true';
+      more.setAttribute('aria-expanded', String(!open));
+      more.querySelector('.more-label').textContent = open ? 'Ver funciones' : 'Ocultar funciones';
+      if (panel) panel.hidden = open;
+      return;
+    }
+
+    const demo = event.target.closest('[data-demo]');
+    if (demo) {
+      toast('Demostración: esta acción se conecta en la invitación publicada.');
+    }
+  });
+
+  document.getElementById('use-theme').addEventListener('click', () => {
+    const t = themeForDesign(designOf(state.previewDesignId), state.previewThemeId);
+    state.designId = state.previewDesignId;
+    state.themeId = t.id;
+    syncInputs();
+    renderSummary();
+    renderContexts();
+    closeDialog(preview);
+    showScreen('plan');
+    toast('Usaste «' + designOf(state.designId).name + '» con el tema ' + t.name + '. Elige tu plan.');
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && dialogStack.length) {
+      event.preventDefault();
+      closeDialog(dialogStack[dialogStack.length - 1].dialog);
+      return;
+    }
+    if (event.key === 'Tab' && dialogStack.length) {
+      trapFocus(event, dialogStack[dialogStack.length - 1].dialog);
+    }
+  });
+
+  /* ---------- Boot ---------- */
+  renderOccasions();
+  renderDesigns();
+  renderThemes();
+  renderContexts();
+  renderPlans();
+  renderCompare();
+  renderSummary();
+  renderChrome();
+  syncInputs();
+
+  screens.forEach((s, i) => {
+    const isActive = i === currentIndex;
+    s.classList.toggle('is-active', isActive);
+    s.style.transform = isActive ? '' : 'translateX(' + (i < currentIndex ? -100 : 100) + '%)';
+    s.inert = !isActive;
+    if (!isActive) s.setAttribute('aria-hidden', 'true');
+  });
+</script>
+</body>
+</html>

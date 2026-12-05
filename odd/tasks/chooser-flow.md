@@ -1,0 +1,80 @@
+# Chooser flow: easy to go back, a full example, plans visible
+
+The public chooser `/crear` becomes one workspace on desktop (design `design/chooser-flow/02-vista-previa-protagonista.html`)
+and a guided one-decision-per-screen flow on a phone (`design/chooser-flow/03-movil-recorrido-guiado.html`). The
+example invitation shows every feature section, marked with the plan that includes it, to help close the sale.
+
+## Specs
+
+- S1 — Going back (L1: «si queremos seleccionar otro o nos confundimos debe ser facil regresar»). Every earlier choice
+  (occasion, design, theme, plan) is one visible control away on every screen, and changing it keeps the later choices
+  that are still valid: changing the theme or design keeps the plan; changing the occasion keeps the plan, and keeps the
+  design and theme only when the new occasion offers them. The occasion is part of the flow (step 1 of 4: Ocasión,
+  Diseño, Tema, Plan), not a link outside it.
+- S2 — Full view is visible (L1: «Ver completa casi ni se ve esa opcion»). Every design and every theme option carries a
+  clearly visible button to open the full example invitation (a bordered button with an icon and a label, at least
+  44px high), not a text link.
+- S3 — Leaving the full view returns to the same place (L1: «cuando entramos ahi al salir no regresamos al misma
+  pantalla»). Closing the full view returns to the chooser with the same occasion, design, theme, plan and step, for a
+  signed-in and a signed-out visitor alike; the plan choice is never lost on the way in or out.
+- S4 — The full view's main action advances (L1: «si le damos elegir esta plantilla no slleva a elgir el diseno
+  nuevamente»). Its primary action keeps the shown design and theme and moves the visitor forward to the plan choice; it
+  never sends them back to choose a design or theme.
+- S5 — A real example with every feature and its plan (L1: «quiero tambien que el usuario pueda ver un ejemplo real con
+  todas las funcionalidades pero senalando o de alguna manera que vea que esos vienen con ciertos planes o pagos»). The
+  example invitation of the chosen design and theme renders every guest-visible feature section with realistic sample
+  content, and each section shows, in text (not color only), which plan includes it. With a plan selected, sections the
+  plan does not include are shown locked with «Disponible en <Plan>» and an action that switches to that plan.
+- S6 — Desktop workspace (artboard 02). On wide screens, the choices sit on the left (Ocasión, Diseño, Tema; a closed
+  section shows its value and «Cambiar»), the example invitation sits in the center under a plan switcher «Básico |
+  Premium | Deluxe» (Premium marked «El más elegido»), and a summary on the right lists the four choices (each
+  editable), the price, how many features the plan includes, «Puedes cambiar de plan antes de pagar», «Comparar
+  planes» (features × plans table, ✓/—, with the duration in days) and «Crear mi invitación».
+- S7 — Phone flow (artboard 03). On a phone, one decision per screen with «Atrás» naming the previous step, «Paso N de
+  4», a summary of the choices with «Cambiar» per choice, and a fixed bottom action. The plan step shows the plans
+  stacked with duration, price, «El más elegido» and the list of features; the last screen «Tu invitación» shows every
+  choice editable and «Crear mi invitación».
+- S8 — Unchanged guarantees. Creating still works as today: signed out, «Crear mi invitación» opens the save dialog;
+  signed in, it creates directly; the API still validates version and package. Old addresses
+  (`/cuenta/invitaciones/nueva`, its `vista`) still redirect keeping the query. The chooser stays server-first: the
+  choice lives in the address, client code only where the browser needs it. No price is invented: a package without a
+  price shows the existing «sin precio» wording.
+- S9 — Tests and docs. Unit tests for the new address/state helpers and the sample features; browser journey covering
+  S1–S5; existing chooser tests updated to the new labels; docs describing the chooser updated.
+
+## Tasks
+
+Decisions (L3): server-first — the choice stays in the address (`ocasion`, `diseno`, `tema`, `paquete`, `paso`); the
+steps become 1 Ocasión, 2 Diseño, 3 Tema, 4 Plan; one markup serves both layouts (desktop: all sections as an accordion
+plus the center preview; phone: only the open step). The plan tier of a feature is data-driven: the cheapest active
+package whose `includedFeatureKeys` holds it. The preview marks travel inside `InvitationFeatures` so every renderer
+passes them through untouched. Host-only features (Coanfitriones, Lista de invitados, Invitación con contraseña,
+Invitación en inglés, Animación de apertura) are listed beside the invitation, not inside it.
+
+- T1 — S6: public chooser packages carry `durationDays` (API projection + web parser). Route: inline. Commit: —
+- T2 — S5, S9: sample features for every occasion, preview marks (badge / locked card with unlock link) in
+  `InvitationFeaturesBlock`, data-driven feature→plan tiers. Route: writer. Commit: —
+- T3 — S1, S3, S4, S9: chooser state for 4 steps (occasion inside the flow, keep valid choices on change, full-query
+  preview address, close/advance addresses, default plan). Route: writer. Commit: —
+- T4 — S2, S3, S4, S6, S7, S8: `/crear` workspace and phone flow, `/crear/vista` with marks, close and advance;
+  structural tests. Route: inline. Commit: —
+- T5 — S8, S9: e2e journey and helpers, docs (`docs/design/theme.md`, quality gates, runbooks), full checks.
+  Route: inline. Commit: —
+
+## Log
+
+- L1 — Owner request (2026-12-04): «creo podemos mejorar los flujos cuando estamos eligiendo diseno si es xv anos,
+  bautizo cumpleaos etc, podemos seleccionar pero si queremos seleccionar otro o nos confundimos debe ser facil
+  regresar, veo que igual al estar en el tema podemos seleccionar Ver completa casi ni se ve esa opcion y cuando
+  entramos ahi al salir no regresamos al misma pantalla y si le damos elegir esta plantilla no slleva a elgir el diseno
+  nuevamente ejemplos asi son los que quiero evitar, quiero tambien que el usuario pueda ver un ejemplo real con todas
+  las funcionalidades pero senalando o de alguna manera que vea que esos vienen con ciertos planes o pagos para que
+  entienda si elijo esta tengo esas opciones, no se como podemos hacer eso para que el usaurio le sea facil intuitivo y
+  facil de elejor, luego mejoramos los disenos lo mas importante es el flujo para enganchar la venta»
+- L2 — Design `design/chooser-flow/` with three artboards (01 Pasos con resumen editable, 02 Vista previa protagonista,
+  03 Móvil recorrido guiado). Owner (2026-12-04): «si la sos y el 3 como recomiendas» — chosen: 02 for desktop and 03 for
+  the phone; 01 is an alternative.
+- L3 — Implementation map (explorer): the preview passes no `features`, so it shows no feature section;
+  `InvitationFeaturesBlock` sections are keyed (`countdown`, `itinerary`, `gift-registry`, `lodging`, `livestream`,
+  `map`, `calendar`, `whatsapp`, `music`, `gallery`, `rsvp`, `pass`, `guestAlbum`, `guestbook`); the chooser package
+  payload has no duration; tests run with `node --test` and Playwright.

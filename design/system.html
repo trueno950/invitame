@@ -95,6 +95,18 @@
     </div>
   </section>
 
+  <section aria-labelledby="m">
+    <h2 id="m">Movimiento</h2>
+    <p class="lead" style="margin-bottom:20px"><code>--ease-out-soft</code>: <code>cubic-bezier(0.23, 1, 0.32, 1)</code>. Con <code>prefers-reduced-motion: reduce</code> toda animación dura 0.01ms. La apertura con sobre (unos 3 s, solo <code>transform</code> y <code>opacity</code>) no se muestra a quien pide menos movimiento.</p>
+    <div class="row">
+      <div class="box motion-demo" style="border-radius:var(--radius-panel);box-shadow:var(--shadow-soft)">pasa el cursor · ease-out-soft</div>
+    </div>
+    <style>
+      .motion-demo { transition: transform 400ms cubic-bezier(0.23, 1, 0.32, 1); }
+      .motion-demo:hover { transform: translateY(-6px); }
+    </style>
+  </section>
+
   <section aria-labelledby="g">
     <h2 id="g">Tema de invitación (invitados)</h2>
     <p class="lead" style="margin-bottom:20px">Siete roles de color más <code>--inv-on-accent</code> (blanco) desde <code>theme-tokens.ts</code> y <code>themed/theme.ts</code>. Ejemplo: el tema <b>Reino de hielo</b> de <code>birthday-themes.ts</code>.</p>

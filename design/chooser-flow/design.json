@@ -1,0 +1,28 @@
+{
+  "title": "Flujo para elegir diseño y plan",
+  "feature": "odd/tasks/chooser-flow.md",
+  "brief": "Rediseñar el flujo de /crear (ocasión → diseño → tema → plan) para que siempre sea fácil regresar o cambiar de opinión, que «Ver completa» sea visible y regrese al mismo lugar, que «Elegir» avance en lugar de devolver al selector, y que el cliente vea una invitación de ejemplo con todas las funciones marcando qué plan incluye cada una, para enganchar la venta.",
+  "artboards": [
+    {
+      "file": "01-pasos-con-resumen.html",
+      "title": "Pasos con resumen editable",
+      "tradeoff": "Más cercano a lo actual: cuatro pasos claros y una barra de resumen donde cada elección se cambia con un clic; la vista completa es un panel que se cierra sin perder el lugar. Menos impacto visual de las funciones hasta abrir la vista.",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "file": "02-vista-previa-protagonista.html",
+      "title": "Vista previa protagonista con selector de plan",
+      "tradeoff": "Una sola pantalla: eliges a la izquierda y la invitación completa se actualiza a la derecha; al cambiar de plan se encienden o se bloquean sus secciones. Vende mejor las funciones; exige más ancho y es más denso.",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "file": "03-movil-recorrido-guiado.html",
+      "title": "Móvil: recorrido guiado con funciones señaladas",
+      "tradeoff": "Pensado para el teléfono: una decisión por pantalla, regreso siempre visible y una vista de ejemplo con marcas «Premium»/«Deluxe» que abren la comparación de planes. Más toques para llegar al final.",
+      "width": 420,
+      "height": 860
+    }
+  ]
+}

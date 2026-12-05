@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "chosen": "02-vista-previa-protagonista.html",
+  "handoffs": {
+    "02-vista-previa-protagonista.html": {
+      "status": "in_progress",
+      "queued": false,
+      "sentAt": "2026-12-05T03:35:56.975Z",
+      "startedAt": "2026-12-05T03:36:29.234Z",
+      "implementedAt": null,
+      "note": "Escritorio = 02; móvil = 03 (recorrido guiado). Mapeando el código para implementarlo en /crear."
+    }
+  }
+}
