@@ -129,7 +129,7 @@ const BAPTISM_SCHEMA = {
   },
 };
 
-/** The XV años schema E3a publishes for `xv-arch-01` (S4). */
+/** The XV años schema the seed publishes for `xv-stationery-01`, unchanged from E3a (S4, T3). */
 const XV_ARCH_SCHEMA = {
   $schema: "https://json-schema.org/draft/2020-12/schema",
   type: "object",
@@ -169,7 +169,7 @@ const XV_ARCH_SCHEMA = {
   },
 };
 
-/** The wedding schema E3a publishes for `wedding-arch-01` (S4). */
+/** The wedding schema the seed publishes for `wedding-stationery-01`, unchanged from E3a (S4, T3). */
 const WEDDING_ARCH_SCHEMA = {
   $schema: "https://json-schema.org/draft/2020-12/schema",
   type: "object",

@@ -11,11 +11,10 @@ import {
   BIRTHDAY_LAYOUT_TEMPLATE_SEEDS,
   ELEGANT_ARCH_TEMPLATE_SEEDS,
   ELEGANT_ORNAMENTAL_TEMPLATE_SEEDS,
+  ELEGANT_STATIONERY_TEMPLATE_SEEDS,
   seedCatalog,
-  WEDDING_ARCH_TEMPLATE_SEEDS,
-  WEDDING_ORNAMENTAL_TEMPLATE_SEEDS,
-  XV_ARCH_TEMPLATE_SEEDS,
-  XV_ORNAMENTAL_TEMPLATE_SEEDS,
+  WEDDING_STATIONERY_TEMPLATE_SEEDS,
+  XV_STATIONERY_TEMPLATE_SEEDS,
 } from "../../../prisma/catalog-seed";
 import { requireLocalDatabaseUrl } from "../../../test/database";
 import { listRendererKeys } from "../../catalog/domain/renderers/renderer-registry";
@@ -232,7 +231,7 @@ describe("catalog seed (real PostgreSQL)", () => {
     }
   });
 
-  it("seeds the 24 elegant arch templates in their own categories and occasions (S4)", async () => {
+  it("seeds the eight elegant arch templates baptism keeps in its category (T3; S4)", async () => {
     await seedCatalog(prisma);
 
     const categories = await Promise.all(
@@ -247,13 +246,9 @@ describe("catalog seed (real PostgreSQL)", () => {
       include: { category: true, versions: true },
     });
 
-    assert.equal(templates.length, 24);
+    assert.equal(templates.length, 8);
 
-    for (const [seeds, categoryKey] of [
-      [XV_ARCH_TEMPLATE_SEEDS, "quinceanera"],
-      [WEDDING_ARCH_TEMPLATE_SEEDS, "wedding"],
-      [BAPTISM_ARCH_TEMPLATE_SEEDS, "baptism"],
-    ] as const) {
+    for (const [seeds, categoryKey] of [[BAPTISM_ARCH_TEMPLATE_SEEDS, "baptism"]] as const) {
       assert.equal(seeds.length, 8, categoryKey);
 
       for (const seed of seeds) {
@@ -282,7 +277,7 @@ describe("catalog seed (real PostgreSQL)", () => {
     }
   });
 
-  it("seeds the 24 elegant ornamental templates in their own categories and occasions (S5)", async () => {
+  it("seeds the eight elegant ornamental templates baptism keeps in its category (T3; S5)", async () => {
     await seedCatalog(prisma);
 
     const categories = await Promise.all(
@@ -297,13 +292,9 @@ describe("catalog seed (real PostgreSQL)", () => {
       include: { category: true, versions: true },
     });
 
-    assert.equal(templates.length, 24);
+    assert.equal(templates.length, 8);
 
-    for (const [seeds, categoryKey] of [
-      [XV_ORNAMENTAL_TEMPLATE_SEEDS, "quinceanera"],
-      [WEDDING_ORNAMENTAL_TEMPLATE_SEEDS, "wedding"],
-      [BAPTISM_ORNAMENTAL_TEMPLATE_SEEDS, "baptism"],
-    ] as const) {
+    for (const [seeds, categoryKey] of [[BAPTISM_ORNAMENTAL_TEMPLATE_SEEDS, "baptism"]] as const) {
       assert.equal(seeds.length, 8, categoryKey);
 
       for (const seed of seeds) {
@@ -332,6 +323,50 @@ describe("catalog seed (real PostgreSQL)", () => {
     }
   });
 
+  it("seeds the 16 stationery templates of weddings and XV años (T2; S1)", async () => {
+    await seedCatalog(prisma);
+
+    const categories = await Promise.all(
+      ["quinceanera", "wedding"].map((key) =>
+        prisma.category.findUniqueOrThrow({ where: { key } }),
+      ),
+    );
+    const categoryIdOf = new Map(categories.map((category) => [category.key, category.id]));
+
+    const templates = await prisma.template.findMany({
+      where: { key: { in: ELEGANT_STATIONERY_TEMPLATE_SEEDS.map((seed) => seed.key) } },
+      include: { category: true, versions: true },
+    });
+
+    assert.equal(templates.length, 16);
+
+    for (const [seeds, categoryKey] of [
+      [XV_STATIONERY_TEMPLATE_SEEDS, "quinceanera"],
+      [WEDDING_STATIONERY_TEMPLATE_SEEDS, "wedding"],
+    ] as const) {
+      assert.equal(seeds.length, 8, categoryKey);
+
+      for (const seed of seeds) {
+        const template = templates.find((row) => row.key === seed.key);
+
+        assert.ok(template, seed.key);
+        assert.equal(template.category.key, categoryKey, seed.key);
+        assert.equal(template.category.id, categoryIdOf.get(categoryKey), seed.key);
+        assert.equal(template.name, seed.name, seed.key);
+        assert.match(template.name, /^Papelería en capas · \S/, seed.key);
+        assert.equal(template.description, seed.description, seed.key);
+        assert.equal(template.status, "PUBLISHED", seed.key);
+
+        const versionOne = template.versions.find((version) => version.version === 1);
+        assert.ok(versionOne, seed.key);
+        assert.equal(versionOne.componentKey, seed.componentKey, seed.key);
+        assert.equal(versionOne.status, "PUBLISHED", seed.key);
+        assert.deepEqual(versionOne.schema, seed.schema, seed.key);
+        assert.deepEqual(versionOne.configuration, seed.configuration, seed.key);
+      }
+    }
+  });
+
   it("seeds no version for the removed renderer and no unregistered key (S11)", async () => {
     await seedCatalog(prisma);
 
@@ -341,6 +376,7 @@ describe("catalog seed (real PostgreSQL)", () => {
       ...BAPTISM_TEMPLATE_SEEDS,
       ...ELEGANT_ARCH_TEMPLATE_SEEDS,
       ...ELEGANT_ORNAMENTAL_TEMPLATE_SEEDS,
+      ...ELEGANT_STATIONERY_TEMPLATE_SEEDS,
     ];
     const versions = await prisma.templateVersion.findMany({
       where: { template: { key: { in: seeds.map((seed) => seed.key) } } },

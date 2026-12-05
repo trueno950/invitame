@@ -10,18 +10,15 @@ import { BaptismOrnamentalRenderer } from "../../app/_components/renderers/bapti
 import { BirthdayMapRenderer } from "../../app/_components/renderers/birthday-map-01/birthday-map-renderer.ts";
 import { BirthdayPosterRenderer } from "../../app/_components/renderers/birthday-poster-01/birthday-poster-renderer.ts";
 import { BirthdayStoryRenderer } from "../../app/_components/renderers/birthday-story-01/birthday-story-renderer.ts";
-import { WeddingArchRenderer } from "../../app/_components/renderers/wedding-arch-01/wedding-arch-renderer.ts";
-import { WeddingOrnamentalRenderer } from "../../app/_components/renderers/wedding-ornamental-01/wedding-ornamental-renderer.ts";
 import { WeddingStationeryRenderer } from "../../app/_components/renderers/wedding-stationery-01/wedding-stationery-renderer.ts";
-import { XVArchRenderer } from "../../app/_components/renderers/xv-arch-01/xv-arch-renderer.ts";
-import { XVOrnamentalRenderer } from "../../app/_components/renderers/xv-ornamental-01/xv-ornamental-renderer.ts";
 import { XVStationeryRenderer } from "../../app/_components/renderers/xv-stationery-01/xv-stationery-renderer.ts";
 import { rendererAcceptsProps } from "../public/invitation-render.ts";
 import { parseBabyShowerClassicContent } from "./baby-shower-classic-01.ts";
 import { parseBirthdayMapContent } from "./birthday-map-01.ts";
 import { hiddenFieldsOf } from "./hidden-fields.ts";
 import { RendererPropsError } from "./renderer-props-error.ts";
-import { parseWeddingArchContent, WEDDING_ARCH_COMPONENT_KEY } from "./wedding-arch-01.ts";
+import { parseWeddingContent } from "./wedding-content.ts";
+import { WEDDING_STATIONERY_COMPONENT_KEY } from "./wedding-stationery-01.ts";
 
 /*
  * Omitted sections in the layouts (S3, S4, S8.2, S8.3). The API computes `hiddenFields` from the pinned
@@ -283,104 +280,6 @@ const LAYOUTS: readonly LayoutCase[] = [
     ],
   },
   {
-    key: "xv-arch-01",
-    Renderer: XVArchRenderer,
-    theme: "blush-gold",
-    content: XV,
-    identity: [/Valentina Ramírez/, /15 de agosto de 2026/],
-    groups: [
-      { group: "parents", fields: ["parents"], marker: /Miguel Ramírez Alcántara/ },
-      { group: "honorSponsors", fields: ["honorSponsors"], marker: /Joaquín Esquivel del Valle/ },
-      ...PLACES,
-      { group: "dressCode", fields: ["dressCode"], marker: /Formal · etiqueta/ },
-      {
-        group: "message",
-        fields: ["message"],
-        marker: /Hay días que se esperan toda una vida/,
-        section: "message",
-      },
-      {
-        group: "rsvpContact",
-        fields: ["rsvpContact"],
-        marker: /Adriana Solís · 55 8120 4471/,
-        section: "rsvp",
-      },
-    ],
-  },
-  {
-    key: "xv-ornamental-01",
-    Renderer: XVOrnamentalRenderer,
-    theme: "blush-gold",
-    content: XV,
-    identity: [/Valentina Ramírez/, /15 de agosto de 2026/],
-    groups: [
-      { group: "parents", fields: ["parents"], marker: /Miguel Ramírez Alcántara/ },
-      { group: "honorSponsors", fields: ["honorSponsors"], marker: /Joaquín Esquivel del Valle/ },
-      ...PLACES,
-      { group: "dressCode", fields: ["dressCode"], marker: /Formal · etiqueta/ },
-      {
-        group: "message",
-        fields: ["message"],
-        marker: /Hay días que se esperan toda una vida/,
-        section: "message",
-      },
-      {
-        group: "rsvpContact",
-        fields: ["rsvpContact"],
-        marker: /Adriana Solís · 55 8120 4471/,
-        section: "rsvp",
-      },
-    ],
-  },
-  {
-    key: "wedding-arch-01",
-    Renderer: WeddingArchRenderer,
-    theme: "blush-gold",
-    content: WEDDING,
-    identity: [/Ana Sofía/, /12 de septiembre de 2026/],
-    groups: [
-      ...PLACES,
-      { group: "dressCode", fields: ["dressCode"], marker: /Formal de etiqueta/ },
-      {
-        group: "message",
-        fields: ["message"],
-        marker: /Nos encantaría celebrar contigo/,
-        section: "message",
-      },
-      {
-        group: "rsvpContact",
-        fields: ["rsvpContact"],
-        marker: /Confirma con Ana Sofía/,
-        section: "rsvp",
-      },
-    ],
-  },
-  {
-    key: "wedding-ornamental-01",
-    Renderer: WeddingOrnamentalRenderer,
-    theme: "blush-gold",
-    content: WEDDING,
-    identity: [/Ana Sofía/, /12 de septiembre de 2026/],
-    groups: [
-      ...PLACES,
-      { group: "dressCode", fields: ["dressCode"], marker: /Formal de etiqueta/ },
-      {
-        group: "message",
-        fields: ["message"],
-        marker: /Nos encantaría celebrar contigo/,
-        section: "message",
-      },
-      {
-        group: "rsvpContact",
-        fields: ["rsvpContact"],
-        marker: /Confirma con Ana Sofía/,
-        section: "rsvp",
-      },
-    ],
-  },
-  // The stationery direction of the same line (T2; S1) reads the same content and hides exactly the same
-  // sections: the suite's inserts name the arch layout's own section ids.
-  {
     key: "xv-stationery-01",
     Renderer: XVStationeryRenderer,
     theme: "blush-gold",
@@ -591,7 +490,9 @@ describe("the content reader with a hidden field", () => {
   const { message: _message, ...withoutMessage } = WEDDING;
 
   it("reads a hidden required field as absent instead of refusing the snapshot (S8.3)", () => {
-    const parsed = parseWeddingArchContent(withoutMessage, WEDDING_ARCH_COMPONENT_KEY, ["message"]);
+    const parsed = parseWeddingContent(withoutMessage, WEDDING_STATIONERY_COMPONENT_KEY, [
+      "message",
+    ]);
 
     assert.equal(parsed.message, "");
     assert.equal(parsed.coupleNameOne, "Ana Sofía");
@@ -600,12 +501,12 @@ describe("the content reader with a hidden field", () => {
   it("keeps refusing a missing field the hidden list does not cover (S8.3)", () => {
     assert.deepEqual(
       issuesOf(() =>
-        parseWeddingArchContent(withoutMessage, WEDDING_ARCH_COMPONENT_KEY, ["dressCode"]),
+        parseWeddingContent(withoutMessage, WEDDING_STATIONERY_COMPONENT_KEY, ["dressCode"]),
       ),
       ["content.message must be a non-empty string"],
     );
     assert.deepEqual(
-      issuesOf(() => parseWeddingArchContent(withoutMessage)),
+      issuesOf(() => parseWeddingContent(withoutMessage, WEDDING_STATIONERY_COMPONENT_KEY)),
       ["content.message must be a non-empty string"],
     );
   });
@@ -691,7 +592,7 @@ describe("every layout skips an omitted section", () => {
 
 describe("the props check with hidden fields", () => {
   it("accepts a snapshot whose omitted section is hidden, and refuses it without the list", () => {
-    const layout = LAYOUTS.find((entry) => entry.key === "wedding-arch-01");
+    const layout = LAYOUTS.find((entry) => entry.key === "wedding-stationery-01");
     assert.ok(layout);
     const ceremony = layout.groups.find((group) => group.group === "ceremony");
     assert.ok(ceremony);

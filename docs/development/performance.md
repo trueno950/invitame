@@ -41,7 +41,7 @@ Those numbers were measured, not assumed. The record:
 - Deployment shape: the API built with `tsc` and started from `dist`, the web built with `next build` and served
   by `next start` — production builds of both, on loopback, with no network between them.
 - Data: a disposable database (`invitame_perf_t7`, created for the measurement and dropped afterwards) with the
-  seeded catalog and one `PUBLISHED` invitation on the `xv-arch-01` renderer, slug `perf-t7-invitacion`.
+  seeded catalog and one `PUBLISHED` invitation on the `xv-stationery-01` renderer, slug `perf-t7-invitacion`.
 - Commands: `node scripts/check-performance.mjs --slug perf-t7-invitacion`, six times, in the same warm process.
 
 Observed results of the six runs (p50 / p95 / max, in milliseconds):

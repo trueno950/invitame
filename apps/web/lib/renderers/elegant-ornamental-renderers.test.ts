@@ -7,8 +7,6 @@ import { fileURLToPath } from "node:url";
 import { createElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { BaptismOrnamentalRenderer } from "../../app/_components/renderers/baptism-ornamental-01/baptism-ornamental-renderer.ts";
-import { WeddingOrnamentalRenderer } from "../../app/_components/renderers/wedding-ornamental-01/wedding-ornamental-renderer.ts";
-import { XVOrnamentalRenderer } from "../../app/_components/renderers/xv-ornamental-01/xv-ornamental-renderer.ts";
 import type { InvitationFeatures } from "../invitation-features/invitation-features.ts";
 import {
   ELEGANT_ORNAMENTS,
@@ -19,83 +17,11 @@ import {
 import { THEME_COLOR_ROLES } from "./theme-tokens.ts";
 
 /*
- * The three ornamental layouts of the elegant line (E4b; S5): `xv-ornamental-01`, `wedding-ornamental-01`,
- * and `baptism-ornamental-01`, the second visual direction over the content contracts of «Arco y foto»
- * (S4). Papelería clásica: a centered card with a double rule over textured paper, an original laurel
- * monogram, foil-like hairlines, the name in script, and the photo reduced to a cameo. One shared layout
- * serves the three occasions and all eight themes; each renderer only maps its own content.
+ * The ornamental layout of the elegant line the catalog still publishes (T3; S4): `baptism-ornamental-01`,
+ * the second visual direction over the themed baptism content. The XV años and wedding ornamental layouts were
+ * removed with their templates. Papelería clásica: a centered card with a double rule over textured paper, an
+ * original laurel monogram, foil-like hairlines, the name in script, and the photo reduced to a cameo.
  */
-
-const XV_FULL = {
-  celebrantName: "Valentina Ramírez",
-  date: "2026-08-15",
-  parents: "Miguel Ramírez Alcántara\nAdriana Solís de Ramírez",
-  honorSponsors: "Joaquín Esquivel del Valle\nMariana Robles de Esquivel",
-  chambelanes: "Diego Fuentes\nRodrigo Salas",
-  ceremonyPlace: "Parroquia de San Agustín",
-  ceremonyAddress: "Calle de los Fresnos 132, San Pedro de los Pinos, Ciudad de México",
-  ceremonyTime: "18:00",
-  receptionPlace: "Jardín de los Olivos",
-  receptionAddress: "Camino Real a Santa Fe 41, Santa Fe, Ciudad de México",
-  receptionTime: "20:30",
-  dressCode: "Formal · etiqueta",
-  message: "Hay días que se esperan toda una vida.",
-  rsvpContact: "Adriana Solís · 55 8120 4471",
-  giftRegistry: "Liverpool 50894421",
-  mainPhoto: "https://example.com/valentina.jpg",
-};
-
-const XV_MINIMAL = {
-  celebrantName: "Valentina Ramírez",
-  date: "2026-08-15",
-  parents: "Miguel Ramírez Alcántara\nAdriana Solís de Ramírez",
-  honorSponsors: "Joaquín Esquivel del Valle\nMariana Robles de Esquivel",
-  ceremonyPlace: "Parroquia de San Agustín",
-  ceremonyAddress: "Calle de los Fresnos 132, San Pedro de los Pinos, Ciudad de México",
-  ceremonyTime: "18:00",
-  receptionPlace: "Jardín de los Olivos",
-  receptionAddress: "Camino Real a Santa Fe 41, Santa Fe, Ciudad de México",
-  receptionTime: "20:30",
-  dressCode: "Formal · etiqueta",
-  message: "Hay días que se esperan toda una vida.",
-  rsvpContact: "Adriana Solís · 55 8120 4471",
-};
-
-const WEDDING_FULL = {
-  coupleNameOne: "Ana Sofía",
-  coupleNameTwo: "Daniel",
-  date: "2026-09-12",
-  firstFamilyParents: "Roberto Sánchez y Elena Vargas",
-  secondFamilyParents: "Jorge Medina y Lucía Peña",
-  weddingSponsors: "Andrés Reyes\nCamila Reyes",
-  ceremonyPlace: "Parroquia de Santa Ana",
-  ceremonyAddress: "Av. Juárez 120, Centro, Querétaro",
-  ceremonyTime: "17:00",
-  receptionPlace: "Hacienda San Gabriel",
-  receptionAddress: "Camino a la Hacienda 8, Querétaro",
-  receptionTime: "19:30",
-  dressCode: "Formal",
-  message: "Nos encantaría celebrar contigo.",
-  rsvpContact: "Confirma con Ana Sofía al 55 1234 5678",
-  giftRegistry: "Mesa de regalos · Código 4471 2205",
-  hashtag: "#AnaYDaniel",
-  mainPhoto: "https://example.com/ana-y-daniel.jpg",
-};
-
-const WEDDING_MINIMAL = {
-  coupleNameOne: "Ana Sofía",
-  coupleNameTwo: "Daniel",
-  date: "2026-09-12",
-  ceremonyPlace: "Parroquia de Santa Ana",
-  ceremonyAddress: "Av. Juárez 120, Centro, Querétaro",
-  ceremonyTime: "17:00",
-  receptionPlace: "Hacienda San Gabriel",
-  receptionAddress: "Camino a la Hacienda 8, Querétaro",
-  receptionTime: "19:30",
-  dressCode: "Formal",
-  message: "Nos encantaría celebrar contigo.",
-  rsvpContact: "Confirma con Ana Sofía al 55 1234 5678",
-};
 
 const BAPTISM_FULL = {
   celebrantName: "Emilia",
@@ -150,103 +76,6 @@ interface OrnamentalCase {
 }
 
 const LAYOUTS: readonly OrnamentalCase[] = [
-  {
-    key: "xv-ornamental-01",
-    Renderer: XVOrnamentalRenderer,
-    full: XV_FULL,
-    minimal: XV_MINIMAL,
-    sections: ["hero", "cameo", "family", "ceremony", "reception", "details", "message", "rsvp"],
-    minimalSections: [
-      "hero",
-      "cameo",
-      "family",
-      "ceremony",
-      "reception",
-      "details",
-      "message",
-      "rsvp",
-    ],
-    structure: [
-      /Mis XV años/,
-      /Padres/,
-      /Padrinos de honor/,
-      /Chambelanes/,
-      /Misa/,
-      /Parroquia de San Agustín/,
-      /18:00 h/,
-      /Recepción/,
-      /20:30 h/,
-      /Vestimenta/,
-      /Formal · etiqueta/,
-      /Mesa de regalos/,
-      /Liverpool 50894421/,
-      /Mensaje/,
-      /Confirma tu asistencia/,
-      /15 de agosto de 2026/,
-    ],
-    minimalStructure: [
-      /Mis XV años/,
-      /Padres/,
-      /Padrinos de honor/,
-      /Misa/,
-      /Recepción/,
-      /Vestimenta/,
-      /Confirma tu asistencia/,
-      /15 de agosto de 2026/,
-    ],
-    ariaLabel: "Invitación de XV años de Valentina Ramírez",
-    photoAlt: "Foto de Valentina Ramírez",
-    nameLines: [
-      "Miguel Ramírez Alcántara",
-      "Adriana Solís de Ramírez",
-      "Joaquín Esquivel del Valle",
-      "Mariana Robles de Esquivel",
-      "Diego Fuentes",
-      "Rodrigo Salas",
-    ],
-  },
-  {
-    key: "wedding-ornamental-01",
-    Renderer: WeddingOrnamentalRenderer,
-    full: WEDDING_FULL,
-    minimal: WEDDING_MINIMAL,
-    sections: ["hero", "cameo", "family", "ceremony", "reception", "details", "message", "rsvp"],
-    minimalSections: ["hero", "cameo", "ceremony", "reception", "details", "message", "rsvp"],
-    structure: [
-      /Nuestra boda/,
-      /Ana Sofía/,
-      /Daniel/,
-      /Familia de Ana Sofía/,
-      /Familia de Daniel/,
-      /Padrinos/,
-      /Ceremonia/,
-      /17:00 h/,
-      /Recepción/,
-      /19:30 h/,
-      /Vestimenta/,
-      /Mesa de regalos/,
-      /#AnaYDaniel/,
-      /12 de septiembre de 2026/,
-    ],
-    minimalStructure: [
-      /Nuestra boda/,
-      /Ana Sofía/,
-      /Daniel/,
-      /Ceremonia/,
-      /Recepción/,
-      /Vestimenta/,
-      /Confirma tu asistencia/,
-      /12 de septiembre de 2026/,
-    ],
-    ariaLabel: "Invitación de boda de Ana Sofía y Daniel",
-    photoAlt: "Foto de Ana Sofía y Daniel",
-    nameLines: [
-      "Roberto Sánchez y Elena Vargas",
-      "Jorge Medina y Lucía Peña",
-      "Andrés Reyes",
-      "Camila Reyes",
-    ],
-  },
   {
     key: "baptism-ornamental-01",
     Renderer: BaptismOrnamentalRenderer,
@@ -760,15 +589,6 @@ describe("the ornamental stationery", () => {
       }
     }
   });
-
-  it("names the couple in two names joined by «y»", () => {
-    const html = render(LAYOUTS[1] as OrnamentalCase, ELEGANT_THEMES[0]);
-    const lockup = /<h1[^>]*data-name-lockup[\s\S]*?<\/h1>/.exec(html)?.[0] ?? "";
-
-    assert.match(lockup, /Ana Sofía/);
-    assert.match(lockup, /Daniel/);
-    assert.match(lockup, />y</);
-  });
 });
 
 describe("ornamental layout defects pinned before the browser check", () => {
@@ -839,8 +659,6 @@ describe("gift registry gating in the ornamental layouts (F7; S7)", () => {
   const GATE_ON: InvitationFeatures = { ...GATE_OFF, giftRegistry: true };
   /** The code of each layout's own gift registry value, so the check cannot match the label alone. */
   const GIFT_CODE: Readonly<Record<string, RegExp>> = {
-    "xv-ornamental-01": /50894421/,
-    "wedding-ornamental-01": /4471 2205/,
     "baptism-ornamental-01": /7781 2205/,
   };
 

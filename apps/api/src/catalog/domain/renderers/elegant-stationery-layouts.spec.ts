@@ -1,18 +1,138 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import {
-  WEDDING_ARCH_CONTENT_SCHEMA,
-  XV_ARCH_CONTENT_SCHEMA,
-} from "../../../../prisma/catalog-seed";
+import { WEDDING_CONTENT_SCHEMA, XV_CONTENT_SCHEMA } from "../../../../prisma/catalog-seed";
 import { contentSectionFamilyOf } from "../omittable-section-groups";
 import { ELEGANT_THEMES } from "./elegant-themes";
 import { findRenderer, validateTemplateVersionContract } from "./renderer-registry";
 
-// The third elegant layout, «Papelería en capas» (T2; S1): the same eight themes and the same content contract
-// as the «Arco y foto» sibling of each occasion, published for weddings and XV años. Every layout takes exactly
-// `{ componentKey, theme }`. Expected messages are literals on purpose. There is no separate stationery schema
-// on purpose: the content fields are imported, so the layouts of an occasion cannot drift apart.
+// «Papelería en capas» (T2; S1), and since T3 (S4) the only elegant layout the catalog publishes for weddings
+// and XV años. It takes exactly `{ componentKey, theme }` over the shared eight-theme allow-list, and it reads
+// each occasion's content schema unchanged, so the versions the seed publishes are the ones the removed
+// «Arco y foto» and «Ornamental» layouts used and no invitation content migrates. Expected messages are
+// literals on purpose.
+
+const TIME_PATTERN = "^([01]\\d|2[0-3]):[0-5]\\d$";
+const ONE_NAME_PER_LINE = "Un nombre por línea.";
+
+/** One declared field and the bounds, format, and note the schema must declare for it. */
+type Limits = Record<string, unknown>;
+
+const XV_LIMITS: Readonly<Record<string, Limits>> = {
+  celebrantName: { minLength: 1, maxLength: 80 },
+  date: { format: "date" },
+  parents: { minLength: 1, maxLength: 400, description: ONE_NAME_PER_LINE },
+  honorSponsors: { minLength: 1, maxLength: 400, description: ONE_NAME_PER_LINE },
+  ceremonyPlace: { minLength: 1, maxLength: 120 },
+  ceremonyAddress: { minLength: 1, maxLength: 200 },
+  ceremonyTime: { pattern: TIME_PATTERN },
+  receptionPlace: { minLength: 1, maxLength: 120 },
+  receptionAddress: { minLength: 1, maxLength: 200 },
+  receptionTime: { pattern: TIME_PATTERN },
+  dressCode: { minLength: 1, maxLength: 120 },
+  message: { minLength: 1, maxLength: 500 },
+  rsvpContact: { minLength: 1, maxLength: 120 },
+  chambelanes: { maxLength: 400, description: ONE_NAME_PER_LINE },
+  giftRegistry: { maxLength: 200 },
+  mainPhoto: { format: "uri" },
+};
+
+const WEDDING_LIMITS: Readonly<Record<string, Limits>> = {
+  coupleNameOne: { minLength: 1, maxLength: 80 },
+  coupleNameTwo: { minLength: 1, maxLength: 80 },
+  date: { format: "date" },
+  ceremonyPlace: { minLength: 1, maxLength: 120 },
+  ceremonyAddress: { minLength: 1, maxLength: 200 },
+  ceremonyTime: { pattern: TIME_PATTERN },
+  receptionPlace: { minLength: 1, maxLength: 120 },
+  receptionAddress: { minLength: 1, maxLength: 200 },
+  receptionTime: { pattern: TIME_PATTERN },
+  dressCode: { minLength: 1, maxLength: 120 },
+  message: { minLength: 1, maxLength: 500 },
+  rsvpContact: { minLength: 1, maxLength: 120 },
+  firstFamilyParents: { maxLength: 400, description: ONE_NAME_PER_LINE },
+  secondFamilyParents: { maxLength: 400, description: ONE_NAME_PER_LINE },
+  weddingSponsors: { maxLength: 400, description: ONE_NAME_PER_LINE },
+  giftRegistry: { maxLength: 200 },
+  mainPhoto: { format: "uri" },
+  hashtag: { maxLength: 60 },
+};
+
+/** One stationery layout under test: its key, the seeded schema, and the fields the refusals probe. */
+interface Family {
+  readonly componentKey: string;
+  readonly family: "xv" | "wedding";
+  readonly schema: Record<string, unknown>;
+  readonly limits: Readonly<Record<string, Limits>>;
+  readonly required: readonly string[];
+  /** A required field of the seeded schema, used for the missing-field refusal. */
+  readonly requiredField: string;
+  /** An optional field of the seeded schema, used for the optional-in-required refusal. */
+  readonly optionalField: string;
+  /** The declared type of `optionalField`. */
+  readonly optionalType: string;
+  /** A bounded string field of the seeded schema, used for the wrong-type refusal. */
+  readonly mistypedField: string;
+}
+
+const XV_STATIONERY: Family = {
+  componentKey: "xv-stationery-01",
+  family: "xv",
+  schema: XV_CONTENT_SCHEMA,
+  limits: XV_LIMITS,
+  required: [
+    "celebrantName",
+    "date",
+    "parents",
+    "honorSponsors",
+    "ceremonyPlace",
+    "ceremonyAddress",
+    "ceremonyTime",
+    "receptionPlace",
+    "receptionAddress",
+    "receptionTime",
+    "dressCode",
+    "message",
+    "rsvpContact",
+  ],
+  requiredField: "honorSponsors",
+  optionalField: "chambelanes",
+  optionalType: "string",
+  mistypedField: "dressCode",
+};
+
+const WEDDING_STATIONERY: Family = {
+  componentKey: "wedding-stationery-01",
+  family: "wedding",
+  schema: WEDDING_CONTENT_SCHEMA,
+  limits: WEDDING_LIMITS,
+  required: [
+    "coupleNameOne",
+    "coupleNameTwo",
+    "date",
+    "ceremonyPlace",
+    "ceremonyAddress",
+    "ceremonyTime",
+    "receptionPlace",
+    "receptionAddress",
+    "receptionTime",
+    "dressCode",
+    "message",
+    "rsvpContact",
+  ],
+  requiredField: "coupleNameOne",
+  optionalField: "hashtag",
+  optionalType: "string",
+  mistypedField: "ceremonyTime",
+};
+
+const FAMILIES = [XV_STATIONERY, WEDDING_STATIONERY] as const;
+
+/** The omittable section each fixture field belongs to, for the snapshot that drops its property (S8.4). */
+const GROUP_OF_FIELD: Readonly<Record<string, string | undefined>> = {
+  honorSponsors: "honorSponsors",
+  ceremonyPlace: "ceremony",
+};
 
 /** The mutable `properties` and `required` of a fixture, for tests that edit them. */
 type MutableSchema = {
@@ -20,42 +140,6 @@ type MutableSchema = {
   required: string[];
   additionalProperties?: unknown;
 };
-
-/** One stationery layout under test: its key, the arch sibling it must agree with, and the seeded schema. */
-interface Family {
-  readonly componentKey: string;
-  readonly siblingKey: string;
-  readonly family: "xv" | "wedding";
-  readonly schema: Record<string, unknown>;
-  /** A required field of the seeded schema, used for the missing-field refusal. */
-  readonly requiredField: string;
-  /** An optional field of the seeded schema, used for the optional-in-required refusal. */
-  readonly optionalField: string;
-  /** A bounded string field of the seeded schema, used for the wrong-type refusal. */
-  readonly mistypedField: string;
-}
-
-const XV_STATIONERY: Family = {
-  componentKey: "xv-stationery-01",
-  siblingKey: "xv-arch-01",
-  family: "xv",
-  schema: XV_ARCH_CONTENT_SCHEMA,
-  requiredField: "honorSponsors",
-  optionalField: "chambelanes",
-  mistypedField: "dressCode",
-};
-
-const WEDDING_STATIONERY: Family = {
-  componentKey: "wedding-stationery-01",
-  siblingKey: "wedding-arch-01",
-  family: "wedding",
-  schema: WEDDING_ARCH_CONTENT_SCHEMA,
-  requiredField: "coupleNameOne",
-  optionalField: "hashtag",
-  mistypedField: "ceremonyTime",
-};
-
-const FAMILIES = [XV_STATIONERY, WEDDING_STATIONERY] as const;
 
 function validate(family: Family, overrides: { schema?: unknown; configuration?: unknown } = {}) {
   return validateTemplateVersionContract({
@@ -79,54 +163,22 @@ function themeIssue(): string {
   return `configuration.theme must be one of: ${ELEGANT_THEMES.join(", ")}`;
 }
 
-/** Every schema a test feeds to both the stationery renderer and its arch sibling. */
-function schemaVariants(family: Family): (readonly [string, unknown])[] {
-  const requiredMissing = editable(family.schema);
-  requiredMissing.required = requiredMissing.required.filter(
-    (name) => name !== family.requiredField,
+/** The bounds, format, and note a property declares, ignoring the other JSON Schema keywords. */
+const BOUND_KEYS = ["minLength", "maxLength", "pattern", "format", "description"] as const;
+
+function boundsOf(definition: Record<string, unknown>): Limits {
+  return Object.fromEntries(
+    BOUND_KEYS.filter((key) => key in definition).map((key) => [key, definition[key]]),
   );
-
-  const optionalListed = editable(family.schema);
-  optionalListed.required = [...optionalListed.required, family.optionalField];
-
-  const propertyRemoved = editable(family.schema);
-  delete propertyRemoved.properties[family.requiredField];
-
-  const optionalPropertyRemoved = editable(family.schema);
-  delete optionalPropertyRemoved.properties[family.optionalField];
-
-  const mistyped = editable(family.schema);
-  (mistyped.properties[family.mistypedField] as Record<string, unknown>).type = "integer";
-
-  const sharedMistyped = editable(family.schema);
-  (sharedMistyped.properties.rsvpContact as Record<string, unknown>).type = "integer";
-
-  const openObject = editable(family.schema);
-  openObject.additionalProperties = true;
-
-  return [
-    ["seeded schema", family.schema],
-    ["required field removed", requiredMissing],
-    ["optional field listed as required", optionalListed],
-    ["declared property removed", propertyRemoved],
-    ["optional property removed", optionalPropertyRemoved],
-    ["declared field mistyped", mistyped],
-    ["shared field mistyped", sharedMistyped],
-    ["additionalProperties true", openObject],
-    ["not a JSON object", "schema"],
-  ];
 }
 
 for (const family of FAMILIES) {
   describe(family.componentKey, () => {
-    it("is registered with no required feature key next to its arch sibling", () => {
+    it("is registered with no required feature key", () => {
       const renderer = findRenderer(family.componentKey);
-      const sibling = findRenderer(family.siblingKey);
 
       assert.equal(renderer?.componentKey, family.componentKey);
       assert.deepEqual(renderer?.requiredFeatureKeys, []);
-      assert.ok(sibling, `${family.siblingKey} must stay registered`);
-      assert.notEqual(renderer, sibling, "the stationery layout is its own renderer");
     });
 
     it("publishes the omittable sections of its own occasion", () => {
@@ -210,7 +262,7 @@ for (const family of FAMILIES) {
     });
 
     it("refuses a componentKey that differs from the version's", () => {
-      for (const value of ["other", family.siblingKey, 1, null, undefined]) {
+      for (const value of ["other", "baptism-arch-01", 1, null, undefined]) {
         assert.deepEqual(
           issuesOf(
             validate(family, {
@@ -223,34 +275,95 @@ for (const family of FAMILIES) {
       }
     });
 
-    it("accepts and refuses exactly the content schema of its arch sibling", () => {
-      const renderer = findRenderer(family.componentKey);
-      const sibling = findRenderer(family.siblingKey);
+    it("declares the agreed fields in properties and required", () => {
+      const schema = family.schema as MutableSchema;
 
-      assert.ok(renderer && sibling, "both renderers must be registered");
-
-      for (const [label, schema] of schemaVariants(family)) {
-        assert.deepEqual(
-          renderer.validateSchema(schema),
-          sibling.validateSchema(schema),
-          `${family.componentKey} vs ${family.siblingKey}: ${label}`,
-        );
-      }
-
-      assert.deepEqual(renderer.validateSchema(family.schema), [], "the seeded schema is accepted");
+      assert.deepEqual(schema.required, [...family.required]);
+      assert.deepEqual(
+        Object.keys(schema.properties).sort(),
+        [...Object.keys(family.limits), "omittedSections"].sort(),
+        "declared properties",
+      );
     });
 
-    it("refuses the content schema of another occasion", () => {
-      for (const other of FAMILIES) {
-        if (other.componentKey === family.componentKey) {
-          continue;
-        }
+    it("declares the agreed bounds and notes for every field", () => {
+      const properties = (family.schema as MutableSchema).properties as Record<
+        string,
+        Record<string, unknown>
+      >;
 
-        assert.ok(
-          issuesOf(validate(family, { schema: other.schema })).length > 0,
-          `${family.componentKey} must refuse the ${other.componentKey} schema`,
-        );
+      for (const [name, limits] of Object.entries(family.limits)) {
+        assert.deepEqual(boundsOf(properties[name] ?? {}), limits, name);
       }
+    });
+
+    it("refuses a required field made optional", () => {
+      const schema = editable(family.schema);
+      schema.required = schema.required.filter((name) => name !== family.requiredField);
+
+      assert.deepEqual(issuesOf(validate(family, { schema })), [
+        `schema.required must include ${JSON.stringify(family.requiredField)}`,
+      ]);
+    });
+
+    it("refuses an optional field declared as required", () => {
+      const schema = editable(family.schema);
+      schema.required = [...schema.required, family.optionalField];
+
+      assert.deepEqual(issuesOf(validate(family, { schema })), [
+        `schema.required must not include ${JSON.stringify(family.optionalField)}`,
+      ]);
+    });
+
+    it("refuses a declared field missing from properties", () => {
+      const requiredMissing = editable(family.schema);
+      delete requiredMissing.properties[family.requiredField];
+      assert.deepEqual(issuesOf(validate(family, { schema: requiredMissing })), [
+        `schema.properties.${family.requiredField} is required by the renderer and is missing`,
+        `schema.required lists ${JSON.stringify(family.requiredField)}, which is not declared in schema.properties`,
+        // A field an omittable section covers is also named by that section (S8.1, S8.4).
+        ...(GROUP_OF_FIELD[family.requiredField] !== undefined
+          ? [
+              `schema["x-omittable"] group ${JSON.stringify(GROUP_OF_FIELD[family.requiredField])} names ${JSON.stringify(family.requiredField)}, which the schema does not declare in properties`,
+            ]
+          : []),
+      ]);
+
+      const optionalMissing = editable(family.schema);
+      delete optionalMissing.properties[family.optionalField];
+      assert.deepEqual(issuesOf(validate(family, { schema: optionalMissing })), [
+        `schema.properties.${family.optionalField} is declared by the renderer and is missing`,
+      ]);
+    });
+
+    it("declares the optional field with its exact type and no minimum length", () => {
+      const properties = (family.schema as MutableSchema).properties as Record<
+        string,
+        Record<string, unknown>
+      >;
+      const definition = properties[family.optionalField] ?? {};
+
+      assert.equal(definition.type, family.optionalType);
+      assert.equal("minLength" in definition, false, "an empty optional value stays valid");
+    });
+
+    it("refuses a declared field with the wrong type", () => {
+      const schema = editable(family.schema);
+      (schema.properties[family.mistypedField] as Record<string, unknown>).type = "integer";
+
+      assert.deepEqual(issuesOf(validate(family, { schema })), [
+        `schema.properties.${family.mistypedField}.type must be "string"`,
+      ]);
+    });
+
+    it("refuses the content schema of the other occasion", () => {
+      const other = FAMILIES.find((entry) => entry.componentKey !== family.componentKey);
+
+      assert.ok(other, "the other occasion");
+      assert.ok(
+        issuesOf(validate(family, { schema: other.schema })).length > 0,
+        `${family.componentKey} must refuse the ${other.componentKey} schema`,
+      );
     });
   });
 }

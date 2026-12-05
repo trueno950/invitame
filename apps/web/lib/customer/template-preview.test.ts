@@ -309,13 +309,11 @@ const BABY_SHOWER_SEEDED: CreatorTemplate[] = BABY_SHOWER_THEMES.map((theme) =>
 const QUINCEANERA_CATEGORY = { key: "quinceanera", name: "XV años" };
 const WEDDING_CATEGORY = { key: "wedding", name: "Boda" };
 
-/** The elegant layouts of one occasion: «Arco y foto» or «Ornamental» (E3c, E4b; S4, S5). */
+/** The elegant layouts of one occasion: «Papelería en capas» for weddings and XV años, two arch-era ones for baptism (T3; S4). */
 type ElegantKey =
-  | "xv-arch-01"
-  | "wedding-arch-01"
+  | "xv-stationery-01"
+  | "wedding-stationery-01"
   | "baptism-arch-01"
-  | "xv-ornamental-01"
-  | "wedding-ornamental-01"
   | "baptism-ornamental-01";
 
 /** One elegant layout's eight seeded templates, named `<dirección> · <tema>` as the seed names them. */
@@ -333,16 +331,21 @@ function elegantSeed(
   );
 }
 
-/** The six elegant layouts: two visual directions for each of the three formal occasions. */
+/**
+ * The four elegant layouts the catalog publishes (T3; S4): «Papelería en capas» for weddings and XV años, and
+ * the two directions baptism keeps next to its themed layout.
+ */
 const ELEGANT_LAYOUTS: ReadonlyArray<{
   componentKey: ElegantKey;
   title: string;
   category: { key: string; name: string };
 }> = [
-  { componentKey: "xv-arch-01", title: "Arco y foto", category: QUINCEANERA_CATEGORY },
-  { componentKey: "xv-ornamental-01", title: "Ornamental", category: QUINCEANERA_CATEGORY },
-  { componentKey: "wedding-arch-01", title: "Arco y foto", category: WEDDING_CATEGORY },
-  { componentKey: "wedding-ornamental-01", title: "Ornamental", category: WEDDING_CATEGORY },
+  { componentKey: "xv-stationery-01", title: "Papelería en capas", category: QUINCEANERA_CATEGORY },
+  {
+    componentKey: "wedding-stationery-01",
+    title: "Papelería en capas",
+    category: WEDDING_CATEGORY,
+  },
   { componentKey: "baptism-arch-01", title: "Arco y foto", category: BAPTISM_CATEGORY },
   { componentKey: "baptism-ornamental-01", title: "Ornamental", category: BAPTISM_CATEGORY },
 ];
@@ -385,37 +388,31 @@ describe("elegant occasion cards", () => {
     }
   });
 
-  it("offers both elegant directions of an occasion as two designs", () => {
-    const pairs = [
-      [ELEGANT_LAYOUTS[0], ELEGANT_LAYOUTS[1]],
-      [ELEGANT_LAYOUTS[2], ELEGANT_LAYOUTS[3]],
-    ] as const;
+  it("offers the two directions baptism keeps as two designs", () => {
+    const first = ELEGANT_LAYOUTS[2];
+    const second = ELEGANT_LAYOUTS[3];
 
-    for (const pair of pairs) {
-      const [first, second] = pair;
+    assert.ok(first !== undefined && second !== undefined, "a pair of the same occasion");
+    const cards = templateChoiceCards(
+      [
+        ...elegantSeed(first.componentKey, first.title, first.category),
+        ...elegantSeed(second.componentKey, second.title, second.category),
+      ],
+      ORIGIN,
+    );
 
-      assert.ok(first !== undefined && second !== undefined, "a pair of the same occasion");
-      const cards = templateChoiceCards(
-        [
-          ...elegantSeed(first.componentKey, first.title, first.category),
-          ...elegantSeed(second.componentKey, second.title, second.category),
-        ],
-        ORIGIN,
-      );
-
-      assert.deepEqual(
-        cards.map((card) => [
-          card.kind,
-          card.kind === "layout" ? card.componentKey : "",
-          card.kind === "layout" ? card.title : "",
-          card.category.key,
-        ]),
-        [
-          ["layout", first.componentKey, first.title, first.category.key],
-          ["layout", second.componentKey, second.title, second.category.key],
-        ],
-      );
-    }
+    assert.deepEqual(
+      cards.map((card) => [
+        card.kind,
+        card.kind === "layout" ? card.componentKey : "",
+        card.kind === "layout" ? card.title : "",
+        card.category.key,
+      ]),
+      [
+        ["layout", first.componentKey, first.title, first.category.key],
+        ["layout", second.componentKey, second.title, second.category.key],
+      ],
+    );
   });
 
   it("shows three baptism designs: the themed Clásica and both elegant directions", () => {

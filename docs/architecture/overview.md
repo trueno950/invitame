@@ -1798,16 +1798,14 @@ application owns a registry similar in concept to:
 "birthday-story-01" → BirthdayStoryRenderer
 "baby-shower-classic-01" → BabyShowerClassicRenderer
 "baptism-classic-01" → BaptismClassicRenderer
-"xv-arch-01" → XvArchRenderer
-"wedding-arch-01" → WeddingArchRenderer
 "baptism-arch-01" → BaptismArchRenderer
-"xv-ornamental-01" → XvOrnamentalRenderer
-"wedding-ornamental-01" → WeddingOrnamentalRenderer
 "baptism-ornamental-01" → BaptismOrnamentalRenderer
+"xv-stationery-01" → XVStationeryRenderer
+"wedding-stationery-01" → WeddingStationeryRenderer
 ```
 
 Current: the API registry (`apps/api/src/catalog/domain/renderers/`) owns the allow-list and each renderer's
-contract, and validates a version when it is created and when it is published. These eleven keys are the whole
+contract, and validates a version when it is created and when it is published. These nine keys are the whole
 current list. The three birthday layouts (`birthday-map-01`, `birthday-poster-01`, `birthday-story-01`) each take
 exactly `{ componentKey, theme }`, where `theme` comes from the shared allow-list in `birthday-themes.ts` and the
 content schema is the shared eight birthday fields, all of them required. The baby shower layout
@@ -1815,27 +1813,23 @@ content schema is the shared eight birthday fields, all of them required. The ba
 with their own theme allow-lists (`baby-shower-themes.ts`, `baptism-themes.ts`); their content schemas declare
 required fields plus optional ones (`babyName`, `genderReveal`, `giftRegistry`, and `mainPhoto` for a baby shower;
 `mainPhoto` and `giftRegistry` for a baptism), which a renderer declares in its field list so the schema must
-keep them out of `required`. The elegant «Arco y foto» line (`odd/tasks/elegant-line.md`, S4) adds one visual
-layout per occasion with its own content schema and the shared eight-theme allow-list in `elegant-themes.ts`:
-`xv-arch-01` for `quinceanera` (celebrant, parents, honor sponsors, the ceremony and reception blocks, dress code,
-message, and RSVP required; chambelanes, gift registry, and main photo optional), `wedding-arch-01` for `wedding`
-(the two names, the ceremony and reception blocks, dress code, message, and RSVP required; both families, wedding
-sponsors, gift registry, main photo, and hashtag optional), and `baptism-arch-01` for `baptism`, the formal
-baptism that reuses the themed baptism content fields exactly so no published invitation has to migrate. The
-second elegant layout, «Ornamental — papelería clásica» (`odd/tasks/elegant-line.md`, S5), adds
-`xv-ornamental-01`, `wedding-ornamental-01`, and `baptism-ornamental-01` in the same three categories with the
-same eight themes; each ornamental renderer imports its occasion's arch field list
-(`XV_ARCH_CONTENT_FIELDS`, `WEDDING_ARCH_CONTENT_FIELDS`, and the themed baptism `BAPTISM_CONTENT_FIELDS`), so
-the two elegant layouts of an occasion share one content contract and one creator form. Each of the six takes
-exactly `{ componentKey, theme }` and requires no catalog feature. The earlier single design,
-`birthday-adventure-01` (its own `layout`, `palette`, `typography`, and `sectionOrder`), was deleted together with
-its seed template, files, and tests when the themed layouts replaced it (S11).
+keep them out of `required`. The elegant line (`odd/tasks/elegant-line.md` S4, S5;
+`odd/tasks/elegant-stationery.md` S1, S4) uses the shared eight-theme allow-list in `elegant-themes.ts`:
+`xv-stationery-01` and `wedding-stationery-01` are «Papelería en capas», the invitation as a suite of paper, and
+the only elegant layout the catalog offers for `quinceanera` and `wedding`; `baptism-arch-01`, the formal baptism
+that reuses the themed baptism content fields exactly, and `baptism-ornamental-01` are the two directions baptism
+keeps next to «Clásica». The wedding and XV años content contracts are the occasions' own
+(`wedding-content.ts` and `xv-content.ts` hold the field lists the stationery renderers declare; the seed publishes
+`WEDDING_CONTENT_SCHEMA` and `XV_CONTENT_SCHEMA` with the omittable sections of their line), so removing the
+wedding and XV años templates of «Arco y foto» and «Ornamental» (owner decision, not in production) changed no
+version schema and needed no data migration: an invitation drafted with those keys simply stops rendering, and the
+public chooser drops a version whose key the registry no longer knows. Each of the five elegant keys takes exactly
+`{ componentKey, theme }` and requires no catalog feature. The earlier single design, `birthday-adventure-01` (its
+own `layout`, `palette`, `typography`, and `sectionOrder`), was deleted together with its seed template, files, and
+tests when the themed layouts replaced it (S11).
 The web map (`apps/web/lib/renderers/registry.ts`) resolves an allow-listed key to a reviewed component with no
-dynamic import, and `registry-sync.test.ts` fails when the two key lists differ, so the three elegant keys also
-need their reviewed web components and theme tokens before a published template can render.
-
-Not yet shipped on this branch: the web components, theme tokens, ornaments, parsers, event facts, and creator
-form fields of the elegant arch and ornamental layouts. The API half above is current.
+dynamic import, and `registry-sync.test.ts` fails when the two key lists differ, so the elegant keys also need
+their reviewed web components and theme tokens before a published template can render.
 
 The registry is an explicit allow-list compiled into the application. The database stores the selected key plus
 validated schema/configuration data. A missing or unknown key is an operational error, not permission to evaluate

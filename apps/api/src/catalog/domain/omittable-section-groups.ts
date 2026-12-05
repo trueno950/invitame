@@ -92,11 +92,7 @@ const SECTION_FAMILY_BY_COMPONENT_KEY: Readonly<Record<string, ContentSectionFam
   "baptism-classic-01": "baptism",
   "baptism-arch-01": "baptism",
   "baptism-ornamental-01": "baptism",
-  "xv-arch-01": "xv",
-  "xv-ornamental-01": "xv",
   "xv-stationery-01": "xv",
-  "wedding-arch-01": "wedding",
-  "wedding-ornamental-01": "wedding",
   "wedding-stationery-01": "wedding",
 };
 

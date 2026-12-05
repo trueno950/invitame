@@ -80,19 +80,13 @@ const OCCASIONS: OccasionChoice[] = [
     name: "XV años",
     designs: [
       {
-        componentKey: "xv-arch-01",
-        title: "Arco",
+        componentKey: "xv-stationery-01",
+        title: "Papelería en capas",
         description: null,
         styles: [
-          style("xv-arch-rosa", "Rosa empolvado", "rosa"),
-          style("xv-arch-marfil", "Marfil", "marfil"),
+          style("xv-stationery-rosa", "Rosa empolvado", "rosa"),
+          style("xv-stationery-marfil", "Marfil", "marfil"),
         ],
-      },
-      {
-        componentKey: "xv-ornamental-01",
-        title: "Ornamental",
-        description: null,
-        styles: [style("xv-ornamental-rosa", "Rosa empolvado", "rosa")],
       },
     ],
   },
@@ -107,8 +101,8 @@ describe("the sections of the chooser (S6, S7)", () => {
     const state = resolve({
       [STEP_PARAM]: "3",
       [OCCASION_PARAM]: "quinceanera",
-      [DESIGN_PARAM]: "xv-arch-01",
-      [THEME_PARAM]: "xv-arch-marfil",
+      [DESIGN_PARAM]: "xv-stationery-01",
+      [THEME_PARAM]: "xv-stationery-marfil",
       [PACKAGE_PARAM]: "pkg-basic",
     });
     const sections = chooserSections(state);
@@ -124,7 +118,7 @@ describe("the sections of the chooser (S6, S7)", () => {
     // A closed section states the value the visitor already chose…
     assert.deepEqual(
       sections.map((section) => section.value),
-      ["XV años", "Arco", "Marfil", "Basic"],
+      ["XV años", "Papelería en capas", "Marfil", "Basic"],
     );
     // …and its «Cambiar» goes to that step with the whole selection kept.
     assert.deepEqual(
@@ -152,26 +146,26 @@ describe("the example the center column shows (S6)", () => {
   it("shows the chosen theme", () => {
     const state = resolve({
       [OCCASION_PARAM]: "quinceanera",
-      [DESIGN_PARAM]: "xv-arch-01",
-      [THEME_PARAM]: "xv-arch-marfil",
+      [DESIGN_PARAM]: "xv-stationery-01",
+      [THEME_PARAM]: "xv-stationery-marfil",
     });
 
-    assert.equal(previewChoice(state)?.design.componentKey, "xv-arch-01");
-    assert.equal(previewChoice(state)?.style.versionId, "xv-arch-marfil");
+    assert.equal(previewChoice(state)?.design.componentKey, "xv-stationery-01");
+    assert.equal(previewChoice(state)?.style.versionId, "xv-stationery-marfil");
   });
 
   it("falls back to the first theme of the chosen design before a theme is chosen", () => {
-    const state = resolve({ [OCCASION_PARAM]: "quinceanera", [DESIGN_PARAM]: "xv-ornamental-01" });
+    const state = resolve({ [OCCASION_PARAM]: "quinceanera", [DESIGN_PARAM]: "xv-stationery-01" });
 
-    assert.equal(previewChoice(state)?.design.componentKey, "xv-ornamental-01");
-    assert.equal(previewChoice(state)?.style.versionId, "xv-ornamental-rosa");
+    assert.equal(previewChoice(state)?.design.componentKey, "xv-stationery-01");
+    assert.equal(previewChoice(state)?.style.versionId, "xv-stationery-rosa");
   });
 
   it("falls back to the occasion's first design, so the example is never empty", () => {
     const state = resolve({ [OCCASION_PARAM]: "quinceanera" });
 
-    assert.equal(previewChoice(state)?.design.componentKey, "xv-arch-01");
-    assert.equal(previewChoice(state)?.style.versionId, "xv-arch-rosa");
+    assert.equal(previewChoice(state)?.design.componentKey, "xv-stationery-01");
+    assert.equal(previewChoice(state)?.style.versionId, "xv-stationery-rosa");
   });
 
   it("answers nothing only when there is no occasion at all", () => {
@@ -325,20 +319,20 @@ describe("the choices the phone summary states (M2)", () => {
     resolve({
       [STEP_PARAM]: step,
       [OCCASION_PARAM]: "quinceanera",
-      [DESIGN_PARAM]: "xv-arch-01",
-      [THEME_PARAM]: "xv-arch-marfil",
+      [DESIGN_PARAM]: "xv-stationery-01",
+      [THEME_PARAM]: "xv-stationery-marfil",
       ...extra,
     });
 
   it("states the chosen values in the flow's order instead of the step count", () => {
-    assert.deepEqual(summaryValues(quinceanera("3")), ["XV años", "Arco", "Marfil"]);
+    assert.deepEqual(summaryValues(quinceanera("3")), ["XV años", "Papelería en capas", "Marfil"]);
   });
 
   it("leaves out what is not chosen yet", () => {
     // The catalog's first occasion is the flow's default, so step 1 states it; a design is a choice, so until one is
     // made the line stops at the occasion.
     assert.deepEqual(summaryValues(resolve({ [STEP_PARAM]: "1" })), ["XV años"]);
-    assert.deepEqual(summaryValues(quinceanera("2")), ["XV años", "Arco"]);
+    assert.deepEqual(summaryValues(quinceanera("2")), ["XV años", "Papelería en capas"]);
     // A catalog with no occasion at all states nothing.
     assert.deepEqual(summaryValues(resolveChooserStep([], PACKAGES, {})), []);
   });
@@ -346,7 +340,7 @@ describe("the choices the phone summary states (M2)", () => {
   it("states the plan once the flow is on it", () => {
     assert.deepEqual(summaryValues(quinceanera("4", { [PACKAGE_PARAM]: "pkg-basic" })), [
       "XV años",
-      "Arco",
+      "Papelería en capas",
       "Marfil",
       "Basic",
     ]);

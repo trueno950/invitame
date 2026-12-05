@@ -143,8 +143,8 @@ describe("the card of the opening animation (F10; L14.2)", () => {
 
 describe("the theme of the opening animation (F10; L14.2)", () => {
   it("reads the colors of the invitation's own theme, so the envelope is the design's", () => {
-    const theme = openingAnimationTheme("xv-arch-01", {
-      componentKey: "xv-arch-01",
+    const theme = openingAnimationTheme("xv-stationery-01", {
+      componentKey: "xv-stationery-01",
       theme: "ivory-black",
     });
 
@@ -156,10 +156,13 @@ describe("the theme of the opening animation (F10; L14.2)", () => {
   it("answers nothing for a layout or a theme this deployment does not know, so no overlay is drawn", () => {
     assert.equal(openingAnimationTheme("birthday-unknown-01", { theme: "ivory-black" }), undefined);
     assert.equal(
-      openingAnimationTheme("xv-arch-01", { componentKey: "xv-arch-01", theme: "unknown" }),
+      openingAnimationTheme("xv-stationery-01", {
+        componentKey: "xv-stationery-01",
+        theme: "unknown",
+      }),
       undefined,
     );
-    assert.equal(openingAnimationTheme("xv-arch-01", null), undefined);
-    assert.equal(openingAnimationTheme("xv-arch-01", { theme: 7 }), undefined);
+    assert.equal(openingAnimationTheme("xv-stationery-01", null), undefined);
+    assert.equal(openingAnimationTheme("xv-stationery-01", { theme: 7 }), undefined);
   });
 });

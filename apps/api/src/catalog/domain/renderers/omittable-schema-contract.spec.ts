@@ -222,7 +222,7 @@ describe("an essential field of the line (S3)", () => {
       },
     };
 
-    assert.deepEqual(issuesOf(validate(schema, "wedding-arch-01", "blush-gold")), [
+    assert.deepEqual(issuesOf(validate(schema, "wedding-stationery-01", "blush-gold")), [
       'schema["x-omittable"] group "names" names "coupleNameOne", which is essential and cannot be omitted',
     ]);
   });

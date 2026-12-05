@@ -3,47 +3,37 @@ import { describe, it } from "node:test";
 
 import { ELEGANT_THEMES } from "./elegant-themes.ts";
 import { RendererPropsError } from "./renderer-props-error.ts";
-import {
-  parseWeddingArchConfiguration,
-  parseWeddingArchContent,
-  WEDDING_ARCH_COMPONENT_KEY,
-} from "./wedding-arch-01.ts";
+import { parseWeddingContent } from "./wedding-content.ts";
 import {
   parseWeddingStationeryConfiguration,
   parseWeddingStationeryContent,
   WEDDING_STATIONERY_COMPONENT_KEY,
 } from "./wedding-stationery-01.ts";
-import {
-  parseXVArchConfiguration,
-  parseXVArchContent,
-  XV_ARCH_COMPONENT_KEY,
-} from "./xv-arch-01.ts";
+import { parseXVContent } from "./xv-content.ts";
 import {
   parseXVStationeryConfiguration,
   parseXVStationeryContent,
   XV_STATIONERY_COMPONENT_KEY,
 } from "./xv-stationery-01.ts";
 
-// The two stationery layouts of the elegant line (T2; S1). «Papelería en capas» is a third visual direction
-// over the content contracts the owner already approved for «Arco y foto» (S4): the stationery renderers share
-// their arch siblings' parsers instead of declaring a second schema, so an invitation that renders in one
-// elegant layout renders in the others, and a schema change cannot reach one and miss the rest. These tests pin
-// that equality by differential: for every input, the stationery parser answers exactly what the arch parser
-// answers, defect for defect.
+// The two stationery layouts of the elegant line (T2; S1) and, since T3 (S4), the only elegant layouts the
+// catalog publishes for weddings and XV años. «Papelería en capas» reads the shared wedding and XV años
+// content contract (`wedding-content.ts`, `xv-content.ts`) instead of declaring a schema of its own, so an
+// invitation written for the removed «Arco y foto» and «Ornamental» layouts renders unchanged. These tests pin
+// that the stationery parser adds nothing but its own key: for every input it answers exactly what the shared
+// parser answers, and a refusal names the stationery layout.
 
 interface Occasion {
-  readonly archKey: string;
   readonly stationeryKey: string;
-  readonly parseArchConfiguration: (value: unknown) => unknown;
   readonly parseStationeryConfiguration: (value: unknown) => unknown;
-  readonly parseArchContent: (
+  readonly parseStationeryContent: (value: unknown, hiddenFields?: readonly string[]) => unknown;
+  readonly parseSharedContent: (
     value: unknown,
-    componentKey?: string,
+    componentKey: string,
     hiddenFields?: readonly string[],
   ) => unknown;
-  readonly parseStationeryContent: (value: unknown, hiddenFields?: readonly string[]) => unknown;
   readonly valid: Record<string, unknown>;
-  /** Fields whose validation is the arch's, probed with one bad value at a time. */
+  /** Fields whose validation is the shared contract's, probed with one bad value at a time. */
   readonly badValues: readonly Record<string, unknown>[];
 }
 
@@ -66,17 +56,16 @@ const XV = {
 const XV_FULL = {
   ...XV,
   chambelanes: "Diego Fuentes\nRodrigo Salas",
-  giftRegistry: "Liverpool 50894421",
+  giftRegistry: "Mesa de regalos · Código 5089 4421",
   mainPhoto: "https://example.com/valentina.jpg",
 };
 
 const XV_BAD: readonly Record<string, unknown>[] = [
   {},
-  { ...XV, celebrantName: " " },
+  { ...XV, celebrantName: "" },
   { ...XV, date: "14-08-2027" },
-  { ...XV, honorSponsors: 7 },
-  { ...XV, ceremonyTime: "6 pm" },
-  { ...XV, chambelanes: null },
+  { ...XV, ceremonyTime: "25:00" },
+  { ...XV, chambelanes: 7 },
   { ...XV, mainPhoto: "javascript:alert(1)" },
 ];
 
@@ -118,22 +107,18 @@ const WEDDING_BAD: readonly Record<string, unknown>[] = [
 
 const OCCASIONS: readonly Occasion[] = [
   {
-    archKey: XV_ARCH_COMPONENT_KEY,
     stationeryKey: XV_STATIONERY_COMPONENT_KEY,
-    parseArchConfiguration: parseXVArchConfiguration,
     parseStationeryConfiguration: parseXVStationeryConfiguration,
-    parseArchContent: parseXVArchContent,
     parseStationeryContent: parseXVStationeryContent,
+    parseSharedContent: parseXVContent,
     valid: XV,
     badValues: XV_BAD,
   },
   {
-    archKey: WEDDING_ARCH_COMPONENT_KEY,
     stationeryKey: WEDDING_STATIONERY_COMPONENT_KEY,
-    parseArchConfiguration: parseWeddingArchConfiguration,
     parseStationeryConfiguration: parseWeddingStationeryConfiguration,
-    parseArchContent: parseWeddingArchContent,
     parseStationeryContent: parseWeddingStationeryContent,
+    parseSharedContent: parseWeddingContent,
     valid: WEDDING,
     badValues: WEDDING_BAD,
   },
@@ -167,9 +152,8 @@ describe("the stationery configurations", () => {
     }
   });
 
-  it("refuses the same configuration shapes its arch sibling refuses", () => {
+  it("refuses a missing theme, a wrong type, an unknown theme, and an extra key", () => {
     const shapes: ReadonlyArray<(key: string) => unknown> = [
-      (key) => ({ componentKey: key, theme: "blush-gold" }),
       (key) => ({ componentKey: key }),
       (key) => ({ componentKey: key, theme: 7 }),
       (key) => ({ componentKey: key, theme: "no-such-theme" }),
@@ -184,14 +168,10 @@ describe("the stationery configurations", () => {
 
     for (const occasion of OCCASIONS) {
       for (const shape of shapes) {
-        const stationery = outcome(() =>
-          occasion.parseStationeryConfiguration(shape(occasion.stationeryKey)),
-        );
-        const arch = outcome(() => occasion.parseArchConfiguration(shape(occasion.archKey)));
-
         assert.equal(
-          "issues" in stationery,
-          "issues" in arch,
+          "issues" in
+            outcome(() => occasion.parseStationeryConfiguration(shape(occasion.stationeryKey))),
+          true,
           `${occasion.stationeryKey} ${JSON.stringify(shape(occasion.stationeryKey))}`,
         );
       }
@@ -200,7 +180,14 @@ describe("the stationery configurations", () => {
 
   it("refuses a configuration that carries another layout's key, naming its own", () => {
     for (const occasion of OCCASIONS) {
-      for (const key of [occasion.archKey, "baptism-classic-01", "__proto__", "constructor", ""]) {
+      for (const key of [
+        "baptism-arch-01",
+        "birthday-map-01",
+        "baptism-classic-01",
+        "__proto__",
+        "constructor",
+        "",
+      ]) {
         assert.throws(
           () => occasion.parseStationeryConfiguration({ componentKey: key, theme: "blush-gold" }),
           {
@@ -215,19 +202,19 @@ describe("the stationery configurations", () => {
 });
 
 describe("the stationery content", () => {
-  it("accepts exactly the content its arch sibling accepts, field for field", () => {
+  it("accepts exactly the content the shared contract accepts, field for field", () => {
     for (const occasion of OCCASIONS) {
       for (const content of [...VALID_CONTENT, ...occasion.badValues]) {
         assert.deepEqual(
           outcome(() => occasion.parseStationeryContent(content)),
-          outcome(() => occasion.parseArchContent(content)),
+          outcome(() => occasion.parseSharedContent(content, occasion.stationeryKey)),
           `${occasion.stationeryKey} ${JSON.stringify(content)}`,
         );
       }
     }
   });
 
-  it("returns the arch's own view of the optional fields a minimal invitation lacks", () => {
+  it("keeps the optional fields a full invitation has and omits the ones it lacks", () => {
     for (const occasion of OCCASIONS) {
       const parsed = occasion.parseStationeryContent(occasion.valid) as Record<string, unknown>;
 
@@ -235,6 +222,16 @@ describe("the stationery content", () => {
         assert.equal(Object.hasOwn(parsed, name), false, `${occasion.stationeryKey} ${name}`);
       }
     }
+
+    const xvParsed = parseXVStationeryContent(XV_FULL);
+    assert.equal(xvParsed.chambelanes, XV_FULL.chambelanes);
+    assert.equal(xvParsed.giftRegistry, XV_FULL.giftRegistry);
+    assert.equal(xvParsed.mainPhoto, XV_FULL.mainPhoto);
+
+    const weddingParsed = parseWeddingStationeryContent(WEDDING_FULL);
+    assert.equal(weddingParsed.hashtag, WEDDING_FULL.hashtag);
+    assert.equal(weddingParsed.firstFamilyParents, WEDDING_FULL.firstFamilyParents);
+    assert.equal(weddingParsed.mainPhoto, WEDDING_FULL.mainPhoto);
   });
 
   it("names every defect in one error, with the stationery layout's key", () => {
@@ -246,7 +243,7 @@ describe("the stationery content", () => {
     }
   });
 
-  it("reads a hidden field as absent, exactly like its arch sibling (S8.3)", () => {
+  it("reads a hidden field as absent, exactly like the shared contract (S8.3)", () => {
     for (const occasion of OCCASIONS) {
       const hidden = ["message"];
       const content = { ...occasion.valid, message: undefined };
@@ -254,7 +251,12 @@ describe("the stationery content", () => {
 
       assert.deepEqual(
         outcome(() => occasion.parseStationeryContent(content, hidden)),
-        outcome(() => occasion.parseArchContent(content, undefined, hidden)),
+        outcome(() => occasion.parseSharedContent(content, occasion.stationeryKey, hidden)),
+        occasion.stationeryKey,
+      );
+      assert.equal(
+        (occasion.parseStationeryContent(content, hidden) as { message: string }).message,
+        "",
         occasion.stationeryKey,
       );
     }

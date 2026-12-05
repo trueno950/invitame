@@ -10,27 +10,26 @@ import { findRenderer, listRendererKeys } from "./registry.ts";
 
 // The themed layouts are the whole list (T6b, T7c; S7, S8, S13), each its own reviewed component that takes
 // an allow-listed theme: the three children's birthday layouts, the baby shower layout, the themed baptism
-// layout, and the three arch and three ornamental layouts of the elegant line (E3c, E4b; S4, S5). The single
-// `birthday-adventure-01` renderer was deleted (S11).
+// layout, the formal baptism and its ornamental direction, and the two «Papelería en capas» layouts of
+// weddings and XV años (E3c, E4b, T2; S4, S5, S1). The single `birthday-adventure-01` renderer was deleted
+// (S11), and the wedding and XV años templates of «Arco y foto» and «Ornamental» were removed with their
+// layouts (T3; S4).
 const THEMED_KEYS = [
   "birthday-map-01",
   "birthday-poster-01",
   "birthday-story-01",
   "baby-shower-classic-01",
   "baptism-classic-01",
-  "xv-arch-01",
-  "wedding-arch-01",
   "baptism-arch-01",
-  "xv-ornamental-01",
-  "wedding-ornamental-01",
   "baptism-ornamental-01",
-  // The stationery direction of the same line (T2; S1): «Papelería en capas», the invitation as a suite of paper.
+  // «Papelería en capas» (T2; S1): the invitation as a suite of paper, the only elegant layout the catalog
+  // offers for weddings and XV años.
   "xv-stationery-01",
   "wedding-stationery-01",
 ] as const;
 
 describe("web renderer registry", () => {
-  it("lists exactly the thirteen themed layouts, in registration order", () => {
+  it("lists exactly the nine themed layouts, in registration order", () => {
     assert.deepEqual(listRendererKeys(), [...THEMED_KEYS]);
     for (const key of THEMED_KEYS) {
       assert.equal(typeof findRenderer(key), "function", key);

@@ -4,7 +4,7 @@ import { describe, it } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { InvitationFeaturesBlock } from "../../app/_components/invitation-features/invitation-features-block.ts";
-import { XVArchRenderer } from "../../app/_components/renderers/xv-arch-01/xv-arch-renderer.ts";
+import { XVStationeryRenderer } from "../../app/_components/renderers/xv-stationery-01/xv-stationery-renderer.ts";
 import { eventFactsFor } from "../invitation-features/event-facts.ts";
 import { FEATURE_SECTION_IDS } from "../invitation-features/invitation-features.ts";
 import { ELEGANT_THEMES } from "./elegant-themes.ts";
@@ -214,8 +214,8 @@ describe("the sample with the plan marks of the chooser (S5)", () => {
     assert.ok(sample !== undefined);
 
     const html = renderToStaticMarkup(
-      createElement(XVArchRenderer, {
-        configuration: { componentKey: "xv-arch-01", theme: ELEGANT_THEMES[0] },
+      createElement(XVStationeryRenderer, {
+        configuration: { componentKey: "xv-stationery-01", theme: ELEGANT_THEMES[0] },
         content,
         features: {
           ...sample.features,

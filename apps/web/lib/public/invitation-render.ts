@@ -36,30 +36,10 @@ import {
 import type { RendererProps } from "../renderers/registry.ts";
 import { RendererPropsError } from "../renderers/renderer-props-error.ts";
 import {
-  parseWeddingArchConfiguration,
-  parseWeddingArchContent,
-  WEDDING_ARCH_COMPONENT_KEY,
-} from "../renderers/wedding-arch-01.ts";
-import {
   parseWeddingStationeryConfiguration,
   parseWeddingStationeryContent,
   WEDDING_STATIONERY_COMPONENT_KEY,
 } from "../renderers/wedding-stationery-01.ts";
-import {
-  parseWeddingOrnamentalConfiguration,
-  parseWeddingOrnamentalContent,
-  WEDDING_ORNAMENTAL_COMPONENT_KEY,
-} from "../renderers/wedding-ornamental-01.ts";
-import {
-  parseXVArchConfiguration,
-  parseXVArchContent,
-  XV_ARCH_COMPONENT_KEY,
-} from "../renderers/xv-arch-01.ts";
-import {
-  parseXVOrnamentalConfiguration,
-  parseXVOrnamentalContent,
-  XV_ORNAMENTAL_COMPONENT_KEY,
-} from "../renderers/xv-ornamental-01.ts";
 import {
   parseXVStationeryConfiguration,
   parseXVStationeryContent,
@@ -119,38 +99,10 @@ const PROPS_CHECKS: ReadonlyMap<string, PropsCheck> = new Map<string, PropsCheck
     },
   ],
   [
-    XV_ARCH_COMPONENT_KEY,
-    (props) => {
-      parseXVArchConfiguration(props.configuration);
-      parseXVArchContent(props.content, XV_ARCH_COMPONENT_KEY, props.hiddenFields);
-    },
-  ],
-  [
-    WEDDING_ARCH_COMPONENT_KEY,
-    (props) => {
-      parseWeddingArchConfiguration(props.configuration);
-      parseWeddingArchContent(props.content, WEDDING_ARCH_COMPONENT_KEY, props.hiddenFields);
-    },
-  ],
-  [
     BAPTISM_ARCH_COMPONENT_KEY,
     (props) => {
       parseBaptismArchConfiguration(props.configuration);
       parseBaptismArchContent(props.content, props.hiddenFields);
-    },
-  ],
-  [
-    XV_ORNAMENTAL_COMPONENT_KEY,
-    (props) => {
-      parseXVOrnamentalConfiguration(props.configuration);
-      parseXVOrnamentalContent(props.content, props.hiddenFields);
-    },
-  ],
-  [
-    WEDDING_ORNAMENTAL_COMPONENT_KEY,
-    (props) => {
-      parseWeddingOrnamentalConfiguration(props.configuration);
-      parseWeddingOrnamentalContent(props.content, props.hiddenFields);
     },
   ],
   [

@@ -50,36 +50,10 @@ const LAYOUT_SAMPLES = [
     image: "/samples/baptism-emilia.svg",
   },
   {
-    componentKey: "xv-arch-01",
-    category: "quinceanera",
-    themes: ELEGANT_THEMES,
-    image: "/samples/quinceanera-valentina.svg",
-  },
-  {
-    componentKey: "wedding-arch-01",
-    category: "wedding",
-    themes: ELEGANT_THEMES,
-    image: "/samples/wedding-ana-sofia-daniel.svg",
-  },
-  {
     componentKey: "baptism-arch-01",
     category: "baptism",
     themes: ELEGANT_THEMES,
     image: "/samples/baptism-emilia.svg",
-  },
-  // The ornamental layouts of the elegant line (E4b; S5) read the same content as their arch siblings, so
-  // they preview the same sample of the same category.
-  {
-    componentKey: "xv-ornamental-01",
-    category: "quinceanera",
-    themes: ELEGANT_THEMES,
-    image: "/samples/quinceanera-valentina.svg",
-  },
-  {
-    componentKey: "wedding-ornamental-01",
-    category: "wedding",
-    themes: ELEGANT_THEMES,
-    image: "/samples/wedding-ana-sofia-daniel.svg",
   },
   {
     componentKey: "baptism-ornamental-01",
@@ -87,8 +61,8 @@ const LAYOUT_SAMPLES = [
     themes: ELEGANT_THEMES,
     image: "/samples/baptism-emilia.svg",
   },
-  // The stationery layouts of the elegant line (T2; S1) read the same content as their arch and ornamental
-  // siblings, so they preview the same sample of the same category.
+  // «Papelería en capas» (T2; S1) is the only elegant layout the catalog publishes for weddings and XV años
+  // since T3 (S4), so it previews that occasion's sample.
   {
     componentKey: "xv-stationery-01",
     category: "quinceanera",
@@ -247,7 +221,7 @@ describe("chooser sample content", () => {
     }
     assert.equal(
       LAYOUT_SAMPLES.reduce((total, layout) => total + layout.themes.length, 0),
-      102,
+      70,
     );
   });
 
@@ -260,8 +234,8 @@ describe("chooser sample content", () => {
       ["birthday-map-01", { theme: "dinosaurs" }],
       ["birthday-map-01", "not-an-object"],
       ["birthday-poster-01", { componentKey: "birthday-poster-01" }],
-      ["xv-arch-01", themedConfiguration("xv-arch-01", BAPTISM_THEMES[0])],
-      ["wedding-arch-01", themedConfiguration("wedding-arch-01", "dove-olive")],
+      ["xv-stationery-01", themedConfiguration("xv-stationery-01", BAPTISM_THEMES[0])],
+      ["wedding-stationery-01", themedConfiguration("wedding-stationery-01", "dove-olive")],
       ["__proto__", themedConfiguration("birthday-map-01", BIRTHDAY_THEMES[0])],
     ] as const) {
       assert.equal(
