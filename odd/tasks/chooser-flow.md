@@ -85,3 +85,7 @@ Invitación en inglés, Animación de apertura) are listed beside the invitation
   co-hosts autosave wait under 8 workers passed serially. docs:check, format, lint, typecheck, test (api 2574, web
   2870) and build pass. Known UX notes: on desktop the theme step offers «Crear mi invitación» directly (the plan is
   chosen in the switcher above the example), and the switcher and the plan step share the list name «Plan».
+- L6 — Independent verify (Risk item 3): S1–S9 met; guest block markup identical to e591c29 on 29 feature sets and a
+  themed renderer; preview inert; `durationDays` additive, landing unchanged. Advisories applied: deploy-order rule
+  in `docs/development/deployment.md` (API before web), and `preview-inert.test.ts` pinning the inert preview. The
+  always-on `calendar` section carries no plan badge on purpose (no catalog key).

@@ -135,6 +135,11 @@ proxy secret (`config.ts:14-17`; `README.md` "Environment variables").
 12. **The web's production rules depend on `NODE_ENV === "production"`** (`config.ts:133`). A custom start command
     that forces `NODE_ENV=development` silently falls back to `http://localhost:3001` and dev defaults instead of
     failing.
+13. **Deploy the API before the web when a REST body gains a required field.** The two Railway services watch
+    disjoint paths (`railway.api.json`, `railway.web.json`), so they can ship apart. The web refuses a catalog
+    package without `durationDays` (`apps/web/lib/server/invitations-api.ts`, `parseCreatorPackage`), so a web
+    deployed ahead of an API that does not send it cannot read any package: the chooser and the signed-in catalog
+    both fail until the API catches up.
 
 ## The first release with `PAYMENTS_MODE=free`
 
