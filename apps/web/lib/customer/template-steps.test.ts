@@ -813,6 +813,101 @@ describe("the full example page closes, advances, and switches the plan (T4; S3,
   });
 });
 
+// --- T6: the layout refinement after the owner's review (D1-D5, V1, M1, M2) ---
+
+describe("the refined layout of the chooser and the full example (T6)", () => {
+  const chooser = new URL("../../app/crear/", import.meta.url);
+  const account = new URL("../../app/cuenta/invitaciones/", import.meta.url);
+  const page = readFileSync(fileURLToPath(new URL("page.tsx", chooser)), "utf8");
+  const header = readFileSync(
+    fileURLToPath(new URL("_components/chooser-header.tsx", chooser)),
+    "utf8",
+  );
+  const preview = readFileSync(
+    fileURLToPath(new URL("_components/chooser-preview.tsx", chooser)),
+    "utf8",
+  );
+  const steps = readFileSync(
+    fileURLToPath(new URL("_components/chooser-sections.tsx", chooser)),
+    "utf8",
+  );
+  const cards = readFileSync(
+    fileURLToPath(new URL("_components/template-choice-card.tsx", account)),
+    "utf8",
+  );
+  const view = readFileSync(
+    fileURLToPath(new URL("../../app/crear/vista/[versionId]/page.tsx", import.meta.url)),
+    "utf8",
+  );
+
+  it("puts a compact header above a workspace that fills the viewport (D1)", () => {
+    // The hero of the shared page header pushed the workspace below the fold, so the chooser draws its own: the badge,
+    // the title, and one short line, with the one measured height all three columns share.
+    assert.match(
+      page,
+      /<ChooserHeader available=\{available\} back=\{signedIn\} step=\{state\.step\} \/>/,
+    );
+    assert.match(page, /WORKSPACE_HEIGHT = "lg:h-\[calc\(100dvh-11\.25rem\)\]"/);
+    assert.match(header, /INVITATION_COPY\.createIntroShort/);
+    assert.match(header, /lg:text-\[1\.625rem\]/);
+    // Every wide column takes that height and scrolls inside itself.
+    assert.equal(page.match(/\$\{WORKSPACE_HEIGHT\}/g)?.length, 2, "both viewport-tall columns");
+    assert.match(page, /lg:overflow-y-auto/);
+  });
+
+  it("shows the example at the renderer's own width and as tall as the workspace (D2)", () => {
+    assert.match(cards, /max-w-\[30rem\]/);
+    assert.match(preview, /<ExampleFrame[\s\S]*fill/);
+    assert.match(cards, /fill \? "min-h-0 flex-1"/);
+  });
+
+  it("keeps the plan switcher to one row, with its tag and the full-view action beside it (D3)", () => {
+    assert.match(preview, /grid-rows-\[auto_1rem\] items-center justify-items-center/);
+    assert.match(preview, /min-w-\[28rem\]/);
+    assert.match(preview, /INVITATION_COPY\.mostChosen/);
+    assert.match(preview, /INVITATION_COPY\.fullViewAction/);
+    // One row for the control, and the button that shares it whenever the column can hold both.
+    assert.match(preview, /flex flex-wrap items-center justify-center gap-2/);
+  });
+
+  it("draws the themes two per row with a readable, 44 px full-view button (D4)", () => {
+    assert.match(steps, /className="grid grid-cols-2 gap-2 lg:gap-3"/);
+    assert.match(cards, /compact \? "text-\[0\.8125rem\]" : "text-xs"/);
+    assert.match(cards, /min-h-11/);
+    // The miniature follows its tile instead of keeping the 390 px page it was drawn at.
+    assert.match(cards, /fluid/);
+    assert.match(cards, /scale\(calc\(100cqw \/ \$\{RENDER_WIDTH\}px\)\)/);
+  });
+
+  it("uses two columns from lg and three from xl, with the summary below at the narrower one (D5)", () => {
+    assert.match(page, /lg:grid-cols-\[minmax\(0,19rem\)_minmax\(0,1fr\)\]/);
+    assert.match(page, /xl:grid-cols-\[20rem_minmax\(0,1fr\)_19rem\]/);
+    assert.match(page, /lg:col-span-2/);
+    assert.match(page, /xl:col-span-1/);
+  });
+
+  it("gives the phone a compact heading after the first step and the values in its summary (M1, M2)", () => {
+    assert.match(header, /stepHeading\(step\)/);
+    assert.match(header, /hidden lg:block/);
+    assert.match(header, /lg:hidden \$\{first \? "" : "hidden"\}/);
+    assert.match(page, /summaryValues\(state\)\.join\(" · "\)/);
+    // The step count is the top bar's own words, so the summary never repeats them.
+    assert.doesNotMatch(page, /INVITATION_COPY\.stepOf\(state\.step\)/);
+  });
+
+  it("answers «Qué incluye <Plan>» beside the invitation, which scrolls with the page (V1)", () => {
+    assert.match(view, /planFeatureLines\(catalog\.packages, current\?\.value\)/);
+    assert.match(view, /INVITATION_COPY\.includesPlan\(current\.name\)/);
+    assert.match(view, /INVITATION_COPY\.availableIn\(line\.planName\)/);
+    assert.match(view, /lg:sticky lg:top-6/);
+    assert.match(view, /lg:grid-cols-\[24rem_minmax\(0,1fr\)\]/);
+    assert.match(view, /max-w-\[30rem\]/);
+    // The phone's action is in its own place at the end, and the page keeps room under it.
+    assert.match(view, /sticky bottom-0 z-10 mx-auto mt-4[^"]*pb-2 lg:hidden/);
+    assert.match(view, /pb-10/);
+  });
+});
+
 /** Every TypeScript source under one directory, recursively, in a stable order. */
 function directorySources(directory: URL): string[] {
   return readdirSync(directory, { recursive: true })

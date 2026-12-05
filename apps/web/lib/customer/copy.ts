@@ -277,6 +277,13 @@ export const INVITATION_COPY = {
   createHeading: "Crea tu invitación",
   createIntro:
     "Primero la ocasión, después el diseño, el tema y al final el plan. Crear y editar el borrador es gratis; el cobro del plan se hace al publicar.",
+  /**
+   * The same introduction in one line, for the compact header of the wide workspace (T6; D1): the hero of the shared
+   * page header took almost a third of a laptop screen, and the example invitation it introduces started below the
+   * fold. The long sentence stays on the phone's first screen, which has the room for it.
+   */
+  createIntroShort:
+    "Ocasión, diseño, tema y plan: crear el borrador es gratis y el cobro se hace al publicar.",
   templateLabel: "Plantilla",
   /** The four steps of the chooser, in the order the stepper shows them (T3; S1, S7). */
   stepOccasion: "Ocasión",
@@ -356,6 +363,13 @@ export const INVITATION_COPY = {
   changePlanNote: "Puedes cambiar de plan antes de pagar",
   includedIn: (plan: string) => `Incluido en ${plan}`,
   availableIn: (plan: string) => `Disponible en ${plan}`,
+  /**
+   * The heading of the full example's feature list (T6; V1): what the chosen plan grants, and what the plans above it
+   * still offer. It is the «Incluye N funciones» count of the summary, written out feature by feature.
+   */
+  includesPlan: (plan: string) => `Qué incluye ${plan}`,
+  /** The same list as a screen reader reads it, where the ✓ of an included feature needs its words (T6; V1). */
+  includedFeature: "Incluido",
   addFeature: "Agregar",
   /** The last screen of the phone flow, where every choice is editable again (S7). */
   yourInvitation: "Tu invitación",

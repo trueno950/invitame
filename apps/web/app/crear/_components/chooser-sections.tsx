@@ -152,7 +152,7 @@ export function ThemePanel({
           ? INVITATION_COPY.singleStyleNote
           : INVITATION_COPY.chosenNote(style.label)}
       </p>
-      <ul aria-label={INVITATION_COPY.themeLabel} className="grid grid-cols-3 gap-2">
+      <ul aria-label={INVITATION_COPY.themeLabel} className="grid grid-cols-2 gap-2 lg:gap-3">
         {design.styles.map((option) => (
           <li key={option.versionId}>
             <ThemeTile

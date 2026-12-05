@@ -7,11 +7,14 @@ import {
   hostOnlyNote,
   planComparison,
   planDays,
+  planFeatureLines,
   planIncludes,
   planOptions,
   previewChoice,
   previousStepName,
   selectedPackage,
+  stepHeading,
+  summaryValues,
 } from "./chooser-view.ts";
 import { INVITATION_COPY } from "./copy.ts";
 import type { HostOnlyFeature } from "./feature-plans.ts";
@@ -26,6 +29,7 @@ import {
 } from "./invitations.ts";
 import {
   type ChooserState,
+  type ChooserStep,
   type OccasionChoice,
   resolveChooserStep,
   stepHref,
@@ -302,5 +306,107 @@ describe("the chooser's own words (S6, S7)", () => {
       INVITATION_COPY.chooseOccasionHint,
       "Elige una ocasión para ver un ejemplo de la invitación.",
     );
+  });
+});
+
+// --- T6: the layout refinement after the owner's review (L8) ---
+
+describe("the phone's compact heading (M1)", () => {
+  it("names each step with its own heading", () => {
+    assert.deepEqual(
+      [1, 2, 3, 4].map((step) => stepHeading(step as ChooserStep)),
+      ["Elige la ocasión", "Elige el diseño", "Elige el tema", "Elige el plan"],
+    );
+  });
+});
+
+describe("the choices the phone summary states (M2)", () => {
+  const quinceanera = (step: string, extra: Record<string, string> = {}) =>
+    resolve({
+      [STEP_PARAM]: step,
+      [OCCASION_PARAM]: "quinceanera",
+      [DESIGN_PARAM]: "xv-arch-01",
+      [THEME_PARAM]: "xv-arch-marfil",
+      ...extra,
+    });
+
+  it("states the chosen values in the flow's order instead of the step count", () => {
+    assert.deepEqual(summaryValues(quinceanera("3")), ["XV años", "Arco", "Marfil"]);
+  });
+
+  it("leaves out what is not chosen yet", () => {
+    // The catalog's first occasion is the flow's default, so step 1 states it; a design is a choice, so until one is
+    // made the line stops at the occasion.
+    assert.deepEqual(summaryValues(resolve({ [STEP_PARAM]: "1" })), ["XV años"]);
+    assert.deepEqual(summaryValues(quinceanera("2")), ["XV años", "Arco"]);
+    // A catalog with no occasion at all states nothing.
+    assert.deepEqual(summaryValues(resolveChooserStep([], PACKAGES, {})), []);
+  });
+
+  it("states the plan once the flow is on it", () => {
+    assert.deepEqual(summaryValues(quinceanera("4", { [PACKAGE_PARAM]: "pkg-basic" })), [
+      "XV años",
+      "Arco",
+      "Marfil",
+      "Basic",
+    ]);
+  });
+});
+
+describe("the features of the chosen plan (V1)", () => {
+  const HOST_PACKAGES: CreatorPackage[] = [
+    {
+      id: "pkg-basic",
+      key: "basic",
+      name: "Basic",
+      description: "Una selección inicial.",
+      currentPrice: { amountMinor: 29900, currency: "MXN" },
+      includedFeatureKeys: ["ITINERARY"],
+      durationDays: 30,
+    },
+    {
+      id: "pkg-premium",
+      key: "premium",
+      name: "Premium",
+      description: "Más recursos.",
+      currentPrice: { amountMinor: 59900, currency: "MXN" },
+      includedFeatureKeys: ["ITINERARY", "CO_HOSTS"],
+      durationDays: 90,
+    },
+  ];
+
+  it("marks what the plan includes and names the plan of what it lacks", () => {
+    const lines = planFeatureLines(HOST_PACKAGES, "pkg-basic");
+
+    assert.deepEqual(
+      lines.map((line) => line.label),
+      [
+        "Itinerario",
+        "Coanfitriones",
+        "Lista de invitados",
+        "Invitación con contraseña",
+        "Invitación en inglés",
+        "Animación de apertura",
+      ],
+    );
+    assert.deepEqual(
+      lines.map((line) => line.included),
+      [true, false, false, false, false, false],
+    );
+    // The one feature another plan grants names that plan; a feature no package grants names none.
+    assert.equal(lines[1]?.planName, "Premium");
+    assert.equal(lines[2]?.planName, null);
+  });
+
+  it("marks every feature the chosen plan grants, and nothing when no plan is chosen", () => {
+    const premium = planFeatureLines(HOST_PACKAGES, "pkg-premium");
+
+    assert.deepEqual(
+      premium.filter((line) => line.included).map((line) => line.label),
+      ["Itinerario", "Coanfitriones"],
+    );
+    // A host-only feature the plan grants is not listed twice.
+    assert.equal(premium.filter((line) => line.label === "Coanfitriones").length, 1);
+    assert.deepEqual(planFeatureLines(HOST_PACKAGES, undefined), []);
   });
 });

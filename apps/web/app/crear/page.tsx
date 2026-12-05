@@ -8,6 +8,7 @@ import {
   planComparison,
   planOptions,
   previewChoice,
+  summaryValues,
 } from "../../lib/customer/chooser-view.ts";
 import { INVITATION_COPY } from "../../lib/customer/copy.ts";
 import { hostOnlyFeatures, previewMarksFor } from "../../lib/customer/feature-plans.ts";
@@ -32,10 +33,8 @@ import {
 } from "../../lib/customer/template-steps.ts";
 import { sessionCookieHeader } from "../../lib/server/api-client.ts";
 import { requestOrigin } from "../../lib/server/request-origin.ts";
-import {
-  CustomerWorkspaceShell,
-  pageActionButton,
-} from "../_components/customer-workspace-shell.tsx";
+import { CustomerPageFrame } from "../_components/customer-shell.tsx";
+import { pageActionButton } from "../_components/customer-workspace-shell.tsx";
 import { errorNote, primaryButton, quietButton } from "../_components/ui.ts";
 import {
   ChooserPhoneBar,
@@ -44,6 +43,7 @@ import {
 import { Notices } from "../cuenta/invitaciones/_components/notices.tsx";
 import { ChoiceSample } from "../cuenta/invitaciones/_components/template-choice-card.tsx";
 import { createInvitationAction } from "../cuenta/invitaciones/actions.ts";
+import { ChooserHeader } from "./_components/chooser-header.tsx";
 import { ChooserPreview } from "./_components/chooser-preview.tsx";
 import {
   DesignPanel,
@@ -71,6 +71,17 @@ type SearchParameters = Promise<Record<string, string | string[] | undefined>>;
 const CREATE_FORM_ID = "chooser-create";
 
 /**
+ * The height of the columns on a wide screen (T6; D1): the viewport minus the compact header above the workspace — the
+ * page's own top padding, the navigation bar, the header row and the gap under it. Each column then fills the screen and
+ * scrolls inside itself, so the example invitation starts as high as the layout allows and never runs past the fold.
+ * The subtracted length is the measured offset of the workspace (169 px of header and 11 px of air under it).
+ */
+const WORKSPACE_HEIGHT = "lg:h-[calc(100dvh-11.25rem)]";
+
+/** The same height from `xl` up, where the summary returns to its own column on the right (D5). */
+const SUMMARY_COLUMN_HEIGHT = "xl:h-[calc(100dvh-11.25rem)]";
+
+/**
  * `/crear` (odd/tasks/start-without-account.md; S2, S6; M4 T5, T8; T9, T10b; T3, T4; S1, S3, S4, S6, S7, S8): the
  * public «Paso a paso» chooser, one workspace on a wide screen and a guided walkthrough on a phone.
  *
@@ -85,6 +96,11 @@ const CREATE_FORM_ID = "chooser-create";
  * sample's features and the plan marks of the chosen plan — above the plan switcher, so the visitor sees what each plan
  * includes while changing it (S5, S6). Its «Abrir a pantalla completa» opens the same example as a page of its own, and
  * closing that page returns here with the same query and the same step (S3).
+ *
+ * The header above it is the chooser's own, smaller than the shared page header (T6; D1, M1): on a wide screen the badge,
+ * the title and one short line, and a workspace that fills the viewport with each column scrolling inside itself; on a
+ * phone the full introduction only on the first step, since the other steps must show their one decision without
+ * scrolling.
  *
  * The catalog comes from the anonymous public read for everyone, so a signed-in customer and a visitor without a
  * session see exactly the same designs and packages. A visitor with a session keeps the account header, the
@@ -175,15 +191,13 @@ export default async function ChooserPage({ searchParams }: { searchParams: Sear
     4: <PlanPanel packages={packageCards} state={state} />,
   };
 
+  /** The phone's summary line (M2): the values chosen so far, never the step count the bar above already states. */
+  const chosenSummary = summaryValues(state).join(" · ");
+
   return (
-    <CustomerWorkspaceShell
-      back={signedIn}
-      eyebrow={INVITATION_COPY.createEyebrow}
-      heading={available ? INVITATION_COPY.createHeading : INVITATION_COPY.unavailableHeading}
-      intro={available ? INVITATION_COPY.createIntro : INVITATION_COPY.unavailableBody}
-      nav={signedIn ? "account" : "public"}
-    >
-      <div className="flex flex-col gap-4 pb-28 lg:pb-8">
+    <CustomerPageFrame className="pb-28 lg:pb-3" nav={signedIn ? "account" : "public"}>
+      <div className="mx-auto flex w-full max-w-[100rem] flex-col gap-3 pt-4 lg:pt-3">
+        <ChooserHeader available={available} back={signedIn} step={state.step} />
         <Notices error={notices.error} notice={notices.notice} />
 
         {available ? (
@@ -193,20 +207,24 @@ export default async function ChooserPage({ searchParams }: { searchParams: Sear
             <details className="rounded-panel bg-surface px-3 py-2 ring-[1.5px] ring-rose-100 lg:hidden">
               <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 text-sm font-semibold text-ink">
                 {INVITATION_COPY.selectionTitle}
-                <span aria-hidden="true" className="text-xs font-normal text-muted">
-                  {INVITATION_COPY.stepOf(state.step)}
-                </span>
+                {chosenSummary === "" ? null : (
+                  <span className="min-w-0 truncate text-xs font-normal text-muted">
+                    {chosenSummary}
+                  </span>
+                )}
               </summary>
               <ChoiceRows sections={sections} />
             </details>
 
-            <div className="grid gap-4 lg:grid-cols-[18rem_minmax(0,1fr)_17rem] lg:items-start xl:grid-cols-[24rem_minmax(0,1fr)_20rem]">
+            <div className="grid gap-3 lg:grid-cols-[minmax(0,19rem)_minmax(0,1fr)] lg:items-start xl:grid-cols-[20rem_minmax(0,1fr)_19rem]">
               {/*
                 The four steps, rendered once: the desktop accordion opens the current one and states the value of every
                 closed one with its «Cambiar», and the phone shows only the open section. The steps that live inside the
                 plan step are the phone's last screen (S7).
               */}
-              <div className="divide-y divide-rose-100 overflow-hidden rounded-panel bg-surface ring-[1.5px] ring-rose-100 lg:max-h-[calc(100vh-8rem)] lg:overflow-y-auto">
+              <div
+                className={`divide-y divide-rose-100 overflow-hidden rounded-panel bg-surface ring-[1.5px] ring-rose-100 lg:overflow-y-auto ${WORKSPACE_HEIGHT}`}
+              >
                 {sections.map((section) => (
                   <StepSection key={section.step} view={section}>
                     {panels[section.step]}
@@ -227,7 +245,7 @@ export default async function ChooserPage({ searchParams }: { searchParams: Sear
                 ))}
               </div>
 
-              <div className="hidden lg:sticky lg:top-6 lg:flex lg:flex-col">
+              <div className={`hidden min-h-0 flex-col lg:flex ${WORKSPACE_HEIGHT}`}>
                 <ChooserPreview
                   features={features}
                   options={options}
@@ -236,7 +254,9 @@ export default async function ChooserPage({ searchParams }: { searchParams: Sear
                 />
               </div>
 
-              <aside className="hidden lg:sticky lg:top-6 lg:flex lg:flex-col lg:gap-3 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto lg:rounded-panel lg:bg-surface lg:p-3.5 lg:ring-[1.5px] lg:ring-rose-100">
+              <aside
+                className={`hidden flex-col gap-3 rounded-panel bg-surface p-3.5 ring-[1.5px] ring-rose-100 lg:col-span-2 lg:flex xl:col-span-1 xl:overflow-y-auto ${SUMMARY_COLUMN_HEIGHT}`}
+              >
                 <h2 className="font-display text-lg font-semibold text-ink">
                   {INVITATION_COPY.summaryTitle}
                 </h2>
@@ -293,6 +313,6 @@ export default async function ChooserPage({ searchParams }: { searchParams: Sear
           state={state}
         />
       ) : null}
-    </CustomerWorkspaceShell>
+    </CustomerPageFrame>
   );
 }

@@ -64,8 +64,8 @@ export function PreviewAction({
 }): ReactElement {
   return (
     <a
-      className={`inline-flex min-h-11 w-full items-center justify-center gap-1 rounded-field border-[1.5px] border-field-border bg-surface px-1 text-center font-semibold leading-tight whitespace-nowrap text-primary transition-colors duration-150 ease-out-soft hover:border-primary hover:bg-rose-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
-        compact ? "text-[0.625rem]" : "text-xs"
+      className={`inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-field border-[1.5px] border-field-border bg-surface px-1.5 text-center font-semibold leading-tight whitespace-nowrap text-primary transition-colors duration-150 ease-out-soft hover:border-primary hover:bg-rose-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+        compact ? "text-[0.8125rem]" : "text-xs"
       }`}
       href={href}
     >
@@ -83,9 +83,16 @@ interface FrameProperties {
   scaleStyle?: { transform: string };
   componentKey: string;
   sample: SampleInvitation;
+  /**
+   * Whether the miniature follows the width of its frame (T6; D4). The scaled page is drawn from a fixed 390 px width,
+   * so a frame of another width needs the ratio between the two: a container query answers it, and the class next to it
+   * is the fallback for a browser that cannot divide by a length (the oldest of the supported ones), where the
+   * miniature would otherwise keep the 390 px it was drawn at.
+   */
+  fluid?: boolean;
 }
 
-/** One scaled, clipped page of the real renderer: the only thing every miniature and stage share. */
+/** The real page of one invitation, scaled to the width of its frame. */
 function ScaledInvitation({
   frameClass,
   frameStyle,
@@ -93,6 +100,7 @@ function ScaledInvitation({
   scaleStyle,
   componentKey,
   sample,
+  fluid = false,
 }: FrameProperties): ReactElement | null {
   const Renderer = findRenderer(componentKey);
 
@@ -105,11 +113,19 @@ function ScaledInvitation({
       aria-hidden="true"
       className={`pointer-events-none relative overflow-hidden bg-surface ${frameClass}`}
       data-miniature=""
-      style={{ contain: "paint", ...frameStyle }}
+      style={{
+        contain: "paint",
+        ...(fluid ? { containerType: "inline-size" as const } : {}),
+        ...frameStyle,
+      }}
     >
       <div
         className={`origin-top-left ${scaleClass}`}
-        style={{ width: RENDER_WIDTH, ...scaleStyle }}
+        style={{
+          width: RENDER_WIDTH,
+          ...(fluid ? { transform: `scale(calc(100cqw / ${RENDER_WIDTH}px))` } : {}),
+          ...scaleStyle,
+        }}
       >
         <Renderer configuration={sample.configuration} content={sample.content} />
       </div>
@@ -241,7 +257,7 @@ export function ThemeTile({
         href={href}
       >
         <span
-          className={`relative block w-full rounded-[0.625rem] ${
+          className={`relative mx-auto block w-full max-w-[13rem] rounded-[0.625rem] ${
             selected ? "ring-2 ring-primary ring-offset-2 ring-offset-surface" : ""
           }`}
         >
@@ -250,9 +266,10 @@ export function ThemeTile({
           ) : (
             <ScaledInvitation
               componentKey={componentKey}
+              fluid
               frameClass="aspect-4/5 w-full rounded-[0.625rem] ring-1 ring-field-border"
               sample={style.sample}
-              scaleClass="scale-[0.22]"
+              scaleClass="[transform:scale(0.34)]"
             />
           )}
           {selected ? (
@@ -262,32 +279,39 @@ export function ThemeTile({
           ) : null}
         </span>
         <span
-          className={`text-center text-[0.6875rem] leading-tight ${
+          className={`text-center text-xs leading-tight ${
             selected ? "font-semibold text-primary" : "text-muted"
           }`}
         >
           {style.label}
         </span>
       </a>
-      <PreviewAction compact href={previewHref} label={INVITATION_COPY.viewFull} />
+      {/* The tile keeps its own height, so a label of two lines never pushes the button off the row (T6; D4). */}
+      <div className="mt-auto">
+        <PreviewAction compact href={previewHref} label={INVITATION_COPY.viewFull} />
+      </div>
     </div>
   );
 }
 
 /**
- * The example invitation of the center column (S6) and of the full example page: the real renderer at phone width,
- * with the sample's features and their plan marks, inside a frame the page can scroll on its own so the invitation
- * keeps the size it has on a phone. `contain: paint` makes the frame the containing block of the renderer's own fixed
- * background layer, so it never paints behind the page.
+ * The example invitation of the center column (S6) and of the full example page: the real renderer at up to the
+ * renderer's own 30rem, with the sample's features and their plan marks. `fill` makes the frame take the height its
+ * column has and scroll inside it, which is how the desktop workspace keeps the invitation as tall as the screen; without
+ * it the frame keeps a bounded height of its own. `contain: paint` makes the frame the containing block of the renderer's
+ * own fixed background layer, so it never paints behind the page.
  */
 export function ExampleFrame({
   componentKey,
   features,
+  fill = false,
   sample,
 }: {
   componentKey: string;
   /** The sample's features and its plan marks; absent only when this deployment has no fixed sample. */
   features: InvitationFeatures | undefined;
+  /** Whether the frame takes the height of its column instead of a bounded height of its own (T6; D1, D2). */
+  fill?: boolean;
   sample: SampleInvitation | undefined;
 }): ReactElement {
   const Renderer = findRenderer(componentKey);
@@ -302,12 +326,16 @@ export function ExampleFrame({
 
   return (
     <div
-      className="relative mx-auto w-full max-w-[24.375rem] overflow-hidden rounded-[2rem] bg-surface shadow-paper ring-[1.5px] ring-gold/45"
+      className={`relative mx-auto w-full max-w-[30rem] overflow-hidden rounded-[2rem] bg-surface shadow-paper ring-[1.5px] ring-gold/45 ${
+        fill ? "flex min-h-0 flex-1 flex-col" : ""
+      }`}
       data-example-frame=""
       style={{ contain: "paint" }}
     >
       <div
-        className="h-[clamp(22rem,58vh,34rem)] overflow-y-auto overscroll-contain"
+        className={`overflow-y-auto overscroll-contain ${
+          fill ? "min-h-0 flex-1" : "h-[clamp(22rem,58vh,34rem)]"
+        }`}
         data-example-scroll=""
       >
         <Renderer

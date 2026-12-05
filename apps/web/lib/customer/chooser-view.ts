@@ -1,5 +1,7 @@
 import { INVITATION_COPY } from "./copy.ts";
-import type { HostOnlyFeature } from "./feature-plans.ts";
+import { type HostOnlyFeature, hostOnlyFeatures } from "./feature-plans.ts";
+import { FEATURE_LABELS } from "../landing/pricing.ts";
+import type { CreatorPackage } from "../server/invitations-api.ts";
 import type { ChoiceCard } from "./invitations.ts";
 import {
   type ChooserState,
@@ -29,6 +31,24 @@ const STEP_NAMES: Readonly<Record<ChooserStep, string>> = {
   3: INVITATION_COPY.stepTheme,
   4: INVITATION_COPY.stepPlan,
 };
+
+/**
+ * The heading of one step (T6; M1): the words the phone shows as the page title on steps 2 to 4, where the full hero of
+ * the first screen would push the one decision of the screen below the fold. It is the same sentence the step panel's
+ * own copy already uses, so the two never disagree.
+ */
+export function stepHeading(step: ChooserStep): string {
+  if (step === 1) {
+    return INVITATION_COPY.stepOccasionHeading;
+  }
+  if (step === 2) {
+    return INVITATION_COPY.stepDesignHeading;
+  }
+  if (step === 3) {
+    return INVITATION_COPY.stepThemeHeading;
+  }
+  return INVITATION_COPY.stepPlanHeading;
+}
 
 /** One step of the chooser as the accordion and the phone's selection summary show it. */
 export interface ChooserSectionView {
@@ -102,6 +122,22 @@ export function previewChoice(state: ChooserState): ChooserPreviewChoice | undef
 /** The name of the step the way back returns to, or undefined on the first step (S7). */
 export function previousStepName(step: ChooserStep): string | undefined {
   return step === 1 ? undefined : STEP_NAMES[(step - 1) as ChooserStep];
+}
+
+/**
+ * The choices made so far, in the flow's order, as the phone's summary line states them (T6; M2): the occasion, the
+ * design, the theme from the theme step on, and the plan on the plan step. The step count is the top bar's own words, so
+ * this line never repeats them, and a value the flow has not reached yet is left out instead of guessed.
+ */
+export function summaryValues(state: ChooserState): readonly string[] {
+  const values = [
+    state.occasion?.name,
+    state.design?.title,
+    state.step > 2 ? state.style?.label : undefined,
+    state.step > 3 ? state.package?.name : undefined,
+  ];
+
+  return values.filter((value): value is string => value !== undefined && value.length > 0);
 }
 
 /**
@@ -222,4 +258,64 @@ export function hostOnlyNote(feature: HostOnlyFeature): string | undefined {
     return undefined;
   }
   return INVITATION_COPY.availableIn(feature.planName);
+}
+
+/** One line of the «Qué incluye <Plan>» list of the full example page (T6; V1). */
+export interface PlanFeatureLine {
+  /** The catalog feature key, so two lines never speak about two features with one label. */
+  readonly featureKey: string;
+  /** The feature's Spanish label, from the catalog, never a raw key. */
+  readonly label: string;
+  /** Whether the chosen plan grants it: the ✓ of the list. */
+  readonly included: boolean;
+  /** The cheapest plan that grants it, or null when no package does: «Disponible en <Plan>». */
+  readonly planName: string | null;
+}
+
+/**
+ * «Qué incluye <Plan>» (T6; V1): every feature the chosen plan grants, in the catalog's own order, and then the features
+ * that live beside the invitation and a more expensive plan grants. The sections inside the invitation already carry
+ * their own plan mark, so this list states the plan's whole answer without repeating them. Every line is read from the
+ * catalog: a key without a Spanish label is left out, and a feature no package grants names no plan.
+ */
+export function planFeatureLines(
+  packages: readonly CreatorPackage[],
+  selectedPackageId: string | undefined,
+): readonly PlanFeatureLine[] {
+  const selected =
+    selectedPackageId === undefined
+      ? undefined
+      : packages.find((item) => item.id === selectedPackageId);
+
+  if (selected === undefined) {
+    return [];
+  }
+
+  const lines: PlanFeatureLine[] = [];
+  const seen = new Set<string>();
+
+  for (const featureKey of selected.includedFeatureKeys) {
+    const label = FEATURE_LABELS[featureKey];
+
+    if (label === undefined || seen.has(featureKey)) {
+      continue;
+    }
+    seen.add(featureKey);
+    lines.push({ featureKey, label, included: true, planName: null });
+  }
+
+  for (const feature of hostOnlyFeatures(packages, selectedPackageId)) {
+    if (feature.included || seen.has(feature.featureKey)) {
+      continue;
+    }
+    seen.add(feature.featureKey);
+    lines.push({
+      featureKey: feature.featureKey,
+      label: feature.label,
+      included: false,
+      planName: feature.planName,
+    });
+  }
+
+  return lines;
 }

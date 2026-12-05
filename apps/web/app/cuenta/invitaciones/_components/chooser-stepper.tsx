@@ -72,13 +72,14 @@ function StepFace({ state, step }: { state: ChooserState; step: ChooserStep }): 
 
 /**
  * Where the flow is: one item per step, the done ones as links back to their own URL, the current one marked
- * `aria-current="step"`, and the ones ahead as plain text (S7).
+ * `aria-current="step"`, and the ones ahead as plain text (S7). The bar it belongs to draws the card, so the steps sit in
+ * its own surface: the page's flowers run behind this corner, and a row of pale text over them was unreadable (T6).
  */
 export function ChooserStepper({ state }: { state: ChooserState }): ReactElement {
   return (
     <ol
       aria-label={INVITATION_COPY.stepsLabel}
-      className="flex flex-wrap items-center gap-x-1.5 gap-y-2 rounded-field bg-surface px-3 py-2.5 ring-[1.5px] ring-rose-100"
+      className="flex flex-wrap items-center gap-x-1.5 gap-y-2"
     >
       {CHOOSER_STEPS.map((step) => (
         <li
@@ -115,7 +116,7 @@ export function ChooserPhoneBar({ state }: { state: ChooserState }): ReactElemen
   const previous = previousStepName(state.step);
 
   return (
-    <div className="flex flex-col gap-2 lg:hidden">
+    <div className="flex flex-col gap-2 rounded-field bg-surface px-3 py-2 ring-[1.5px] ring-rose-100 lg:hidden">
       <div className="flex items-center justify-between gap-3">
         {back === undefined || previous === undefined ? (
           <span aria-hidden="true" />
