@@ -34,3 +34,8 @@ retired «Arco y foto» and «Ornamental» for these occasions.
 - L1 — Owner (2026-12-05): «me gustaron los 3, no podemos incluirlos como disenos? …»; decisions «deja solo estos 3 los
   dos antiguos eliminalos aun no estamos en prod» and order «02 → 01 → 03». 02 merged in PR #125 (ad9ab5c). Owner: «si»
   to deliver 02 and continue with «Editorial de lujo».
+- L2 — Commits: f583b25 (T1 editorial skin), 462eb20 (T2 layout), d536b65 (parent: features on the 24px page margin
+  after screenshots showed them flush to the edge), fallback to the default look for an unknown skin (review
+  advisory). Verify (Risk item 3): S1–S6 met; 74 block renders and 280 renderer renders byte-identical vs ad9ab5c;
+  editorial forms identical to default; catalog 86 templates. Native review of the skin commit approved. E2E 43/43.
+  The layout commit (additive, ~3.3k lines) is over the reviewer budget; covered by verify and tests.
