@@ -7,8 +7,9 @@
  * service it names or nothing at all.
  *
  * This module is data only. The block that renders these features is
- * `app/_components/invitation-features/invitation-features-block.ts`; the layouts render their own gift registry
- * block, gated by `giftRegistry` (F7).
+ * `app/_components/invitation-features/invitation-features-block.ts`, and it draws the structured gift registry card
+ * from `giftRegistryDetails` like every other section. The boolean `giftRegistry` is a second, older answer: it gates
+ * the gift registry text a layout draws from its own content (F7), which is why the two travel apart.
  */
 
 import type { RsvpCompanionValue } from "../public/rsvp-companions.ts";
@@ -349,10 +350,10 @@ export function isInvitationFeatureKey(value: unknown): value is InvitationFeatu
 }
 
 /**
- * Whether the shared features block has anything to render, which decides whether it renders at all. The gift
- * registry is not part of it — the layout draws its own block — so a gift registry alone renders no features
- * block, and a page whose only gated feature is the gift registry keeps exactly the features block markup it
- * had before this batch.
+ * Whether the shared features block has anything to render, which decides whether it renders at all. The structured
+ * gift registry card (`giftRegistryDetails`) is one more section of the block, so it counts; the boolean
+ * `giftRegistry` alone does not, because it gates the content text a layout draws in its own block (F7). A page whose
+ * only gated feature is that text keeps exactly the features block markup it had before the structured card existed.
  */
 export function hasAnyFeature(features: InvitationFeatures): boolean {
   return (

@@ -6,6 +6,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { BabyShowerClassicRenderer } from "../../app/_components/renderers/baby-shower-classic-01/baby-shower-classic-renderer.ts";
 import { BaptismArchRenderer } from "../../app/_components/renderers/baptism-arch-01/baptism-arch-renderer.ts";
 import { BaptismClassicRenderer } from "../../app/_components/renderers/baptism-classic-01/baptism-classic-renderer.ts";
+import { BaptismOrnamentalRenderer } from "../../app/_components/renderers/baptism-ornamental-01/baptism-ornamental-renderer.ts";
 import { BirthdayMapRenderer } from "../../app/_components/renderers/birthday-map-01/birthday-map-renderer.ts";
 import { BirthdayPosterRenderer } from "../../app/_components/renderers/birthday-poster-01/birthday-poster-renderer.ts";
 import { BirthdayStoryRenderer } from "../../app/_components/renderers/birthday-story-01/birthday-story-renderer.ts";
@@ -179,6 +180,14 @@ const BAPTISM_ARCH_MINIMAL = {
   ...BAPTISM_MINIMAL,
 };
 
+const BAPTISM_ORNAMENTAL_CONTENT = {
+  ...BAPTISM_CONTENT,
+};
+
+const BAPTISM_ORNAMENTAL_MINIMAL = {
+  ...BAPTISM_MINIMAL,
+};
+
 const LAYOUTS: readonly LayoutCase[] = [
   {
     key: "birthday-map-01",
@@ -272,6 +281,37 @@ const LAYOUTS: readonly LayoutCase[] = [
       "rsvp",
     ],
     minimal: BAPTISM_ARCH_MINIMAL,
+    places: ["Ceremonia", "Recepción"],
+  },
+  // «Ornamental» is the second visual direction over the same baptism content (T3; S4): the cameo instead of the
+  // photo section, and the same features block between its details and its message.
+  {
+    key: "baptism-ornamental-01",
+    Renderer: BaptismOrnamentalRenderer,
+    themes: ELEGANT_THEMES,
+    content: BAPTISM_ORNAMENTAL_CONTENT,
+    sectionsWithFeatures: [
+      "hero",
+      "cameo",
+      "family",
+      "ceremony",
+      "reception",
+      "details",
+      "features",
+      "message",
+      "rsvp",
+    ],
+    minimalSectionsWithFeatures: [
+      "hero",
+      "cameo",
+      "family",
+      "ceremony",
+      "reception",
+      "features",
+      "message",
+      "rsvp",
+    ],
+    minimal: BAPTISM_ORNAMENTAL_MINIMAL,
     places: ["Ceremonia", "Recepción"],
   },
   {
