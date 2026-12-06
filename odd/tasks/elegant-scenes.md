@@ -32,3 +32,8 @@ and `odd/tasks/elegant-editorial.md` (PRESENTATIONS lookup, per-design sample fe
 
 - L1 — Owner (2026-12-05): order «02 → 01 → 03»; 02 merged (#125, ad9ab5c), 01 merged (#126, 3660584); «dale» to
   deliver 01 and continue with «Escenas inmersivas».
+- L2 — Commits: 1500e80 (T1 skin), 9272d5c (T2 layout), carousel containment + features closing seam (T1b), 1bbfb02
+  (seam keys by boundary; preview name no longer widens narrow phones), stationery locked-stamp wrap (pre-existing
+  320px overflow found by verify). Verify (Risk item 3): S1–S6 met; 114 block renders and 44 renderer renders
+  byte-identical vs 3660584; scenes forms identical; contrast ≥ 4.5 on deep and light scenes; 102 templates. Native
+  review of the skin commit approved without findings. E2E 43/43. Countdown shows three tiles (no seconds in the data).
