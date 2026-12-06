@@ -22,9 +22,9 @@ Owner decisions 2026-12-06: full plan (matrix + per-skin browser tests); remove 
 
 ## Tasks
 
-- T1 — S4 — inline — commit: pending
-- T2 — S2, S5 — writer A — commit: pending
-- T3 — S3, S5 — writer B — commit: pending
+- T1 — S4 — inline — commit: 1c15a56
+- T2 — S2, S5 — writer A — commit: a6948f2
+- T3 — S3, S5 — writer B — commits: media-origin fix + browser proof (see git log)
 - T4 — verify + e2e full run + delivery (ask owner) — parent — commit: pending
 
 ## Log
@@ -33,3 +33,8 @@ Owner decisions 2026-12-06: full plan (matrix + per-skin browser tests); remove 
 - L2 — Explore: e2e only ever renders birthday-map-01 (default skin); zero browser proof for gallery, album, pass,
   .ics, countdown, map, music, itinerary, lodging, livestream, gift registry, opening animation; WHATSAPP_REMINDERS
   sold in Deluxe but no WhatsApp sender is configured (every attempt `skipped: not_configured`).
+- L3 — T2: no defect; 13 renderers × all features es/en. T3: found that the web refused every media URL served from
+  the API's public origin when it calls the API on an internal one (production topology) — guest pages with photos
+  failed; fixed by reading MEDIA_PUBLIC_BASE_URL in the web (fallback API_ORIGIN, other hosts refused). Full run:
+  web 3136/3136, API 2623, DB 596, e2e 67/67, typecheck/lint/format/docs clean. Deploy note: set
+  MEDIA_PUBLIC_BASE_URL on the Railway web service.
