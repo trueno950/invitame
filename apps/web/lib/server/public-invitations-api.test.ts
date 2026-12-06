@@ -1013,6 +1013,22 @@ describe("the gallery of the public read (M8 S3, S4)", () => {
     });
   });
 
+  it("reads a gallery whose photos are on the deployment's media origin, not the API's internal one", () => {
+    // A deployment serves media on its API's public origin while the web calls the API on an internal address, so the
+    // photos the guest page renders are on the origin MEDIA_PUBLIC_BASE_URL names (M8 S4; A5; feature-assurance S3).
+    const mediaOrigin = "https://media.example.com";
+    const photos = GALLERY_PHOTOS.map((photo) => ({
+      ...photo,
+      url: `${mediaOrigin}/media/${photo.url.split("/media/")[1] ?? ""}`,
+    }));
+
+    assert.deepEqual(
+      parsePublicInvitationContract(withGallery(photos), mediaOrigin)?.features.gallery,
+      photos,
+    );
+    assert.equal(parsePublicInvitationContract(withGallery(photos), apiOrigin), undefined);
+  });
+
   it("refuses a gallery that is not a list of the documented photos", () => {
     const broken: unknown[] = [
       null,

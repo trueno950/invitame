@@ -9,6 +9,13 @@ import { AUTH_PROXY_SECRET_HEADER } from "./proxy-headers.ts";
 export interface WebServerConfig {
   /** Internal origin of the API, from `API_ORIGIN`. */
   apiOrigin: string;
+  /**
+   * The origin every media URL is served from, from `MEDIA_PUBLIC_BASE_URL` (M8 S4; A5): the API builds
+   * `<origin>/media/<assetId>` from its own value of the same setting, so a deployment whose web calls the API on an
+   * internal address names the API's public origin here. Absent means the URL must be on `apiOrigin`, which is the
+   * single-origin case.
+   */
+  mediaOrigin?: string;
   /** Shared web-to-API secret, from `AUTH_PROXY_SECRET`; the same value as the API's. */
   proxySecret: string | undefined;
   /**
@@ -73,6 +80,8 @@ const API_ORIGIN_ERROR =
   "API_ORIGIN must be an http or https origin without a path, query, fragment, or credentials.";
 const PUBLIC_WEB_ORIGIN_ERROR =
   "PUBLIC_WEB_ORIGIN must be an http or https origin without a path, query, fragment, or credentials.";
+const MEDIA_PUBLIC_BASE_URL_ERROR =
+  "MEDIA_PUBLIC_BASE_URL must be an http or https origin without a path, query, fragment, or credentials.";
 
 /**
  * Any spelling of a bare http(s) origin, stored in its normalized form, which the proxy compares
@@ -84,6 +93,16 @@ const PUBLIC_WEB_ORIGIN_ERROR =
  */
 function parseApiOrigin(value: string): string {
   return parseOrigin(value, API_ORIGIN_ERROR);
+}
+
+/**
+ * The origin the API serves its media from (M8 S4; A5), or nothing when this deployment serves media on its API origin.
+ * The name is the API's own (`MEDIA_PUBLIC_BASE_URL`), so both processes read one setting with one meaning.
+ */
+function parseMediaOrigin(environment: Environment): string | undefined {
+  const value = readOptional(environment, "MEDIA_PUBLIC_BASE_URL");
+
+  return value === undefined ? undefined : parseOrigin(value, MEDIA_PUBLIC_BASE_URL_ERROR);
 }
 
 /** The same rule for the product's own public origin: a bare http(s) origin, normalized, or nothing at all. */
@@ -154,6 +173,7 @@ export function parseWebServerConfig(environment: Environment): WebServerConfig 
   const apiOrigin = parseApiOrigin(
     readSetting(environment, "API_ORIGIN", production, DEFAULT_API_ORIGIN),
   );
+  const mediaOrigin = parseMediaOrigin(environment);
   const proxySecret = parseProxySecret(environment, production);
   const publicWebOrigin = parsePublicWebOrigin(environment);
   const clientIpHeader = parseHeaderName(
@@ -176,7 +196,14 @@ export function parseWebServerConfig(environment: Environment): WebServerConfig 
     );
   }
 
-  return { apiOrigin, proxySecret, publicWebOrigin, clientIpHeader, edgeClientIpHeader };
+  return {
+    apiOrigin,
+    ...(mediaOrigin === undefined ? {} : { mediaOrigin }),
+    proxySecret,
+    publicWebOrigin,
+    clientIpHeader,
+    edgeClientIpHeader,
+  };
 }
 
 let cached: WebServerConfig | undefined;
@@ -185,4 +212,14 @@ let cached: WebServerConfig | undefined;
 export function getWebServerConfig(): WebServerConfig {
   cached ??= parseWebServerConfig(process.env);
   return cached;
+}
+
+/**
+ * The origin every media URL of this deployment must be on (M8 S4; A5): the API's public media origin when it is
+ * configured, and the API's own origin otherwise. Both reading paths — the media client and the public read — compare
+ * an absolute `<origin>/media/<assetId>` URL against this one value, so a deployment behind an internal API address
+ * still renders every photo the API answers.
+ */
+export function mediaOriginOf(config: WebServerConfig): string {
+  return config.mediaOrigin ?? config.apiOrigin;
 }

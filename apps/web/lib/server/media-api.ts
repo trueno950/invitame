@@ -4,6 +4,7 @@ import {
   sendApiRequest,
   sessionCookieHeader,
 } from "./api-client.ts";
+import { mediaOriginOf } from "./config.ts";
 
 /**
  * The web server's client of the invitation media routes (M8 S2, S4). The API owns the bytes, the limits, the
@@ -191,18 +192,21 @@ export function isAbsoluteMediaUrl(value: unknown): value is string {
 }
 
 /**
- * Whether a value is an absolute media URL on the configured API origin (M8 S4, A5). The API builds every media URL
+ * Whether a value is an absolute media URL on the deployment's media origin (M8 S4, A5). The API builds every media URL
  * from its own `MEDIA_PUBLIC_BASE_URL`, so a body that names another host — a third party, a tracker, a provider
  * bucket — is not this contract, and defence in depth refuses it here instead of rendering it: an `<img src>` is a
  * request the guest's browser makes, so the host of a media URL is a decision this server does not delegate.
+ *
+ * `mediaOrigin` is `mediaOriginOf(config)`, never `config.apiOrigin` on its own: the web may reach the API on an internal
+ * origin while the browser loads the photos from the API's public one (feature-assurance S3, S5).
  */
-export function isApiMediaUrl(value: unknown, apiOrigin: string): value is string {
+export function isApiMediaUrl(value: unknown, mediaOrigin: string): value is string {
   if (!isAbsoluteMediaUrl(value)) {
     return false;
   }
 
   try {
-    return new URL(value).origin === new URL(apiOrigin).origin;
+    return new URL(value).origin === new URL(mediaOrigin).origin;
   } catch {
     // An unparseable configured origin accepts nothing, so a bad setting fails closed instead of open.
     return false;
@@ -223,7 +227,7 @@ function isMediaAlt(value: unknown): value is string | null {
  * renders are read, and an extra key never reaches a page. `apiOrigin` is the API's own origin: a media URL on any
  * other host is not this contract (A5).
  */
-export function parseMediaAsset(value: unknown, apiOrigin: string): MediaAsset | undefined {
+export function parseMediaAsset(value: unknown, mediaOrigin: string): MediaAsset | undefined {
   const asset = record(value);
 
   if (asset === undefined) {
@@ -235,7 +239,7 @@ export function parseMediaAsset(value: unknown, apiOrigin: string): MediaAsset |
   if (
     !isMediaId(id) ||
     !isMediaKind(kind) ||
-    !isApiMediaUrl(url, apiOrigin) ||
+    !isApiMediaUrl(url, mediaOrigin) ||
     !isPixelSize(width) ||
     !isPixelSize(height) ||
     !isMediaAlt(alt) ||
@@ -252,14 +256,14 @@ export function parseMediaAsset(value: unknown, apiOrigin: string): MediaAsset |
 }
 
 /** The assets of one read, refused whole when any entry is not the documented shape. */
-export function parseMediaAssets(value: unknown, apiOrigin: string): MediaAsset[] | undefined {
+export function parseMediaAssets(value: unknown, mediaOrigin: string): MediaAsset[] | undefined {
   if (!Array.isArray(value)) {
     return undefined;
   }
 
   const assets: MediaAsset[] = [];
   for (const item of value) {
-    const asset = parseMediaAsset(item, apiOrigin);
+    const asset = parseMediaAsset(item, mediaOrigin);
     if (asset === undefined) {
       return undefined;
     }
@@ -401,7 +405,7 @@ export function createMediaClient(
   // Every image URL this client answers must be on the API's own origin, so a body that names another host is
   // refused as an invalid response instead of reaching an `<img src>` (A5).
   const parseAsset = (value: unknown): MediaAsset | undefined =>
-    parseMediaAsset(value, options.config.apiOrigin);
+    parseMediaAsset(value, mediaOriginOf(options.config));
   async function call<T>(
     method: "DELETE" | "GET" | "PATCH" | "POST",
     path: string,
@@ -466,7 +470,7 @@ export function createMediaClient(
 
       return path === undefined
         ? NOT_FOUND
-        : call("GET", path, {}, (value) => parseMediaAssets(value, options.config.apiOrigin));
+        : call("GET", path, {}, (value) => parseMediaAssets(value, mediaOriginOf(options.config)));
     },
 
     async limits(invitationId: string): Promise<MediaResult<MediaLimits>> {

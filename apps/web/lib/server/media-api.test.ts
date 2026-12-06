@@ -172,6 +172,42 @@ describe("media response parsers", () => {
     );
   });
 
+  it("reads an asset on the deployment's media origin, which may differ from the API's internal one (M8 S4; A5)", async () => {
+    // A deployment whose web calls the API on an internal address, and whose API serves media on a public origin, must
+    // still read every photo: the API builds `<MEDIA_PUBLIC_BASE_URL>/media/<id>`, and that origin is the rule
+    // (feature-assurance S3, S5).
+    const mediaOrigin = "https://media.example.com";
+    const asset = { ...ASSET, url: `${mediaOrigin}/media/${ASSET_ID}` };
+
+    assert.deepEqual(parseMediaAsset(asset, mediaOrigin), asset);
+    assert.deepEqual(parseMediaAssets([asset], mediaOrigin), [asset]);
+    // The API's own internal origin is not the media origin here, and a third party is never one.
+    assert.equal(parseMediaAsset(asset, apiOrigin), undefined);
+    assert.equal(
+      parseMediaAsset({ ...ASSET, url: `https://evil.example/media/${ASSET_ID}` }, mediaOrigin),
+      undefined,
+    );
+
+    // The client reads the answer against the origin its own configuration names, never against `apiOrigin`.
+    answerJson(200, asset);
+    assert.deepEqual(
+      await createMediaClient(
+        {
+          config: {
+            apiOrigin,
+            mediaOrigin,
+            publicWebOrigin: undefined,
+            proxySecret: PROXY_SECRET,
+            clientIpHeader: "x-test-ip",
+            edgeClientIpHeader: "x-test-edge",
+          },
+        },
+        async () => `theme=dark; ${SESSION_COOKIE}`,
+      ).upload(ID, { kind: "gallery", bytes: bytes(1), alt: null }),
+      { ok: true, value: asset },
+    );
+  });
+
   it("reads the answer of a removal", () => {
     assert.deepEqual(parseDeletedMedia({ status: "deleted" }), { status: "deleted" });
     assert.equal(parseDeletedMedia({ status: "stored" }), undefined);

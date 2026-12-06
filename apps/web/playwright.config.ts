@@ -63,6 +63,8 @@ const webEnvironment = {
   NODE_ENV: "production",
   // Every web-to-API call crosses the gate, which forwards it unchanged unless a test holds it.
   API_ORIGIN: GATE_ORIGIN,
+  // The web accepts media URLs only from the API's public media origin, which differs from the gate it calls.
+  MEDIA_PUBLIC_BASE_URL: API_ORIGIN,
   AUTH_PROXY_SECRET: proxySecret,
   AUTH_CLIENT_IP_HEADER: CLIENT_IP_HEADER,
   AUTH_EDGE_CLIENT_IP_HEADER: EDGE_CLIENT_IP_HEADER,

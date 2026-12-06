@@ -130,6 +130,57 @@ describe("parseWebServerConfig", () => {
     }
   });
 
+  it("reads the media origin from MEDIA_PUBLIC_BASE_URL, and keeps the API origin when it is absent", () => {
+    // The API builds `<origin>/media/<assetId>` from its own MEDIA_PUBLIC_BASE_URL, and a deployment whose web calls
+    // the API on an internal address has to read that public origin here, or every gallery and album photo of a guest
+    // page is refused as a foreign URL (M8 S4; A5; feature-assurance S3, S5).
+    assert.equal(
+      parseWebServerConfig({ API_ORIGIN: "http://api.internal:3001" }).mediaOrigin,
+      undefined,
+    );
+    assert.equal(
+      parseWebServerConfig({
+        API_ORIGIN: "http://api.internal:3001",
+        MEDIA_PUBLIC_BASE_URL: " https://api.example.com/ ",
+      }).mediaOrigin,
+      "https://api.example.com",
+    );
+    assert.equal(
+      parseWebServerConfig(production({ MEDIA_PUBLIC_BASE_URL: "https://api.example.com" }))
+        .mediaOrigin,
+      "https://api.example.com",
+    );
+  });
+
+  it("rejects a MEDIA_PUBLIC_BASE_URL that is not a bare http(s) origin, without echoing it", () => {
+    for (const origin of [
+      "not a url",
+      "ftp://api.example.test",
+      "https://api.example.com/media",
+      "https://api.example.com?probe=1",
+      "https://probe-user@api.example.com",
+    ]) {
+      assert.throws(
+        () =>
+          parseWebServerConfig({
+            API_ORIGIN: "http://api.internal:3001",
+            MEDIA_PUBLIC_BASE_URL: origin,
+          }),
+        (error: unknown) => {
+          assert.ok(error instanceof Error);
+          assert.equal(
+            error.message,
+            "MEDIA_PUBLIC_BASE_URL must be an http or https origin without a path, query, fragment, or credentials.",
+            origin,
+          );
+          assert.ok(!error.message.includes("probe"), origin);
+          return true;
+        },
+        origin,
+      );
+    }
+  });
+
   it("rejects a proxy secret shorter than 32 characters without echoing it", () => {
     const short = "s".repeat(31);
 

@@ -1267,6 +1267,8 @@ production.
   `Content-Security-Policy` today, and the API's `Cross-Origin-Resource-Policy: cross-origin` is what lets the browser
   embed the image from the other origin. `GALLERY` also joined the web's mirror of the gated feature keys, because the
   owner read refuses a body that names a key this deployment does not know.
+- Media origin (feature-assurance S3): the web accepts `/media/<assetId>` URLs only from `MEDIA_PUBLIC_BASE_URL` when
+  set, else from `API_ORIGIN`; any other host is refused (`apps/web/lib/server/config.ts`, `media-api.ts`).
 - Browser harness (M8 S2, S4): the end-to-end API process already runs with `NODE_ENV=development`
   (`apps/web/playwright.config.ts`), which is what keeps the local media driver allowed and the API starting without an
   S3 bucket. Serving correct media URLs there additionally needs `MEDIA_PUBLIC_BASE_URL` set to the harness's API origin
