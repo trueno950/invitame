@@ -244,6 +244,7 @@ describe("the sample with the plan marks of the chooser (S5)", () => {
       [...html.matchAll(/data-section="([^"]+)"/g)].map((match) => match[1]),
       [
         "cover",
+        "features-part",
         "message",
         "family",
         "ceremony",
@@ -278,8 +279,10 @@ describe("the sample with the plan marks of the chooser (S5)", () => {
       [
         "opening",
         "hero",
+        "music",
         "message",
         "family",
+        "photos",
         "celebration",
         "details",
         "gifts",

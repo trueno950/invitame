@@ -424,3 +424,23 @@ export function ScenesCue(): ReactElement {
     h("path", { key: "shaft", d: "M6 1v17M1 13l5 5 5-5" }),
   );
 }
+
+/**
+ * The small diamond a scene boundary and the cover are marked with (S1): one four-pointed shape drawn on its own
+ * vertices, so the ornament needs no rotated box and nothing on the page is turned.
+ */
+export function ScenesDiamond(): ReactElement {
+  return h(
+    "svg",
+    {
+      "aria-hidden": "true",
+      focusable: "false",
+      "data-scenes-diamond": "",
+      viewBox: "0 0 10 10",
+      preserveAspectRatio: "xMidYMid meet",
+      className: "block size-full",
+      style: { fill: "var(--inv-decoration-one)" },
+    },
+    h("polygon", { key: "diamond", points: "5,0 10,5 5,10 0,5" }),
+  );
+}

@@ -390,3 +390,37 @@ export function EnvelopeStamp(): ReactElement {
     h("circle", { key: "bloom-three", cx: 17.5, cy: 15, r: 2.2, strokeWidth: 0.8 }),
   );
 }
+
+/**
+ * The scalloped lace ring of the oval frame (S8): a beaded ellipse and two hairlines, drawn as one stroke so the
+ * frame needs no licensed PNG. It is decoration laid over the photograph's oval clip, so a reader hears the
+ * photograph's own description and never the lace.
+ */
+export function LaceFrame(): ReactElement {
+  return h(
+    "svg",
+    {
+      "aria-hidden": "true",
+      focusable: "false",
+      "data-lace-frame": "",
+      viewBox: "0 0 200 246",
+      preserveAspectRatio: "none",
+      fill: "none",
+      stroke: "currentColor",
+      className: "pointer-events-none absolute inset-0 size-full",
+    },
+    // The scallops: round dashes along an ellipse read as the beaded edge of a lace ring.
+    h("ellipse", {
+      key: "beads",
+      cx: 100,
+      cy: 123,
+      rx: 92,
+      ry: 116,
+      strokeWidth: 5,
+      strokeDasharray: "0.1 8",
+      strokeLinecap: "round",
+    }),
+    h("ellipse", { key: "outer", cx: 100, cy: 123, rx: 96, ry: 120, strokeWidth: 0.7 }),
+    h("ellipse", { key: "inner", cx: 100, cy: 123, rx: 84, ry: 108, strokeWidth: 0.7 }),
+  );
+}

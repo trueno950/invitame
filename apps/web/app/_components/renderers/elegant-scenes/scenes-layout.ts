@@ -1,7 +1,11 @@
 import { type CSSProperties, createElement, type ReactElement, useId } from "react";
 
 import type { EventFacts } from "../../../../lib/invitation-features/event-facts.ts";
-import type { InvitationFeatures } from "../../../../lib/invitation-features/invitation-features.ts";
+import { type GalleryPhoto, galleryPhotoAlt } from "../../../../lib/invitation-features/gallery.ts";
+import type {
+  FeatureSectionId,
+  InvitationFeatures,
+} from "../../../../lib/invitation-features/invitation-features.ts";
 import type { Locale } from "../../../../lib/i18n/locale.ts";
 import {
   rendererClockTime,
@@ -26,6 +30,7 @@ import {
 import {
   ScenesArch,
   ScenesCue,
+  ScenesDiamond,
   ScenesDress,
   ScenesEnvelope,
   ScenesOlive,
@@ -71,8 +76,10 @@ type SceneTone = "accent" | "ink" | "background" | "soft";
 type SceneKey =
   | "opening"
   | "hero"
+  | "music"
   | "message"
   | "family"
+  | "photos"
   | "celebration"
   | "details"
   | "gifts"
@@ -84,8 +91,10 @@ type SceneKey =
 const SCENE_DEPTH: Readonly<Record<SceneKey, "deep" | "light">> = {
   opening: "deep",
   hero: "deep",
+  music: "light",
   message: "light",
   family: "light",
+  photos: "light",
   celebration: "deep",
   details: "light",
   gifts: "deep",
@@ -97,8 +106,10 @@ const SCENE_DEPTH: Readonly<Record<SceneKey, "deep" | "light">> = {
 const SCENE_ORDER: readonly SceneKey[] = [
   "opening",
   "hero",
+  "music",
   "message",
   "family",
+  "photos",
   "celebration",
   "details",
   "gifts",
@@ -309,7 +320,7 @@ function ornament(): ReactElement {
       className: "flex items-center justify-center gap-2",
     },
     h("span", { key: "left", className: `h-px w-10 ${GOLD_BG}` }),
-    h("span", { key: "diamond", className: `size-1.5 rotate-45 ${GOLD_BG}` }),
+    h("span", { key: "diamond", className: "block size-1.5" }, h(ScenesDiamond, {})),
     h("span", { key: "right", className: `h-px w-10 ${GOLD_BG}` }),
   );
 }
@@ -404,10 +415,14 @@ function seam(
           "span",
           { key: "thread", className: "relative grid place-items-center" },
           h("span", { key: "rule", className: `h-px w-[7.5rem] ${GOLD_BG}` }),
-          h("span", {
-            key: "bead",
-            className: `absolute size-[0.4rem] rotate-45 ${GOLD_BG}`,
-          }),
+          h(
+            "span",
+            {
+              key: "bead",
+              className: "absolute block size-[0.4rem]",
+            },
+            h(ScenesDiamond, {}),
+          ),
         ),
   );
 }
@@ -529,6 +544,166 @@ function familyRow(row: ArchNameRow, tone: SceneTone, first: boolean): ReactElem
   );
 }
 
+/** The dictionary of one locale, as the scenes read it. */
+type ScenesTexts = ReturnType<typeof rendererTextsFor>;
+
+/** One swatch of the dress code's palette: the colour, and the words a reader hears instead of it (S5). */
+interface DressSwatch {
+  readonly key: string;
+  readonly name: string;
+  readonly color: string;
+}
+
+/**
+ * The palette of the dress code (S5): the celebration's own colours, taken from the theme the invitation already
+ * carries, under the line that asks a guest to leave them free. A couple's invitation adds the bride's white; the XV
+ * años says the colours are the quinceañera's. Every swatch names its role and its palette, so the colour never
+ * depends on being seen.
+ */
+function dressPalette(
+  theme: ElegantTheme,
+  celebration: ScenesCelebration,
+  tone: SceneTone,
+  texts: ScenesTexts,
+): ReactElement {
+  const palette: readonly DressSwatch[] = [
+    { key: "accent", name: texts["dressCode.swatchAccent"], color: theme.colors.accent },
+    {
+      key: "decoration-one",
+      name: texts["dressCode.swatchDecorationOne"],
+      color: theme.colors.decorationOne,
+    },
+    {
+      key: "decoration-two",
+      name: texts["dressCode.swatchDecorationTwo"],
+      color: theme.colors.decorationTwo,
+    },
+    { key: "soft", name: texts["dressCode.swatchSoft"], color: theme.colors.soft },
+  ];
+  // A wedding reserves white for the bride; `--inv-on-accent` is the line's own pure white, so no literal colour
+  // enters the source and every theme paints the same swatch.
+  const reserved: readonly DressSwatch[] =
+    celebration === "couple"
+      ? [{ key: "white", name: texts["dressCode.swatchWhite"], color: "var(--inv-on-accent)" }]
+      : [];
+
+  const swatch = (entry: DressSwatch): ReactElement =>
+    h(
+      "li",
+      { key: entry.key, className: "flex items-center justify-center" },
+      h("span", {
+        role: "img",
+        "aria-label": `${theme.displayName} · ${entry.name}`,
+        "data-dress-swatch": entry.key,
+        className:
+          "block size-[1.15rem] rounded-full border border-[color-mix(in_srgb,var(--inv-ink)_22%,transparent)]",
+        style: { backgroundColor: entry.color },
+      }),
+    );
+
+  return h(
+    "div",
+    { "data-dress-palette": celebration, className: "flex w-full flex-col items-center gap-2.5" },
+    h(
+      "p",
+      { key: "avoid", className: `${KICKER} text-center ${quietClass(tone)}` },
+      texts["dressCode.avoid"],
+    ),
+    h(
+      "ul",
+      {
+        key: "palette",
+        role: "list",
+        "aria-label": texts["dressCode.avoid"],
+        className: "flex flex-wrap items-center justify-center gap-2.5",
+      },
+      palette.map(swatch),
+    ),
+    h(
+      "div",
+      { key: "reserved", className: "flex flex-wrap items-center justify-center gap-2" },
+      reserved.length === 0
+        ? null
+        : h(
+            "ul",
+            { key: "white", role: "list", className: "flex items-center gap-2" },
+            reserved.map(swatch),
+          ),
+      h(
+        "p",
+        {
+          key: "note",
+          className: `m-0 text-center text-[0.62rem] font-medium tracking-[0.16em] uppercase ${quietClass(tone)}`,
+        },
+        celebration === "couple" ? texts["dressCode.bride"] : texts["dressCode.quinceanera"],
+      ),
+    ),
+  );
+}
+
+/**
+ * The torn paper edge of the photo scene (S8): the photograph's own box clipped to an uneven zigzag, so the picture
+ * reads as a sheet torn out of the page at both ends. The teeth are computed, never random, so two renders of one
+ * invitation are the same page, and the clip path carries no colour of its own.
+ */
+function tornPhotoStyle(): CSSProperties {
+  const steps = 34;
+  const top: string[] = [];
+  const bottom: string[] = [];
+
+  for (let index = 0; index <= steps; index += 1) {
+    const x = ((index / steps) * 100).toFixed(2);
+    // A tooth of two amplitudes, so the tear never reads as a saw: the sequence is fixed, never random.
+    const tooth = (((index * 37) % 11) / 11) * 2.6;
+    const under = (((index * 53) % 13) / 13) * 2.6;
+
+    top.push(`${x}% ${tooth.toFixed(2)}%`);
+    bottom.push(`${x}% ${(100 - under).toFixed(2)}%`);
+  }
+
+  return { clipPath: `polygon(${[...top, ...bottom.reverse()].join(", ")})` };
+}
+
+/** The full-bleed photograph of the photo scene, torn out of the page (S8). */
+function tornPhoto(photo: GalleryPhoto, alt: string): ReactElement {
+  return h(
+    "figure",
+    {
+      "data-gallery-band": "",
+      className: "relative m-0 w-full overflow-hidden",
+      style: tornPhotoStyle(),
+    },
+    h("img", {
+      "data-gallery-band-photo": "",
+      src: photo.url,
+      alt,
+      loading: "lazy",
+      decoding: "async",
+      className: "block w-full object-cover",
+      style: { aspectRatio: "3 / 2" },
+    }),
+  );
+}
+
+/** The closing photograph of the invitation (S8), framed in the scene's gold. */
+function closingPhoto(photo: GalleryPhoto, alt: string): ReactElement {
+  return h(
+    "figure",
+    {
+      "data-closing-photo": "",
+      className: `m-0 w-full max-w-[15rem] overflow-hidden border bg-(--inv-surface) p-1.5 ${GOLD_BORDER}`,
+      style: { aspectRatio: "4 / 5" },
+    },
+    h("img", {
+      src: photo.url,
+      alt,
+      loading: "lazy",
+      decoding: "async",
+      className: "size-full object-cover",
+    }),
+  );
+}
+
 export function ScenesLayout({
   componentKey,
   theme,
@@ -572,11 +747,19 @@ export function ScenesLayout({
 
   // The scenes that stay shown, in render order, and the tone each one takes (S1, S8.3). A hidden section
   // removes its whole scene, and the tones are assigned over what remains, so two equal backgrounds never meet.
+  // The photographs the gallery gave the invitation (S8) have their own scene and the closing's own frame; without
+  // one, neither is drawn.
+  const gallery = features?.gallery ?? [];
+  const band = gallery[0];
+  const closingShot = gallery[1];
+  const music = features !== undefined && features.music !== null;
   const shown: Readonly<Record<SceneKey, boolean>> = {
     opening: true,
     hero: true,
+    music,
     message: message !== undefined,
     family: shownFamily.length > 0,
+    photos: band !== undefined,
     celebration: places.length > 0,
     details: dressCode !== undefined,
     gifts: giftRegistry !== undefined,
@@ -588,16 +771,25 @@ export function ScenesLayout({
   const tones = tonesOf(shownScenes);
   const toneOf = (key: SceneKey): SceneTone => tones.get(key) ?? "ink";
 
-  const featuresBlock =
+  // The block draws everything the API gated for this invitation in the scenes' own language: one data and behaviour
+  // path, and only the presentation changes (T1; S2, S4). The music has its own scene right after the hero (S4), so the
+  // rest of the block leaves it out.
+  const blockOf = (selector: {
+    readonly only?: readonly FeatureSectionId[];
+    readonly exclude?: readonly FeatureSectionId[];
+  }): ReactElement | null =>
     features === undefined
       ? null
       : h(InvitationFeaturesBlock, {
           features,
           facts,
           skin: "scenes",
+          ...selector,
           ...(calendarHref === undefined ? {} : { calendarHref }),
           ...(locale === undefined ? {} : { locale }),
         });
+  const featuresBlock = blockOf({ exclude: ["music"] });
+  const musicBlock = music ? blockOf({ only: ["music"] }) : null;
 
   // 1 · The opening: the sealed envelope, the kicker, and the date (S1).
   const opening = scene(
@@ -608,11 +800,11 @@ export function ScenesLayout({
     [
       // The cover's own heading: the invitation names itself in words before the guest reads the envelope.
       h("h2", { key: "heading", id: `${idPrefix}-opening`, className: "sr-only" }, ariaLabel),
-      h("span", {
-        key: "ornament",
-        "aria-hidden": "true",
-        className: `size-2 rotate-45 ${GOLD_BG}`,
-      }),
+      h(
+        "span",
+        { key: "ornament", "aria-hidden": "true", className: "block size-2" },
+        h(ScenesDiamond, {}),
+      ),
       h(
         "p",
         {
@@ -820,6 +1012,23 @@ export function ScenesLayout({
     ],
   );
 
+  // 2b · The music, as the scene right after the hero (S4): the block's own player band, closed on the layout's seam
+  // so the junction with the next scene always reads.
+  const musicScene =
+    musicBlock === null
+      ? null
+      : h(
+          "section",
+          {
+            key: "music",
+            "data-inv-scene": "music",
+            "data-inv-scene-bg": toneOf("music"),
+            className: `relative isolate flex flex-col overflow-hidden ${toneClass(toneOf("music"))}`,
+          },
+          musicBlock,
+          featuresClose(toneOf("music")),
+        );
+
   // 3 · The message, as a pull-quote (S1).
   const messageScene =
     message === undefined
@@ -894,6 +1103,19 @@ export function ScenesLayout({
           "justify-center gap-7 px-6 py-20",
           [
             sceneHead(`${idPrefix}-family`, toneOf("family"), headings.family),
+            // The blessing above the rows (S7): one sentence, in the voice of the occasion.
+            h(
+              "p",
+              {
+                key: "blessing",
+                "data-family-blessing": "",
+                className: `m-0 text-center text-[1.1rem] leading-snug text-balance break-words`,
+                style: TEXT_ITALIC_STYLE,
+              },
+              celebration === "couple"
+                ? texts["family.blessingCouple"]
+                : texts["family.blessingXV"],
+            ),
             h(
               "dl",
               { key: "list", "data-family-list": "", className: "flex flex-col gap-5" },
@@ -901,6 +1123,14 @@ export function ScenesLayout({
             ),
           ],
         );
+
+  // 4b · A gallery photograph, full bleed and torn out of the page (S8).
+  const photosScene =
+    band === undefined
+      ? null
+      : scene("photos", toneOf("photos"), {}, "justify-center p-0", [
+          tornPhoto(band, galleryPhotoAlt(band.alt, locale)),
+        ]);
 
   // 5 · The celebration: the ceremony and the reception as one deep scene (S1).
   const celebrationScene =
@@ -955,6 +1185,8 @@ export function ScenesLayout({
                 dressCode,
               ),
             ),
+            // The celebration's own colours, under the line that asks a guest to leave them free (S5).
+            dressPalette(theme, celebration, toneOf("details"), texts),
           ],
         );
 
@@ -1064,6 +1296,10 @@ export function ScenesLayout({
         },
         headings.thanks,
       ),
+      // The closing photograph (S8): the gallery's second frame, when the invitation has one.
+      closingShot === undefined
+        ? null
+        : closingPhoto(closingShot, galleryPhotoAlt(closingShot.alt, locale)),
       h(
         "p",
         {
@@ -1101,8 +1337,10 @@ export function ScenesLayout({
   const nodes: Readonly<Record<SceneKey, ReactElement | null>> = {
     opening,
     hero,
+    music: musicScene,
     message: messageScene,
     family: familyScene,
+    photos: photosScene,
     celebration: celebrationScene,
     details: detailsScene,
     gifts: giftsScene,

@@ -1,0 +1,27 @@
+{
+  "title": "Bodas y XV años — afinación con los ejemplos del cliente",
+  "brief": "Segunda ronda de los tres diseños premium (Papelería en capas, Editorial de lujo, Escenas inmersivas) con los patrones de los 15 ejemplos que trajo el cliente: flores en acuarela (espacios listos para PNG con licencia libre), varias fotos del cliente con marcos de encaje, arco y papel rasgado, música arriba, cuenta regresiva con segundos, calendario con corazón, padres y padrinos emotivos, código de vestir con colores a evitar, regalos con QR y cierre «¡Te esperamos!».",
+  "artboards": [
+    {
+      "file": "01-papeleria-floral.html",
+      "title": "Papelería en capas — floral",
+      "tradeoff": "Conserva la suite de papelería y le suma ramos en las esquinas, arco de flores sobre los nombres, marco ovalado de encaje para la foto y papel rasgado entre tarjetas. La más cercana a los ejemplos de XV; más ornamento por tema.",
+      "width": 420,
+      "height": 900
+    },
+    {
+      "file": "02-editorial-fotografico.html",
+      "title": "Editorial de lujo — fotográfico",
+      "tradeoff": "La revista se vuelve más fotográfica: bandas de foto a sangre con bordes rasgados, ramos sutiles, música bajo la portada y capítulos con pictogramas. Muy elegante con buenas fotos; con pocas fotos se siente vacía.",
+      "width": 420,
+      "height": 900
+    },
+    {
+      "file": "03-escenas-jardin.html",
+      "title": "Escenas inmersivas — jardín",
+      "tradeoff": "Las escenas ganan un jardín: arco floral de entrada, guirnaldas en cada unión, mariposas y luces cálidas en las escenas oscuras, calendario con corazón y cierre con foto. La más espectacular; más peso visual y de imágenes en el teléfono.",
+      "width": 420,
+      "height": 900
+    }
+  ]
+}

@@ -1,7 +1,13 @@
 import { createElement, type CSSProperties, type ReactElement } from "react";
 
 import { ELEGANT_TEXT_FONT } from "../../../lib/renderers/elegant-themes.ts";
-import type { CountdownSkin, FeatureLook, FeaturesPresentation } from "./stationery-skin.ts";
+import type {
+  CountdownSkin,
+  FeatureLook,
+  FeaturesPresentation,
+  GiftQrLook,
+  MonthCalendarLook,
+} from "./stationery-skin.ts";
 
 /*
  * The editorial skin of the shared features block (S2, S3, S5): the presentation of «Editorial de lujo», a bridal
@@ -271,6 +277,40 @@ function hotelFigure(): ReactElement {
   );
 }
 
+/**
+ * The month calendar of the editorial line (refine S3): a hairline over the month and its year, the weekdays in small
+ * caps on a ruled row, and the days in the line's numerals, with the great day drawn inside an accent heart.
+ */
+export const EDITORIAL_MONTH: MonthCalendarLook = {
+  rootClassName: "mt-4 border-t border-[color-mix(in_srgb,var(--inv-ink)_16%,transparent)] pt-4",
+  rootStyle: TEXT,
+  headClassName: "flex items-baseline justify-between gap-3",
+  monthClassName: "text-[1.05rem] leading-none text-(color:--inv-ink)",
+  yearClassName:
+    "text-[0.55rem] leading-none font-medium tracking-[0.24em] uppercase text-(color:--inv-ink)",
+  gridClassName: "mt-2.5 grid grid-cols-7",
+  weekdayClassName:
+    "border-b border-[color-mix(in_srgb,var(--inv-ink)_16%,transparent)] pb-1.5 text-center text-[0.5rem] leading-none font-medium tracking-[0.1em] uppercase text-(color:--inv-accent)",
+  dayClassName:
+    "relative grid min-h-8 place-items-center text-[0.85rem] leading-none text-[color-mix(in_srgb,var(--inv-ink)_78%,var(--inv-background))] tabular-nums",
+  eventDayClassName: "font-medium text-(color:--inv-ink)",
+  numberClassName: "relative z-10",
+  heartClassName:
+    "pointer-events-none absolute top-[8%] left-[14%] h-[84%] w-[72%] text-(color:--inv-accent)",
+};
+
+/** The QR of a store (refine S6): the code on its own plate, ruled off the row above it, with its one line of words. */
+export const EDITORIAL_QR: GiftQrLook = {
+  rootClassName:
+    "mt-2 flex w-full items-center gap-2.5 border-t border-[color-mix(in_srgb,var(--inv-ink)_16%,transparent)] pt-2.5 text-left",
+  frameClassName:
+    "shrink-0 border border-[color-mix(in_srgb,var(--inv-ink)_16%,transparent)] bg-(--inv-surface) p-1.5",
+  imageClassName: "size-[4.5rem]",
+  noteClassName:
+    "text-[0.55rem] leading-snug tracking-[0.08em] uppercase text-[color-mix(in_srgb,var(--inv-ink)_78%,var(--inv-background))]",
+  noteStyle: TEXT,
+};
+
 /** The editorial skin of the shared features block (S2, S3, S5). */
 export const EDITORIAL: FeaturesPresentation = {
   kind: "editorial",
@@ -469,7 +509,9 @@ export const EDITORIAL: FeaturesPresentation = {
     stampedCopy: false,
     outlinedCopy: true,
     scenesCopy: false,
+    qr: EDITORIAL_QR,
   },
+  month: EDITORIAL_MONTH,
   lodging: {
     listClassName: HOTEL_LIST,
     listAttrs: () => ({}),
@@ -604,7 +646,8 @@ export const EDITORIAL: FeaturesPresentation = {
   guestbook: {
     listClassName: GUESTBOOK_LIST,
     noteClassName: GUESTBOOK_NOTE,
-    noteStyle: (index) => ({ transform: `rotate(${index % 2 === 0 ? "-0.4" : "0.4"}deg)` }),
+    // Every sheet sits straight (refine L2, S1): the line is ruled, not scattered.
+    noteStyle: () => ({}),
     messageClassName: GUESTBOOK_MESSAGE,
     messageStyle: TEXT_ITALIC,
     signatureClassName: GUESTBOOK_SIGNATURE,
@@ -657,6 +700,8 @@ export const EDITORIAL_COUNTDOWN: CountdownSkin = {
     "block text-[2.6rem] leading-none font-medium lining-nums tabular-nums text-(color:--inv-ink)",
   valueStyle: NUMERALS,
   unit: "mt-2 block text-[0.5rem] leading-none font-medium tracking-[0.2em] uppercase text-(color:--inv-accent)",
+  // The chapter counts the seconds too, in the same thin numerals (refine S2).
+  seconds: true,
 };
 
 /** The map of the editorial line (S2): a clean illustrated card on the page, with no scallop and no shadow. */

@@ -143,7 +143,7 @@ export function XVScenesRenderer({
       family: texts["scenes.familyXV"],
       celebration: texts["scenes.celebration"],
       dressCode: texts["scenes.dressCode"],
-      thanks: texts["scenes.thanks"],
+      thanks: texts["closing.xv"],
     },
     facts: xvScenesEventFacts(data, hiddenFields, locale),
     ...(features === undefined ? {} : { features }),

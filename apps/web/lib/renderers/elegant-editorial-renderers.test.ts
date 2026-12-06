@@ -136,7 +136,35 @@ interface EditorialCase {
   readonly nameLines: readonly string[];
   /** The chapter titles of the spread, in the occasion's own words. */
   readonly chapters: readonly string[];
+  /** The closing of the occasion (S9): the thanks of a wedding, the wait of an XV años. */
+  readonly closing: string;
+  /** The blessing above the family rows (S7), in the voice of the occasion. */
+  readonly blessing: string;
 }
+
+/** The music the block draws on its own, under the cover (S4). */
+const MUSIC = {
+  url: "https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M",
+  provider: "spotify",
+};
+
+/** The gallery the spread frames (S8): the torn band, the closing photograph, and one more. */
+const GALLERY = [
+  {
+    url: "https://example.com/gallery-band.jpg",
+    width: 1600,
+    height: 1067,
+    alt: "Los novios entre los olivos",
+  },
+  { url: "https://example.com/gallery-closing.jpg", width: 1200, height: 1500, alt: null },
+  { url: "https://example.com/gallery-third.jpg", width: 1200, height: 1200, alt: "Un brindis" },
+];
+
+const FRAMED_FEATURES: InvitationFeatures = {
+  ...FEATURES,
+  music: MUSIC,
+  gallery: GALLERY,
+} as unknown as InvitationFeatures;
 
 const LAYOUTS: readonly EditorialCase[] = [
   {
@@ -181,7 +209,7 @@ const LAYOUTS: readonly EditorialCase[] = [
       /Mesa de regalos/,
       /Liverpool 50894421/,
       /Adriana Solís · 55 8120 4471/,
-      /Gracias por acompañarnos/,
+      /¡Te esperamos!/,
       /14 de agosto de 2027/,
     ],
     minimalStructure: [
@@ -208,6 +236,8 @@ const LAYOUTS: readonly EditorialCase[] = [
       "Rodrigo Salas",
     ],
     chapters: ["Mi historia", "La familia", "La celebración", "Los detalles", "Mesa de regalos"],
+    closing: "¡Te esperamos!",
+    blessing: "Con la bendición de Dios y el amor de mis padres",
   },
   {
     key: "wedding-editorial-01",
@@ -240,7 +270,7 @@ const LAYOUTS: readonly EditorialCase[] = [
       /Vestimenta/,
       /Mesa de regalos/,
       /#AnaYDaniel/,
-      /Gracias por acompañarnos/,
+      /¡Gracias!/,
       /15 de mayo de 2027/,
     ],
     minimalStructure: [
@@ -271,6 +301,8 @@ const LAYOUTS: readonly EditorialCase[] = [
       "Los detalles",
       "Mesa de regalos",
     ],
+    closing: "¡Gracias!",
+    blessing: "Con la bendición de Dios y el amor de nuestros padres",
   },
 ];
 
@@ -507,6 +539,135 @@ describe("the editorial layouts", () => {
       assert.doesNotMatch(html, /data-section="message"/);
       assert.notEqual(html, render(layout, ELEGANT_THEMES[0]));
     });
+
+    it(`${layout.key} sets every plate of the spread straight (S1, L2)`, () => {
+      for (const theme of ELEGANT_THEMES) {
+        const html = render(layout, theme);
+
+        // The artboard tilted its quote cards; the owner asked for everything aligned, so no card, print, or note of
+        // the spread is turned, and no style of the page carries a rotation.
+        assert.doesNotMatch(html, /style="[^"]*rotate/, `${theme} no rotated style`);
+        assert.doesNotMatch(html, /style="[^"]*skew/, `${theme} no skewed style`);
+      }
+    });
+
+    it(`${layout.key} places the music under the cover (S4)`, () => {
+      const html = renderToStaticMarkup(
+        createElement(layout.Renderer, {
+          configuration: { componentKey: layout.key, theme: ELEGANT_THEMES[0] },
+          content: layout.full,
+          features: FRAMED_FEATURES,
+        }),
+      );
+
+      assert.equal((html.match(/data-feature="music"/g) ?? []).length, 1);
+      const music = html.indexOf('data-feature="music"');
+
+      assert.ok(music > html.indexOf('data-section="cover"'), "the player comes after the cover");
+      assert.ok(music < html.indexOf('data-section="message"'), "the story follows it");
+      assert.ok(music < html.indexOf('data-feature="countdown"'), "the other features follow it");
+      // One title over the features: the slot that hangs the player draws no second heading (T1; S10).
+      assert.equal((html.match(/id="[^"]*-features"/g) ?? []).length, 1);
+    });
+
+    it(`${layout.key} shows the colours of the celebration to avoid (S5)`, () => {
+      const html = render(layout, ELEGANT_THEMES[0]);
+      const swatches = [...html.matchAll(/data-dress-swatch="([^"]+)"/g)].map((match) => match[1]);
+      const expected =
+        layout.key === "wedding-editorial-01"
+          ? ["accent", "decoration-one", "decoration-two", "soft", "white"]
+          : ["accent", "decoration-one", "decoration-two", "soft"];
+
+      assert.deepEqual(swatches, expected);
+      assert.ok(html.includes("Te pedimos evitar estos colores"));
+      assert.ok(
+        html.includes(
+          layout.key === "wedding-editorial-01"
+            ? "El blanco es para la novia"
+            : "Estos colores son para la quinceañera",
+        ),
+      );
+      const labels = [...html.matchAll(/<span[^>]*data-dress-swatch="[^"]+"[^>]*>/g)].map(
+        (match) => /aria-label="([^"]+)"/.exec(match[0])?.[1],
+      );
+      const theme = ELEGANT_THEME[ELEGANT_THEMES[0]];
+
+      assert.equal(labels.length, expected.length);
+      for (const label of labels) {
+        assert.ok((label as string).includes(theme.displayName), `${label} names the palette`);
+      }
+    });
+
+    it(`${layout.key} draws no swatches when the dress code is hidden (S5, S8.3)`, () => {
+      const html = renderToStaticMarkup(
+        createElement(layout.Renderer, {
+          configuration: { componentKey: layout.key, theme: ELEGANT_THEMES[0] },
+          content: layout.full,
+          hiddenFields: ["dressCode"],
+        }),
+      );
+
+      assert.doesNotMatch(html, /data-dress-palette/);
+      assert.doesNotMatch(html, /data-dress-swatch/);
+      assert.doesNotMatch(html, /Te pedimos evitar estos colores/);
+    });
+
+    it(`${layout.key} opens the family chapter with the blessing (S7)`, () => {
+      const html = render(layout, ELEGANT_THEMES[0]);
+
+      assert.match(html, /data-family-blessing=""/);
+      assert.ok(html.includes(layout.blessing));
+      assert.ok(
+        html.indexOf(layout.blessing) < html.indexOf('data-name-line=""'),
+        "the blessing stands above the rows of names",
+      );
+    });
+
+    it(`${layout.key} frames the gallery photographs (S8)`, () => {
+      const framed = renderToStaticMarkup(
+        createElement(layout.Renderer, {
+          configuration: { componentKey: layout.key, theme: ELEGANT_THEMES[0] },
+          content: layout.full,
+          features: FRAMED_FEATURES,
+        }),
+      );
+
+      // A full-bleed band torn out of the page between two chapters, and a closing photograph.
+      assert.match(framed, /data-gallery-band=""/);
+      assert.match(framed, /clip-path:polygon\(/);
+      assert.match(framed, /data-closing-photo=""/);
+      assert.ok(framed.includes("https://example.com/gallery-band.jpg"));
+      assert.ok(framed.includes("https://example.com/gallery-closing.jpg"));
+      assert.match(framed, /alt="Los novios entre los olivos"/);
+      assert.match(framed, /alt="Foto de la galería"/, "a photo without alt is described");
+      for (const match of framed.matchAll(/<img[^>]*(?:data-gallery-band-photo|">)[^>]*>/g)) {
+        if (
+          (match[0] as string).includes("gallery-band") ||
+          (match[0] as string).includes("gallery-closing")
+        ) {
+          assert.match(match[0] as string, /loading="lazy"/);
+          assert.match(match[0] as string, /object-cover/);
+        }
+      }
+      // The band sits between chapters and never numbers one of its own.
+      assert.deepEqual(chaptersOf(framed), ["01", "02", "03", "04", "05"]);
+      assert.ok(
+        framed.indexOf('data-gallery-band=""') > framed.indexOf('data-chapter="02"'),
+        "the band comes after the family chapter",
+      );
+
+      // Without a gallery the spread draws no frame at all.
+      const bare = render(layout, ELEGANT_THEMES[0], layout.full);
+
+      assert.doesNotMatch(bare, /data-gallery-band|data-closing-photo/);
+    });
+
+    it(`${layout.key} closes on the words of its occasion (S9)`, () => {
+      const html = render(layout, ELEGANT_THEMES[0]);
+
+      assert.ok(html.includes(`>${layout.closing}<`), layout.closing);
+      assert.doesNotMatch(html, /Gracias por acompañarnos/);
+    });
   }
 
   it("the layout asks the shared features block for the editorial skin (T1; S2)", () => {
@@ -514,6 +675,21 @@ describe("the editorial layouts", () => {
 
     assert.ok(layout, "the editorial layout source is read");
     assert.match(layout.source, /skin: "editorial"/);
+  });
+
+  it("asks the block for the music alone, and for everything but the music (S4)", () => {
+    const layout = editorialSources().find(({ file }) => file.endsWith("editorial-layout.ts"));
+
+    assert.ok(layout, "the editorial layout source is read");
+    assert.match(layout.source, /only: \["music"\]/);
+    assert.match(layout.source, /exclude: \["music"\]/);
+  });
+
+  it("keeps every plate of the spread straight, with no rotation in its source (S1, L2)", () => {
+    const layout = editorialSources().find(({ file }) => file.endsWith("editorial-layout.ts"));
+
+    assert.ok(layout, "the editorial layout source is read");
+    assert.doesNotMatch(layout.source, /rotate|skew/);
   });
 
   it("stays mobile-first, server-rendered, and free of decoration behind the text (S5, S6)", () => {
