@@ -45,6 +45,15 @@ export const RENDERER_SPANISH_TEXTS = {
   "editorial.details": "Los detalles",
   "editorial.thanks": "Gracias por acompañarnos",
 
+  /** The scenes layout: the head of each scene, the thanks of its closing, and the cover's scroll cue. */
+  "scenes.scrollCue": "Desliza para abrir",
+  "scenes.message": "Un mensaje",
+  "scenes.familyCouple": "Con la bendición de",
+  "scenes.familyXV": "Con el amor de",
+  "scenes.celebration": "La celebración",
+  "scenes.dressCode": "Código de vestir",
+  "scenes.thanks": "Gracias por acompañarnos",
+
   /** The label of one value inside a card: the date, the hour, the place, the address. */
   "label.date": "Fecha",
   "label.time": "Hora",
@@ -150,6 +159,14 @@ export const RENDERER_ENGLISH_TEXTS: Readonly<Record<RendererTextKey, string>> =
   "editorial.familyXV": "The family",
   "editorial.details": "The details",
   "editorial.thanks": "Thank you for celebrating with us",
+
+  "scenes.scrollCue": "Scroll to open",
+  "scenes.message": "A message",
+  "scenes.familyCouple": "With the blessing of",
+  "scenes.familyXV": "With the love of",
+  "scenes.celebration": "The celebration",
+  "scenes.dressCode": "Dress code",
+  "scenes.thanks": "Thank you for celebrating with us",
 
   "label.date": "Date",
   "label.time": "Time",

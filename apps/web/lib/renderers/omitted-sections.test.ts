@@ -11,8 +11,10 @@ import { BirthdayMapRenderer } from "../../app/_components/renderers/birthday-ma
 import { BirthdayPosterRenderer } from "../../app/_components/renderers/birthday-poster-01/birthday-poster-renderer.ts";
 import { BirthdayStoryRenderer } from "../../app/_components/renderers/birthday-story-01/birthday-story-renderer.ts";
 import { WeddingEditorialRenderer } from "../../app/_components/renderers/wedding-editorial-01/wedding-editorial-renderer.ts";
+import { WeddingScenesRenderer } from "../../app/_components/renderers/wedding-scenes-01/wedding-scenes-renderer.ts";
 import { WeddingStationeryRenderer } from "../../app/_components/renderers/wedding-stationery-01/wedding-stationery-renderer.ts";
 import { XVEditorialRenderer } from "../../app/_components/renderers/xv-editorial-01/xv-editorial-renderer.ts";
+import { XVScenesRenderer } from "../../app/_components/renderers/xv-scenes-01/xv-scenes-renderer.ts";
 import { XVStationeryRenderer } from "../../app/_components/renderers/xv-stationery-01/xv-stationery-renderer.ts";
 import { rendererAcceptsProps } from "../public/invitation-render.ts";
 import { parseBabyShowerClassicContent } from "./baby-shower-classic-01.ts";
@@ -314,6 +316,66 @@ const LAYOUTS: readonly LayoutCase[] = [
   {
     key: "wedding-editorial-01",
     Renderer: WeddingEditorialRenderer,
+    theme: "blush-gold",
+    content: WEDDING,
+    identity: [/Ana Sofía/, /12 de septiembre de 2026/],
+    groups: [
+      ...PLACES,
+      {
+        group: "dressCode",
+        fields: ["dressCode"],
+        marker: /Formal de etiqueta/,
+        section: "details",
+      },
+      {
+        group: "message",
+        fields: ["message"],
+        marker: /Nos encantaría celebrar contigo/,
+        section: "message",
+      },
+      {
+        group: "rsvpContact",
+        fields: ["rsvpContact"],
+        marker: /Confirma con Ana Sofía/,
+        section: "rsvp",
+      },
+    ],
+  },
+  // «Escenas inmersivas» (T2, `odd/tasks/elegant-scenes.md`): the same omittable sections, and a scene that
+  // disappears whole — with the tones reassigned over what remains, so two equal backgrounds never meet.
+  {
+    key: "xv-scenes-01",
+    Renderer: XVScenesRenderer,
+    theme: "blush-gold",
+    content: XV,
+    identity: [/Valentina Ramírez/, /15 de agosto de 2026/],
+    groups: [
+      { group: "parents", fields: ["parents"], marker: /Miguel Ramírez Alcántara/ },
+      { group: "honorSponsors", fields: ["honorSponsors"], marker: /Joaquín Esquivel del Valle/ },
+      ...PLACES,
+      {
+        group: "dressCode",
+        fields: ["dressCode"],
+        marker: /Formal · etiqueta/,
+        section: "details",
+      },
+      {
+        group: "message",
+        fields: ["message"],
+        marker: /Hay días que se esperan toda una vida/,
+        section: "message",
+      },
+      {
+        group: "rsvpContact",
+        fields: ["rsvpContact"],
+        marker: /Adriana Solís · 55 8120 4471/,
+        section: "rsvp",
+      },
+    ],
+  },
+  {
+    key: "wedding-scenes-01",
+    Renderer: WeddingScenesRenderer,
     theme: "blush-gold",
     content: WEDDING,
     identity: [/Ana Sofía/, /12 de septiembre de 2026/],

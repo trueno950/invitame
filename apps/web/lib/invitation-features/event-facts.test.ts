@@ -12,8 +12,10 @@ import {
   EVENT_FACTS,
   eventFactsFor,
   weddingEditorialEventFacts,
+  weddingScenesEventFacts,
   weddingStationeryEventFacts,
   xvEditorialEventFacts,
+  xvScenesEventFacts,
   xvStationeryEventFacts,
 } from "./event-facts.ts";
 import { isAddressFieldName } from "./place-point.ts";
@@ -229,6 +231,8 @@ describe("event facts per layout", () => {
         "wedding-stationery-01",
         "xv-editorial-01",
         "wedding-editorial-01",
+        "xv-scenes-01",
+        "wedding-scenes-01",
       ],
     );
     assert.deepEqual(eventFactsFor("birthday-map-01", BIRTHDAY), birthdayMapEventFacts(BIRTHDAY));
@@ -248,6 +252,8 @@ describe("event facts per layout", () => {
       eventFactsFor("wedding-editorial-01", WEDDING),
       weddingEditorialEventFacts(WEDDING),
     );
+    assert.deepEqual(eventFactsFor("xv-scenes-01", XV), xvScenesEventFacts(XV));
+    assert.deepEqual(eventFactsFor("wedding-scenes-01", WEDDING), weddingScenesEventFacts(WEDDING));
     assert.equal(eventFactsFor("formal-classic-01", BAPTISM), undefined);
     assert.equal(eventFactsFor("__proto__", BAPTISM), undefined);
     assert.equal(eventFactsFor("constructor", BAPTISM), undefined);
@@ -278,6 +284,14 @@ describe("event facts per layout", () => {
     assert.throws(() => weddingEditorialEventFacts({ ...WEDDING, coupleNameTwo: "" }), {
       name: "RendererPropsError",
       message: /wedding-editorial-01/,
+    });
+    assert.throws(() => xvScenesEventFacts({ ...XV, ceremonyTime: "25:00" }), {
+      name: "RendererPropsError",
+      message: /xv-scenes-01/,
+    });
+    assert.throws(() => weddingScenesEventFacts({ ...WEDDING, coupleNameTwo: "" }), {
+      name: "RendererPropsError",
+      message: /wedding-scenes-01/,
     });
     assert.throws(() => baptismOrnamentalEventFacts({ ...BAPTISM, date: "2027-02-30" }), {
       name: "RendererPropsError",

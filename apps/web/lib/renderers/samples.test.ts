@@ -61,8 +61,21 @@ const LAYOUT_SAMPLES = [
     themes: ELEGANT_THEMES,
     image: "/samples/baptism-emilia.svg",
   },
-  // The two premium directions weddings and XV años publish (T2): «Papelería en capas» and «Editorial de
-  // lujo» both preview their occasion's own sample, because they read the same content contract.
+  // The three premium directions weddings and XV años publish (T2): «Papelería en capas», «Editorial de lujo»
+  // and «Escenas inmersivas» all preview their occasion's own sample, because they read the same content
+  // contract.
+  {
+    componentKey: "xv-scenes-01",
+    category: "quinceanera",
+    themes: ELEGANT_THEMES,
+    image: "/samples/quinceanera-valentina.svg",
+  },
+  {
+    componentKey: "wedding-scenes-01",
+    category: "wedding",
+    themes: ELEGANT_THEMES,
+    image: "/samples/wedding-ana-sofia-daniel.svg",
+  },
   {
     componentKey: "xv-editorial-01",
     category: "quinceanera",
@@ -233,7 +246,7 @@ describe("chooser sample content", () => {
     }
     assert.equal(
       LAYOUT_SAMPLES.reduce((total, layout) => total + layout.themes.length, 0),
-      86,
+      102,
     );
   });
 
@@ -250,6 +263,8 @@ describe("chooser sample content", () => {
       ["wedding-stationery-01", themedConfiguration("wedding-stationery-01", "dove-olive")],
       ["xv-editorial-01", themedConfiguration("xv-editorial-01", BAPTISM_THEMES[0])],
       ["wedding-editorial-01", themedConfiguration("wedding-editorial-01", "dove-olive")],
+      ["xv-scenes-01", themedConfiguration("xv-scenes-01", BAPTISM_THEMES[0])],
+      ["wedding-scenes-01", themedConfiguration("wedding-scenes-01", "dove-olive")],
       ["__proto__", themedConfiguration("birthday-map-01", BIRTHDAY_THEMES[0])],
     ] as const) {
       assert.equal(

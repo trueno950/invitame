@@ -172,7 +172,8 @@ export default async function TemplatePreviewPage({
    */
   const sampleBar = (
     <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-panel bg-surface/95 px-4 py-2.5 ring-1 ring-gold/45 backdrop-blur">
-      <div className="min-w-0 flex-1">
+      {/* `w-0` so the truncating name never sets the grid's column width on a narrow phone. */}
+      <div className="w-0 min-w-0 flex-1">
         <p className="text-xs font-medium uppercase tracking-[0.18em] text-primary">
           {INVITATION_COPY.sampleNote}
         </p>

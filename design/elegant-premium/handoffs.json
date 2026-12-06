@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "chosen": "01-editorial-de-lujo.html",
+  "chosen": "03-escenas-inmersivas.html",
   "handoffs": {
     "02-papeleria-en-capas.html": {
       "status": "implemented",
@@ -15,6 +15,13 @@
       "status": "sent",
       "queued": false,
       "sentAt": "2026-12-05T21:24:43.666Z",
+      "startedAt": null,
+      "implementedAt": null
+    },
+    "03-escenas-inmersivas.html": {
+      "status": "sent",
+      "queued": false,
+      "sentAt": "2026-12-05T22:50:08.688Z",
       "startedAt": null,
       "implementedAt": null
     }

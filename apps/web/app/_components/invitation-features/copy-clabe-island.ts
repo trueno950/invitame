@@ -5,6 +5,7 @@ import { createElement, type ReactElement, useEffect, useRef, useState } from "r
 import { guestText } from "../../../lib/i18n/guest-texts.ts";
 import type { Locale } from "../../../lib/i18n/locale.ts";
 import { EDITORIAL_COPY_LABEL } from "./editorial-skin.ts";
+import { SCENES_COPY_LABEL, SCENES_COPY_STATUS } from "./scenes-skin.ts";
 import { STATIONERY_COPY_LABEL } from "./stationery-skin.ts";
 
 /**
@@ -32,6 +33,8 @@ export interface CopyClabeIslandProps {
   readonly stamped?: boolean;
   /** Draw the button as the outlined action of the editorial line (S2), instead of the default pill. */
   readonly outlined?: boolean;
+  /** Draw the button as the one filled action of the gift scene (S2), and its confirmation in the scene's own ink. */
+  readonly scenes?: boolean;
 }
 
 /** Select the CLABE text on screen, so the guest can press the browser's own copy command. */
@@ -65,6 +68,7 @@ export function CopyClabeIsland({
   locale,
   stamped = false,
   outlined = false,
+  scenes = false,
 }: CopyClabeIslandProps): ReactElement {
   const [copied, setCopied] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -112,12 +116,20 @@ export function CopyClabeIsland({
         type: "button",
         onClick: () => void copy(),
         "aria-describedby": `${clabeId}-status`,
-        ...(stamped ? { "data-copy-stamp": "" } : outlined ? { "data-copy-outline": "" } : {}),
+        ...(stamped
+          ? { "data-copy-stamp": "" }
+          : outlined
+            ? { "data-copy-outline": "" }
+            : scenes
+              ? { "data-copy-scene": "" }
+              : {}),
         className: stamped
           ? STATIONERY_COPY_LABEL
           : outlined
             ? EDITORIAL_COPY_LABEL
-            : "mt-3 inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border-[1.5px] border-(--inv-accent) px-5 text-sm font-medium text-(color:--inv-accent)",
+            : scenes
+              ? SCENES_COPY_LABEL
+              : "mt-3 inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border-[1.5px] border-(--inv-accent) px-5 text-sm font-medium text-(color:--inv-accent)",
       },
       copied
         ? guestText(locale, "giftRegistry.copied")
@@ -129,7 +141,7 @@ export function CopyClabeIsland({
         id: `${clabeId}-status`,
         role: "status",
         "aria-live": "polite",
-        className: "mt-2 text-sm text-(color:--inv-ink)",
+        className: scenes ? SCENES_COPY_STATUS : "mt-2 text-sm text-(color:--inv-ink)",
       },
       copied ? guestText(locale, "giftRegistry.copied") : "",
     ),

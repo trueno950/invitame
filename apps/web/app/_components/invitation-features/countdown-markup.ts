@@ -9,6 +9,7 @@ import {
 } from "../../../lib/invitation-features/countdown.ts";
 import { DISPLAY_FONT } from "../renderers/themed/theme.ts";
 import { EDITORIAL_COUNTDOWN } from "./editorial-skin.ts";
+import { SCENES_COUNTDOWN } from "./scenes-skin.ts";
 import { type CountdownSkin, type FeatureSkin, STATIONERY_COUNTDOWN } from "./stationery-skin.ts";
 
 /**
@@ -42,7 +43,9 @@ export function countdownMarkup(
       ? STATIONERY_COUNTDOWN
       : skin === "editorial"
         ? EDITORIAL_COUNTDOWN
-        : DEFAULT_COUNTDOWN;
+        : skin === "scenes"
+          ? SCENES_COUNTDOWN
+          : DEFAULT_COUNTDOWN;
   const note =
     parts.status === "today"
       ? guestText(locale, "countdown.today")

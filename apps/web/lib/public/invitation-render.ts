@@ -41,6 +41,11 @@ import {
   WEDDING_EDITORIAL_COMPONENT_KEY,
 } from "../renderers/wedding-editorial-01.ts";
 import {
+  parseWeddingScenesConfiguration,
+  parseWeddingScenesContent,
+  WEDDING_SCENES_COMPONENT_KEY,
+} from "../renderers/wedding-scenes-01.ts";
+import {
   parseWeddingStationeryConfiguration,
   parseWeddingStationeryContent,
   WEDDING_STATIONERY_COMPONENT_KEY,
@@ -50,6 +55,11 @@ import {
   parseXVEditorialContent,
   XV_EDITORIAL_COMPONENT_KEY,
 } from "../renderers/xv-editorial-01.ts";
+import {
+  parseXVScenesConfiguration,
+  parseXVScenesContent,
+  XV_SCENES_COMPONENT_KEY,
+} from "../renderers/xv-scenes-01.ts";
 import {
   parseXVStationeryConfiguration,
   parseXVStationeryContent,
@@ -120,6 +130,20 @@ const PROPS_CHECKS: ReadonlyMap<string, PropsCheck> = new Map<string, PropsCheck
     (props) => {
       parseBaptismOrnamentalConfiguration(props.configuration);
       parseBaptismOrnamentalContent(props.content, props.hiddenFields);
+    },
+  ],
+  [
+    XV_SCENES_COMPONENT_KEY,
+    (props) => {
+      parseXVScenesConfiguration(props.configuration);
+      parseXVScenesContent(props.content, props.hiddenFields);
+    },
+  ],
+  [
+    WEDDING_SCENES_COMPONENT_KEY,
+    (props) => {
+      parseWeddingScenesConfiguration(props.configuration);
+      parseWeddingScenesContent(props.content, props.hiddenFields);
     },
   ],
   [

@@ -10,6 +10,7 @@ import {
   LIVESTREAM_IFRAME_TITLES,
 } from "../../../lib/invitation-features/livestream.ts";
 import { EDITORIAL_LIVESTREAM, EDITORIAL_TEXT_FACE } from "./editorial-skin.ts";
+import { SCENES_LIVESTREAM, SCENES_TEXT_FACE } from "./scenes-skin.ts";
 import type { FeatureSkin } from "./stationery-skin.ts";
 
 /**
@@ -53,13 +54,28 @@ export function LivestreamPlayerIsland({
   skin,
 }: LivestreamPlayerIslandProps): ReactElement {
   const [loaded, setLoaded] = useState(false);
-  // The editorial screen lives inside the hairline frame the skin draws around it, so it carries no card of its own.
+  // The editorial screen lives inside the hairline frame the skin draws around it, so it carries no card of its own. The
+  // scenes draw the cinema screen of their artboard, in the dark room the insert's own band already paints.
   const editorial = skin === "editorial";
-  const facade = editorial ? EDITORIAL_LIVESTREAM.facade : FACADE;
-  const play = editorial ? EDITORIAL_LIVESTREAM.play : FACADE_PLAY;
-  const frame = editorial ? EDITORIAL_LIVESTREAM.frame : FRAME;
-  const caption = editorial ? EDITORIAL_LIVESTREAM.caption : CAPTION;
-  const captionStyle = editorial ? EDITORIAL_TEXT_FACE : undefined;
+  const scenes = skin === "scenes";
+  const facade = editorial
+    ? EDITORIAL_LIVESTREAM.facade
+    : scenes
+      ? SCENES_LIVESTREAM.facade
+      : FACADE;
+  const play = editorial
+    ? EDITORIAL_LIVESTREAM.play
+    : scenes
+      ? SCENES_LIVESTREAM.play
+      : FACADE_PLAY;
+  const frame = editorial ? EDITORIAL_LIVESTREAM.frame : scenes ? SCENES_LIVESTREAM.frame : FRAME;
+  const caption = editorial
+    ? EDITORIAL_LIVESTREAM.caption
+    : scenes
+      ? SCENES_LIVESTREAM.caption
+      : CAPTION;
+  const captionStyle = editorial ? EDITORIAL_TEXT_FACE : scenes ? SCENES_TEXT_FACE : undefined;
+  const fallback = scenes ? SCENES_LIVESTREAM.fallback : FALLBACK_LINK;
 
   return createElement(
     "div",
@@ -103,7 +119,7 @@ export function LivestreamPlayerIsland({
       { className: caption, ...(captionStyle === undefined ? {} : { style: captionStyle }) },
       createElement(
         "a",
-        { href: url, target: "_blank", rel: "noopener noreferrer", className: FALLBACK_LINK },
+        { href: url, target: "_blank", rel: "noopener noreferrer", className: fallback },
         guestText(locale, "livestream.fallback"),
       ),
     ),

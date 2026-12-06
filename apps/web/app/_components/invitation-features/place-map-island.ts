@@ -5,6 +5,7 @@ import { createElement, useEffect, useRef, useState } from "react";
 import { guestFormats, guestText } from "../../../lib/i18n/guest-texts.ts";
 import type { Locale } from "../../../lib/i18n/locale.ts";
 import { EDITORIAL_MAP } from "./editorial-skin.ts";
+import { SCENES_MAP } from "./scenes-skin.ts";
 import { type FeatureSkin, STATIONERY_MAP } from "./stationery-skin.ts";
 
 /**
@@ -200,7 +201,13 @@ export function PlaceMapIsland({
   // under the edge of its artboard — the scalloped sheet of the stationery suite, the clean illustrated card of the
   // editorial line, drawn with a mask or a hairline and no extra element.
   const stationery = skin === "stationery";
-  const line = stationery ? STATIONERY_MAP : skin === "editorial" ? EDITORIAL_MAP : undefined;
+  const line = stationery
+    ? STATIONERY_MAP
+    : skin === "editorial"
+      ? EDITORIAL_MAP
+      : skin === "scenes"
+        ? SCENES_MAP
+        : undefined;
   const box = line?.box ?? BOX;
   const boxStyle = line !== undefined && "boxStyle" in line ? line.boxStyle : undefined;
 

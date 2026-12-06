@@ -232,7 +232,8 @@ describe("planOmittableSectionUpgrade", () => {
 
   // The published versions of the XV and wedding elegant lines, from the seed's own schemas without the
   // extension: the `x-omittable` families of S8.4 must keep being planned, never refused. Both premium
-  // directions, «Papelería en capas» and «Editorial de lujo», publish those occasions over the same schema.
+  // directions, «Papelería en capas», «Editorial de lujo» and «Escenas inmersivas», publish those occasions over
+  // the same schema.
   it("plans the published XV and wedding versions of the elegant line", () => {
     const published = [
       {
@@ -256,6 +257,18 @@ describe("planOmittableSectionUpgrade", () => {
       {
         templateKey: "wedding-editorial-blush-gold",
         componentKey: "wedding-editorial-01",
+        family: "wedding",
+        schema: WEDDING_CONTENT_SCHEMA,
+      },
+      {
+        templateKey: "xv-scenes-blush-gold",
+        componentKey: "xv-scenes-01",
+        family: "xv",
+        schema: XV_CONTENT_SCHEMA,
+      },
+      {
+        templateKey: "wedding-scenes-blush-gold",
+        componentKey: "wedding-scenes-01",
         family: "wedding",
         schema: WEDDING_CONTENT_SCHEMA,
       },

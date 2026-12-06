@@ -79,10 +79,10 @@ export const THEMED_LAYOUTS: readonly ThemedLayoutDefinition[] = [
     themes: ELEGANT_THEMES,
     theme: ELEGANT_THEME,
   },
-  // «Papelería en capas» (T2; S1) and «Editorial de lujo» (T2, `odd/tasks/elegant-editorial.md`) are the two
-  // premium directions the catalog offers for weddings and XV años: a suite of paper and a magazine spread.
-  // Both take the same eight themes and the same content contract of their occasion, so no invitation content
-  // differs between them.
+  // «Papelería en capas» (T2; S1), «Editorial de lujo» (T2, `odd/tasks/elegant-editorial.md`) and «Escenas
+  // inmersivas» (T2, `odd/tasks/elegant-scenes.md`) are the premium directions the catalog offers for weddings
+  // and XV años: a suite of paper, a magazine spread, and a sequence of scenes. All three take the same eight
+  // themes and the same content contract of their occasion, so no invitation content differs between them.
   {
     componentKey: "xv-stationery-01",
     title: "Papelería en capas",
@@ -112,6 +112,25 @@ export const THEMED_LAYOUTS: readonly ThemedLayoutDefinition[] = [
     title: "Editorial de lujo",
     description:
       "Una invitación de boda como revista: portada a sangre, nombres en grande y capítulos numerados.",
+    themes: ELEGANT_THEMES,
+    theme: ELEGANT_THEME,
+  },
+  // «Escenas inmersivas» (T2, `odd/tasks/elegant-scenes.md`) is the third premium direction of the same two
+  // occasions: the invitation read as a sequence of scenes, one phone screen each, over the same eight themes
+  // and the same content contract.
+  {
+    componentKey: "xv-scenes-01",
+    title: "Escenas inmersivas",
+    description:
+      "Una invitación de XV años en escenas a pantalla completa, con arco, tiara y medallones dorados.",
+    themes: ELEGANT_THEMES,
+    theme: ELEGANT_THEME,
+  },
+  {
+    componentKey: "wedding-scenes-01",
+    title: "Escenas inmersivas",
+    description:
+      "Una invitación de boda en escenas a pantalla completa, con sobre sellado, arco y anillos.",
     themes: ELEGANT_THEMES,
     theme: ELEGANT_THEME,
   },
