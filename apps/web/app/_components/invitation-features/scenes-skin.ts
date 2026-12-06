@@ -245,9 +245,14 @@ const TRANSFER_VALUE = "text-right font-medium break-words text-(color:--scn-ink
 const TRANSFER_CLABE =
   "text-right text-[1.05rem] leading-tight font-medium break-all tracking-[0.05em] tabular-nums text-(color:--scn-ink)";
 
-/** The run of hotels: a scroll-snap carousel that shows the next card and scrolls with the keyboard, with no script. */
+/**
+ * The run of hotels: a scroll-snap carousel that shows the next card and scrolls with the keyboard, with no script. The
+ * carousel is full bleed through its negative margin, so it must never lend the invitation its contents' width: a
+ * scroll container that sizes itself from its cards (a row of fixed-basis cards is one) makes the whole invitation as
+ * wide as the run of hotels, and `contain: inline-size` keeps every card inside the scrolling region (S5).
+ */
 const HOTEL_LIST =
-  "mt-2 -mx-6 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-6 px-6 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
+  "mt-2 -mx-6 flex min-w-0 snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-6 px-6 pb-2 [contain:inline-size] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
 const HOTEL_CARD =
   "flex w-[85%] shrink-0 snap-start flex-col overflow-hidden rounded-[0.65rem] border border-[color-mix(in_srgb,var(--inv-decoration-one)_45%,transparent)] bg-(--inv-surface) shadow-[0_18px_36px_-26px_color-mix(in_srgb,var(--inv-ink)_85%,transparent)]";
 const HOTEL_FIGURE = "flex items-center justify-center bg-(--inv-soft) px-4 pt-3 pb-1";
@@ -281,9 +286,9 @@ const RECORD_SPINDLE =
   "absolute top-1/2 left-1/2 size-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-(--inv-ink)";
 const RECORD_TITLE = "text-center text-[1.15rem] leading-snug break-words text-(color:--scn-ink)";
 
-/** The creator's gallery: the same carousel as the hotels, one photograph at a time. */
+/** The creator's gallery: the same carousel as the hotels, one photograph at a time, and the same containment. */
 const GALLERY_TRACK =
-  "mt-2 -mx-6 flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-6 px-6 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
+  "mt-2 -mx-6 flex min-w-0 snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-6 px-6 pb-1 [contain:inline-size] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
 const GALLERY_TILE =
   "block w-[78%] shrink-0 snap-center overflow-hidden rounded-[0.6rem] border border-[color-mix(in_srgb,var(--inv-decoration-one)_45%,transparent)] bg-(--inv-soft) shadow-[0_20px_38px_-28px_color-mix(in_srgb,var(--inv-ink)_85%,transparent)]";
 const GALLERY_IMAGE = "aspect-[4/3] w-full object-cover";

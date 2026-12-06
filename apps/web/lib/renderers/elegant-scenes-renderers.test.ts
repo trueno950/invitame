@@ -669,6 +669,50 @@ describe("the scenes layouts", () => {
     assert.match(layout.source, /skin: "scenes"/);
   });
 
+  it("closes the features scene on its own seam, so the junction always reads (S1, S2)", () => {
+    for (const layout of LAYOUTS) {
+      for (const theme of ELEGANT_THEMES) {
+        const html = render(layout, theme, layout.full, { features: FEATURES });
+        const scenes = scenesOf(html);
+        const tones = tonesOf(html);
+        const index = scenes.indexOf("features");
+        const tone = tones[index] as string;
+        const close = /<div[^>]*data-inv-seam="features-end"[^>]*>/.exec(html)?.[0] ?? "";
+
+        // Every band of the shared block takes its background from the feature it holds, so the colour the run of
+        // scenes ends on is whichever feature the API gated last: the layout cannot know it. The features scene
+        // therefore closes on paper of its own tone with the gold thread on the boundary, and the seam after it starts
+        // from that very tone — so the junction never leaves a stray edge or two equal backgrounds (S1, S2).
+        assert.ok(close !== "", `${theme} the features scene closes on its own seam`);
+        assert.match(close, /aria-hidden="true"/, `${theme} the closing seam is decoration only`);
+        assert.match(
+          close,
+          new RegExp(`class="[^"]*bg-\\(--inv-${tone}\\)`),
+          `${theme} the closing band takes the features scene tone`,
+        );
+        const after = html.slice(html.indexOf(close));
+
+        assert.match(
+          after.slice(0, 600),
+          /var\(--inv-decoration-one\)/,
+          `${theme} the closing band carries the gold thread`,
+        );
+        const boundaries = seamsOf(after);
+
+        assert.equal(
+          boundaries[0]?.from,
+          tone,
+          `${theme} the seam after the block starts on the features scene tone`,
+        );
+        assert.equal(
+          boundaries[0]?.to,
+          tones[index + 1],
+          `${theme} the seam after the block ends on the scene that follows it`,
+        );
+      }
+    }
+  });
+
   it("stays mobile-first, server-rendered, and free of decoration behind the text (S5, S6)", () => {
     for (const layout of LAYOUTS) {
       const html = render(layout, ELEGANT_THEMES[0]);

@@ -689,6 +689,55 @@ describe("the scenes skin of the features block (S2, S3, S5)", () => {
     }
   });
 
+  it("keeps the runs of cards inside their own region, never wider than the invitation", () => {
+    const html = scenes();
+    const tracks = [
+      ["lodging", /<div[^>]*data-hotel-carousel=""[^>]*>/],
+      ["gallery", /<div[^>]*data-gallery-grid=""[^>]*>/],
+    ] as const;
+
+    for (const [band, tagPattern] of tracks) {
+      const track = (bandSlices(html).get(band) ?? "").match(tagPattern)?.[0] ?? "";
+      const trackClass = unescapeHtml(attributeOf(track, "class") ?? "").split(/\s+/);
+
+      assert.ok(track !== "", `${band} draws its carousel`);
+      // The carousel is full bleed through its negative margin, so it must not lend the invitation the width of its
+      // own contents: a scroll container that sizes itself from a row of cards makes every band as wide as the run of
+      // hotels, and the guest scrolls the page sideways instead of the carousel (S5). `contain: inline-size` takes the
+      // cards out of the intrinsic width, and `min-w-0` lets the track shrink inside the band's column.
+      for (const required of [
+        "min-w-0",
+        "overflow-x-auto",
+        "[contain:inline-size]",
+        "snap-x",
+        "snap-mandatory",
+      ]) {
+        assert.ok(trackClass.includes(required), `${band} carousel carries ${required}`);
+      }
+      assert.ok(
+        !trackClass.some((token) => /^-?w-(?:\[|screen|\d)/.test(token)),
+        `${band} carousel keeps the width the band gives it`,
+      );
+    }
+
+    // Nothing the skin draws claims a width of its own wider than the phone-wide invitation it sits in.
+    for (const tag of html.match(/<[a-z]+[^>]*class="[^"]*"[^>]*>/g) ?? []) {
+      const classes = unescapeHtml(attributeOf(tag, "class") ?? "").split(/\s+/);
+
+      for (const token of classes) {
+        const fixed = /^(?:w|min-w)-\[(\d+(?:\.\d+)?)(px|rem)\]$/.exec(token);
+
+        if (fixed === null) {
+          continue;
+        }
+
+        const width = Number(fixed[1]) * (fixed[2] === "rem" ? 16 : 1);
+
+        assert.ok(width <= 240, `${token} is wider than the narrowest phone column`);
+      }
+    }
+  });
+
   it("plays the playlist on a record of its own, with a motion-safe spin", () => {
     const html = scenes();
     const music = bandSlices(html).get("music") ?? "";

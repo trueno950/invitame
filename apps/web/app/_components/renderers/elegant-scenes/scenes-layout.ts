@@ -410,6 +410,33 @@ function seam(
   );
 }
 
+/**
+ * The end of the run of scenes the shared block draws (S1, S2). Every band of the block takes its background from the
+ * feature it holds, so the colour the run ends on is whichever feature the API gated last: the ink of the guestbook, the
+ * accent of the gifts, the background of the album. The layout cannot know it, so the block's own scene closes on paper
+ * of the scene's tone with the gold thread laid on the boundary, and the seam that follows starts from that same tone —
+ * the junction then reads as a designed seam on every combination of features, never as a stray edge or two equal
+ * backgrounds. Decoration only, so it is `aria-hidden` and carries no information a guest needs.
+ */
+function featuresClose(tone: SceneTone): ReactElement {
+  return h(
+    "div",
+    {
+      key: "features-end",
+      "data-inv-seam": "features-end",
+      "aria-hidden": "true",
+      className: `relative flex h-10 w-full items-center justify-center ${toneClass(tone)}`,
+    },
+    // The hairline the skin draws between two of its own bands, so the end of the run is marked in the block's own
+    // language and never reads as a stray edge, with no second ornament next to the seam that follows.
+    h("span", {
+      key: "thread",
+      className:
+        "absolute inset-x-0 top-0 h-px bg-[linear-gradient(to_right,transparent,var(--inv-decoration-one),transparent)]",
+    }),
+  );
+}
+
 /** One place of the day: its label, the place, the address, and the hour (S1). */
 function placeBlock(
   idPrefix: string,
@@ -971,6 +998,7 @@ export function ScenesLayout({
             className: `flex flex-col ${toneClass(toneOf("features"))}`,
           },
           featuresBlock,
+          featuresClose(toneOf("features")),
         );
 
   // 9 · The reply line: confirming attendance is the one thing a guest has to do (S1).
