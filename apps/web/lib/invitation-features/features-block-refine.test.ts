@@ -426,3 +426,27 @@ describe("month calendar day gate (review advisory)", () => {
     assert.deepEqual(monthCalendarDate("2027-05-15"), { year: 2027, month: 5, day: 15 });
   });
 });
+
+describe("scenes gift-registry QR note contrast (verify finding)", () => {
+  it("writes the note with the scene's full ink and keeps 4.5:1 on the glass tile over the accent band", async () => {
+    const { SCENES_QR } = await import("../../app/_components/invitation-features/scenes-skin.ts");
+    const { ELEGANT_THEMES, ELEGANT_THEME } = await import("../renderers/elegant-themes.ts");
+    const { contrastRatio } = await import("../theme/contrast.ts");
+    const channels = (hex: string): number[] =>
+      [1, 3, 5].map((start) => Number.parseInt(hex.slice(start, start + 2), 16));
+    // The tile's glass: the surface at 10 % over the accent band.
+    const glass = (surface: string, accent: string): string =>
+      `#${channels(surface)
+        .map((value, index) => Math.round(value * 0.1 + (channels(accent)[index] ?? 0) * 0.9))
+        .map((value) => value.toString(16).padStart(2, "0"))
+        .join("")}`;
+
+    assert.match(SCENES_QR.noteClassName, /--scn-ink/);
+    for (const key of ELEGANT_THEMES) {
+      const { colors } = ELEGANT_THEME[key];
+      const ratio = contrastRatio(colors.surface, glass(colors.surface, colors.accent));
+
+      assert.ok(ratio >= 4.5, `${key}: ${ratio.toFixed(2)}:1`);
+    }
+  });
+});

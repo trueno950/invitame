@@ -531,8 +531,10 @@ export const SCENES_QR: GiftQrLook = {
   frameClassName:
     "shrink-0 rounded-[0.4rem] border border-[color-mix(in_srgb,var(--inv-decoration-one)_55%,transparent)] bg-(--inv-surface) p-1.5",
   imageClassName: "size-[4.5rem]",
+  // The scene's full ink, not its muted tone: the note sits on the store tile's glass, and on the accent band the muted
+  // tone falls under 4.5:1 for three themes (terracotta, blush, olive).
   noteClassName:
-    "text-[0.55rem] leading-snug font-medium tracking-[0.18em] uppercase text-(color:--scn-muted)",
+    "text-[0.55rem] leading-snug font-medium tracking-[0.18em] uppercase text-(color:--scn-ink)",
   noteStyle: TEXT,
 };
 
