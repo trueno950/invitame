@@ -105,7 +105,8 @@ const TIMELINE_LINK =
   "mt-1 inline-flex min-h-11 min-w-11 items-center gap-1.5 text-[0.6rem] leading-tight font-medium tracking-[0.18em] uppercase text-(color:--inv-accent) underline decoration-1 underline-offset-4";
 const STOP_DOT = `flex size-[2.15rem] shrink-0 items-center justify-center rounded-full border bg-(--inv-background) text-(color:--inv-accent) ${HAIRLINE}`;
 
-const STORE_LIST = "mt-1 grid grid-cols-2 gap-2";
+// Two stores sit side by side; a single store takes the whole row instead of leaving half of it empty.
+const STORE_LIST = "mt-1 grid grid-cols-2 gap-2 [&>li:only-child]:col-span-2";
 const STORE_TILE = `flex flex-col items-center gap-1.5 border bg-(--inv-surface) px-2.5 pt-3.5 pb-3 text-center ${HAIRLINE}`;
 const STORE_MONOGRAM =
   "flex size-8 items-center justify-center rounded-full border border-(--inv-decoration-one) text-[0.9rem] leading-none text-(color:--inv-accent)";
@@ -140,7 +141,10 @@ const TRANSPORT_TITLE =
 
 /* The screen: a hairline frame on the surface, with the soft plate of the player inside it. */
 const MATTE = `mt-1 border bg-(--inv-surface) p-1.5 ${HAIRLINE}`;
-const MATTE_INNER = "bg-(--inv-soft)";
+// A link-only transmission has no screen to fill, so the inner plate centres its one action like a paused screen;
+// an embedded player is wider than the minimum height, so it still fills the plate edge to edge.
+const MATTE_INNER =
+  "flex min-h-36 items-center justify-center bg-(--inv-soft) [&>div]:mt-0 [&>div]:w-full [&>div]:justify-center";
 
 const GALLERY_GRID =
   "mt-1 grid grid-cols-6 gap-[3px] [&>a:nth-child(1)]:col-span-4 [&>a:nth-child(1)]:aspect-[4/3] [&>a:nth-child(2)]:col-span-2 [&>a:nth-child(2)]:aspect-[2/3] [&>a:nth-child(n+3)]:col-span-2 [&>a:nth-child(n+3)]:aspect-square";

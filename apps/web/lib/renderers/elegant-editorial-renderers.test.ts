@@ -727,3 +727,27 @@ describe("the editorial layouts", () => {
     }
   });
 });
+
+describe("the editorial layouts render without a React key warning", () => {
+  for (const layout of LAYOUTS) {
+    it(`gives every listed element its key (${layout.key})`, () => {
+      // A missing key is only a development warning, but Next.js prints it in the server log on every preview.
+      const warnings: string[] = [];
+      const original = console.error;
+
+      console.error = (...args: unknown[]): void => {
+        warnings.push(args.map(String).join(" "));
+      };
+      try {
+        render(layout, "ivory-black");
+      } finally {
+        console.error = original;
+      }
+
+      assert.deepEqual(
+        warnings.filter((warning) => warning.includes('unique "key"')),
+        [],
+      );
+    });
+  }
+});

@@ -772,3 +772,32 @@ describe("the editorial skin of the features block (S2, S3, S5)", () => {
     assert.ok(count(html, 'data-preview-demo=""') > 0);
   });
 });
+
+describe("the editorial insert fills its width with one store and one link", () => {
+  it("lets a single store take the whole row and keeps two stores side by side", () => {
+    const details = RICH.giftRegistryDetails;
+
+    assert.ok(details !== undefined && details !== null);
+    const single = editorial({
+      ...RICH,
+      giftRegistryDetails: { ...details, stores: details.stores.slice(0, 1) },
+    });
+    const list = unescapeHtml(
+      /<ul[^>]*class="([^"]*grid-cols-2[^"]*)"[^>]*>\s*<li/.exec(single)?.[1] ?? "",
+    );
+
+    assert.match(list, /\[&>li:only-child\]:col-span-2/);
+    assert.equal(count(editorial(), "data-gift-qr"), 2);
+  });
+
+  it("centres the action of a link-only transmission inside its plate", () => {
+    const html = editorial({
+      ...RICH,
+      livestream: { url: "https://vimeo.com/event/123", videoId: null, note: null },
+    });
+    const matte = unescapeHtml(/data-matte=""[^>]*>\s*<div class="([^"]*)"/.exec(html)?.[1] ?? "");
+
+    assert.match(matte, /items-center justify-center/);
+    assert.match(matte, /\[&>div\]:justify-center/);
+  });
+});
