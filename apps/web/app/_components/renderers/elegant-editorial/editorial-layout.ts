@@ -351,7 +351,11 @@ function dressPalette(
 
   return h(
     "div",
-    { "data-dress-palette": celebration, className: `mt-5 border-t pt-4 ${HAIRLINE_BORDER}` },
+    {
+      key: "palette",
+      "data-dress-palette": celebration,
+      className: `mt-5 border-t pt-4 ${HAIRLINE_BORDER}`,
+    },
     h("p", { key: "avoid", className: ROW_LABEL }, texts["dressCode.avoid"]),
     h(
       "ul",
