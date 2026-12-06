@@ -19,11 +19,13 @@
       "implementedAt": null
     },
     "03-escenas-inmersivas.html": {
-      "status": "sent",
+      "status": "implemented",
       "queued": false,
       "sentAt": "2026-12-05T22:50:08.688Z",
       "startedAt": null,
-      "implementedAt": null
+      "implementedAt": "2026-12-06T00:36:22.269Z",
+      "note": "Escenas inmersivas para boda y XV años (8 temas) con funciones como escenas; rama feat/elegant-scenes.",
+      "previewUrl": "http://localhost:3000/crear/vista/def478aa-873b-4161-b9dc-5c153bd3c7d8?paso=3&ocasion=wedding&diseno=wedding-scenes-01&tema=def478aa-873b-4161-b9dc-5c153bd3c7d8"
     }
   }
 }

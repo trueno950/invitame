@@ -1,0 +1,2383 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Escenas inmersivas — jardín · boda y XV años (InvitaMe)</title>
+<style>
+  /*
+   * Direction 03 «Escenas inmersivas», refinement round 2 «jardín».
+   * Every section is still a scene with its own depth (deep: ink/accent, light: background/soft), but the scene is now
+   * a garden: an opening scene with a floral arch and two floral columns framing the names, warm string lights and
+   * hanging lanterns on the deep scenes, paper grain and corner bouquets on the light ones, a garland at every seam,
+   * a full-bleed photo band with torn paper edges, and the calendar, itinerary, dress code, gifts, R.S.V.P. and the
+   * closing from the owner's reference invitations.
+   *
+   * Colours are the seven roles of apps/web/lib/renderers/elegant-themes.ts, copied exactly, plus --on:#ffffff.
+   * Watercolour artwork is NOT real artwork: every figure.asset is an original inline-SVG stand-in, tinted with the
+   * theme roles, inside a slot named for the licensed PNG that will replace it.
+   */
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { margin: 0; }
+  [hidden] { display: none !important; }
+
+  :root {
+    --sans: "Jost", "Avenir Next", "Gill Sans", system-ui, sans-serif;
+    --text: "Cormorant Garamond", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+    --script: "Great Vibes", "Snell Roundhand", "Apple Chancery", cursive;
+    --on: #ffffff;
+    --ease: cubic-bezier(.23, 1, .32, 1);
+  }
+
+  /* ---------- Themes: the real elegant palettes, seven colour roles each ---------- */
+  body[data-theme="champagne"] {
+    --bg: #f7f0df; --surface: #fffcf2; --soft: #efe2c6; --ink: #2a2318; --accent: #6a4a16;
+    --d1: #b08a3c; --d2: #d8c48e;
+    --display: "Cormorant Garamond", "Iowan Old Style", Georgia, serif;
+  }
+  body[data-theme="blush"] {
+    --bg: #faf0ee; --surface: #fffdfc; --soft: #f3dcdf; --ink: #2b1f22; --accent: #8a3e52;
+    --d1: #c99a62; --d2: #e3b7be;
+    --display: "Playfair Display", Didot, "Bodoni 72", Georgia, serif;
+  }
+  body[data-theme="midnight"] {
+    --bg: #eef1f5; --surface: #ffffff; --soft: #dde3ec; --ink: #101a2b; --accent: #1e3355;
+    --d1: #c6a15b; --d2: #8fa3be;
+    --display: "Cinzel Decorative", Copperplate, Georgia, serif;
+  }
+  body[data-theme="olive"] {
+    --bg: #f5f2e8; --surface: #fffdf7; --soft: #e5e3ce; --ink: #23281c; --accent: #4a5a34;
+    --d1: #a8b48a; --d2: #c7b98d;
+    --display: "Lora", "Iowan Old Style", Georgia, serif;
+  }
+
+  body {
+    background: #d7d1c9;
+    font-family: var(--sans);
+    color: #2b2724;
+    -webkit-font-smoothing: antialiased;
+    padding-bottom: 40px;
+  }
+
+  /* ---------- Canvas frame and prototype controls (outside the invitation) ---------- */
+  .board { width: 420px; margin: 0 auto; }
+  .bar {
+    position: sticky; top: 0; z-index: 60; width: 420px; margin: 0 auto;
+    padding: 9px 14px 11px; display: grid; gap: 7px;
+    background: rgb(240 237 232 / .94); backdrop-filter: blur(8px);
+    border-bottom: 1px solid #beb7ad;
+  }
+  .bar-row { display: flex; align-items: center; gap: 8px; }
+  .bar-label {
+    flex: none; width: 46px; font: 500 9px/1.1 var(--sans); letter-spacing: .16em;
+    text-transform: uppercase; color: #6b655e;
+  }
+  .seg { display: flex; flex: 1; border: 1px solid #b3aca1; border-radius: 999px; background: #fffdfb; overflow: hidden; }
+  .seg button {
+    flex: 1; min-height: 40px; border: 0; background: transparent; cursor: pointer;
+    font: 500 12px/1 var(--sans); letter-spacing: .06em; color: #443e38;
+  }
+  .seg button[aria-pressed="true"] { background: #2b2724; color: #fff; }
+  .themes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; flex: 1; }
+  .tbtn {
+    display: flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 8px;
+    border: 1px solid #b3aca1; border-radius: 10px; background: #fffdfb; cursor: pointer;
+    font: 500 10px/1.15 var(--sans); letter-spacing: .04em; color: #3d3833; text-align: left;
+  }
+  .tbtn[aria-pressed="true"] { border-color: #2b2724; box-shadow: inset 0 0 0 1px #2b2724; }
+  .dots { display: grid; grid-template-rows: repeat(3, 5px); gap: 1px; flex: none; }
+  .dots i { display: block; width: 8px; height: 5px; border-radius: 1px; border: 1px solid rgb(0 0 0 / .14); }
+  .slots-toggle {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%;
+    min-height: 42px; padding: 0 12px; border: 1px solid #b3aca1; border-radius: 10px;
+    background: #fffdfb; cursor: pointer; font: 500 10.5px/1.2 var(--sans); letter-spacing: .05em; color: #3d3833;
+    text-align: left;
+  }
+  .slots-toggle .knob {
+    flex: none; width: 34px; height: 18px; border-radius: 999px; background: #cfc9bf; position: relative;
+    transition: background .2s var(--ease);
+  }
+  .slots-toggle .knob::after {
+    content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%;
+    background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / .3); transition: transform .2s var(--ease);
+  }
+  .slots-toggle[aria-pressed="true"] .knob { background: #2b2724; }
+  .slots-toggle[aria-pressed="true"] .knob::after { transform: translateX(16px); }
+
+  #inv {
+    width: 390px; margin: 0 auto; background: var(--bg); color: var(--ink);
+    overflow: clip; position: relative;
+    box-shadow: 0 30px 70px -34px rgb(0 0 0 / .5);
+  }
+
+  /* ---------- Scene shell and depth ---------- */
+  .sc {
+    position: relative; min-height: 88vh; padding: 70px 26px 76px;
+    display: flex; flex-direction: column; justify-content: center; gap: 20px; overflow: hidden;
+    --muted: color-mix(in srgb, currentColor 84%, transparent);
+    --hair: color-mix(in srgb, currentColor 22%, transparent);
+    --gold: var(--d1);
+    --focus: var(--accent);
+  }
+  .sc--light { background: var(--bg); color: var(--ink); }
+  .sc--soft { background: var(--soft); color: var(--ink); }
+  .sc--ink { background: var(--ink); color: var(--surface); --focus: #fff; --gold: color-mix(in srgb, var(--d1) 86%, var(--surface)); }
+  .sc--accent { background: var(--accent); color: var(--on); --focus: #fff; --gold: color-mix(in srgb, var(--d1) 88%, #fff); }
+  .sc > * { position: relative; z-index: 1; }
+
+  /* Paper grain on the light scenes, so they read as stationery and not as a flat fill. */
+  .sc--light::before, .sc--soft::before {
+    content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+    background-image:
+      radial-gradient(color-mix(in srgb, var(--ink) 7%, transparent) .5px, transparent .7px),
+      radial-gradient(color-mix(in srgb, var(--ink) 5%, transparent) .5px, transparent .7px),
+      radial-gradient(color-mix(in srgb, var(--d1) 10%, transparent) .6px, transparent .8px);
+    background-size: 4px 4px, 9px 9px, 13px 13px;
+    background-position: 0 0, 2px 5px, 6px 3px;
+    opacity: .5;
+  }
+
+  /* Warm night air on the deep scenes: one soft lamp glow behind the content, never over it. */
+  .sc--ink::before, .sc--accent::before {
+    content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+    background:
+      radial-gradient(64% 34% at 50% 8%, color-mix(in srgb, var(--d1) 26%, transparent), transparent 74%),
+      radial-gradient(46% 26% at 8% 88%, color-mix(in srgb, var(--d1) 15%, transparent), transparent 76%),
+      radial-gradient(46% 26% at 92% 82%, color-mix(in srgb, var(--d1) 13%, transparent), transparent 76%);
+  }
+
+  /* ---------- Typography ---------- */
+  .kicker {
+    margin: 0; text-align: center; color: var(--kicker, var(--accent));
+    font: 500 10px/1.2 var(--sans); letter-spacing: .34em; text-transform: uppercase;
+  }
+  .sc--ink .kicker, .sc--accent .kicker { color: color-mix(in srgb, currentColor 88%, transparent); }
+  .sc-head {
+    margin: 0; display: grid; justify-items: center; gap: 11px; text-align: center;
+    font: 500 11px/1.25 var(--sans); letter-spacing: .3em; text-transform: uppercase;
+    color: var(--kicker, var(--accent));
+  }
+  .sc--ink .sc-head, .sc--accent .sc-head { color: color-mix(in srgb, currentColor 90%, transparent); }
+  .sc-head::after {
+    content: ""; width: 58px; height: 5px;
+    background:
+      radial-gradient(circle at 50% 50%, var(--gold) 2px, transparent 2.3px) center / 9px 5px no-repeat,
+      linear-gradient(var(--gold), var(--gold)) left center / 23px 1px no-repeat,
+      linear-gradient(var(--gold), var(--gold)) right center / 23px 1px no-repeat;
+  }
+  .lead { margin: 0; text-align: center; font-family: var(--text); font-size: 17px; line-height: 1.6; color: var(--muted); text-wrap: pretty; }
+  .names {
+    margin: 0; text-align: center; font-family: var(--display); font-weight: 400;
+    font-size: clamp(38px, 12.4vw, 48px); line-height: 1.04; letter-spacing: .005em;
+  }
+  .names .join {
+    display: block; margin: 3px 0 1px; font-family: var(--text); font-style: italic;
+    font-size: 21px; letter-spacing: 0; color: color-mix(in srgb, currentColor 76%, transparent);
+  }
+  .sig { margin: 0; text-align: center; font-family: var(--script); font-size: 31px; line-height: 1.3; color: var(--accent); }
+  .sc--ink .sig, .sc--accent .sig { color: currentColor; }
+
+  .orr { display: flex; align-items: center; justify-content: center; gap: 12px; color: var(--gold); }
+  .orr::before, .orr::after { content: ""; height: 1px; width: 46px; background: currentColor; opacity: .8; }
+  .orr .dia {
+    width: 8px; height: 8px; background: currentColor; transform: rotate(45deg);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold) 16%, transparent);
+  }
+
+  /* ---------- Controls ---------- */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    min-height: 46px; padding: 0 18px; border: 1px solid transparent; border-radius: 999px;
+    font: 500 11.5px/1 var(--sans); letter-spacing: .12em; text-transform: uppercase;
+    background: none; color: inherit; cursor: pointer; text-decoration: none;
+  }
+  .btn svg { width: 16px; height: 16px; flex: none; }
+  .btn--solid { background: var(--accent); border-color: var(--accent); color: var(--on); }
+  .sc--accent .btn--solid { background: var(--on); border-color: var(--on); color: var(--accent); }
+  .btn--gold { border-color: color-mix(in srgb, var(--gold) 78%, transparent); color: inherit; }
+  .btn--ghost { border-color: var(--hair); color: inherit; }
+  .btn--link {
+    min-height: 44px; padding: 0 2px; border: 0; border-radius: 0; align-self: center;
+    border-bottom: 1px solid color-mix(in srgb, var(--gold) 80%, transparent); color: inherit;
+  }
+  .btn[disabled] { opacity: .45; cursor: not-allowed; }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: 6px; }
+
+  /* ---------- Seam: a garland at every join, or a thin gold thread ---------- */
+  .seam {
+    position: relative; height: 76px; display: grid; place-items: center;
+    background: linear-gradient(to bottom, var(--from) 0 50%, var(--to) 50% 100%);
+    overflow: hidden;
+  }
+  .seam .asset { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 396px; z-index: 2; }
+  .seam .asset svg { height: 74px; }
+  .seam--thread { height: 40px; }
+  .seam--thread .thread {
+    position: relative; width: 124px; height: 1px;
+    background: linear-gradient(to right, transparent, var(--d1) 22%, var(--d1) 78%, transparent);
+  }
+  .seam--thread .thread::after {
+    content: ""; position: absolute; left: 50%; top: 50%; width: 7px; height: 7px;
+    transform: translate(-50%, -50%) rotate(45deg); background: var(--d1);
+  }
+
+  /* ---------- Asset slots: original stand-ins for the licensed watercolour PNGs ---------- */
+  .asset { margin: 0; padding: 0; line-height: 0; position: absolute; z-index: 0; pointer-events: none; }
+  .asset svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .asset--arch { left: 50%; top: 6px; transform: translateX(-50%); width: 328px; }
+  .asset--col-l { left: -26px; top: 128px; width: 96px; }
+  .asset--col-r { right: -26px; top: 128px; width: 96px; }
+  .asset--corner-tl { left: -18px; top: -16px; width: 172px; }
+  .asset--corner-tr { right: -18px; top: -16px; width: 172px; transform: scaleX(-1); }
+  .asset--corner-bl { left: -20px; bottom: -22px; width: 164px; }
+  .asset--corner-br { right: -20px; bottom: -22px; width: 164px; transform: scaleX(-1); }
+  .asset--sprig { left: 50%; transform: translateX(-50%); width: 210px; }
+  .asset--butterfly { width: 74px; }
+  .asset--bird { width: 86px; }
+  .asset--flower { width: 92px; }
+  .asset--oval { position: relative; left: auto; top: auto; transform: none; width: 252px; margin: 0 auto; }
+  .asset--arch-frame { position: relative; left: auto; top: auto; transform: none; width: 100%; }
+
+  .show-assets .asset {
+    outline: 1px dashed color-mix(in srgb, var(--accent) 78%, transparent);
+    outline-offset: 3px; background: color-mix(in srgb, var(--d2) 12%, transparent);
+  }
+  .show-assets .asset::after {
+    content: attr(data-asset);
+    position: absolute; left: 0; top: 0; transform: translateY(-100%);
+    padding: 3px 5px; border-radius: 3px; white-space: nowrap;
+    background: #2b2724; color: #fff; font: 500 8px/1 var(--sans); letter-spacing: .1em;
+    text-transform: none; z-index: 5;
+  }
+  .show-assets .seam .asset::after { transform: translateY(0); }
+
+  /* ---------- Photo slots: client photos, drawn as original placeholder art ---------- */
+  .photo { margin: 0; position: relative; line-height: 0; overflow: hidden; }
+  .photo svg { display: block; width: 100%; height: auto; }
+  .photo--cover { position: absolute; inset: 0; z-index: 0; }
+  .photo--cover svg { width: 100%; height: 100%; object-fit: cover; }
+  .photo--band { width: 100%; }
+  .photo--band svg { width: 100%; height: auto; }
+  .photo--oval {
+    width: 224px; height: 274px; margin: 0 auto; border-radius: 50% / 50%;
+    clip-path: ellipse(50% 50% at 50% 50%);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--gold) 60%, transparent);
+  }
+  .photo--oval svg { width: 100%; height: 100%; }
+  .photo--arch { width: 216px; height: 262px; margin: 0 auto; border-radius: 108px 108px 10px 10px; overflow: hidden; }
+  .photo--arch svg { width: 100%; height: 100%; }
+  .photo-cap { margin: 10px 0 0; text-align: center; font: 500 9px/1.5 var(--sans); letter-spacing: .22em; text-transform: uppercase; color: var(--muted); }
+  .show-assets .photo { outline: 1px dashed color-mix(in srgb, var(--accent) 78%, transparent); outline-offset: 3px; }
+
+  /* ---------- Night dressing: string lights, lanterns, bokeh ---------- */
+  .lights { position: absolute; left: 0; right: 0; top: 0; z-index: 0; pointer-events: none; color: var(--gold); }
+  .lights svg { display: block; width: 100%; height: auto; }
+  .lantern { position: absolute; z-index: 0; pointer-events: none; width: 46px; color: var(--gold); filter: drop-shadow(0 0 12px color-mix(in srgb, var(--d1) 55%, transparent)); }
+  .lantern svg { display: block; width: 100%; height: auto; }
+  .lantern--l { left: 4px; top: 34px; }
+  .lantern--r { right: 6px; top: 96px; width: 40px; }
+  .lantern--sm { width: 30px; }
+  .bokeh { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+  .bokeh i {
+    position: absolute; border-radius: 50%;
+    background: radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--d1) 82%, #fff), color-mix(in srgb, var(--d1) 24%, transparent) 62%, transparent 72%);
+    opacity: .5;
+  }
+
+  /* ---------- 1. Opening: the arch, the columns, the names ---------- */
+  .opening { min-height: 94vh; padding-top: 84px; gap: 14px; isolation: isolate; justify-content: flex-end; }
+  .opening .opening-scrim {
+    position: absolute; inset: 0; z-index: 0; pointer-events: none;
+    background:
+      linear-gradient(to bottom, color-mix(in srgb, var(--ink) 46%, transparent) 0%, color-mix(in srgb, var(--ink) 26%, transparent) 30%, color-mix(in srgb, var(--ink) 72%, transparent) 62%, color-mix(in srgb, var(--ink) 94%, transparent) 84%, var(--ink) 100%),
+      radial-gradient(70% 30% at 50% 20%, color-mix(in srgb, var(--d1) 20%, transparent), transparent 72%);
+  }
+  .opening-body { display: grid; gap: 13px; padding-bottom: 4px; }
+  .opening .names { color: var(--surface); text-shadow: 0 2px 22px color-mix(in srgb, var(--ink) 60%, transparent); }
+  .opening .kicker { color: color-mix(in srgb, var(--surface) 92%, transparent); }
+  .date-month {
+    margin: 0; text-align: center; font: 500 10px/1 var(--sans); letter-spacing: .42em;
+    text-transform: uppercase; color: color-mix(in srgb, var(--surface) 86%, transparent);
+  }
+  .date-rule {
+    display: flex; align-items: center; justify-content: center; gap: 14px; color: var(--surface);
+  }
+  .date-rule::before, .date-rule::after {
+    content: ""; flex: 1; height: 1px;
+    background: linear-gradient(to right, transparent, color-mix(in srgb, var(--gold) 82%, transparent));
+  }
+  .date-rule::after { background: linear-gradient(to left, transparent, color-mix(in srgb, var(--gold) 82%, transparent)); }
+  .date-rule span { font: 500 9.5px/1 var(--sans); letter-spacing: .26em; text-transform: uppercase; color: color-mix(in srgb, var(--surface) 84%, transparent); }
+  .date-rule b { font-family: var(--text); font-weight: 500; font-size: 34px; line-height: .9; letter-spacing: .02em; }
+  .opening-place { margin: 0; text-align: center; font: 400 11.5px/1.6 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: color-mix(in srgb, var(--surface) 82%, transparent); }
+  .hero-badge {
+    margin: 2px auto 0; display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px;
+    border: 1px solid color-mix(in srgb, var(--surface) 34%, transparent); border-radius: 999px;
+    font: 500 9.5px/1 var(--sans); letter-spacing: .18em; text-transform: uppercase;
+    color: color-mix(in srgb, var(--surface) 88%, transparent); background: color-mix(in srgb, var(--ink) 34%, transparent);
+  }
+  .opening .orr, .opening .orr .dia { color: var(--gold); }
+  .cue {
+    margin: 8px 0 0; display: grid; justify-items: center; gap: 8px;
+    font: 500 9.5px/1 var(--sans); letter-spacing: .26em; text-transform: uppercase;
+    color: color-mix(in srgb, var(--surface) 72%, transparent);
+  }
+  .cue svg { width: 12px; height: 22px; color: var(--gold); animation: cue 2.6s var(--ease) infinite; }
+  @keyframes cue { 0%, 100% { transform: translateY(0); opacity: .55 } 50% { transform: translateY(7px); opacity: 1 } }
+
+  /* ---------- 2. Music, right after the hero ---------- */
+  .player {
+    position: relative; padding: 22px 20px 18px; border-radius: 8px;
+    background: color-mix(in srgb, var(--surface) 76%, var(--bg));
+    border: 1px solid color-mix(in srgb, var(--gold) 52%, transparent);
+    box-shadow: 0 18px 40px -30px rgb(0 0 0 / .55), inset 0 0 0 1px color-mix(in srgb, var(--surface) 60%, transparent);
+    display: grid; gap: 14px;
+  }
+  .player::before {
+    content: ""; position: absolute; inset: 6px; border-radius: 5px; pointer-events: none;
+    border: 1px solid color-mix(in srgb, var(--gold) 24%, transparent);
+  }
+  .player > * { position: relative; }
+  .player-top { display: flex; align-items: center; gap: 12px; }
+  .disc {
+    flex: none; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center;
+    background: repeating-radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--ink) 88%, var(--d1)) 0 2px, color-mix(in srgb, var(--ink) 74%, var(--d1)) 2px 4px);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold) 55%, transparent);
+  }
+  .disc i { width: 16px; height: 16px; border-radius: 50%; background: var(--accent); border: 1px solid var(--d1); display: grid; place-items: center; }
+  .disc i::after { content: ""; width: 4px; height: 4px; border-radius: 50%; background: var(--surface); }
+  .disc.is-playing { animation: spin 5.5s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg) } }
+  .song { margin: 0; font-family: var(--text); font-size: 18px; line-height: 1.3; }
+  .song small { display: block; margin-top: 2px; font: 500 9px/1.4 var(--sans); letter-spacing: .2em; text-transform: uppercase; color: var(--muted); }
+  .song-title { font-weight: 600; }
+  .track-bar { position: relative; height: 3px; border-radius: 999px; background: color-mix(in srgb, var(--ink) 16%, transparent); overflow: hidden; }
+  .track-bar span { position: absolute; inset: 0 auto 0 0; width: 0; background: linear-gradient(to right, color-mix(in srgb, var(--gold) 70%, transparent), var(--gold)); border-radius: 999px; }
+  .player.is-playing .track-bar span { width: 38%; transition: width 1s linear; }
+  .track-time { display: flex; justify-content: space-between; font: 500 9px/1 var(--sans); letter-spacing: .18em; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .transport { display: flex; align-items: center; justify-content: center; gap: 10px; }
+  .tbtn-round {
+    width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; cursor: pointer;
+    border: 1px solid color-mix(in srgb, var(--gold) 58%, transparent); background: none; color: var(--accent);
+  }
+  .tbtn-round svg { width: 17px; height: 17px; }
+  .tbtn-round--main {
+    width: 58px; height: 58px; background: var(--accent); color: var(--on);
+    border-color: var(--accent); box-shadow: 0 0 0 5px color-mix(in srgb, var(--gold) 18%, transparent);
+  }
+  .tbtn-round--main svg { width: 20px; height: 20px; }
+  .player-note { margin: 0; text-align: center; font-family: var(--text); font-style: italic; font-size: 15px; line-height: 1.5; color: var(--muted); }
+
+  /* ---------- 3. Message, verse and the oval lace frame ---------- */
+  .verse { margin: 0; display: grid; gap: 10px; text-align: center; }
+  .verse p { margin: 0; font-family: var(--text); font-style: italic; font-size: 22px; line-height: 1.5; text-wrap: balance; }
+  .verse cite { font: 500 9.5px/1.3 var(--sans); font-style: normal; letter-spacing: .24em; text-transform: uppercase; color: var(--muted); }
+  .quote-mark { display: block; height: 26px; text-align: center; font-family: var(--display); font-size: 54px; line-height: .6; color: var(--gold); }
+  .tag { margin: 0; text-align: center; font: 500 11.5px/1 var(--sans); letter-spacing: .14em; color: color-mix(in srgb, currentColor 92%, transparent); }
+  .lace-wrap { position: relative; width: 240px; height: 294px; margin: 4px auto 0; display: grid; place-items: center; }
+  .lace-wrap .asset--oval { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .lace-wrap .asset--oval svg { width: 100%; height: 100%; }
+  .lace-wrap .photo--oval { width: 208px; height: 256px; }
+
+  /* ---------- 4. Parents and padrinos, under a bow ---------- */
+  .bow-card {
+    position: relative; margin-top: 26px; padding: 30px 20px 24px; border-radius: 120px 120px 6px 6px;
+    background: color-mix(in srgb, var(--surface) 74%, var(--soft));
+    border: 1px solid color-mix(in srgb, var(--gold) 46%, transparent);
+    box-shadow: 0 22px 44px -34px rgb(0 0 0 / .5);
+    display: grid; gap: 18px; text-align: center;
+  }
+  .bow-card > .asset { position: absolute; left: 50%; top: 0; transform: translate(-50%, -52%); width: 96px; }
+  .fam-list { margin: 0; display: grid; gap: 16px; }
+  .fam-list dt { font: 500 9.5px/1.3 var(--sans); letter-spacing: .26em; text-transform: uppercase; color: var(--accent); }
+  .fam-list dd { margin: 6px 0 0; font-family: var(--text); font-size: 20px; line-height: 1.35; }
+  .fam-list dd i { font-style: italic; color: color-mix(in srgb, currentColor 66%, transparent); padding: 0 2px; }
+  .fam-note { margin: 0; font-family: var(--text); font-style: italic; font-size: 15.5px; line-height: 1.55; color: var(--muted); }
+  .fam-rule { width: 1px; height: 18px; margin: 0 auto; background: linear-gradient(to bottom, transparent, var(--gold), transparent); }
+
+  /* ---------- 5. Countdown: luminous tiles ---------- */
+  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+  .tile {
+    position: relative; padding: 15px 2px 10px; text-align: center; border-radius: 11px;
+    background: color-mix(in srgb, var(--ink) 78%, var(--d1));
+    border: 1px solid color-mix(in srgb, var(--gold) 52%, transparent);
+    box-shadow:
+      0 0 30px -8px color-mix(in srgb, var(--d1) 82%, transparent),
+      inset 0 1px 0 color-mix(in srgb, var(--surface) 16%, transparent),
+      inset 0 0 22px -12px color-mix(in srgb, var(--d1) 90%, transparent);
+  }
+  .tile::after {
+    content: ""; position: absolute; left: 4px; right: 4px; top: 50%; height: 1px;
+    background: color-mix(in srgb, var(--gold) 40%, transparent);
+  }
+  .tile .n {
+    display: block; font-family: var(--text); font-weight: 500; font-size: 32px; line-height: 1;
+    letter-spacing: .01em; font-variant-numeric: tabular-nums; color: var(--surface);
+    text-shadow: 0 0 18px color-mix(in srgb, var(--d1) 70%, transparent);
+  }
+  .tile .lb { margin: 8px 0 0; font: 500 9px/1 var(--sans); letter-spacing: .16em; text-transform: uppercase; color: color-mix(in srgb, var(--surface) 86%, transparent); }
+  .n.flip { animation: flip .46s var(--ease) both; }
+  @keyframes flip { from { transform: rotateX(-72deg); opacity: .3 } to { transform: none; opacity: 1 } }
+  .cd-note { margin: 2px 0 0; text-align: center; font: 400 11.5px/1.5 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+
+  /* ---------- 6. The full-bleed photo band with torn paper edges ---------- */
+  .band { position: relative; padding: 0; min-height: 0; display: block; overflow: hidden; background: var(--ink); }
+  .band .photo--band svg { display: block; }
+  .torn { position: absolute; left: 0; right: 0; z-index: 2; display: block; width: 100%; height: 26px; pointer-events: none; }
+  .torn--top { top: -1px; }
+  .torn--bottom { bottom: -1px; transform: scaleY(-1); }
+  .band .band-caption {
+    position: absolute; left: 0; right: 0; bottom: 74px; z-index: 3; margin: 0; padding: 0 30px;
+    text-align: center; font: 500 9.5px/1.6 var(--sans); letter-spacing: .3em; text-transform: uppercase;
+    color: color-mix(in srgb, #fff 92%, transparent); text-shadow: 0 1px 14px rgb(0 0 0 / .7);
+  }
+  .band .asset { z-index: 3; opacity: .95; }
+  .band .garland-top { top: 2px; }
+  .band .garland-bottom { bottom: 2px; }
+
+  /* ---------- 7. The calendar with a heart around the day ---------- */
+  .cal {
+    position: relative; padding: 16px 14px 12px; border-radius: 8px;
+    background: color-mix(in srgb, var(--surface) 72%, var(--bg));
+    border: 1px solid color-mix(in srgb, var(--gold) 46%, transparent);
+    box-shadow: 0 16px 34px -30px rgb(0 0 0 / .45);
+  }
+  .cal-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+  .cal-head .m { margin: 0; font-family: var(--text); font-size: 19px; line-height: 1; }
+  .cal-head .y { margin: 0; font: 500 9px/1 var(--sans); letter-spacing: .24em; color: var(--muted); }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+  .cal-dow {
+    padding: 4px 0 7px; text-align: center; font: 500 8.5px/1 var(--sans);
+    letter-spacing: .1em; text-transform: uppercase; color: var(--muted);
+  }
+  .cal-day {
+    position: relative; aspect-ratio: 1 / 1; display: grid; place-items: center;
+    font-family: var(--text); font-size: 15px; color: color-mix(in srgb, var(--ink) 66%, transparent);
+    font-variant-numeric: tabular-nums;
+  }
+  .cal-day.is-day { color: var(--accent); font-weight: 600; font-size: 17px; }
+  .cal-day .heart {
+    position: absolute; left: 50%; top: 50%; width: 46px; height: 46px;
+    transform: translate(-50%, -50%) rotate(-4deg); color: var(--accent); pointer-events: none;
+  }
+  .cal-foot { margin: 10px 0 0; display: flex; align-items: center; justify-content: center; gap: 8px; font: 500 9px/1.4 var(--sans); letter-spacing: .2em; text-transform: uppercase; color: var(--muted); }
+  .cal-foot svg { width: 13px; height: 13px; color: var(--gold); }
+  .day-actions { display: grid; gap: 8px; justify-items: center; }
+  .cal-state { margin: 0; font: 400 11.5px/1.4 var(--sans); color: var(--muted); text-align: center; }
+
+  /* ---------- 8. Ceremony, reception and the itinerary on a gold line ---------- */
+  .places { display: grid; gap: 0; }
+  .place { padding: 16px 0; text-align: center; border-top: 1px solid color-mix(in srgb, var(--gold) 40%, transparent); }
+  .place:last-of-type { padding-bottom: 2px; }
+  .pl-label { margin: 0; font: 500 9px/1 var(--sans); letter-spacing: .26em; text-transform: uppercase; color: color-mix(in srgb, currentColor 88%, transparent); }
+  .pl-name { margin: 8px 0 0; font-family: var(--text); font-weight: 600; font-size: 22px; line-height: 1.2; }
+  .place address { margin-top: 5px; font: 400 12px/1.5 var(--sans); font-style: normal; color: var(--muted); }
+  .pl-time { margin: 9px 0 0; display: inline-flex; align-items: baseline; gap: 6px; font-family: var(--text); font-size: 19px; font-variant-numeric: tabular-nums; }
+  .pl-time small { font-family: var(--sans); font-size: 9.5px; letter-spacing: .18em; text-transform: uppercase; color: var(--muted); }
+  .moments-title { margin: 16px 0 2px; text-align: center; font: 500 10px/1 var(--sans); letter-spacing: .28em; text-transform: uppercase; color: color-mix(in srgb, currentColor 88%, transparent); }
+  .itinerary { position: relative; margin: 4px 0 0; padding: 6px 0 0 56px; list-style: none; }
+  .itinerary::before {
+    content: ""; position: absolute; left: 18px; top: 14px; bottom: 22px; width: 1px;
+    background: linear-gradient(to bottom, color-mix(in srgb, var(--gold) 18%, transparent), var(--gold) 10%, var(--gold) 90%, color-mix(in srgb, var(--gold) 18%, transparent));
+    box-shadow: 0 0 12px color-mix(in srgb, var(--gold) 65%, transparent);
+  }
+  .it-row { position: relative; padding: 0 0 22px; }
+  .it-row:last-child { padding-bottom: 0; }
+  .it-mark {
+    position: absolute; left: -56px; top: -5px; width: 37px; height: 37px; border-radius: 50%;
+    display: grid; place-items: center; background: var(--ink); color: var(--surface);
+    border: 1px solid color-mix(in srgb, var(--gold) 78%, transparent);
+    box-shadow: 0 0 0 4px var(--ink), 0 0 16px -4px color-mix(in srgb, var(--gold) 80%, transparent);
+  }
+  .it-mark svg { width: 19px; height: 19px; }
+  .it-time { margin: 0; font-family: var(--text); font-size: 15.5px; font-variant-numeric: tabular-nums; color: var(--gold); }
+  .it-label { margin: 3px 0 0; font-family: var(--text); font-size: 19px; line-height: 1.25; }
+  .it-note { margin: 2px 0 0; font: 400 11px/1.5 var(--sans); color: var(--muted); }
+  .it-row.is-feature .it-mark { background: var(--gold); color: var(--ink); border-color: var(--gold); }
+  .it-flag {
+    display: inline-block; margin-top: 6px; padding: 4px 9px; border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--gold) 62%, transparent);
+    font: 500 8.5px/1 var(--sans); letter-spacing: .16em; text-transform: uppercase; color: color-mix(in srgb, currentColor 92%, transparent);
+  }
+
+  /* ---------- 9. How to get there, and where to sleep ---------- */
+  .map-frame {
+    position: relative; padding: 5px; border-radius: 6px;
+    border: 1px solid color-mix(in srgb, var(--gold) 44%, transparent);
+    background: color-mix(in srgb, var(--surface) 70%, var(--soft));
+  }
+  .map-art { display: block; width: 100%; height: auto; border-radius: 3px; }
+  .map-art .block { fill: color-mix(in srgb, var(--ink) 8%, var(--soft)); }
+  .map-art .park { fill: color-mix(in srgb, var(--accent) 16%, var(--soft)); }
+  .map-art .road { stroke: color-mix(in srgb, var(--ink) 16%, transparent); fill: none; }
+  .map-art .route { stroke: var(--accent); fill: none; stroke-dasharray: 4 5; stroke-linecap: round; }
+  .map-art .pin-halo { fill: color-mix(in srgb, var(--accent) 18%, transparent); }
+  .map-art .pin { fill: var(--accent); }
+  .map-art .pin-core { fill: var(--surface); }
+  .map-art text { font-family: var(--sans); font-size: 7px; letter-spacing: .12em; fill: color-mix(in srgb, var(--ink) 62%, transparent); text-transform: uppercase; }
+  .map-legend { display: grid; gap: 8px; margin: 2px 0 0; padding: 0; list-style: none; }
+  .map-legend li { display: flex; align-items: baseline; gap: 9px; font-family: var(--text); font-size: 15.5px; line-height: 1.3; }
+  .map-legend i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent); }
+  .map-legend li:nth-child(2) i { background: var(--surface); box-shadow: 0 0 0 1px var(--accent), 0 0 0 3px color-mix(in srgb, var(--accent) 12%, transparent); }
+  .map-dist { margin: 0; font: 500 10px/1.5 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+  .map-actions { display: flex; gap: 9px; }
+  .map-actions > * { flex: 1; }
+  .hotels {
+    display: flex; gap: 11px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
+    margin: 0 -26px; padding: 2px 26px 4px; scroll-padding-inline: 26px;
+  }
+  .hotels::-webkit-scrollbar { display: none; }
+  .hotel {
+    flex: 0 0 262px; scroll-snap-align: start; border-radius: 8px; overflow: hidden;
+    background: color-mix(in srgb, var(--surface) 78%, var(--bg));
+    border: 1px solid color-mix(in srgb, var(--gold) 38%, transparent);
+  }
+  .hotel-art { display: block; width: 100%; height: 74px; color: var(--accent); background: color-mix(in srgb, var(--soft) 68%, var(--surface)); }
+  .hotel-body { padding: 12px 14px 14px; display: grid; gap: 5px; }
+  .h-name { margin: 0; font-family: var(--text); font-size: 19px; line-height: 1.2; }
+  .h-meta { margin: 0; font: 400 11px/1.45 var(--sans); color: var(--muted); }
+  .h-code { margin: 0; font: 500 9px/1 var(--sans); letter-spacing: .16em; text-transform: uppercase; color: var(--accent); }
+  .h-actions { display: flex; gap: 8px; margin-top: 4px; }
+  .h-actions .btn { flex: 1; min-height: 44px; padding: 0 8px; font-size: 9.5px; }
+  .carousel-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .counter { margin: 0; font: 500 9.5px/1 var(--sans); letter-spacing: .2em; text-transform: uppercase; color: var(--muted); }
+  .arrows { display: flex; gap: 8px; }
+  .arrow {
+    width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; cursor: pointer;
+    border: 1px solid color-mix(in srgb, var(--gold) 58%, transparent); background: none; color: var(--accent);
+  }
+  .arrow svg { width: 16px; height: 16px; }
+  .arrow[disabled] { opacity: .4; cursor: not-allowed; }
+  .shuttle { margin: 4px 0 0; display: flex; gap: 10px; align-items: flex-start; padding: 11px 13px; border-radius: 8px; background: color-mix(in srgb, var(--surface) 58%, var(--soft)); }
+  .shuttle svg { width: 19px; height: 19px; flex: none; color: var(--accent); }
+  .shuttle p { margin: 0; font: 400 11.5px/1.5 var(--sans); color: color-mix(in srgb, var(--ink) 82%, transparent); }
+
+  /* ---------- 10. Dress code: the gown, the tux and the colours to avoid ---------- */
+  .dress-art { display: block; width: 100%; height: auto; margin: 0 auto; color: var(--gold); }
+  .dress-value { margin: 0; text-align: center; font-family: var(--text); font-size: 25px; line-height: 1.25; }
+  .dress-note { margin: 0; text-align: center; font-family: var(--text); font-style: italic; font-size: 16.5px; line-height: 1.5; color: var(--muted); }
+  .avoid { display: grid; gap: 10px; justify-items: center; margin-top: 2px; }
+  .avoid-label { margin: 0; font: 500 9px/1 var(--sans); letter-spacing: .26em; text-transform: uppercase; color: color-mix(in srgb, currentColor 84%, transparent); }
+  .swatches { display: flex; gap: 14px; margin: 0; padding: 0; list-style: none; }
+  .swatches li { display: grid; justify-items: center; gap: 6px; }
+  .swatch {
+    position: relative; width: 42px; height: 42px; border-radius: 50%;
+    border: 1px solid color-mix(in srgb, var(--surface) 34%, transparent);
+    box-shadow: inset 0 0 0 1px rgb(0 0 0 / .12);
+  }
+  .swatch::after {
+    content: ""; position: absolute; inset: 50% -5px auto; height: 1px; background: color-mix(in srgb, var(--ink) 74%, transparent);
+    transform: rotate(-45deg); transform-origin: center;
+  }
+  .swatches small { font: 500 8.5px/1 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: color-mix(in srgb, currentColor 80%, transparent); }
+
+  /* ---------- 11. Gifts: envelopes, transfer and the QR ---------- */
+  .gtiles { margin: 0; padding: 0; list-style: none; display: grid; gap: 11px; }
+  .gtile {
+    position: relative; padding: 17px 16px 15px; border-radius: 8px; text-align: center;
+    background: color-mix(in srgb, var(--surface) 74%, var(--bg));
+    border: 1px solid color-mix(in srgb, var(--gold) 46%, transparent);
+    box-shadow: 0 14px 30px -28px rgb(0 0 0 / .5);
+    display: grid; gap: 5px; justify-items: center;
+  }
+  .g-label { margin: 0; font: 500 9px/1 var(--sans); letter-spacing: .26em; text-transform: uppercase; color: var(--accent); }
+  .g-value { margin: 3px 0 0; font-family: var(--text); font-size: 20px; line-height: 1.3; }
+  .g-code { margin: 0; font: 400 11.5px/1.45 var(--sans); letter-spacing: .08em; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .gtile .btn { margin-top: 9px; }
+  .g-note { margin: 0; text-align: center; font-family: var(--text); font-style: italic; font-size: 16px; line-height: 1.55; color: var(--muted); }
+  .qr-wrap { display: grid; justify-items: center; gap: 7px; margin-top: 4px; }
+  .qr {
+    width: 112px; height: 112px; padding: 7px; border-radius: 5px;
+    background: var(--surface); border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
+  }
+  .qr svg { display: block; width: 100%; height: 100%; }
+  .qr rect, .qr path { fill: var(--ink); }
+  .qr-wrap p { margin: 0; font: 500 8.5px/1.4 var(--sans); letter-spacing: .2em; text-transform: uppercase; color: var(--muted); }
+
+  /* ---------- 12. R.S.V.P., the whole scene ---------- */
+  .rsvp-sc { padding: 66px 20px 72px; }
+  .rsvp-card {
+    position: relative; padding: 28px 20px 24px; border-radius: 10px;
+    background: color-mix(in srgb, var(--ink) 34%, var(--accent));
+    border: 1px solid color-mix(in srgb, var(--gold) 58%, transparent);
+    box-shadow: 0 0 60px -24px color-mix(in srgb, var(--d1) 65%, transparent), inset 0 0 0 1px rgb(255 255 255 / .05);
+    display: grid; gap: 16px;
+  }
+  .rsvp-card::before { content: ""; position: absolute; inset: 7px; border: 1px solid color-mix(in srgb, var(--gold) 30%, transparent); border-radius: 6px; pointer-events: none; }
+  .rsvp-card > * { position: relative; }
+  .field { display: grid; gap: 7px; }
+  .field > label, .fieldset-legend { font: 500 9px/1.2 var(--sans); letter-spacing: .22em; text-transform: uppercase; color: color-mix(in srgb, var(--on) 86%, transparent); }
+  .input, .textarea {
+    width: 100%; min-height: 46px; padding: 11px 13px; font: 400 15px/1.4 var(--sans);
+    color: var(--on); background: color-mix(in srgb, var(--ink) 26%, transparent);
+    border: 1px solid color-mix(in srgb, var(--on) 36%, transparent); border-radius: 8px;
+  }
+  .textarea { min-height: 70px; resize: vertical; }
+  .input::placeholder, .textarea::placeholder { color: color-mix(in srgb, var(--on) 70%, transparent); }
+  .input:focus-visible, .textarea:focus-visible { outline: 2px solid var(--on); outline-offset: 2px; }
+  fieldset { margin: 0; padding: 0; border: 0; }
+  .chips { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 8px; }
+  .chip-input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .chip {
+    display: grid; place-items: center; gap: 3px; min-height: 74px; border-radius: 8px; cursor: pointer;
+    border: 1px solid color-mix(in srgb, var(--on) 38%, transparent);
+    background: color-mix(in srgb, var(--ink) 16%, transparent); color: var(--on);
+    font-family: var(--text); font-size: 23px; line-height: 1.1;
+  }
+  .chip small { font-family: var(--sans); font-size: 9px; letter-spacing: .16em; text-transform: uppercase; color: color-mix(in srgb, var(--on) 82%, transparent); }
+  .chip-input:checked + .chip { background: var(--on); color: var(--accent); border-color: var(--on); box-shadow: 0 0 0 2px color-mix(in srgb, var(--gold) 72%, transparent); }
+  .chip-input:checked + .chip small { color: color-mix(in srgb, var(--accent) 86%, transparent); }
+  .chip-input:focus-visible + .chip { outline: 2px solid var(--on); outline-offset: 3px; }
+  .stepper { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 7px 9px; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--on) 32%, transparent); }
+  .stepper .value { font-family: var(--text); font-size: 19px; }
+  .step-btn { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; cursor: pointer; border: 1px solid color-mix(in srgb, var(--on) 38%, transparent); background: none; color: var(--on); }
+  .step-btn[disabled] { opacity: .4; cursor: not-allowed; }
+  .step-btn svg { width: 16px; height: 16px; }
+  .step-hint { margin: 0; font: 400 10.5px/1.4 var(--sans); color: color-mix(in srgb, var(--on) 76%, transparent); }
+  .rsvp-submit { width: 100%; }
+  .rsvp-alt { display: grid; gap: 8px; justify-items: center; }
+  .wa-link {
+    display: inline-flex; align-items: center; gap: 9px; min-height: 46px; padding: 0 18px;
+    border-radius: 999px; border: 1px solid color-mix(in srgb, var(--on) 52%, transparent);
+    color: var(--on); text-decoration: none; font: 500 11px/1 var(--sans); letter-spacing: .12em; text-transform: uppercase;
+  }
+  .wa-link svg { width: 17px; height: 17px; }
+  .rsvp-rule { display: flex; align-items: center; gap: 10px; color: color-mix(in srgb, var(--on) 62%, transparent); font: 500 8.5px/1 var(--sans); letter-spacing: .22em; text-transform: uppercase; }
+  .rsvp-rule::before, .rsvp-rule::after { content: ""; flex: 1; height: 1px; background: color-mix(in srgb, var(--on) 24%, transparent); }
+  .rsvp-small { margin: 0; text-align: center; font: 400 10.5px/1.5 var(--sans); color: color-mix(in srgb, var(--on) 76%, transparent); }
+  .form-status { margin: 0; font: 500 11px/1.45 var(--sans); letter-spacing: .04em; color: var(--on); }
+  .thanks { display: grid; gap: 13px; justify-items: center; text-align: center; position: relative; }
+  .thanks .tick { width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--gold); color: var(--gold); }
+  .thanks h3 { margin: 0; font-family: var(--display); font-size: 26px; font-weight: 400; line-height: 1.2; color: var(--on); }
+  .thanks p { margin: 0; font-family: var(--text); font-size: 16.5px; line-height: 1.55; color: color-mix(in srgb, var(--on) 86%, transparent); }
+  .confetti { position: absolute; inset: -20px; overflow: hidden; pointer-events: none; z-index: 2; }
+  .confetti i { position: absolute; top: -14px; width: 6px; height: 10px; border-radius: 1px; opacity: 0; animation: fall 2.2s var(--ease) forwards; }
+  @keyframes fall {
+    0% { opacity: 0; transform: translateY(0) rotate(0) }
+    12% { opacity: 1 }
+    100% { opacity: 0; transform: translateY(320px) rotate(320deg) }
+  }
+
+  /* ---------- 13. Closing ---------- */
+  .closing { min-height: 88vh; padding-bottom: 0; gap: 16px; justify-content: center; }
+  .closing-body { display: grid; gap: 14px; justify-items: center; }
+  .close-mono {
+    width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center;
+    border: 1px solid color-mix(in srgb, var(--gold) 72%, transparent); font-family: var(--display); font-size: 19px;
+    color: var(--accent); box-shadow: 0 0 0 6px color-mix(in srgb, var(--gold) 14%, transparent);
+  }
+  .closing h2 { margin: 0; text-align: center; font-family: var(--display); font-weight: 400; font-size: 33px; line-height: 1.2; }
+  .closing .close-line { margin: 0; text-align: center; font: 500 9.5px/1.6 var(--sans); letter-spacing: .3em; text-transform: uppercase; color: var(--muted); }
+  .closing .close-photo { position: relative; margin: 6px -26px 0; }
+  .closing .close-photo .photo--band { display: block; }
+  .closing .close-photo .torn { top: -1px; }
+  .made {
+    display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 4px;
+    width: max-content; margin: 10px auto 16px;
+    font: 400 10px/1 var(--sans); letter-spacing: .2em; text-transform: uppercase; color: var(--muted);
+    text-decoration: none; border-bottom: 1px solid color-mix(in srgb, currentColor 34%, transparent);
+  }
+
+  /* ---------- Scroll reveal: static and visible without script or with reduced motion ---------- */
+  html.js .rv { opacity: 0; transform: translateY(16px); }
+  html.js .rv.is-in {
+    opacity: 1; transform: none;
+    transition: opacity .8s var(--ease) var(--delay, 0ms), transform .8s var(--ease) var(--delay, 0ms);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html.js .rv, html.js .rv.is-in { opacity: 1; transform: none; transition: none; }
+    .cue svg, .n.flip, .disc.is-playing, .confetti i, .player.is-playing .track-bar span { animation: none !important; }
+    .confetti { display: none; }
+  }
+
+  /* Occasion-only artwork */
+  [data-occasion="boda"] .only-xv { display: none !important; }
+  [data-occasion="xv"] .only-boda { display: none !important; }
+
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
+  .stack { display: grid; gap: 13px; }
+  .center { text-align: center; }
+
+  /* Watercolour stand-ins: gradients built from the theme roles, so every slot follows the theme. */
+  .wc-a { stop-color: color-mix(in srgb, var(--d2) 34%, var(--surface)); }
+  .wc-b { stop-color: color-mix(in srgb, var(--d2) 78%, var(--accent)); }
+  .wl-a { stop-color: color-mix(in srgb, var(--accent) 44%, var(--d2)); }
+  .wl-b { stop-color: color-mix(in srgb, var(--accent) 86%, var(--d2)); }
+  .wg-a { stop-color: color-mix(in srgb, var(--d1) 84%, #fff); }
+  .wg-b { stop-color: color-mix(in srgb, var(--d1) 4%, transparent); }
+  .leaf { fill: url(#wc-leaf); }
+  .rose-core { fill: color-mix(in srgb, var(--d1) 62%, var(--d2)); }
+  .gold { stroke: currentColor; }
+
+  /* Photo placeholders: a dusk garden lit by the theme's gold, with no people in it. */
+  .ph-sky-a { stop-color: color-mix(in srgb, var(--ink) 58%, var(--accent)); }
+  .ph-sky-b { stop-color: color-mix(in srgb, var(--accent) 64%, var(--ink)); }
+  .ph-sky-c { stop-color: color-mix(in srgb, var(--ink) 90%, var(--d1)); }
+  .ph-lin-a { stop-color: color-mix(in srgb, var(--soft) 72%, var(--surface)); }
+  .ph-lin-b { stop-color: color-mix(in srgb, var(--soft) 92%, var(--ink)); }
+  .ph-drape { fill: color-mix(in srgb, var(--ink) 62%, var(--accent)); opacity: .6; }
+  .pg-a { stop-color: color-mix(in srgb, var(--d1) 74%, #fff); stop-opacity: .5; }
+  .pg-b { stop-color: color-mix(in srgb, var(--d1) 64%, transparent); stop-opacity: .2; }
+  .pg-c { stop-color: color-mix(in srgb, var(--d1) 20%, transparent); stop-opacity: 0; }
+  .ph-glow-a { fill: url(#ph-glow); opacity: 1; }
+  .ph-bokeh { fill: color-mix(in srgb, var(--d1) 72%, #fff); opacity: .85; }
+  .ph-arch-line { stroke: color-mix(in srgb, var(--d1) 62%, transparent); }
+  .ph-lanterns { stroke: color-mix(in srgb, var(--d1) 82%, transparent); fill: color-mix(in srgb, var(--d1) 26%, transparent); }
+  .ph-candle { fill: color-mix(in srgb, var(--d1) 60%, #fff); opacity: .75; }
+  .ph-haze { fill: color-mix(in srgb, var(--d1) 22%, transparent); }
+  .ph-string { stroke: color-mix(in srgb, var(--d1) 66%, transparent); }
+  .ph-tree { fill: color-mix(in srgb, var(--ink) 72%, var(--accent)); }
+  .ph-fold { fill: color-mix(in srgb, var(--soft) 48%, var(--surface)); stroke: none; }
+  .ph-ribbon { stroke: color-mix(in srgb, var(--d1) 72%, transparent); fill: none; }
+</style>
+</head>
+<body data-theme="champagne" data-occasion="boda">
+<script>document.documentElement.classList.add('js');</script>
+
+<!--
+  Symbol library. Every drawing is original and drawn here; the text always carries the meaning.
+  The watercolour stand-ins are painted with theme variables (currentColor + the .petal/.leaf classes), so a theme
+  swap re-tints them and a licensed PNG can replace them without touching the layout.
+-->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="wc-petal" x1="0" y1="0" x2="1" y2="1">
+      <stop class="wc-a" offset="0"/><stop class="wc-b" offset="1"/>
+    </linearGradient>
+    <linearGradient id="wc-leaf" x1="0" y1="0" x2="0" y2="1">
+      <stop class="wl-a" offset="0"/><stop class="wl-b" offset="1"/>
+    </linearGradient>
+    <radialGradient id="wc-glow" cx=".5" cy=".5" r=".5">
+      <stop class="wg-a" offset="0"/><stop class="wg-b" offset="1"/>
+    </radialGradient>
+    <radialGradient id="ph-glow" cx=".5" cy=".5" r=".5">
+      <stop class="pg-a" offset="0"/><stop class="pg-b" offset=".5"/><stop class="pg-c" offset="1"/>
+    </radialGradient>
+
+    <!-- One rose: overlapping petal lobes, the stand-in for a watercolour bloom -->
+    <g id="rose">
+      <circle cx="-4" cy="2" r="8" fill="url(#wc-petal)" opacity=".8"/>
+      <circle cx="4.5" cy="-1" r="7.4" fill="url(#wc-petal)" opacity=".88"/>
+      <circle cx="1" cy="5.5" r="7" fill="url(#wc-petal)" opacity=".78"/>
+      <circle cx="0" cy="-6" r="7.8" fill="url(#wc-petal)"/>
+      <circle cx="-6" cy="-3" r="7" fill="url(#wc-petal)" opacity=".88"/>
+      <circle cx="0" cy="0" r="6.6" fill="url(#wc-petal)"/>
+      <path d="M-4-3c2-3 6-2 7 1M-3 4c2-2 5-2 7 0M-6 1c-1 2 0 4 2 5" stroke="currentColor" stroke-width="1.1" fill="none" opacity=".26" stroke-linecap="round"/>
+      <circle r="2.2" class="rose-core"/>
+    </g>
+    <!-- A leaf sprig: three pairs of leaves on a stem -->
+    <g id="sprig">
+      <path d="M0 26C1 16 1 8 0 0" stroke="currentColor" stroke-width=".9" fill="none" opacity=".75" stroke-linecap="round"/>
+      <path d="M0 8C-7 5-11 0-11-6-4-4 0 1 0 8Z" fill="url(#wc-leaf)"/>
+      <path d="M0 13C7 10 11 5 11-1 4 1 0 6 0 13Z" fill="url(#wc-leaf)" opacity=".92"/>
+      <path d="M0 18C-6 15-9 11-9 6-3 7 0 12 0 18Z" fill="url(#wc-leaf)" opacity=".84"/>
+      <path d="M0 23C6 20 9 16 9 11 3 12 0 17 0 23Z" fill="url(#wc-leaf)" opacity=".76"/>
+      <circle cx="0" cy="-2" r="1.6" class="rose-core" opacity=".9"/>
+    </g>
+    <!-- A small five-petal blossom -->
+    <g id="bloom">
+      <g fill="url(#wc-petal)">
+        <ellipse cx="0" cy="-6" rx="3.6" ry="5.2"/>
+        <ellipse cx="0" cy="-6" rx="3.6" ry="5.2" transform="rotate(72)"/>
+        <ellipse cx="0" cy="-6" rx="3.6" ry="5.2" transform="rotate(144)"/>
+        <ellipse cx="0" cy="-6" rx="3.6" ry="5.2" transform="rotate(216)"/>
+        <ellipse cx="0" cy="-6" rx="3.6" ry="5.2" transform="rotate(288)"/>
+      </g>
+      <circle r="1.9" class="rose-core"/>
+    </g>
+    <!-- A gold-tinted bud -->
+    <g id="bud"><ellipse rx="2.6" ry="4.4" fill="currentColor" opacity=".85"/><circle cy="4.6" r=".9" fill="currentColor" opacity=".6"/></g>
+    <!-- A leaflet pointing right: the building block of every spray -->
+    <g id="leaflet">
+      <path d="M0 0C9-1 15-5 18-12 10-12 3-8 0 0Z" fill="url(#wc-leaf)"/>
+      <path d="M1-1C7-3 12-6 16-10" stroke="currentColor" stroke-width=".5" fill="none" opacity=".45"/>
+    </g>
+
+    <!-- FLOWER ARCH over the names (slot: arco-floral-nombres) -->
+    <symbol id="art-arch" viewBox="0 0 328 300">
+      <g fill="none" stroke="currentColor" stroke-linecap="round">
+        <path d="M24 300V150a140 140 0 0 1 280 0v150" stroke-width="1" opacity=".34"/>
+        <path d="M40 300V152a124 124 0 0 1 248 0v148" stroke-width="1.4" opacity=".5"/>
+        <path d="M62 300V156a102 102 0 0 1 204 0v144" stroke-width=".7" opacity=".26"/>
+      </g>
+      <g class="leaf">
+        <path d="M40 152c-14-6-22-18-22-32 16 6 24 18 22 32Z" opacity=".9"/>
+        <path d="M52 120c-16-4-26-14-28-28 16 2 28 12 28 28Z" opacity=".8"/>
+        <path d="M70 92c-16-2-27-10-31-24 16 0 29 8 31 24Z" opacity=".85"/>
+        <path d="M96 68c-15 0-27-7-32-20 15-2 28 5 32 20Z" opacity=".8"/>
+        <path d="M164 34c-14 2-27-3-34-15 15-4 28 2 34 15Z" opacity=".85"/>
+        <path d="M232 68c15 0 27-7 32-20-15-2-28 5-32 20Z" opacity=".8"/>
+        <path d="M258 92c16-2 27-10 31-24-16 0-29 8-31 24Z" opacity=".85"/>
+        <path d="M276 120c16-4 26-14 28-28-16 2-28 12-28 28Z" opacity=".8"/>
+        <path d="M288 152c14-6 22-18 22-32-16 6-24 18-22 32Z" opacity=".9"/>
+        <path d="M120 50c-13-3-23-12-25-25 13 1 24 10 25 25Z" opacity=".7"/>
+        <path d="M208 50c13-3 23-12 25-25-13 1-24 10-25 25Z" opacity=".7"/>
+      </g>
+      <g transform="translate(164 4)">
+        <use href="#rose" transform="translate(-6 0) scale(1.5)"/>
+        <use href="#bloom" transform="translate(24 12) scale(1.2)"/>
+      </g>
+      <g transform="translate(96 44)"><use href="#rose" transform="scale(1.7)"/></g>
+      <g transform="translate(232 44)"><use href="#rose" transform="scale(1.7)"/></g>
+      <g transform="translate(56 92)"><use href="#rose" transform="scale(1.35)"/><use href="#bloom" transform="translate(18 10) scale(1.1)"/></g>
+      <g transform="translate(272 92)"><use href="#rose" transform="scale(1.35)"/><use href="#bloom" transform="translate(-18 10) scale(1.1)"/></g>
+      <g transform="translate(44 152)"><use href="#bloom" transform="scale(1.35)"/><use href="#bud" transform="translate(14 12)"/></g>
+      <g transform="translate(284 152)"><use href="#bloom" transform="scale(1.35)"/><use href="#bud" transform="translate(-14 12)"/></g>
+      <g transform="translate(126 52)"><use href="#bloom" transform="scale(.9)"/></g>
+      <g transform="translate(202 52)"><use href="#bloom" transform="scale(.9)"/></g>
+      <g class="gold" fill="none" stroke="currentColor" stroke-width=".8" opacity=".7">
+        <path d="M60 74c8 4 12 10 12 18M268 74c-8 4-12 10-12 18"/>
+        <circle cx="164" cy="28" r="1.8"/>
+      </g>
+    </symbol>
+
+    <!-- Floral columns framing the names (slots: columna-floral-izquierda / -derecha) -->
+    <symbol id="art-column" viewBox="0 0 96 340">
+      <g fill="none" stroke="currentColor" stroke-linecap="round" opacity=".38">
+        <path d="M20 40v276M58 40v276" stroke-width="1.2"/>
+        <path d="M14 40h50M14 62h50" stroke-width=".8"/>
+        <path d="M16 316h46M14 300h50" stroke-width=".8"/>
+        <path d="M14 40l6-14h50l6 14" stroke-width=".9"/>
+      </g>
+      <g class="leaf" opacity=".95">
+        <path d="M20 76C6 70-2 58-2 44c16 6 24 18 22 32Z"/>
+        <path d="M58 108c14-6 22-18 22-32-16 6-24 18-22 32Z" opacity=".9"/>
+        <path d="M20 158C4 150-4 138-4 122c16 8 26 22 24 36Z" opacity=".86"/>
+        <path d="M58 206c16-8 24-22 24-36-16 8-26 22-24 36Z" opacity=".8"/>
+        <path d="M20 250C4 244-4 232-4 218c16 8 26 20 24 32Z" opacity=".82"/>
+        <path d="M58 292c16-6 24-18 24-32-16 6-26 18-24 32Z" opacity=".76"/>
+      </g>
+      <g transform="translate(20 56)"><use href="#rose" transform="scale(1.35)"/></g>
+      <g transform="translate(58 96)"><use href="#rose" transform="scale(1.1)"/></g>
+      <g transform="translate(20 140)"><use href="#bloom" transform="scale(1.2)"/></g>
+      <g transform="translate(58 178)"><use href="#rose" transform="scale(1.25)"/></g>
+      <g transform="translate(20 226)"><use href="#bloom" transform="scale(1.1)"/><use href="#bud" transform="translate(12 -14)"/></g>
+      <g transform="translate(58 264)"><use href="#rose" transform="scale(.95)"/></g>
+      <g transform="translate(24 302)"><use href="#bloom" transform="scale(1.05)"/></g>
+    </symbol>
+
+    <!-- Corner bouquet (slots: ramo-esquina-superior / -inferior, left and right) -->
+    <symbol id="art-corner" viewBox="0 0 180 180">
+      <g stroke="currentColor" fill="none" stroke-width="1" opacity=".42" stroke-linecap="round">
+        <path d="M6 4c34 6 66 24 88 54M4 20c26 14 48 36 58 62M22 4c8 26 26 50 50 66"/>
+      </g>
+      <g>
+        <use href="#leaflet" transform="translate(26 12) rotate(24) scale(1.15)"/>
+        <use href="#leaflet" transform="translate(40 8) rotate(46) scale(.95)"/>
+        <use href="#leaflet" transform="translate(36 26) rotate(6) scale(1.05)"/>
+        <use href="#leaflet" transform="translate(56 18) rotate(40) scale(1.1)"/>
+        <use href="#leaflet" transform="translate(52 40) rotate(12) scale(.95)"/>
+        <use href="#leaflet" transform="translate(70 30) rotate(52) scale(1)"/>
+        <use href="#leaflet" transform="translate(66 56) rotate(20) scale(.9)"/>
+        <use href="#leaflet" transform="translate(34 46) rotate(-8) scale(1.05)"/>
+        <use href="#leaflet" transform="translate(46 64) rotate(-20) scale(.9)"/>
+        <use href="#leaflet" transform="translate(84 46) rotate(58) scale(.85)"/>
+        <use href="#leaflet" transform="translate(30 74) rotate(-34) scale(.8)"/>
+        <use href="#leaflet" transform="translate(58 82) rotate(-10) scale(.75)"/>
+      </g>
+      <g transform="translate(34 34)"><use href="#rose" transform="scale(1.9)"/></g>
+      <g transform="translate(68 52)"><use href="#rose" transform="scale(1.3)"/></g>
+      <g transform="translate(44 76)"><use href="#rose" transform="scale(1.05)"/></g>
+      <g transform="translate(84 32)"><use href="#bloom" transform="scale(1.5)"/></g>
+      <g transform="translate(22 56)"><use href="#bloom" transform="scale(1.05)"/></g>
+      <g transform="translate(96 68)"><use href="#bud" transform="scale(1.2)"/></g>
+      <g transform="translate(14 42)"><use href="#bud"/></g>
+      <g transform="translate(70 88)"><use href="#bud" transform="scale(.9)"/></g>
+      <g class="rose-core" opacity=".8">
+        <circle cx="106" cy="40" r="1.4"/><circle cx="20" cy="86" r="1.2"/><circle cx="88" cy="84" r="1.3"/>
+      </g>
+    </symbol>
+
+    <!-- Garland for every seam (slot: guirnalda-union) -->
+    <symbol id="art-garland" viewBox="0 0 396 74" preserveAspectRatio="none">
+      <g fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" opacity=".55">
+        <path d="M0 34c40 14 78 2 112 8s58 18 86 12 62-16 96-10 66 12 102 2"/>
+      </g>
+      <g class="leaf">
+        <path d="M18 32c-8-8-10-18-6-26 10 6 12 16 6 26Z"/>
+        <path d="M64 38c-9 6-19 6-26-1 8-7 18-7 26 1Z" opacity=".85"/>
+        <path d="M104 32c-8-8-10-18-6-26 10 6 12 16 6 26Z" opacity=".9"/>
+        <path d="M150 44c-9 6-19 6-26-1 8-7 18-7 26 1Z" opacity=".8"/>
+        <path d="M196 40c-8-8-10-18-6-26 10 6 12 16 6 26Z" opacity=".86"/>
+        <path d="M244 40c-9 6-19 6-26-1 8-7 18-7 26 1Z" opacity=".82"/>
+        <path d="M290 34c-8-8-10-18-6-26 10 6 12 16 6 26Z" opacity=".88"/>
+        <path d="M336 42c-9 6-19 6-26-1 8-7 18-7 26 1Z" opacity=".78"/>
+        <path d="M378 34c-8-8-10-18-6-26 10 6 12 16 6 26Z" opacity=".7"/>
+      </g>
+      <g transform="translate(40 38)"><use href="#bloom" transform="scale(1.1)"/></g>
+      <g transform="translate(102 34)"><use href="#rose" transform="scale(1.05)"/></g>
+      <g transform="translate(168 44)"><use href="#bloom" transform="scale(1.25)"/></g>
+      <g transform="translate(226 40)"><use href="#rose" transform="scale(.85)"/></g>
+      <g transform="translate(292 36)"><use href="#bloom" transform="scale(1.15)"/></g>
+      <g transform="translate(352 42)"><use href="#rose" transform="scale(.9)"/></g>
+      <g class="gold" fill="currentColor" opacity=".85">
+        <circle cx="72" cy="34" r="1.6"/><circle cx="136" cy="40" r="1.4"/><circle cx="204" cy="42" r="1.6"/>
+        <circle cx="262" cy="38" r="1.4"/><circle cx="324" cy="40" r="1.6"/><circle cx="384" cy="36" r="1.3"/>
+      </g>
+    </symbol>
+
+    <!-- A butterfly (slot: mariposa) and a small bird (slot: pajaro) -->
+    <symbol id="art-butterfly" viewBox="0 0 120 100">
+      <g fill="url(#wc-petal)" opacity=".95">
+        <path d="M58 50C44 24 22 12 10 22 0 30 10 48 34 54c8 2 18 0 24-4Z"/>
+        <path d="M62 50c14-26 36-38 48-28 10 8 0 26-24 32-8 2-18 0-24-4Z"/>
+      </g>
+      <g fill="currentColor" opacity=".5">
+        <path d="M58 54c-12 8-24 16-26 26-1 6 4 10 10 6 8-5 14-18 16-32Z"/>
+        <path d="M62 54c12 8 24 16 26 26 1 6-4 10-10 6-8-5-14-18-16-32Z"/>
+      </g>
+      <g fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" opacity=".8">
+        <path d="M60 34v34"/><path d="M60 34 52 22M60 34l8-12"/>
+        <circle cx="50" cy="19" r="1.4"/><circle cx="70" cy="19" r="1.4"/>
+      </g>
+      <g class="gold" fill="currentColor" opacity=".8"><circle cx="44" cy="44" r="1.5"/><circle cx="76" cy="44" r="1.5"/></g>
+    </symbol>
+    <symbol id="art-bird" viewBox="0 0 130 96">
+      <g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M18 46c7-8 14-8 21 0 7-8 14-8 21 0"/>
+        <path d="M62 74c5-6 11-6 16 0 5-6 11-6 16 0" stroke-width="1.4"/>
+        <path d="M96 40c4-5 8-5 12 0 4-5 8-5 12 0" stroke-width="1.1"/>
+      </g>
+      <g class="rose-core" opacity=".7"><circle cx="39" cy="34" r="1.6"/><circle cx="78" cy="62" r="1.2"/></g>
+    </symbol>
+    <!-- A single flower (slot: flor-suelta) and a leaf sprig (slot: ramita-hojas) -->
+    <symbol id="art-flower" viewBox="0 0 100 120">
+      <path d="M50 120V54" stroke="currentColor" stroke-width="1.1" opacity=".5" fill="none"/>
+      <use href="#rose" transform="translate(50 40) scale(2.5)"/>
+      <g class="leaf" opacity=".85">
+        <path d="M50 92c-14 2-24-4-28-16 14-2 24 4 28 16Z"/>
+        <path d="M50 76c12 0 20-6 22-16-12 0-20 6-22 16Z" opacity=".8"/>
+      </g>
+    </symbol>
+    <symbol id="art-sprig" viewBox="0 0 220 90">
+      <path d="M8 78C60 66 140 40 212 14" stroke="currentColor" stroke-width="1" fill="none" opacity=".5"/>
+      <g class="leaf">
+        <path d="M46 70c-10-6-14-16-12-28 12 4 18 14 12 28Z"/>
+        <path d="M84 58c-4-12 0-22 10-28 4 12 0 22-10 28Z" opacity=".9"/>
+        <path d="M122 44c-10-4-16-12-16-24 12 2 18 12 16 24Z" opacity=".86"/>
+        <path d="M158 30c-2-12 4-20 14-24 2 12-4 20-14 24Z" opacity=".8"/>
+        <path d="M188 18c-8-2-12-8-12-18 10 0 16 8 12 18Z" opacity=".74"/>
+      </g>
+      <use href="#bloom" transform="translate(60 66) scale(.9)"/>
+      <use href="#bloom" transform="translate(140 38) scale(.75)"/>
+      <use href="#rose" transform="translate(200 12) scale(.8)"/>
+      <g class="gold" fill="currentColor" opacity=".8"><circle cx="110" cy="50" r="1.4"/><circle cx="172" cy="24" r="1.2"/></g>
+    </symbol>
+    <!-- The bow that tops the parents' arch card (slot: lazo-superior) -->
+    <symbol id="art-bow" viewBox="0 0 100 70">
+      <g fill="currentColor" opacity=".92">
+        <path d="M48 30C38 14 20 4 10 12 0 20 10 40 28 42c9 1 16-4 20-12Z"/>
+        <path d="M52 30C62 14 80 4 90 12c10 8 0 28-18 30-9 1-16-4-20-12Z"/>
+      </g>
+      <g fill="none" stroke="#fff" stroke-width=".8" opacity=".28">
+        <path d="M26 20c8 3 14 8 18 14M74 20c-8 3-14 8-18 14"/>
+      </g>
+      <g fill="currentColor" opacity=".86">
+        <path d="M44 34c-9 6-15 14-18 24l7 4c3-9 8-16 15-21Z"/>
+        <path d="M56 34c9 6 15 14 18 24l-7 4c-3-9-8-16-15-21Z"/>
+      </g>
+      <ellipse cx="50" cy="30" rx="7" ry="5.6" fill="currentColor"/>
+      <circle cx="50" cy="30" r="2.4" class="rose-core"/>
+    </symbol>
+
+    <!-- Pictograms for the itinerary: arrival, mass, first dance, dinner, toast, farewell -->
+    <symbol id="ic-arrival" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M4 21V9l8-5 8 5v12"/><path d="M9 21v-6a3 3 0 0 1 6 0v6"/><path d="M4 21h16"/>
+    </symbol>
+    <symbol id="ic-church" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 2v4M10 4h4M5 21V11l7-5 7 5v10"/><path d="M10 21v-5a2 2 0 0 1 4 0v5"/>
+    </symbol>
+    <symbol id="ic-dance" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>
+    </symbol>
+    <symbol id="ic-dinner" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="9" cy="12" r="6"/><circle cx="9" cy="12" r="3"/><path d="M18 4v16M16 4v4a2 2 0 0 0 4 0V4"/>
+    </symbol>
+    <symbol id="ic-toast" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M8 3h3l.6 8.4A2.6 2.6 0 0 1 9 14a2.6 2.6 0 0 1-2.6-2.6L7 3ZM9.5 14v6M7 20h5"/>
+      <path d="M16 3h3l.6 8.4A2.6 2.6 0 0 1 17 14" opacity=".55"/>
+    </symbol>
+    <symbol id="ic-farewell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 3v6M12 15v6M4.2 7.5l5.2 3M14.6 13.5l5.2 3M4.2 16.5l5.2-3M14.6 10.5l5.2-3"/>
+      <circle cx="12" cy="12" r="3"/>
+    </symbol>
+    <!-- UI icons -->
+    <symbol id="i-arrow-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-arrow-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H6M11 6l-6 6 6 6"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5h3v14H8zM13 5h3v14h-3z"/></symbol>
+    <symbol id="i-prev" viewBox="0 0 24 24" fill="currentColor"><path d="M18 5.5v13L9 12zM7 5h2v14H7z"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5.5v13L15 12zM16 5h2v14h-2z"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11Z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5 9.5 18 20 6.5"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 6V5a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h1"/></symbol>
+    <symbol id="i-whatsapp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 0 1-11.9 7L4 20l1.1-3.9A8 8 0 1 1 20 12Z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5.6 0 1-.5 1-1l-1.6-.9-1 1c-1.2-.4-2.3-1.5-2.7-2.7l1-1L10.3 9h-.8c-.3 0-.5.2-.5.5Z"/></symbol>
+    <symbol id="i-quote" viewBox="0 0 24 24" fill="currentColor"><path d="M9 5C6 6 4 9 4 12.5V19h6v-6H7c0-2 .8-3.4 2.6-4.3L9 5Zm11 0c-3 1-5 4-5 7.5V19h6v-6h-3c0-2 .8-3.4 2.6-4.3L20 5Z"/></symbol>
+    <symbol id="i-shuttle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M3 10h18M7 16v3M17 16v3M7 13h2M15 13h2"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20.5S3.5 15 3.5 9.4A4.9 4.9 0 0 1 12 6.2a4.9 4.9 0 0 1 8.5 3.2C20.5 15 12 20.5 12 20.5Z"/></symbol>
+
+    <!-- Lanterns: gold frame, warm glass -->
+    <symbol id="art-lantern" viewBox="0 0 46 96">
+      <path d="M23 0v10" stroke="currentColor" stroke-width=".9" opacity=".7"/>
+      <circle cx="23" cy="11" r="2" fill="none" stroke="currentColor" stroke-width=".9" opacity=".8"/>
+      <path d="M12 16h22l-3 6H15z" fill="none" stroke="currentColor" stroke-width="1"/>
+      <path d="M11 22h24v42H11z" fill="url(#wc-glow)" opacity=".85"/>
+      <path d="M11 22h24v42H11zM11 22l3-6h16l3 6M11 64l3 6h16l3-6" fill="none" stroke="currentColor" stroke-width="1"/>
+      <path d="M23 22v42M11 43h24" stroke="currentColor" stroke-width=".5" opacity=".55" fill="none"/>
+      <ellipse cx="23" cy="76" rx="7" ry="8" fill="url(#wc-glow)" opacity=".9"/>
+      <path d="M16 76h14l-2 10H18z" fill="none" stroke="currentColor" stroke-width=".8"/>
+      <circle cx="23" cy="90" r="2" fill="currentColor" opacity=".7"/>
+    </symbol>
+    <symbol id="art-lights" viewBox="0 0 390 90" preserveAspectRatio="none">
+      <path d="M-10 6C60 40 130 52 195 46s135-20 205-34" fill="none" stroke="currentColor" stroke-width=".7" opacity=".55"/>
+      <g fill="currentColor">
+        <circle cx="24" cy="18" r="2.2" opacity=".95"/><circle cx="58" cy="28" r="2.6" opacity=".9"/>
+        <circle cx="92" cy="36" r="2.2" opacity=".85"/><circle cx="126" cy="42" r="2.6" opacity=".9"/>
+        <circle cx="160" cy="45" r="2.2" opacity=".85"/><circle cx="195" cy="46" r="2.8" opacity=".95"/>
+        <circle cx="230" cy="44" r="2.2" opacity=".85"/><circle cx="264" cy="39" r="2.6" opacity=".9"/>
+        <circle cx="298" cy="32" r="2.2" opacity=".85"/><circle cx="332" cy="24" r="2.6" opacity=".9"/>
+        <circle cx="366" cy="14" r="2.2" opacity=".8"/>
+      </g>
+      <g fill="url(#wc-glow)">
+        <circle cx="24" cy="18" r="9"/><circle cx="58" cy="28" r="10"/><circle cx="92" cy="36" r="9"/>
+        <circle cx="126" cy="42" r="10"/><circle cx="160" cy="45" r="9"/><circle cx="195" cy="46" r="11"/>
+        <circle cx="230" cy="44" r="9"/><circle cx="264" cy="39" r="10"/><circle cx="298" cy="32" r="9"/>
+        <circle cx="332" cy="24" r="10"/><circle cx="366" cy="14" r="9"/>
+      </g>
+    </symbol>
+
+    <!-- Hotel illustrations -->
+    <symbol id="art-hotel-1" viewBox="0 0 300 74" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M0 66h300" stroke-width=".8" opacity=".5"/>
+      <path d="M46 66V38l38-20 38 20v28"/><path d="M68 66V48h32v18"/>
+      <path d="M122 66V40h30l20 10v16"/><path d="M136 44h9v8h-9zM158 44h9v8h-9z" opacity=".8"/>
+      <path d="M196 66V32h42v34M206 40h8v8h-8zM222 40h8v8h-8zM206 54h8v8h-8zM222 54h8v8h-8z" opacity=".7"/>
+      <path d="M250 66V52h26v14" opacity=".55"/>
+    </symbol>
+    <symbol id="art-hotel-2" viewBox="0 0 300 74" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M0 66h300" stroke-width=".8" opacity=".5"/>
+      <rect x="108" y="14" width="48" height="52"/>
+      <path d="M114 24h10v8h-10zM136 24h10v8h-10zM114 40h10v8h-10zM136 40h10v8h-10z" opacity=".65"/>
+      <path d="M126 66V54h12v12"/><path d="M156 66V32h42v34M198 42h28v24M206 50h9v8h-9z" opacity=".75"/>
+      <path d="M66 66V46h30v20" opacity=".55"/><path d="M132 14V6M127 10h10" stroke-width=".9"/>
+    </symbol>
+    <symbol id="art-hotel-3" viewBox="0 0 300 74" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M0 66h300" stroke-width=".8" opacity=".5"/>
+      <path d="M50 66V32h52v34M102 66V42h42v24M144 66V28h54v38"/>
+      <path d="M58 40h10v8H58zM78 40h10v8H78zM58 54h10v8H58zM78 54h10v8H78z" opacity=".55"/>
+      <path d="M112 50h10v8h-10zM128 50h10v8h-10z" opacity=".55"/>
+      <path d="M154 36h32v8h-32zM154 52h32v8h-32z" opacity=".5"/>
+      <path d="M202 66v-14h44v14" opacity=".5"/>
+    </symbol>
+
+    <!-- Photo slots: original scene placeholders, no people (each figure is labelled «Foto del cliente») -->
+    <linearGradient id="ph-dusk" x1="0" y1="0" x2="0" y2="1">
+      <stop class="ph-sky-a" offset="0"/><stop class="ph-sky-b" offset=".55"/><stop class="ph-sky-c" offset="1"/>
+    </linearGradient>
+    <linearGradient id="ph-linen" x1="0" y1="0" x2="1" y2="1">
+      <stop class="ph-lin-a" offset="0"/><stop class="ph-lin-b" offset="1"/>
+    </linearGradient>
+    <symbol id="ph-terrace" viewBox="0 0 390 560">
+      <rect width="390" height="560" fill="url(#ph-dusk)"/>
+      <ellipse cx="195" cy="336" rx="262" ry="66" class="ph-glow-a" opacity=".24"/>
+      <g class="ph-drape">
+        <path d="M0 0h60c-14 74-18 156-10 240 6 76 20 144 40 200H0Z"/>
+        <path d="M390 0h-56c14 74 18 156 10 240-6 76-20 144-40 200h86Z"/>
+      </g>
+      <g class="ph-string" fill="none" stroke-width=".8" opacity=".72">
+        <path d="M0 44C70 96 140 112 195 108s120-24 195-64"/>
+        <path d="M0 104C64 150 132 166 195 162s126-22 195-58" opacity=".5"/>
+        <path d="M0 186C64 224 132 238 195 234s126-20 195-52" opacity=".32"/>
+      </g>
+      <g class="ph-bokeh">
+        <circle cx="44" cy="64" r="3.2"/><circle cx="104" cy="44" r="2.2"/><circle cx="168" cy="66" r="2.8"/>
+        <circle cx="232" cy="40" r="2.2"/><circle cx="298" cy="66" r="3.2"/><circle cx="350" cy="42" r="2.4"/>
+        <circle cx="96" cy="132" r="1.8"/><circle cx="286" cy="136" r="2"/><circle cx="30" cy="212" r="1.6"/>
+        <circle cx="364" cy="204" r="1.8"/><circle cx="150" cy="154" r="1.5"/><circle cx="244" cy="160" r="1.5"/>
+        <circle cx="70" cy="282" r="1.6"/><circle cx="318" cy="292" r="1.6"/>
+      </g>
+      <g class="ph-lanterns" fill="none" stroke-width=".9">
+        <path d="M34 120v56M356 108v62"/>
+        <rect x="22" y="176" width="24" height="36" rx="3"/><rect x="344" y="170" width="24" height="36" rx="3"/>
+      </g>
+      <ellipse cx="195" cy="510" rx="176" ry="34" class="ph-haze" opacity=".2"/>
+      <g class="ph-candle"><ellipse cx="126" cy="500" rx="5" ry="13"/><ellipse cx="195" cy="508" rx="6" ry="15"/><ellipse cx="264" cy="500" rx="5" ry="13"/></g>
+    </symbol>
+    <symbol id="ph-bouquet" viewBox="0 0 300 380">
+      <rect width="300" height="380" fill="url(#ph-linen)"/>
+      <g class="ph-fold">
+        <path d="M0 306c70-26 160-30 300-8v82H0Z"/>
+        <path d="M0 268c80-22 170-24 300 2" fill="none" stroke="color-mix(in srgb, var(--ink) 12%, transparent)" stroke-width=".8"/>
+      </g>
+      <ellipse cx="150" cy="262" rx="98" ry="22" class="ph-haze" opacity=".26"/>
+      <g stroke="color-mix(in srgb, var(--accent) 42%, transparent)" fill="none" stroke-width="1.5" stroke-linecap="round">
+        <path d="M150 226c-16 16-28 30-32 46M150 226c2 18 8 34 14 46M150 226c-8 14-18 26-24 40"/>
+      </g>
+      <g>
+        <use href="#leaflet" transform="translate(88 206) rotate(-158) scale(1.9)"/>
+        <use href="#leaflet" transform="translate(206 196) rotate(-14) scale(1.9)"/>
+        <use href="#leaflet" transform="translate(100 158) rotate(148) scale(1.6)"/>
+        <use href="#leaflet" transform="translate(198 148) rotate(-28) scale(1.5)"/>
+        <use href="#leaflet" transform="translate(84 248) rotate(-138) scale(1.3)"/>
+        <use href="#leaflet" transform="translate(214 246) rotate(-42) scale(1.3)"/>
+      </g>
+      <g transform="translate(150 168)">
+        <use href="#rose" transform="translate(-46 -6) scale(4)"/>
+        <use href="#rose" transform="translate(32 -40) scale(3.1)"/>
+        <use href="#rose" transform="translate(16 30) scale(3.4)"/>
+        <use href="#bloom" transform="translate(-70 30) scale(2.4)"/>
+        <use href="#bloom" transform="translate(70 18) scale(2.1)"/>
+        <use href="#bloom" transform="translate(-8 -76) scale(1.9)"/>
+        <use href="#bud" transform="translate(-86 -10) scale(1.8)"/>
+        <use href="#bud" transform="translate(84 -18) scale(1.7)"/>
+      </g>
+      <g class="ph-ribbon" stroke-width="2">
+        <path d="M126 272c16 8 32 8 48 0"/>
+        <path d="M140 272c-7 10-11 18-13 28M160 272c7 10 11 18 13 28"/>
+      </g>
+    </symbol>
+    <symbol id="ph-garden" viewBox="0 0 390 300">
+      <rect width="390" height="300" fill="url(#ph-dusk)"/>
+      <ellipse cx="195" cy="206" rx="186" ry="96" class="ph-glow-a" opacity=".34"/>
+      <g class="ph-arch-line" fill="none" stroke-width="1.2" opacity=".62">
+        <path d="M96 300V196a99 99 0 0 1 198 0v104"/>
+        <path d="M118 300V200a77 77 0 0 1 154 0v100" stroke-width=".7" opacity=".6"/>
+      </g>
+      <g class="ph-string" fill="none" stroke-width=".8" opacity=".75">
+        <path d="M0 24C78 74 148 92 195 88s116-22 195-60"/>
+        <path d="M0 70C70 116 140 134 195 130s122-22 195-56" opacity=".5"/>
+      </g>
+      <g class="ph-bokeh">
+        <circle cx="34" cy="44" r="3"/><circle cx="96" cy="70" r="2.3"/><circle cx="158" cy="84" r="3.1"/>
+        <circle cx="220" cy="86" r="2.3"/><circle cx="284" cy="66" r="3"/><circle cx="346" cy="44" r="2.2"/>
+        <circle cx="66" cy="112" r="1.8"/><circle cx="256" cy="118" r="1.6"/><circle cx="330" cy="106" r="1.8"/>
+      </g>
+      <g class="ph-tree" opacity=".92">
+        <path d="M0 300v-56c14-16 30-22 44-14 8-18 26-26 40-16 10-14 28-18 40-6 12-8 26-4 32 6v86Z"/>
+        <path d="M390 300v-50c-14-14-28-20-42-12-8-16-24-24-38-14-10-12-26-16-38-4-10-8-24-4-30 6v74Z" opacity=".9"/>
+      </g>
+      <g class="ph-lanterns" fill="none" stroke-width=".9">
+        <path d="M64 190v44M118 204v38M272 200v40M326 208v36"/>
+        <rect x="54" y="234" width="20" height="30" rx="2"/><rect x="110" y="242" width="18" height="28" rx="2"/>
+        <rect x="262" y="240" width="18" height="28" rx="2"/><rect x="318" y="244" width="18" height="28" rx="2"/>
+      </g>
+      <rect y="206" width="390" height="94" class="ph-haze" opacity=".26"/>
+    </symbol>
+    <symbol id="ph-night" viewBox="0 0 390 260">
+      <rect width="390" height="260" fill="url(#ph-dusk)"/>
+      <ellipse cx="120" cy="196" rx="96" ry="46" class="ph-glow-a" opacity=".26"/>
+      <ellipse cx="296" cy="204" rx="86" ry="40" class="ph-glow-a" opacity=".22"/>
+      <g class="ph-string" fill="none" stroke-width=".8" opacity=".72">
+        <path d="M0 34C80 78 150 92 195 88s112-20 195-52"/>
+        <path d="M0 84C70 122 142 134 195 130s118-22 195-54" opacity=".45"/>
+      </g>
+      <g class="ph-bokeh">
+        <circle cx="44" cy="44" r="2.6"/><circle cx="106" cy="68" r="2"/><circle cx="172" cy="82" r="2.8"/>
+        <circle cx="238" cy="76" r="2"/><circle cx="306" cy="58" r="2.6"/><circle cx="358" cy="40" r="2"/>
+        <circle cx="74" cy="106" r="1.6"/><circle cx="286" cy="112" r="1.6"/>
+      </g>
+      <g class="ph-tree" opacity=".92">
+        <path d="M0 260v-40c14-14 28-16 40-8 6-12 20-16 30-8 8-8 20-8 26 0 6-2 10 0 12 4v52Z"/>
+        <path d="M390 260v-36c-12-12-24-14-34-6-6-10-18-14-28-6-8-8-18-6-24 2v46Z" opacity=".9"/>
+      </g>
+      <g class="ph-lanterns" fill="none" stroke-width=".9">
+        <path d="M56 122v44M334 130v40"/>
+        <rect x="46" y="166" width="20" height="30" rx="2"/><rect x="324" y="170" width="20" height="30" rx="2"/>
+      </g>
+      <rect y="196" width="390" height="64" class="ph-haze" opacity=".22"/>
+    </symbol>
+  </defs>
+</svg>
+
+<div class="board">
+  <div class="bar">
+    <div class="bar-row">
+      <span class="bar-label" id="lbl-ocasion">Ocasión</span>
+      <div class="seg" role="group" aria-labelledby="lbl-ocasion">
+        <button type="button" data-occasion-btn="boda" aria-pressed="true">Boda</button>
+        <button type="button" data-occasion-btn="xv" aria-pressed="false">XV años</button>
+      </div>
+    </div>
+    <div class="bar-row">
+      <span class="bar-label" id="lbl-tema">Tema</span>
+      <div class="themes" role="group" aria-labelledby="lbl-tema">
+        <button type="button" class="tbtn" data-theme-btn="champagne" aria-pressed="true">
+          <span class="dots" aria-hidden="true"><i style="background:#f7f0df"></i><i style="background:#6a4a16"></i><i style="background:#b08a3c"></i></span>
+          Champaña
+        </button>
+        <button type="button" class="tbtn" data-theme-btn="blush" aria-pressed="false">
+          <span class="dots" aria-hidden="true"><i style="background:#faf0ee"></i><i style="background:#8a3e52"></i><i style="background:#c99a62"></i></span>
+          Rosa y oro
+        </button>
+        <button type="button" class="tbtn" data-theme-btn="midnight" aria-pressed="false">
+          <span class="dots" aria-hidden="true"><i style="background:#eef1f5"></i><i style="background:#1e3355"></i><i style="background:#c6a15b"></i></span>
+          Medianoche
+        </button>
+        <button type="button" class="tbtn" data-theme-btn="olive" aria-pressed="false">
+          <span class="dots" aria-hidden="true"><i style="background:#f5f2e8"></i><i style="background:#4a5a34"></i><i style="background:#a8b48a"></i></span>
+          Olivo
+        </button>
+      </div>
+    </div>
+    <button type="button" class="slots-toggle" id="slots-toggle" aria-pressed="false">
+      <span>Mostrar espacios para acuarelas</span>
+      <span class="knob" aria-hidden="true"></span>
+    </button>
+  </div>
+
+  <div id="inv">
+
+    <!-- 1. Opening: the floral arch and the two columns frame the names -->
+    <section class="sc sc--ink opening" aria-labelledby="s-open">
+      <figure class="photo photo--cover" data-photo="portada" aria-label="Foto del cliente: la terraza con luces y faroles al atardecer">
+        <svg viewBox="0 0 390 560" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Terraza de noche con luces cálidas y faroles"><use href="#ph-terrace"/></svg>
+      </figure>
+      <div class="opening-scrim" aria-hidden="true"></div>
+
+      <div class="lights" aria-hidden="true"><svg viewBox="0 0 390 90" preserveAspectRatio="none"><use href="#art-lights"/></svg></div>
+      <span class="lantern lantern--l" aria-hidden="true"><svg viewBox="0 0 46 96"><use href="#art-lantern"/></svg></span>
+      <span class="lantern lantern--r" aria-hidden="true"><svg viewBox="0 0 46 96"><use href="#art-lantern"/></svg></span>
+
+      <figure class="asset asset--arch" data-asset="arco-floral-nombres" aria-hidden="true">
+        <svg viewBox="0 0 328 300"><use href="#art-arch"/></svg>
+      </figure>
+      <figure class="asset asset--col-l" data-asset="columna-floral-izquierda" aria-hidden="true">
+        <svg viewBox="0 0 96 340"><use href="#art-column"/></svg>
+      </figure>
+      <figure class="asset asset--col-r" data-asset="columna-floral-derecha" aria-hidden="true">
+        <svg viewBox="0 0 96 340"><use href="#art-column"/></svg>
+      </figure>
+
+      <div class="opening-body">
+        <svg class="dress-art only-xv" style="width:56px;margin:0 auto 2px;color:var(--gold)" viewBox="0 0 120 60" role="img" aria-label="Una tiara de XV años" aria-hidden="true">
+          <path d="M18 46 26 12l20 18L60 4l14 26 20-18 8 34z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>
+          <path d="M18 46h84" stroke="currentColor" stroke-width="1.2"/><circle cx="60" cy="30" r="2.6" fill="currentColor"/>
+        </svg>
+        <p class="kicker" data-b="Nuestra boda" data-x="Mis XV años">Nuestra boda</p>
+        <h1 id="s-open" class="names">
+          <span data-b="Ana Sofía" data-x="Valentina">Ana Sofía</span>
+          <em class="join" data-b="y" data-x="">y</em>
+          <span data-b="Daniel" data-x="">Daniel</span>
+        </h1>
+        <div class="orr" aria-hidden="true"><span class="dia"></span></div>
+        <p class="date-month" data-b="Mayo" data-x="Agosto">Mayo</p>
+        <div class="date-rule">
+          <span data-b="Sábado" data-x="Sábado">Sábado</span>
+          <b data-b="15" data-x="14">15</b>
+          <span>2027</span>
+        </div>
+        <p class="opening-place" data-b="Parroquia de Santa Ana · Querétaro" data-x="Parroquia de San Agustín · Ciudad de México">Parroquia de Santa Ana · Querétaro</p>
+        <p class="hero-badge">
+          <svg style="width:12px;height:12px;color:var(--gold)" aria-hidden="true"><use href="#i-pin"/></svg>
+          <span data-b="Ceremonia 17:00 · Recepción 19:30" data-x="Misa 18:00 · Recepción 20:30">Ceremonia 17:00 · Recepción 19:30</span>
+        </p>
+        <p class="cue" aria-hidden="true">
+          <svg viewBox="0 0 12 22" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"><path d="M6 1v17M1 13l5 5 5-5"/></svg>
+          Desliza
+        </p>
+      </div>
+    </section>
+
+    <div class="seam" style="--from:var(--ink);--to:var(--bg)" aria-hidden="true">
+      <figure class="asset" data-asset="guirnalda-union"><svg viewBox="0 0 396 74" preserveAspectRatio="none"><use href="#art-garland"/></svg></figure>
+    </div>
+
+    <!-- 2. Music, right after the hero -->
+    <section class="sc sc--light" aria-labelledby="s-music">
+      <figure class="asset asset--corner-tl" data-asset="ramo-esquina-superior-izquierda" aria-hidden="true">
+        <svg viewBox="0 0 180 180"><use href="#art-corner"/></svg>
+      </figure>
+      <figure class="asset asset--corner-tr" data-asset="ramo-esquina-superior-derecha" aria-hidden="true">
+        <svg viewBox="0 0 180 180"><use href="#art-corner"/></svg>
+      </figure>
+      <figure class="asset asset--butterfly" style="right:44px;bottom:70px;left:auto" data-asset="mariposa" aria-hidden="true">
+        <svg viewBox="0 0 120 100"><use href="#art-butterfly"/></svg>
+      </figure>
+
+      <h2 id="s-music" class="sc-head rv"><span data-b="Nuestra música" data-x="Mi canción">Nuestra música</span></h2>
+      <p class="lead rv" data-b="Dale play a nuestra canción: es la que bailamos por primera vez." data-x="Dale play a mi canción: es la que bailo en mi vals." style="--delay:40ms">Dale play a nuestra canción: es la que bailamos por primera vez.</p>
+
+      <div class="player rv" id="player" style="--delay:80ms">
+        <div class="player-top">
+          <div class="disc" id="disc" aria-hidden="true"><i></i></div>
+          <p class="song">
+            <span class="song-title" data-b="Can't Help Falling in Love" data-x="A Thousand Years">Can't Help Falling in Love</span>
+            <small data-b="Elvis Presley" data-x="Christina Perri">Elvis Presley</small>
+          </p>
+        </div>
+        <div>
+          <div class="track-bar" role="presentation"><span id="track-fill"></span></div>
+          <p class="track-time"><span id="track-elapsed">0:00</span><span data-b="3:02" data-x="4:45">3:02</span></p>
+        </div>
+        <div class="transport">
+          <button type="button" class="tbtn-round" aria-label="Canción anterior">
+            <svg aria-hidden="true"><use href="#i-prev"/></svg>
+          </button>
+          <button type="button" class="tbtn-round tbtn-round--main" id="music-toggle" aria-pressed="false" aria-label="Reproducir la canción">
+            <svg aria-hidden="true" id="music-icon"><use href="#i-play"/></svg>
+          </button>
+          <button type="button" class="tbtn-round" aria-label="Canción siguiente">
+            <svg aria-hidden="true"><use href="#i-next"/></svg>
+          </button>
+        </div>
+        <p class="player-note" id="music-label" aria-live="polite">Toca para escuchar.</p>
+      </div>
+
+      <button type="button" class="btn btn--gold rv" style="--delay:120ms">
+        <svg aria-hidden="true"><use href="#i-play"/></svg> Abrir en Spotify
+      </button>
+    </section>
+
+    <div class="seam" style="--from:var(--bg);--to:var(--ink)" aria-hidden="true">
+      <figure class="asset" data-asset="guirnalda-union"><svg viewBox="0 0 396 74" preserveAspectRatio="none"><use href="#art-garland"/></svg></figure>
+    </div>
+
+    <!-- 3. Message, verse and the oval lace frame -->
+    <section class="sc sc--ink" aria-labelledby="s-msg">
+      <figure class="asset asset--bird" style="left:-8px;top:14px;width:66px;opacity:.85" data-asset="pajaro" aria-hidden="true">
+        <svg viewBox="0 0 130 96"><use href="#art-bird"/></svg>
+      </figure>
+      <figure class="asset asset--flower only-xv" style="right:16px;top:60px" data-asset="flor-suelta" aria-hidden="true">
+        <svg viewBox="0 0 100 120"><use href="#art-flower"/></svg>
+      </figure>
+
+      <h2 id="s-msg" class="sc-head rv"><span data-b="Con la bendición de Dios" data-x="Con la bendición de Dios">Con la bendición de Dios</span></h2>
+      <blockquote class="verse rv" style="--delay:50ms;margin:0">
+        <span class="quote-mark" aria-hidden="true">“</span>
+        <p data-b="Y sobre todo, vestíos de amor, que es el vínculo perfecto." data-x="El Señor ha hecho grandes cosas por mí; por eso estoy llena de alegría.">Y sobre todo, vestíos de amor, que es el vínculo perfecto.</p>
+        <cite data-b="Colosenses 3:14" data-x="Salmo 126, 3">Colosenses 3:14</cite>
+      </blockquote>
+      <div class="orr rv" aria-hidden="true" style="--delay:80ms"><span class="dia"></span></div>
+      <p class="lead rv" style="--delay:100ms" data-b="Nos encantaría celebrar contigo el comienzo de nuestra vida juntos, entre flores y luces de jardín." data-x="Hay días que se esperan toda una vida. El 14 de agosto quiero celebrar contigo.">Nos encantaría celebrar contigo el comienzo de nuestra vida juntos, entre flores y luces de jardín.</p>
+
+      <div class="lace-wrap rv" style="--delay:130ms">
+        <figure class="asset asset--oval" data-asset="marco-oval-encaje" aria-hidden="true">
+          <svg viewBox="0 0 260 320">
+            <ellipse cx="130" cy="160" rx="126" ry="156" fill="none" stroke="currentColor" stroke-width="1" opacity=".4"/>
+            <ellipse cx="130" cy="160" rx="118" ry="148" fill="none" stroke="currentColor" stroke-width=".6" opacity=".28"/>
+            <g fill="currentColor" opacity=".5">
+              <circle cx="130" cy="6" r="2"/><circle cx="130" cy="314" r="2"/><circle cx="6" cy="160" r="2"/><circle cx="254" cy="160" r="2"/>
+              <circle cx="45" cy="52" r="1.8"/><circle cx="215" cy="52" r="1.8"/><circle cx="45" cy="268" r="1.8"/><circle cx="215" cy="268" r="1.8"/>
+            </g>
+            <g fill="none" stroke="currentColor" stroke-width=".7" opacity=".4">
+              <path d="M88 8c10 10 26 14 42 14s32-4 42-14"/>
+              <path d="M88 312c10-10 26-14 42-14s32 4 42 14"/>
+            </g>
+          </svg>
+        </figure>
+        <figure class="photo photo--oval" data-photo="ramo" aria-label="Foto del cliente: el ramo sobre el lino">
+          <svg viewBox="0 0 300 380" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Ramo de flores sobre un mantel de lino"><use href="#ph-bouquet"/></svg>
+        </figure>
+      </div>
+      <p class="tag rv" data-b="#AnaYDaniel" data-x="#XVValentina" style="--delay:160ms">#AnaYDaniel</p>
+      <p class="sig rv" data-b="Ana Sofía y Daniel" data-x="Valentina Ramírez" style="--delay:180ms">Ana Sofía y Daniel</p>
+    </section>
+
+    <div class="seam" style="--from:var(--ink);--to:var(--soft)" aria-hidden="true">
+      <figure class="asset" data-asset="guirnalda-union"><svg viewBox="0 0 396 74" preserveAspectRatio="none"><use href="#art-garland"/></svg></figure>
+    </div>
+
+    <!-- 4. Parents and padrinos, under a bow -->
+    <section class="sc sc--soft" aria-labelledby="s-fam">
+      <figure class="asset asset--corner-bl" data-asset="ramo-esquina-inferior-izquierda" aria-hidden="true">
+        <svg viewBox="0 0 180 180"><use href="#art-corner"/></svg>
+      </figure>
+      <figure class="asset asset--corner-br" data-asset="ramo-esquina-inferior-derecha" aria-hidden="true">
+        <svg viewBox="0 0 180 180"><use href="#art-corner"/></svg>
+      </figure>
+
+      <h2 id="s-fam" class="sc-head rv"><span data-b="Con la bendición de" data-x="Agradezco profundamente">Con la bendición de</span></h2>
+      <p class="lead rv" data-b="Dios y el amor de nuestros padres, que nos acompañan en este paso." data-x="A mis padres, que me han dado todo, y a mis padrinos, que caminan conmigo." style="--delay:40ms">Dios y el amor de nuestros padres, que nos acompañan en este paso.</p>
+
+      <div class="bow-card rv" style="--delay:80ms">
+        <figure class="asset" data-asset="lazo-superior" aria-hidden="true">
+          <svg viewBox="0 0 100 64"><use href="#art-bow"/></svg>
+        </figure>
+        <dl class="fam-list">
+          <div>
+            <dt data-b="Padres de la novia" data-x="Mis padres">Padres de la novia</dt>
+            <dd data-b="Roberto Sánchez y Elena Vargas" data-x="Miguel Ramírez Alcántara y Adriana Solís de Ramírez">Roberto Sánchez y Elena Vargas</dd>
+          </div>
+          <div class="fam-rule" aria-hidden="true"></div>
+          <div>
+            <dt data-b="Padres del novio" data-x="Mis padrinos">Padres del novio</dt>
+            <dd data-b="Jorge Medina y Lucía Peña" data-x="Joaquín Esquivel del Valle y Mariana Robles de Esquivel">Jorge Medina y Lucía Peña</dd>
+          </div>
+        </dl>
+        <p class="fam-note" data-b="“Unidos por el amor de dos familias que hoy se vuelven una.”" data-x="“Gracias por sostener cada uno de mis sueños.”">“Unidos por el amor de dos familias que hoy se vuelven una.”</p>
+      </div>
+      <p class="fam-note rv" style="--delay:120ms" data-b="Ellos nos acompañan con todo su cariño." data-x="Con todo su cariño, mi familia y mis padrinos.">Ellos nos acompañan con todo su cariño.</p>
+    </section>
+
+    <div class="seam" style="--from:var(--soft);--to:var(--ink)" aria-hidden="true">
+      <figure class="asset" data-asset="guirnalda-union"><svg viewBox="0 0 396 74" preserveAspectRatio="none"><use href="#art-garland"/></svg></figure>
+    </div>
+
+    <!-- 5. Countdown: four luminous tiles, seconds included -->
+    <section class="sc sc--ink" aria-labelledby="s-cd">
+      <span class="lantern lantern--l lantern--sm" aria-hidden="true"><svg viewBox="0 0 46 96"><use href="#art-lantern"/></svg></span>
+      <span class="lantern lantern--r lantern--sm" aria-hidden="true"><svg viewBox="0 0 46 96"><use href="#art-lantern"/></svg></span>
+      <h2 id="s-cd" class="sc-head rv">Cuenta regresiva</h2>
+      <p class="lead rv" data-b="Cada segundo que falta lo contamos pensando en ti." data-x="Cada segundo que falta lo cuento pensando en mi gran noche." style="--delay:40ms">Cada segundo que falta lo contamos pensando en ti.</p>
+      <div class="tiles rv" aria-hidden="true" style="--delay:70ms">
+        <div class="tile"><span class="n" data-unit="days">000</span><p class="lb">Días</p></div>
+        <div class="tile"><span class="n" data-unit="hours">00</span><p class="lb">Horas</p></div>
+        <div class="tile"><span class="n" data-unit="minutes">00</span><p class="lb">Minutos</p></div>
+        <div class="tile"><span class="n" data-unit="seconds">00</span><p class="lb">Segundos</p></div>
+      </div>
+      <p class="sr-only" aria-live="polite" id="cd-sr">Cargando el tiempo restante.</p>
+      <p class="cd-note rv" data-b="Sábado 15 de mayo de 2027 · 17:00" data-x="Sábado 14 de agosto de 2027 · 18:00" style="--delay:100ms">Sábado 15 de mayo de 2027 · 17:00</p>
+    </section>
+
+    <!-- 6. Full-bleed photo band with torn paper edges (and a garland on each tear) -->
+    <section class="band" aria-labelledby="s-band">
+      <h2 id="s-band" class="sr-only">El jardín de la celebración</h2>
+      <figure class="photo photo--band" data-photo="jardin" aria-label="Foto del cliente: el jardín con luces y faroles de noche">
+        <svg viewBox="0 0 390 300" preserveAspectRatio="none" role="img" aria-label="Jardín de noche iluminado con faroles y luces cálidas"><use href="#ph-garden"/></svg>
+      </figure>
+      <svg class="torn torn--top" viewBox="0 0 390 26" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0 0h390v9c-14 4-22-2-36 1s-20 7-34 4-18-6-32-3-22 8-36 5-18-7-32-4-20 8-34 5-22-6-36-3-20 7-34 4-22-7-36-4-18 6-32 3-16-5-28-3-12 4-20 4Z" style="fill:var(--ink)"/>
+      </svg>
+      <svg class="torn torn--bottom" viewBox="0 0 390 26" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0 0h390v9c-14 4-22-2-36 1s-20 7-34 4-18-6-32-3-22 8-36 5-18-7-32-4-20 8-34 5-22-6-36-3-20 7-34 4-22-7-36-4-18 6-32 3-16-5-28-3-12 4-20 4Z" style="fill:var(--bg)"/>
+      </svg>
+      <figure class="asset garland-top" style="left:50%;transform:translateX(-50%);width:352px" data-asset="guirnalda-union" aria-hidden="true">
+        <svg viewBox="0 0 396 74" preserveAspectRatio="none"><use href="#art-garland"/></svg>
+      </figure>
+      <figure class="asset garland-bottom" style="left:50%;transform:translateX(-50%) scaleY(-1);width:352px" data-asset="guirnalda-union" aria-hidden="true">
+        <svg viewBox="0 0 396 74" preserveAspectRatio="none"><use href="#art-garland"/></svg>
+      </figure>
+      <p class="band-caption" data-b="El jardín donde celebraremos" data-x="El jardín donde bailaré">El jardín donde celebraremos</p>
+    </section>
+
+    <div class="seam" style="--from:var(--bg);--to:var(--bg)" aria-hidden="true">
+      <figure class="asset" data-asset="guirnalda-union"><svg viewBox="0 0 396 74" preserveAspectRatio="none"><use href="#art-garland"/></svg></figure>
+    </div>
+
+    <!-- 7. «El gran día»: the month calendar, with a heart around the day -->
+    <section class="sc sc--light" aria-labelledby="s-day">
+      <figure class="asset asset--corner-tr" data-asset="ramo-esquina-superior-derecha" aria-hidden="true">
+        <svg viewBox="0 0 180 180"><use href="#art-corner"/></svg>
+      </figure>
+      <h2 id="s-day" class="sc-head rv">El gran día</h2>
+      <p class="lead rv" data-b="Aparta la fecha: será un sábado de flores, luces y música." data-x="Aparta la fecha: será un sábado para recordar toda la vida." style="--delay:40ms">Aparta la fecha: será un sábado de flores, luces y música.</p>
+
+      <div class="cal rv" style="--delay:80ms">
+        <div class="cal-head">
+          <p class="m" data-b="Mayo" data-x="Agosto">Mayo</p>
+          <p class="y">2027</p>
+        </div>
+        <div class="cal-grid" id="cal-grid" role="group" aria-label="Calendario del mes de la celebración"></div>
+        <p class="cal-foot">
+          <svg aria-hidden="true"><use href="#i-heart"/></svg>
+          <span data-b="Sábado 15 · ceremonia 17:00" data-x="Sábado 14 · misa 18:00">Sábado 15 · ceremonia 17:00</span>
+        </p>
+      </div>
+
+      <div class="day-actions rv" style="--delay:120ms">
+        <button type="button" class="btn btn--gold" id="cal-btn" aria-pressed="false">
+          <svg aria-hidden="true" style="color:var(--d1)"><use href="#i-calendar"/></svg>
+          <span id="cal-label">Agregar al calendario</span>
+        </button>
+        <p class="cal-state" id="cal-state" aria-live="polite"></p>
+      </div>
+      <figure class="asset asset--sprig" style="position:relative;left:auto;transform:none;margin:2px auto 0" data-asset="ramita-hojas" aria-hidden="true">
+        <svg viewBox="0 0 220 90"><use href="#art-sprig"/></svg>
+      </figure>
+    </section>
+
+    <div class="seam" style="--from:var(--bg);--to:var(--ink)" aria-hidden="true">
+      <figure class="asset" data-asset="guirnalda-union"><svg viewBox="0 0 396 74" preserveAspectRatio="none"><use href="#art-garland"/></svg></figure>
+    </div>
+
+    <!-- 8. Ceremony, reception and the itinerary on a gold line -->
+    <section class="sc sc--ink" aria-labelledby="s-order">
+      <span class="lantern lantern--r" aria-hidden="true"><svg viewBox="0 0 46 96"><use href="#art-lantern"/></svg></span>
+      <h2 id="s-order" class="sc-head rv"><span data-b="Ceremonia y recepción" data-x="Misa y recepción">Ceremonia y recepción</span></h2>
+      <div class="places">
+        <div class="place rv" style="--delay:40ms">
+          <p class="pl-label">Ceremonia</p>
+          <p class="pl-name" data-b="Parroquia de Santa Ana" data-x="Parroquia de San Agustín">Parroquia de Santa Ana</p>
+          <address data-b="Av. Juárez 120, Centro, Querétaro" data-x="Calle de los Fresnos 132, San Pedro de los Pinos, CDMX">Av. Juárez 120, Centro, Querétaro</address>
+          <p class="pl-time"><time data-b="17:00" data-x="18:00">17:00</time> <small>horas</small></p>
+        </div>
+        <div class="place rv" style="--delay:70ms">
+          <p class="pl-label">Recepción</p>
+          <p class="pl-name" data-b="Hacienda San Gabriel" data-x="Jardín de los Olivos">Hacienda San Gabriel</p>
+          <address data-b="Camino a la Hacienda 8, Querétaro" data-x="Camino Real a Santa Fe 41, Santa Fe, CDMX">Camino a la Hacienda 8, Querétaro</address>
+          <p class="pl-time"><time data-b="19:30" data-x="20:30">19:30</time> <small>horas</small></p>
+        </div>
+      </div>
+
+      <h3 class="moments-title rv" data-b="El orden del día" data-x="El orden de la noche" style="--delay:100ms">El orden del día</h3>
+      <ol class="itinerary">
+        <li class="it-row rv" style="--delay:20ms">
+          <span class="it-mark"><svg aria-hidden="true"><use href="#ic-arrival"/></svg></span>
+          <p class="it-time"><time data-b="17:00" data-x="18:00">17:00</time></p>
+          <p class="it-label" data-b="Llegada" data-x="Llegada">Llegada</p>
+          <p class="it-note" data-b="Recepción de invitados en el atrio" data-x="Bienvenida en el jardín">Recepción de invitados en el atrio</p>
+        </li>
+        <li class="it-row rv" style="--delay:55ms">
+          <span class="it-mark"><svg aria-hidden="true"><use href="#ic-church"/></svg></span>
+          <p class="it-time"><time data-b="17:30" data-x="18:30">17:30</time></p>
+          <p class="it-label" data-b="Misa" data-x="Misa de acción de gracias">Misa</p>
+          <p class="it-note" data-b="Parroquia de Santa Ana" data-x="Parroquia de San Agustín">Parroquia de Santa Ana</p>
+        </li>
+        <li class="it-row rv" style="--delay:90ms">
+          <span class="it-mark"><svg aria-hidden="true"><use href="#ic-dinner"/></svg></span>
+          <p class="it-time"><time data-b="19:30" data-x="20:30">19:30</time></p>
+          <p class="it-label" data-b="Cena" data-x="Cena">Cena</p>
+          <p class="it-note" data-b="Menú de tres tiempos en el jardín" data-x="Menú de tres tiempos bajo las luces">Menú de tres tiempos en el jardín</p>
+        </li>
+        <li class="it-row is-feature rv" style="--delay:125ms">
+          <span class="it-mark"><svg aria-hidden="true"><use href="#ic-dance"/></svg></span>
+          <p class="it-time"><time data-b="21:00" data-x="21:00">21:00</time></p>
+          <p class="it-label" data-b="Primer baile" data-x="Vals">Primer baile</p>
+          <p class="it-note" data-b="Abren la pista los novios" data-x="Valentina baila el vals con su papá">Abren la pista los novios</p>
+          <span class="it-flag" data-b="El primer baile" data-x="El vals">El primer baile</span>
+        </li>
+        <li class="it-row rv" style="--delay:160ms">
+          <span class="it-mark"><svg aria-hidden="true"><use href="#ic-toast"/></svg></span>
+          <p class="it-time"><time data-b="21:30" data-x="22:00">21:30</time></p>
+          <p class="it-label" data-b="Brindis" data-x="Brindis">Brindis</p>
+          <p class="it-note" data-b="Con los padrinos" data-x="Con los padrinos de honor">Con los padrinos</p>
+        </li>
+        <li class="it-row rv" style="--delay:195ms">
+          <span class="it-mark"><svg aria-hidden="true"><use href="#ic-farewell"/></svg></span>
+          <p class="it-time"><time data-b="01:00" data-x="02:00">01:00</time></p>
+          <p class="it-label" data-b="Despedida" data-x="Despedida">Despedida</p>
+          <p class="it-note" data-b="Gracias por acompañarnos" data-x="Gracias por bailar conmigo">Gracias por acompañarnos</p>
+        </li>
+      </ol>
+    </section>
+
+    <div class="seam" style="--from:var(--ink);--to:var(--soft)" aria-hidden="true">
+      <figure class="asset" data-asset="guirnalda-union"><svg viewBox="0 0 396 74" preserveAspectRatio="none"><use href="#art-garland"/></svg></figure>
+    </div>
+
+    <!-- 9. How to get there, and where to sleep -->
+    <section class="sc sc--soft" aria-labelledby="s-map">
+      <h2 id="s-map" class="sc-head rv">Cómo llegar</h2>
+      <div class="map-frame rv" style="--delay:50ms">
+        <svg class="map-art" viewBox="0 0 342 210" role="img" aria-labelledby="map-title map-desc">
+          <title id="map-title">Mapa ilustrado de la ruta</title>
+          <desc id="map-desc">Dos puntos, la ceremonia y la recepción, unidos por la ruta de la celebración.</desc>
+          <rect width="342" height="210" class="block" style="opacity:.45"/>
+          <g class="road" stroke-width=".6" opacity=".5">
+            <path d="M0 42h342M0 88h342M0 136h342M0 180h342M52 0v210M118 0v210M196 0v210M268 0v210"/>
+          </g>
+          <rect x="126" y="94" width="62" height="38" class="park"/>
+          <rect x="206" y="144" width="50" height="32" class="park"/>
+          <rect x="122" y="20" width="56" height="28" class="block" opacity=".9"/>
+          <rect x="236" y="96" width="42" height="24" class="block" opacity=".9"/>
+          <rect x="58" y="150" width="38" height="24" class="block" opacity=".9"/>
+          <circle cx="292" cy="170" r="13" class="park"/>
+          <g class="road" stroke-width="1.3" opacity=".85"><path d="M0 88h342M196 0v210"/><path d="M0 136h342" stroke-width="2" opacity=".5"/></g>
+          <g class="road" stroke-width=".8" opacity=".35"><path d="M0 180 118 88M268 0 196 136"/></g>
+          <path class="route" d="M92 156C126 148 138 120 168 106 198 92 206 84 236 68" stroke-width="1.6"/>
+          <g transform="translate(92 156)"><circle class="pin-halo" r="14"/><circle class="pin" r="6.5"/><circle class="pin-core" r="2.6"/></g>
+          <g transform="translate(236 68)"><circle class="pin-halo" r="14"/><circle class="pin" r="6.5"/><circle class="pin-core" r="2.6"/></g>
+          <text x="14" y="196">Centro</text>
+          <text x="244" y="28">Hacia la salida</text>
+          <text x="138" y="180">Av. Juárez</text>
+          <text x="132" y="104">Jardín</text>
+        </svg>
+      </div>
+      <ul class="map-legend rv" style="--delay:80ms">
+        <li><i aria-hidden="true"></i><span><b>Ceremonia</b> · <span data-b="Parroquia de Santa Ana" data-x="Parroquia de San Agustín">Parroquia de Santa Ana</span></span></li>
+        <li><i aria-hidden="true"></i><span><b>Recepción</b> · <span data-b="Hacienda San Gabriel" data-x="Jardín de los Olivos">Hacienda San Gabriel</span></span></li>
+      </ul>
+      <p class="map-dist rv" data-b="8.4 km · 12 minutos en auto" data-x="19 km · 28 minutos en auto" style="--delay:100ms">8.4 km · 12 minutos en auto</p>
+      <div class="map-actions rv" style="--delay:120ms">
+        <button type="button" class="btn btn--solid"><svg aria-hidden="true"><use href="#i-pin"/></svg> Google Maps</button>
+        <button type="button" class="btn btn--ghost"><svg aria-hidden="true"><use href="#i-pin"/></svg> Waze</button>
+      </div>
+
+      <div class="carousel-head rv" style="--delay:140ms;margin-top:8px">
+        <p class="counter" id="hotel-counter">1 de 2</p>
+        <div class="arrows">
+          <button type="button" class="arrow" id="hotel-prev" aria-label="Hotel anterior"><svg aria-hidden="true"><use href="#i-arrow-left"/></svg></button>
+          <button type="button" class="arrow" id="hotel-next" aria-label="Hotel siguiente"><svg aria-hidden="true"><use href="#i-arrow-right"/></svg></button>
+        </div>
+      </div>
+      <div class="hotels" id="hotels" tabindex="0" role="group" aria-label="Hoteles sugeridos">
+        <article class="hotel">
+          <svg class="hotel-art" viewBox="0 0 300 74" role="img" aria-label="Ilustración de una hacienda"><use href="#art-hotel-1"/></svg>
+          <div class="hotel-body">
+            <p class="h-name" data-b="Hacienda San Gabriel" data-x="Hotel Santa Fe">Hacienda San Gabriel</p>
+            <p class="h-meta" data-b="A 300 m de la recepción · desde $2,450 la noche" data-x="A 1.2 km del jardín · desde $2,100 la noche">A 300 m de la recepción · desde $2,450 la noche</p>
+            <p class="h-code" data-b="Código ANADANIEL" data-x="Código VALENTINA15">Código ANADANIEL</p>
+            <div class="h-actions">
+              <button type="button" class="btn btn--solid">Reservar</button>
+              <button type="button" class="btn btn--ghost">Cómo llegar</button>
+            </div>
+          </div>
+        </article>
+        <article class="hotel">
+          <svg class="hotel-art" viewBox="0 0 300 74" role="img" aria-label="Ilustración de un hotel"><use href="#art-hotel-2"/></svg>
+          <div class="hotel-body">
+            <p class="h-name" data-b="Hotel Casa Real" data-x="Camino Real Santa Fe">Hotel Casa Real</p>
+            <p class="h-meta" data-b="A 4.2 km del centro · desde $1,890 la noche" data-x="A 2.4 km del jardín · desde $2,690 la noche">A 4.2 km del centro · desde $1,890 la noche</p>
+            <p class="h-code" data-b="Código ANADANIEL" data-x="Código VALENTINA15">Código ANADANIEL</p>
+            <div class="h-actions">
+              <button type="button" class="btn btn--solid">Reservar</button>
+              <button type="button" class="btn btn--ghost">Cómo llegar</button>
+            </div>
+          </div>
+        </article>
+      </div>
+      <div class="shuttle rv">
+        <svg aria-hidden="true"><use href="#i-shuttle"/></svg>
+        <p data-b="Transporte de cortesía: sale del hotel a las 16:15 y regresa a la 1:00 y a las 2:00." data-x="Transporte de cortesía: sale del hotel a las 19:45 y regresa a las 2:30.">Transporte de cortesía: sale del hotel a las 16:15 y regresa a la 1:00 y a las 2:00.</p>
+      </div>
+    </section>
+
+    <div class="seam" style="--from:var(--soft);--to:var(--ink)" aria-hidden="true">
+      <figure class="asset" data-asset="guirnalda-union"><svg viewBox="0 0 396 74" preserveAspectRatio="none"><use href="#art-garland"/></svg></figure>
+    </div>
+
+    <!-- 10. Dress code: the gown, the tux and the colours to avoid -->
+    <section class="sc sc--ink" aria-labelledby="s-dress">
+      <span class="lantern lantern--l lantern--sm" aria-hidden="true"><svg viewBox="0 0 46 96"><use href="#art-lantern"/></svg></span>
+      <h2 id="s-dress" class="sc-head rv">Código de vestir</h2>
+
+      <svg class="dress-art only-xv rv" style="--delay:40ms" viewBox="0 0 200 250" role="img" aria-label="Ilustración de un vestido largo de quinceañera con falda de capas">
+        <g fill="none" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round" stroke-linecap="round">
+          <path d="M78 36c0 8 5 12 12 13l-6 5 4 8h24l4-8-6-5c7-1 12-5 12-13"/>
+          <path d="M88 62c-2 10-4 18-6 26M112 62c2 10 4 18 6 26"/>
+          <path d="M82 88c-16 22-30 60-34 104-1 12 4 16 14 16h76c10 0 15-4 14-16-4-44-18-82-34-104Z"/>
+          <path d="M62 118c22 12 54 12 76 0M52 152c30 16 66 16 96 0M46 188c34 18 74 18 108 0"/>
+          <path d="M82 88h36" stroke-width=".7" opacity=".5"/>
+        </g>
+        <g fill="currentColor" opacity=".45">
+          <path d="M78 88c7 5 13 5 22 0-6 6-16 6-22 0Z"/>
+          <path d="M104 88c7 5 13 5 22 0-6 6-16 6-22 0Z"/>
+        </g>
+        <g fill="none" stroke="currentColor" stroke-width=".8" opacity=".4">
+          <path d="M46 206c36 20 76 20 110 2"/><path d="M52 172c31 15 66 15 98 0"/>
+        </g>
+      </svg>
+      <svg class="dress-art only-boda rv" style="--delay:40ms" viewBox="0 0 232 170" role="img" aria-label="Ilustración de un esmoquin y un vestido largo">
+        <g fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round">
+          <!-- vestido largo -->
+          <path d="M38 22c0 5 3 8 7 10l-3 6 5 8-5 4c14 9 28 9 42 0l-5-4 5-8-3-6c4-2 7-5 7-10"/>
+          <path d="M42 50c-11 13-16 40-18 78-1 8 2 10 9 10h56c7 0 10-2 9-10-2-38-7-65-18-78"/>
+          <path d="M51 72c11 7 24 7 35 0" opacity=".4"/>
+          <path d="M46 46l-5 22M91 46l5 22" opacity=".5"/>
+          <path d="M38 138c18 8 40 8 58 0" opacity=".25"/>
+          <!-- esmoquin -->
+          <g transform="translate(136 10)">
+            <path d="M12 8h48l8 30-4 6v46H14V44l-4-6z"/>
+            <path d="M26 8l12 36-7 4L17 18zM46 8L34 44l7 4 14-30z"/>
+            <path d="M28 16l9 6 9-6v3l-9 6-9-6z" fill="currentColor" stroke="none"/>
+            <path d="M30 8v-4M42 8v-4" opacity=".6"/>
+            <path d="M22 90h12v44H22zM42 90h12v44H42z"/>
+            <path d="M20 134h16v6H20zM40 134h16v6H40z"/>
+            <path d="M36 62h4M36 74h4" opacity=".55"/>
+            <path d="M50 58h6v7h-6z" opacity=".6"/>
+          </g>
+        </g>
+      </svg>
+
+      <p class="dress-value rv" data-b="Formal · etiqueta" data-x="Formal · vestido largo" style="--delay:70ms">Formal · etiqueta</p>
+      <p class="dress-note rv" data-b="Traje oscuro para ellos y vestido largo para ellas. La comodidad también es parte del estilo." data-x="Vestido largo para ellas y traje para ellos. Siéntete cómoda para bailar." style="--delay:90ms">Traje oscuro para ellos y vestido largo para ellas. La comodidad también es parte del estilo.</p>
+
+      <div class="avoid rv" style="--delay:120ms">
+        <p class="avoid-label">Colores a evitar</p>
+        <ul class="swatches only-boda" role="list" aria-label="Colores reservados para la novia">
+          <li><span class="swatch" style="background:#fffdfb" aria-hidden="true"></span><small>Blanco</small></li>
+          <li><span class="swatch" style="background:#f3ece0" aria-hidden="true"></span><small>Marfil</small></li>
+          <li><span class="swatch" style="background:#efe2c6" aria-hidden="true"></span><small>Crema</small></li>
+        </ul>
+        <ul class="swatches only-xv" role="list" aria-label="Colores reservados para la quinceañera">
+          <li><span class="swatch" style="background:#e3b7be" aria-hidden="true"></span><small>Rosa</small></li>
+          <li><span class="swatch" style="background:#c09a5a" aria-hidden="true"></span><small>Dorado</small></li>
+          <li><span class="swatch" style="background:#2f5b45" aria-hidden="true"></span><small>Verde</small></li>
+        </ul>
+        <p class="dress-note" data-b="Excepto blanco, marfil y crema: son de la novia." data-x="Excepto rosa, dorado y verde: el rosa es de la quinceañera.">Excepto blanco, marfil y crema: son de la novia.</p>
+      </div>
+    </section>
+
+    <div class="seam" style="--from:var(--ink);--to:var(--bg)" aria-hidden="true">
+      <figure class="asset" data-asset="guirnalda-union"><svg viewBox="0 0 396 74" preserveAspectRatio="none"><use href="#art-garland"/></svg></figure>
+    </div>
+
+    <!-- 11. Gifts: envelopes, the transfer and its QR -->
+    <section class="sc sc--light" aria-labelledby="s-gifts">
+      <figure class="asset asset--corner-tl" data-asset="ramo-esquina-superior-izquierda" aria-hidden="true">
+        <svg viewBox="0 0 180 180"><use href="#art-corner"/></svg>
+      </figure>
+      <h2 id="s-gifts" class="sc-head rv">Mesa de regalos</h2>
+      <p class="g-note rv" style="--delay:40ms" data-b="Tu presencia es el mejor regalo. Si además quieres obsequiarnos algo, aquí están las opciones." data-x="Tu presencia es mi mejor regalo. Si además quieres traerme algo, aquí están las opciones.">Tu presencia es el mejor regalo. Si además quieres obsequiarnos algo, aquí están las opciones.</p>
+      <ul class="gtiles">
+        <li class="gtile rv" style="--delay:70ms">
+          <p class="g-label">Lluvia de sobres</p>
+          <p class="g-value">Si prefieres en persona</p>
+          <p class="g-code">En la recepción, junto al libro de firmas</p>
+          <button type="button" class="btn btn--gold">Cómo funciona</button>
+        </li>
+        <li class="gtile rv" style="--delay:100ms">
+          <p class="g-label">Transferencia</p>
+          <p class="g-value">BBVA</p>
+          <p class="g-code" data-b="CLABE 0121 8001 5388 9122 05" data-x="CLABE 0121 8001 5388 9122 05">CLABE 0121 8001 5388 9122 05</p>
+          <p class="g-code" style="font-size:11px" data-b="A nombre de Ana Sofía Sánchez" data-x="A nombre de Valentina Ramírez">A nombre de Ana Sofía Sánchez</p>
+          <button type="button" class="btn btn--gold" id="copy-btn" data-copy="012180015388912205">
+            <svg aria-hidden="true"><use href="#i-copy"/></svg>
+            <span id="copy-label">Copiar CLABE</span>
+          </button>
+        </li>
+        <li class="gtile rv" style="--delay:130ms">
+          <p class="g-label">Escanea y transfiere</p>
+          <div class="qr-wrap">
+            <div class="qr"><svg id="qr-transfer" viewBox="0 0 25 25" role="img" aria-label="Código QR para la transferencia"></svg></div>
+            <p data-b="Abre tu app del banco" data-x="Abre tu app del banco">Abre tu app del banco</p>
+          </div>
+        </li>
+        <li class="gtile rv" style="--delay:160ms">
+          <p class="g-label">Mesa de regalos</p>
+          <p class="g-value" data-b="Liverpool · evento Ana Sofía y Daniel" data-x="Liverpool · evento Valentina Ramírez">Liverpool · evento Ana Sofía y Daniel</p>
+          <p class="g-code" data-b="Código 4471 2205" data-x="Código 5089 4421">Código 4471 2205</p>
+          <button type="button" class="btn btn--gold">Ver la mesa</button>
+        </li>
+      </ul>
+      <p class="sr-only" aria-live="polite" id="copy-status"></p>
+    </section>
+
+    <div class="seam" style="--from:var(--bg);--to:var(--accent)" aria-hidden="true">
+      <figure class="asset" data-asset="guirnalda-union"><svg viewBox="0 0 396 74" preserveAspectRatio="none"><use href="#art-garland"/></svg></figure>
+    </div>
+
+    <!-- 12. R.S.V.P.: the whole scene -->
+    <section class="sc sc--accent rsvp-sc" aria-labelledby="s-rsvp">
+      <h2 id="s-rsvp" class="sc-head rv">Confirma tu asistencia</h2>
+      <p class="lead rv" data-b="Confirma antes del 15 de abril de 2027. Cada lugar se reserva con tu nombre." data-x="Confirma antes del 15 de julio de 2027. Cada lugar se reserva con tu nombre." style="--delay:40ms">Confirma antes del 15 de abril de 2027. Cada lugar se reserva con tu nombre.</p>
+
+      <div class="rsvp-card rv" style="--delay:70ms">
+        <form id="rsvp-form" novalidate>
+          <div class="stack">
+            <div class="field">
+              <label for="rsvp-name">Tu nombre</label>
+              <input class="input" id="rsvp-name" name="name" type="text" autocomplete="name" placeholder="Mariana Robles" required>
+            </div>
+            <fieldset>
+              <legend class="fieldset-legend">¿Nos acompañas?</legend>
+              <div class="chips">
+                <input class="chip-input" id="rsvp-yes" name="attendance" type="radio" value="si" checked>
+                <label class="chip" for="rsvp-yes">Sí<small>Ahí estaré</small></label>
+                <input class="chip-input" id="rsvp-no" name="attendance" type="radio" value="no">
+                <label class="chip" for="rsvp-no">No<small>Te mando un abrazo</small></label>
+              </div>
+            </fieldset>
+            <div class="field">
+              <span class="fieldset-legend" id="comp-label">Acompañantes</span>
+              <div class="stepper" role="group" aria-labelledby="comp-label">
+                <button type="button" class="step-btn" id="comp-minus" aria-label="Quitar un acompañante">
+                  <svg aria-hidden="true"><use href="#i-arrow-left"/></svg>
+                </button>
+                <span class="value" id="comp-value">1 persona</span>
+                <button type="button" class="step-btn" id="comp-plus" aria-label="Agregar un acompañante">
+                  <svg aria-hidden="true" style="transform:rotate(180deg)"><use href="#i-arrow-left"/></svg>
+                </button>
+              </div>
+              <p class="step-hint">Máximo 4 personas por invitación.</p>
+            </div>
+            <div class="field">
+              <label for="rsvp-note">Alergias o notas (opcional)</label>
+              <textarea class="textarea" id="rsvp-note" name="note" rows="2" placeholder="Sin gluten, por favor"></textarea>
+            </div>
+            <button type="submit" class="btn btn--solid rsvp-submit">Confirmar aquí</button>
+            <p class="form-status" id="rsvp-status" aria-live="polite"></p>
+          </div>
+        </form>
+
+        <div class="thanks" id="rsvp-thanks" tabindex="-1" hidden>
+          <span class="tick" aria-hidden="true"><svg style="width:26px;height:26px"><use href="#i-check"/></svg></span>
+          <h3 id="thanks-title">¡Gracias, Mariana!</h3>
+          <p id="thanks-body">Tu lugar está confirmado. Te esperamos el sábado 15 de mayo de 2027.</p>
+          <button type="button" class="btn btn--ghost" id="rsvp-again">Cambiar mi respuesta</button>
+          <div class="confetti" id="confetti" aria-hidden="true"></div>
+        </div>
+
+        <p class="rsvp-rule">o</p>
+        <div class="rsvp-alt">
+          <a class="wa-link" href="#s-rsvp">
+            <svg aria-hidden="true"><use href="#i-whatsapp"/></svg>
+            <span data-b="Confirmar por WhatsApp" data-x="Confirmar por WhatsApp">Confirmar por WhatsApp</span>
+          </a>
+          <p class="rsvp-small" data-b="Celebración para adolescentes y adultos." data-x="Celebración para adolescentes y adultos.">Celebración para adolescentes y adultos.</p>
+        </div>
+      </div>
+    </section>
+
+    <div class="seam" style="--from:var(--accent);--to:var(--bg)" aria-hidden="true">
+      <figure class="asset" data-asset="guirnalda-union"><svg viewBox="0 0 396 74" preserveAspectRatio="none"><use href="#art-garland"/></svg></figure>
+    </div>
+
+    <!-- 13. Closing -->
+    <section class="sc sc--light closing" aria-labelledby="s-close">
+      <figure class="asset asset--corner-tl" data-asset="ramo-esquina-superior-izquierda" aria-hidden="true">
+        <svg viewBox="0 0 180 180"><use href="#art-corner"/></svg>
+      </figure>
+      <div class="closing-body">
+        <span class="close-mono rv" data-b="A·D" data-x="V">A·D</span>
+        <h2 id="s-close" class="rv" data-b="¡Te esperamos!" data-x="¡Te esperamos!" style="--delay:40ms">¡Te esperamos!</h2>
+        <p class="lead rv" data-b="Gracias por ser parte de nuestra historia. Nos vemos entre las flores y las luces del jardín." data-x="Gracias por acompañarme en este día. Nos vemos entre las flores y las luces del jardín." style="--delay:70ms">Gracias por ser parte de nuestra historia. Nos vemos entre las flores y las luces del jardín.</p>
+        <div class="orr rv" aria-hidden="true" style="--delay:90ms"><span class="dia"></span></div>
+        <p class="close-line rv" data-b="Ana Sofía y Daniel · 15 de mayo de 2027" data-x="Valentina Ramírez · 14 de agosto de 2027" style="--delay:110ms">Ana Sofía y Daniel · 15 de mayo de 2027</p>
+      </div>
+      <div class="close-photo rv" style="--delay:130ms">
+        <svg class="torn torn--top" viewBox="0 0 390 26" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0 0h390v9c-14 4-22-2-36 1s-20 7-34 4-18-6-32-3-22 8-36 5-18-7-32-4-20 8-34 5-22-6-36-3-20 7-34 4-22-7-36-4-18 6-32 3-16-5-28-3-12 4-20 4Z" style="fill:var(--bg)"/>
+        </svg>
+        <figure class="photo photo--band" data-photo="cierre" aria-label="Foto del cliente: el jardín iluminado al final de la noche">
+          <svg viewBox="0 0 390 260" preserveAspectRatio="none" role="img" aria-label="Jardín iluminado con faroles al final de la noche"><use href="#ph-night"/></svg>
+        </figure>
+      </div>
+      <a class="made" href="#inv">Hecha con InvitaMe</a>
+    </section>
+
+  </div>
+</div>
+
+<script>
+  (function () {
+    'use strict';
+
+    var NS = 'http://www.w3.org/2000/svg';
+    var CONTENT = {
+      boda: {
+        target: '2027-05-15T17:00:00-06:00',
+        calendar: { year: 2027, month: 4, day: 15, name: 'Mayo', weekday: 'sábado' },
+        confirmDate: 'el sábado 15 de mayo de 2027',
+        maxCompanions: 4,
+        track: 182
+      },
+      xv: {
+        target: '2027-08-14T18:00:00-06:00',
+        calendar: { year: 2027, month: 7, day: 14, name: 'Agosto', weekday: 'sábado' },
+        confirmDate: 'el sábado 14 de agosto de 2027',
+        maxCompanions: 4,
+        track: 285
+      }
+    };
+
+    var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    var body = document.body;
+    var state = { occasion: 'boda', companions: 1 };
+
+    /* ---------- Occasion switch: every [data-b]/[data-x] node carries both copies ---------- */
+    function applyOccasion(key) {
+      var prefix = key === 'xv' ? 'x' : 'b';
+      state.occasion = key;
+
+      Array.prototype.forEach.call(document.querySelectorAll('[data-b]'), function (el) {
+        var value = el.getAttribute('data-' + prefix);
+        if (value === null) { return; }
+
+        if (el.tagName.toLowerCase() === 'use') {
+          el.setAttribute('href', value);
+          el.setAttribute('xlink:href', value);
+          return;
+        }
+
+        el.hidden = value === '';
+        el.textContent = value;
+      });
+
+      body.setAttribute('data-occasion', key);
+      Array.prototype.forEach.call(document.querySelectorAll('[data-occasion-btn]'), function (btn) {
+        btn.setAttribute('aria-pressed', String(btn.getAttribute('data-occasion-btn') === key));
+      });
+
+      buildCalendar(key);
+      resetCalendarButton();
+      startCountdown(key);
+      resetRsvp(key);
+      resetPlayer(key);
+    }
+
+    /* ---------- Calendar: the month grid, with a heart drawn around the day ---------- */
+    var DOW = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+
+    function buildCalendar(key) {
+      var cfg = CONTENT[key].calendar;
+      var grid = document.getElementById('cal-grid');
+      if (!grid) { return; }
+
+      grid.textContent = '';
+      grid.setAttribute('aria-label', cfg.name + ' de ' + cfg.year + '. La celebración es el ' + cfg.weekday + ' ' + cfg.day + '.');
+
+      DOW.forEach(function (letter) {
+        var cell = document.createElement('div');
+        cell.className = 'cal-dow';
+        cell.textContent = letter;
+        cell.setAttribute('aria-hidden', 'true');
+        grid.appendChild(cell);
+      });
+
+      var firstWeekday = new Date(cfg.year, cfg.month, 1).getDay();
+      var offset = (firstWeekday + 6) % 7;
+      var daysInMonth = new Date(cfg.year, cfg.month + 1, 0).getDate();
+
+      for (var blank = 0; blank < offset; blank += 1) {
+        var empty = document.createElement('div');
+        empty.className = 'cal-day';
+        empty.setAttribute('aria-hidden', 'true');
+        grid.appendChild(empty);
+      }
+
+      for (var day = 1; day <= daysInMonth; day += 1) {
+        var cell = document.createElement('div');
+        cell.className = 'cal-day';
+
+        if (day === cfg.day) {
+          cell.classList.add('is-day');
+          var heart = document.createElementNS(NS, 'svg');
+          heart.setAttribute('class', 'heart');
+          heart.setAttribute('viewBox', '0 0 24 24');
+          heart.setAttribute('aria-hidden', 'true');
+          var use = document.createElementNS(NS, 'use');
+          use.setAttribute('href', '#i-heart');
+          heart.appendChild(use);
+          cell.appendChild(heart);
+        } else {
+          cell.setAttribute('aria-hidden', 'true');
+        }
+
+        var number = document.createElement('span');
+        number.textContent = String(day);
+        cell.appendChild(number);
+        grid.appendChild(cell);
+      }
+    }
+
+    /* ---------- Countdown: four tiles, live seconds ---------- */
+    var cdTimer = null;
+
+    function setUnit(name, value) {
+      var el = document.querySelector('[data-unit="' + name + '"]');
+      if (!el) { return; }
+
+      var text = String(value).padStart(2, '0');
+      if (name === 'days') { text = String(value).padStart(3, '0'); }
+      if (el.textContent === text) { return; }
+
+      el.textContent = text;
+      if (reduceMotion.matches) { return; }
+
+      el.classList.remove('flip');
+      void el.offsetWidth;
+      el.classList.add('flip');
+    }
+
+    function startCountdown(key) {
+      var target = new Date(CONTENT[key].target).getTime();
+      var sr = document.getElementById('cd-sr');
+
+      window.clearInterval(cdTimer);
+
+      function tick() {
+        var ms = Math.max(0, target - Date.now());
+        var total = Math.floor(ms / 1000);
+        var days = Math.floor(total / 86400);
+        var hours = Math.floor((total % 86400) / 3600);
+        var minutes = Math.floor((total % 3600) / 60);
+        var seconds = total % 60;
+
+        setUnit('days', days);
+        setUnit('hours', hours);
+        setUnit('minutes', minutes);
+        setUnit('seconds', seconds);
+
+        if (seconds === 0 && sr) {
+          sr.textContent = 'Faltan ' + days + ' días, ' + hours + ' horas y ' + minutes + ' minutos.';
+        }
+      }
+
+      tick();
+      cdTimer = window.setInterval(tick, 1000);
+    }
+
+    /* ---------- Theme switch ---------- */
+    function applyTheme(key) {
+      body.setAttribute('data-theme', key);
+      Array.prototype.forEach.call(document.querySelectorAll('[data-theme-btn]'), function (btn) {
+        btn.setAttribute('aria-pressed', String(btn.getAttribute('data-theme-btn') === key));
+      });
+    }
+
+    Array.prototype.forEach.call(document.querySelectorAll('[data-occasion-btn]'), function (btn) {
+      btn.addEventListener('click', function () { applyOccasion(btn.getAttribute('data-occasion-btn')); });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-theme-btn]'), function (btn) {
+      btn.addEventListener('click', function () { applyTheme(btn.getAttribute('data-theme-btn')); });
+    });
+
+    /* ---------- Watercolour slots: outline every figure.asset with its slot name ---------- */
+    var slotsToggle = document.getElementById('slots-toggle');
+    if (slotsToggle) {
+      slotsToggle.addEventListener('click', function () {
+        var on = slotsToggle.getAttribute('aria-pressed') === 'true';
+        slotsToggle.setAttribute('aria-pressed', String(!on));
+        body.classList.toggle('show-assets', !on);
+      });
+    }
+
+    /* ---------- Scroll reveal: class only, CSS does the transition ---------- */
+    var reveals = document.querySelectorAll('.rv');
+
+    if ('IntersectionObserver' in window && !reduceMotion.matches) {
+      var observer = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-in');
+            observer.unobserve(entry.target);
+          }
+        });
+      }, { rootMargin: '0px 0px -6% 0px', threshold: 0.08 });
+
+      Array.prototype.forEach.call(reveals, function (el) { observer.observe(el); });
+    } else {
+      Array.prototype.forEach.call(reveals, function (el) { el.classList.add('is-in'); });
+    }
+
+    /* ---------- «Agregar al calendario» ---------- */
+    var calBtn = document.getElementById('cal-btn');
+    var calLabel = document.getElementById('cal-label');
+    var calState = document.getElementById('cal-state');
+
+    function resetCalendarButton() {
+      if (!calBtn) { return; }
+      calBtn.setAttribute('aria-pressed', 'false');
+      calLabel.textContent = 'Agregar al calendario';
+      calState.textContent = '';
+    }
+
+    if (calBtn) {
+      calBtn.addEventListener('click', function () {
+        var added = calBtn.getAttribute('aria-pressed') === 'true';
+        calBtn.setAttribute('aria-pressed', String(!added));
+        calLabel.textContent = added ? 'Agregar al calendario' : 'En el calendario';
+        calState.textContent = added ? '' : 'Agregamos la fecha a tu calendario.';
+      });
+    }
+
+    /* ---------- Copy the CLABE ---------- */
+    var copyBtn = document.getElementById('copy-btn');
+    if (copyBtn) {
+      copyBtn.addEventListener('click', function () {
+        var value = copyBtn.getAttribute('data-copy');
+        var status = document.getElementById('copy-status');
+        var label = document.getElementById('copy-label');
+
+        function done(ok) {
+          if (ok) {
+            label.textContent = 'CLABE copiada';
+            status.textContent = 'CLABE copiada al portapapeles.';
+            window.setTimeout(function () { label.textContent = 'Copiar CLABE'; }, 2600);
+            return;
+          }
+          label.textContent = 'Selecciona el código';
+          status.textContent = 'No pudimos copiar automáticamente. Selecciona la CLABE y cópiala.';
+        }
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(value).then(function () { done(true); }, function () { done(false); });
+          return;
+        }
+        done(false);
+      });
+    }
+
+    /* ---------- Lodging carousel ---------- */
+    var hotels = document.getElementById('hotels');
+    if (hotels) {
+      var hotelPrev = document.getElementById('hotel-prev');
+      var hotelNext = document.getElementById('hotel-next');
+      var hotelCounter = document.getElementById('hotel-counter');
+      var hotelCards = hotels.querySelectorAll('.hotel');
+
+      function hotelStep() {
+        var first = hotels.querySelector('.hotel');
+        return first ? first.getBoundingClientRect().width + 11 : 273;
+      }
+
+      function syncHotels() {
+        var index = Math.round(hotels.scrollLeft / hotelStep()) + 1;
+        index = Math.min(hotelCards.length, Math.max(1, index));
+        hotelCounter.textContent = index + ' de ' + hotelCards.length;
+
+        var max = hotels.scrollWidth - hotels.clientWidth - 2;
+        hotelPrev.disabled = hotels.scrollLeft <= 2;
+        hotelNext.disabled = hotels.scrollLeft >= max;
+      }
+
+      function scrollHotels(direction) {
+        hotels.scrollBy({
+          left: direction * hotelStep(),
+          behavior: reduceMotion.matches ? 'auto' : 'smooth'
+        });
+      }
+
+      hotelPrev.addEventListener('click', function () { scrollHotels(-1); });
+      hotelNext.addEventListener('click', function () { scrollHotels(1); });
+      hotels.addEventListener('scroll', syncHotels, { passive: true });
+      window.addEventListener('resize', syncHotels);
+      syncHotels();
+    }
+
+    /* ---------- Music: the disc spins only while playing, never under reduced motion ---------- */
+    var player = document.getElementById('player');
+    var musicToggle = document.getElementById('music-toggle');
+    var musicLabel = document.getElementById('music-label');
+    var musicIcon = document.getElementById('music-icon');
+    var disc = document.getElementById('disc');
+    var trackFill = document.getElementById('track-fill');
+    var trackElapsed = document.getElementById('track-elapsed');
+    var musicTimer = null;
+    var elapsed = 0;
+    var playing = false;
+
+    function clock(seconds) {
+      var m = Math.floor(seconds / 60);
+      var s = seconds % 60;
+      return m + ':' + (s < 10 ? '0' : '') + s;
+    }
+
+    function paintTrack() {
+      var duration = CONTENT[state.occasion].track;
+      var ratio = Math.min(1, elapsed / duration);
+      trackFill.style.width = (ratio * 100).toFixed(2) + '%';
+      trackElapsed.textContent = clock(elapsed);
+    }
+
+    function stopPlayer() {
+      playing = false;
+      window.clearInterval(musicTimer);
+      musicTimer = null;
+      if (!player) { return; }
+      player.classList.remove('is-playing');
+      disc.classList.remove('is-playing');
+      musicToggle.setAttribute('aria-pressed', 'false');
+      musicToggle.setAttribute('aria-label', 'Reproducir la canción');
+      musicIcon.innerHTML = '<use href="#i-play"/>';
+      musicLabel.textContent = 'Toca para escuchar.';
+    }
+
+    function resetPlayer() {
+      elapsed = 0;
+      stopPlayer();
+      paintTrack();
+    }
+
+    if (musicToggle) {
+      musicToggle.addEventListener('click', function () {
+        if (playing) { stopPlayer(); return; }
+
+        playing = true;
+        player.classList.add('is-playing');
+        musicToggle.setAttribute('aria-pressed', 'true');
+        musicToggle.setAttribute('aria-label', 'Pausar la canción');
+        musicIcon.innerHTML = '<use href="#i-pause"/>';
+        musicLabel.textContent = 'Sonando ahora.';
+        if (!reduceMotion.matches) { disc.classList.add('is-playing'); }
+
+        musicTimer = window.setInterval(function () {
+          elapsed += 1;
+          if (elapsed >= CONTENT[state.occasion].track) {
+            elapsed = CONTENT[state.occasion].track;
+            paintTrack();
+            stopPlayer();
+            musicLabel.textContent = 'Terminó la canción: vuelve a tocarla cuando quieras.';
+            return;
+          }
+          paintTrack();
+        }, 1000);
+      });
+    }
+
+    /* ---------- R.S.V.P. ---------- */
+    var rsvpForm = document.getElementById('rsvp-form');
+    var rsvpThanks = document.getElementById('rsvp-thanks');
+    var rsvpStatus = document.getElementById('rsvp-status');
+    var compValue = document.getElementById('comp-value');
+    var compMinus = document.getElementById('comp-minus');
+    var compPlus = document.getElementById('comp-plus');
+
+    function syncStepper() {
+      var max = CONTENT[state.occasion].maxCompanions;
+      compValue.textContent = state.companions + (state.companions === 1 ? ' persona' : ' personas');
+      compMinus.disabled = state.companions <= 1;
+      compPlus.disabled = state.companions >= max;
+    }
+
+    if (compMinus) {
+      compMinus.addEventListener('click', function () {
+        state.companions = Math.max(1, state.companions - 1);
+        syncStepper();
+      });
+      compPlus.addEventListener('click', function () {
+        state.companions = Math.min(CONTENT[state.occasion].maxCompanions, state.companions + 1);
+        syncStepper();
+      });
+    }
+
+    function resetRsvp() {
+      state.companions = 1;
+      syncStepper();
+      if (!rsvpForm) { return; }
+      rsvpForm.hidden = false;
+      rsvpThanks.hidden = true;
+      rsvpStatus.textContent = '';
+    }
+
+    function confetti() {
+      var layer = document.getElementById('confetti');
+      if (!layer || reduceMotion.matches) { return; }
+      layer.innerHTML = '';
+
+      for (var i = 0; i < 22; i += 1) {
+        var piece = document.createElement('i');
+        piece.style.left = (6 + (i * 4.1) % 88) + '%';
+        piece.style.background = i % 3 === 0 ? 'var(--gold)' : (i % 3 === 1 ? 'var(--on)' : 'var(--d2)');
+        piece.style.animationDelay = (i % 7) * 70 + 'ms';
+        layer.appendChild(piece);
+      }
+      window.setTimeout(function () { layer.innerHTML = ''; }, 3000);
+    }
+
+    if (rsvpForm) {
+      rsvpForm.addEventListener('submit', function (event) {
+        event.preventDefault();
+        var name = document.getElementById('rsvp-name').value.trim();
+        var attending = document.querySelector('input[name="attendance"]:checked');
+
+        if (!name) {
+          rsvpStatus.textContent = 'Escribe tu nombre para confirmar.';
+          document.getElementById('rsvp-name').focus();
+          return;
+        }
+        if (!attending) {
+          rsvpStatus.textContent = 'Elige si nos acompañas.';
+          return;
+        }
+
+        var yes = attending.value === 'si';
+        rsvpStatus.textContent = '';
+        rsvpForm.hidden = true;
+        rsvpThanks.hidden = false;
+        document.getElementById('thanks-title').textContent = '¡Gracias, ' + name.split(' ')[0] + '!';
+        document.getElementById('thanks-body').textContent = yes
+          ? 'Tu lugar está confirmado. Te esperamos ' + CONTENT[state.occasion].confirmDate + '.'
+          : 'Te vamos a extrañar. Gracias por avisarnos.';
+        rsvpThanks.focus();
+        if (yes) { confetti(); }
+      });
+
+      document.getElementById('rsvp-again').addEventListener('click', function () {
+        rsvpThanks.hidden = true;
+        rsvpForm.hidden = false;
+        document.getElementById('rsvp-name').focus();
+      });
+    }
+
+    /* ---------- QR: a deterministic pattern drawn as SVG modules ---------- */
+    function buildQr(target, seed) {
+      if (!target) { return; }
+
+      var size = 25;
+      var value = seed;
+
+      function random() {
+        value ^= value << 13;
+        value ^= value >>> 17;
+        value ^= value << 5;
+        return ((value >>> 0) % 1000) / 1000;
+      }
+
+      function inFinder(x, y) {
+        return (x < 7 && y < 7) || (x > size - 8 && y < 7) || (x < 7 && y > size - 8);
+      }
+
+      for (var y = 0; y < size; y += 1) {
+        for (var x = 0; x < size; x += 1) {
+          var on;
+          if (inFinder(x, y)) {
+            on = false;
+          } else if (x === 6 || y === 6) {
+            on = (x + y) % 2 === 0;
+          } else {
+            on = random() > 0.52;
+          }
+          if (!on) { continue; }
+
+          var rect = document.createElementNS(NS, 'rect');
+          rect.setAttribute('x', String(x));
+          rect.setAttribute('y', String(y));
+          rect.setAttribute('width', '1');
+          rect.setAttribute('height', '1');
+          target.appendChild(rect);
+        }
+      }
+
+      [[0, 0], [size - 7, 0], [0, size - 7]].forEach(function (corner) {
+        var frame = document.createElementNS(NS, 'path');
+        var ox = corner[0];
+        var oy = corner[1];
+        frame.setAttribute('d', 'M' + ox + ' ' + oy + 'h7v7h-7z M' + (ox + 1) + ' ' + (oy + 1) + 'v5h5v-5z');
+        frame.setAttribute('fill-rule', 'evenodd');
+        target.appendChild(frame);
+
+        var core = document.createElementNS(NS, 'rect');
+        core.setAttribute('x', String(ox + 2));
+        core.setAttribute('y', String(oy + 2));
+        core.setAttribute('width', '3');
+        core.setAttribute('height', '3');
+        target.appendChild(core);
+      });
+    }
+
+    buildQr(document.getElementById('qr-transfer'), 20270515);
+
+    /* ---------- Initial state: occasion last in the boot order, because it resets the calendar, the form and the player ---------- */
+    applyTheme(body.getAttribute('data-theme') || 'champagne');
+    applyOccasion(body.getAttribute('data-occasion') || 'boda');
+  })();
+</script>
+</body>
+</html>
+
+<!--
+  ESPACIOS PARA ACUARELAS (figures .asset) — esta lámina dibuja cada uno con SVG original y lo tiñe con el tema.
+  El PNG con licencia libre (dominio público o CC0) se coloca dentro del mismo figure, con fondo transparente y
+  sin texto. El interruptor «Mostrar espacios para acuarelas» los marca con su nombre en el prototipo.
+
+  nombre (data-asset)                 | PNG recomendado | orientación y notas
+  arco-floral-nombres                 | 1300 × 1200 px  | cuadrada; arco de flores sobre los nombres
+  columna-floral-izquierda            |  400 × 1400 px  | vertical; la derecha es su espejo
+  columna-floral-derecha              |  400 × 1400 px  | vertical
+  ramo-esquina-superior-izquierda     |  900 ×  900 px  | cuadrada; ramo que entra desde la esquina
+  ramo-esquina-superior-derecha       |  900 ×  900 px  | cuadrada; espejo de la izquierda
+  ramo-esquina-inferior-izquierda     |  900 ×  900 px  | cuadrada; ramo que entra desde la esquina
+  ramo-esquina-inferior-derecha       |  900 ×  900 px  | cuadrada; espejo de la izquierda
+  guirnalda-union                     | 1200 ×  260 px  | horizontal muy ancha; se usa en las once uniones
+  mariposa                            |  400 ×  340 px  | cuadrada
+  pajaro                              |  400 ×  300 px  | horizontal
+  flor-suelta                         |  320 ×  400 px  | vertical
+  ramita-hojas                        |  700 ×  300 px  | horizontal
+  marco-oval-encaje                   |  760 ×  920 px  | vertical; solo el marco, el centro va vacío
+  lazo-superior                       |  400 ×  280 px  | horizontal; moño de la tarjeta de padres
+
+  FOTOS DEL CLIENTE (figures .photo, aria-label «Foto del cliente»):
+  portada | 1200 × 1600 px | vertical; fondo de la escena de apertura
+  ramo    |  800 × 1000 px | vertical; dentro del marco ovalado de encaje
+  jardin  | 1600 ×  900 px | horizontal; banda a sangre con bordes de papel rasgado
+  cierre  | 1200 ×  800 px | horizontal; foto del cierre
+-->
+
