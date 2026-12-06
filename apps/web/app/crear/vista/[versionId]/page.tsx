@@ -248,7 +248,7 @@ export default async function TemplatePreviewPage({
           <PublicSiteNav />
         </div>
       )}
-      <div className="mx-auto grid w-full max-w-6xl gap-4 lg:max-w-[56rem] lg:grid-cols-[24rem_minmax(0,1fr)] lg:items-start lg:gap-8">
+      <div className="mx-auto grid w-full max-w-6xl grid-cols-[minmax(0,1fr)] gap-4 lg:max-w-[56rem] lg:grid-cols-[24rem_minmax(0,1fr)] lg:items-start lg:gap-8">
         <aside className="hidden lg:sticky lg:top-6 lg:col-start-1 lg:row-start-1 lg:flex lg:flex-col lg:gap-3">
           {sampleBar}
           {switcher}

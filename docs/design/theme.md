@@ -468,6 +468,16 @@ other layout. Baptism keeps «Clásica», «Arco y foto» and «Ornamental».
 - XV años and wedding fields have Spanish labels and short editor sections; lists are multi-line text with one name
   per line, times are time inputs, and optional fields say «(opcional)». There is no client script, and decoration
   never sits behind text.
+- Refinement with the owner's references (`odd/tasks/elegant-refine.md`; proposals in `design/elegant-refine/`): in
+  the three premium layouts and their skins no card, insert, photo, note or stamp is rotated; music sits right after
+  the hero or cover through the block's `only: ["music"]` slot (the main block takes `exclude: ["music"]`); the
+  countdown shows días, horas, minutos and segundos; the calendar section shows the month with the day in a heart
+  («El gran día»); a gift registry link gets a QR; the dress code shows the theme's own colours to avoid (plus white
+  for the bride on weddings); the family block opens with «Con la bendición de Dios y el amor de nuestros/mis
+  padres»; up to three gallery photographs appear in each layout's own frames (oval lace frame, torn full-bleed band,
+  closing photo) and nothing is drawn without photos; the closing reads «¡Gracias!» (bodas) or «¡Te esperamos!»
+  (XV años). Watercolour floral art is planned as licensed public-domain/CC0 PNGs in named slots; the current art is
+  the original line drawing.
 
 ## Guest invitation features
 
