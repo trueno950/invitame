@@ -507,7 +507,8 @@ const PLACE_ADDRESS = "mt-0.5 text-[0.9rem] leading-snug text-(color:--inv-ink)"
 const PREVIEW_SECTION = "flex flex-col gap-2";
 const PREVIEW_BADGE =
   "inline-flex items-center gap-1.5 self-end border border-(--inv-accent) px-2.5 py-1 text-[0.6rem] font-medium tracking-[0.17em] uppercase text-(color:--inv-accent)";
-const PREVIEW_LOCKED_HEAD = "flex items-start justify-between gap-3";
+// Wraps the plan stamp under a long feature name on a narrow phone instead of widening the insert.
+const PREVIEW_LOCKED_HEAD = "flex flex-wrap items-start justify-between gap-x-3 gap-y-1";
 const PREVIEW_LOCKED_BADGE =
   "inline-flex shrink-0 items-center gap-1.5 border border-dashed border-(color:--inv-accent) px-2.5 py-1 text-[0.6rem] font-medium tracking-[0.17em] uppercase text-(color:--inv-accent)";
 const PREVIEW_NOTE =
