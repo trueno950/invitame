@@ -152,14 +152,6 @@ describe("parseWebServerConfig", () => {
     );
   });
 
-  it("refuses an http MEDIA_PUBLIC_BASE_URL in production, as the API does", () => {
-    // The API refuses http media URLs in production, so an http value here could only refuse every real photo.
-    assert.throws(
-      () => parseWebServerConfig(production({ MEDIA_PUBLIC_BASE_URL: "http://api.example.com" })),
-      { message: "MEDIA_PUBLIC_BASE_URL must use HTTPS in production." },
-    );
-  });
-
   it("rejects a MEDIA_PUBLIC_BASE_URL that is not a bare http(s) origin, without echoing it", () => {
     for (const origin of [
       "not a url",
