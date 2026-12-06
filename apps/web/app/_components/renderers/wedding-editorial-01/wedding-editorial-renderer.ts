@@ -150,7 +150,7 @@ export function WeddingEditorialRenderer({
       celebration: texts["editorial.celebration"],
       details: texts["editorial.details"],
       gifts: texts["label.giftRegistry"],
-      thanks: texts["editorial.thanks"],
+      thanks: texts["closing.wedding"],
     },
     facts: weddingEditorialEventFacts(data, hiddenFields, locale),
     ...(features === undefined ? {} : { features }),

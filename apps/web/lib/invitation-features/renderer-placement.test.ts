@@ -24,7 +24,9 @@ import type { InvitationFeatures } from "./invitation-features.ts";
 
 // The features block of the guest page lives in each layout's own flow (S4): after the details or the place
 // cards, before the message and the RSVP, so a guest reads when and where and then acts on it. An invitation
-// without features renders no features block at all.
+// without features renders no features block at all. The three premium layouts also hang the playlist beside the
+// hero («features-part», refine S4), so their own block lists two entries: the part near the top and the block
+// with everything else further down.
 
 interface LayoutCase {
   readonly key: string;
@@ -279,6 +281,7 @@ const LAYOUTS: readonly LayoutCase[] = [
     content: XV_CONTENT,
     sectionsWithFeatures: [
       "cover",
+      "features-part",
       "message",
       "family",
       "ceremony",
@@ -290,6 +293,7 @@ const LAYOUTS: readonly LayoutCase[] = [
     ],
     minimalSectionsWithFeatures: [
       "cover",
+      "features-part",
       "message",
       "family",
       "ceremony",
@@ -309,6 +313,7 @@ const LAYOUTS: readonly LayoutCase[] = [
     content: WEDDING_CONTENT,
     sectionsWithFeatures: [
       "cover",
+      "features-part",
       "message",
       "family",
       "ceremony",
@@ -320,6 +325,7 @@ const LAYOUTS: readonly LayoutCase[] = [
     ],
     minimalSectionsWithFeatures: [
       "cover",
+      "features-part",
       "message",
       "ceremony",
       "reception",
@@ -339,6 +345,7 @@ const LAYOUTS: readonly LayoutCase[] = [
     sectionsWithFeatures: [
       "opening",
       "hero",
+      "features-part",
       "photo",
       "message",
       "family",
@@ -352,6 +359,7 @@ const LAYOUTS: readonly LayoutCase[] = [
     minimalSectionsWithFeatures: [
       "opening",
       "hero",
+      "features-part",
       "message",
       "family",
       "ceremony",
@@ -372,6 +380,7 @@ const LAYOUTS: readonly LayoutCase[] = [
     sectionsWithFeatures: [
       "opening",
       "hero",
+      "features-part",
       "photo",
       "message",
       "family",
@@ -385,6 +394,7 @@ const LAYOUTS: readonly LayoutCase[] = [
     minimalSectionsWithFeatures: [
       "opening",
       "hero",
+      "features-part",
       "message",
       "ceremony",
       "reception",
@@ -406,6 +416,7 @@ const LAYOUTS: readonly LayoutCase[] = [
     sectionsWithFeatures: [
       "opening",
       "hero",
+      "features-part",
       "message",
       "family",
       "celebration",
@@ -419,6 +430,7 @@ const LAYOUTS: readonly LayoutCase[] = [
     minimalSectionsWithFeatures: [
       "opening",
       "hero",
+      "features-part",
       "message",
       "family",
       "celebration",
@@ -440,6 +452,7 @@ const LAYOUTS: readonly LayoutCase[] = [
     sectionsWithFeatures: [
       "opening",
       "hero",
+      "features-part",
       "message",
       "family",
       "celebration",
@@ -453,6 +466,7 @@ const LAYOUTS: readonly LayoutCase[] = [
     minimalSectionsWithFeatures: [
       "opening",
       "hero",
+      "features-part",
       "message",
       "celebration",
       "ceremony",

@@ -133,7 +133,35 @@ interface StationeryCase {
   readonly otherArt: readonly RegExp[];
   /** The names the layout must show one per line, in document order. */
   readonly nameLines: readonly string[];
+  /** The closing of the occasion (S9): the thanks of a wedding, the wait of an XV años. */
+  readonly closing: string;
+  /** The blessing above the family rows (S7), in the voice of the occasion. */
+  readonly blessing: string;
 }
+
+/** The music the block draws on its own, right after the main card (S4). */
+const MUSIC = {
+  url: "https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M",
+  provider: "spotify",
+};
+
+/** The gallery the suite frames (S8): the oval print, the polaroid, and one more photograph. */
+const GALLERY = [
+  {
+    url: "https://example.com/gallery-oval.jpg",
+    width: 1200,
+    height: 1440,
+    alt: "Los novios en el jardín",
+  },
+  { url: "https://example.com/gallery-closing.jpg", width: 1200, height: 1200, alt: null },
+  { url: "https://example.com/gallery-third.jpg", width: 1200, height: 1200, alt: "Un brindis" },
+];
+
+const FRAMED_FEATURES: InvitationFeatures = {
+  ...FEATURES,
+  music: MUSIC,
+  gallery: GALLERY,
+} as unknown as InvitationFeatures;
 
 const LAYOUTS: readonly StationeryCase[] = [
   {
@@ -182,7 +210,7 @@ const LAYOUTS: readonly StationeryCase[] = [
       /Liverpool 50894421/,
       /Mensaje/,
       /Confirma tu asistencia/,
-      /Gracias por acompañarnos/,
+      /¡Te esperamos!/,
       /14 de agosto de 2027/,
     ],
     minimalStructure: [
@@ -209,6 +237,8 @@ const LAYOUTS: readonly StationeryCase[] = [
       "Diego Fuentes",
       "Rodrigo Salas",
     ],
+    closing: "¡Te esperamos!",
+    blessing: "Con la bendición de Dios y el amor de mis padres",
   },
   {
     key: "wedding-stationery-01",
@@ -252,7 +282,7 @@ const LAYOUTS: readonly StationeryCase[] = [
       /Vestimenta/,
       /Mesa de regalos/,
       /#AnaYDaniel/,
-      /Gracias por acompañarnos/,
+      /¡Gracias!/,
       /15 de mayo de 2027/,
     ],
     minimalStructure: [
@@ -276,6 +306,8 @@ const LAYOUTS: readonly StationeryCase[] = [
       "Andrés Reyes",
       "Camila Reyes",
     ],
+    closing: "¡Gracias!",
+    blessing: "Con la bendición de Dios y el amor de nuestros padres",
   },
 ];
 
@@ -481,6 +513,135 @@ describe("the stationery layouts", () => {
       assert.doesNotMatch(html, /data-section="message"/);
       assert.notEqual(html, render(layout, ELEGANT_THEMES[0]));
     });
+
+    it(`${layout.key} sets every sheet of the suite straight (S1, L2)`, () => {
+      for (const theme of ELEGANT_THEMES) {
+        const html = render(layout, theme);
+
+        // The artboard tilted its inserts by half a degree; the owner asked for the cards aligned, so no sheet, print,
+        // envelope, stamp, or seal is turned, and no style of the page carries a rotation.
+        assert.doesNotMatch(html, /style="[^"]*rotate/, `${theme} no rotated style`);
+        assert.doesNotMatch(html, /style="[^"]*skew/, `${theme} no skewed style`);
+      }
+    });
+
+    it(`${layout.key} places the music right after the main card (S4)`, () => {
+      const html = renderToStaticMarkup(
+        createElement(layout.Renderer, {
+          configuration: { componentKey: layout.key, theme: ELEGANT_THEMES[0] },
+          content: layout.full,
+          features: FRAMED_FEATURES,
+        }),
+      );
+
+      // One player, drawn by the block's own stationery skin, between the main card and the photo: the rest of the
+      // block leaves the music out, so a guest reads it once and near the top.
+      assert.equal((html.match(/data-feature="music"/g) ?? []).length, 1);
+      const music = html.indexOf('data-feature="music"');
+
+      assert.ok(
+        music > html.indexOf('data-section="hero"'),
+        "the player comes after the main card",
+      );
+      assert.ok(music < html.indexOf('data-section="photo"'), "the player comes before the print");
+      assert.ok(music < html.indexOf('data-feature="countdown"'), "the other features follow it");
+    });
+
+    it(`${layout.key} shows the colours of the celebration to avoid (S5)`, () => {
+      const html = render(layout, ELEGANT_THEMES[0]);
+      const swatches = [...html.matchAll(/data-dress-swatch="([^"]+)"/g)].map((match) => match[1]);
+      const expected =
+        layout.key === "wedding-stationery-01"
+          ? ["accent", "decoration-one", "decoration-two", "soft", "white"]
+          : ["accent", "decoration-one", "decoration-two", "soft"];
+
+      assert.deepEqual(swatches, expected);
+      assert.ok(html.includes("Te pedimos evitar estos colores"));
+      assert.ok(
+        html.includes(
+          layout.key === "wedding-stationery-01"
+            ? "El blanco es para la novia"
+            : "Estos colores son para la quinceañera",
+        ),
+      );
+      // Every swatch carries its own text alternative: the palette it belongs to and the role it paints.
+      const labels = [...html.matchAll(/<span[^>]*data-dress-swatch="[^"]+"[^>]*>/g)].map(
+        (match) => /aria-label="([^"]+)"/.exec(match[0])?.[1],
+      );
+      const theme = ELEGANT_THEME[ELEGANT_THEMES[0]];
+
+      assert.equal(labels.length, expected.length);
+      for (const label of labels) {
+        assert.ok((label as string).includes(theme.displayName), `${label} names the palette`);
+      }
+    });
+
+    it(`${layout.key} draws no swatches when the dress code is hidden (S5, S8.3)`, () => {
+      const html = renderToStaticMarkup(
+        createElement(layout.Renderer, {
+          configuration: { componentKey: layout.key, theme: ELEGANT_THEMES[0] },
+          content: layout.full,
+          hiddenFields: ["dressCode"],
+        }),
+      );
+
+      assert.doesNotMatch(html, /data-dress-palette/);
+      assert.doesNotMatch(html, /data-dress-swatch/);
+      assert.doesNotMatch(html, /Te pedimos evitar estos colores/);
+    });
+
+    it(`${layout.key} opens the family card with the blessing (S7)`, () => {
+      const html = render(layout, ELEGANT_THEMES[0]);
+
+      assert.match(html, /data-family-blessing=""/);
+      assert.ok(html.includes(layout.blessing));
+      assert.ok(
+        html.indexOf(layout.blessing) < html.indexOf('data-name-line=""'),
+        "the blessing stands above the rows of names",
+      );
+    });
+
+    it(`${layout.key} frames the gallery photographs in the suite's own frames (S8)`, () => {
+      const framed = renderToStaticMarkup(
+        createElement(layout.Renderer, {
+          configuration: { componentKey: layout.key, theme: ELEGANT_THEMES[0] },
+          content: layout.full,
+          features: FRAMED_FEATURES,
+        }),
+      );
+
+      assert.match(framed, /data-gallery-oval-photo=""/);
+      assert.match(framed, /data-lace-frame=""/);
+      assert.equal((framed.match(/data-closing-polaroid=""/g) ?? []).length, 2);
+      assert.match(framed, /data-closing-photos=""/);
+      for (const src of ["gallery-oval", "gallery-closing", "gallery-third"]) {
+        assert.ok(framed.includes(`https://example.com/${src}.jpg`), `${src} is framed`);
+      }
+      // Every frame is lazy, covers its own box, and carries the description of the photograph.
+      const photos = [...framed.matchAll(/<img[^>]*data-gallery-oval-photo[^>]*>/g)].map(
+        (match) => match[0],
+      );
+
+      for (const photo of photos) {
+        assert.match(photo, /loading="lazy"/);
+        assert.match(photo, /alt="Los novios en el jardín"/);
+        assert.match(photo, /object-cover/);
+      }
+      assert.match(framed, /<img[^>]*alt="Foto de la galería"/, "a photo without alt is described");
+
+      // Without a gallery the suite draws no frame at all, and keeps the sheets it always had.
+      const bare = render(layout, ELEGANT_THEMES[0], layout.full);
+
+      assert.doesNotMatch(bare, /data-gallery-oval|data-lace-frame|data-polaroid/);
+      assert.doesNotMatch(bare, /data-section="gallery"/);
+    });
+
+    it(`${layout.key} closes on the words of its occasion (S9)`, () => {
+      const html = render(layout, ELEGANT_THEMES[0]);
+
+      assert.ok(html.includes(`>${layout.closing}<`), layout.closing);
+      assert.doesNotMatch(html, /Gracias por acompañarnos/);
+    });
   }
 
   it("the layout asks the shared features block for the stationery skin (T1; S2)", () => {
@@ -488,6 +649,21 @@ describe("the stationery layouts", () => {
 
     assert.ok(layout, "the stationery layout source is read");
     assert.match(layout.source, /skin: "stationery"/);
+  });
+
+  it("asks the block for the music alone, and for everything but the music (S4)", () => {
+    const layout = stationerySources().find(({ file }) => file.endsWith("stationery-layout.ts"));
+
+    assert.ok(layout, "the stationery layout source is read");
+    assert.match(layout.source, /only: \["music"\]/);
+    assert.match(layout.source, /exclude: \["music"\]/);
+  });
+
+  it("keeps every sheet of the suite straight, with no rotation in its source (S1, L2)", () => {
+    const layout = stationerySources().find(({ file }) => file.endsWith("stationery-layout.ts"));
+
+    assert.ok(layout, "the stationery layout source is read");
+    assert.doesNotMatch(layout.source, /rotate|skew/);
   });
 
   it("keeps every colour and font of the suite themeable (S3, S6)", () => {

@@ -1,7 +1,11 @@
 import { type CSSProperties, createElement, type ReactElement, useId } from "react";
 
 import type { EventFacts } from "../../../../lib/invitation-features/event-facts.ts";
-import type { InvitationFeatures } from "../../../../lib/invitation-features/invitation-features.ts";
+import { type GalleryPhoto, galleryPhotoAlt } from "../../../../lib/invitation-features/gallery.ts";
+import type {
+  FeatureSectionId,
+  InvitationFeatures,
+} from "../../../../lib/invitation-features/invitation-features.ts";
 import type { Locale } from "../../../../lib/i18n/locale.ts";
 import {
   rendererClockTime,
@@ -289,6 +293,163 @@ function placeBlock(
   );
 }
 
+/** The dictionary of one locale, as the spread reads it. */
+type EditorialTexts = ReturnType<typeof rendererTextsFor>;
+
+/** One swatch of the dress code's palette: the colour, and the words a reader hears instead of it (S5). */
+interface DressSwatch {
+  readonly key: string;
+  readonly name: string;
+  readonly color: string;
+}
+
+/**
+ * The palette of the dress code (S5): the celebration's own colours, taken from the theme the invitation already
+ * carries, under the line that asks a guest to leave them free. A couple's spread adds the bride's white; the XV
+ * años says the colours are the quinceañera's. Every swatch names its role and its palette, so the colour never
+ * depends on being seen.
+ */
+function dressPalette(
+  theme: ElegantTheme,
+  celebration: EditorialCelebration,
+  texts: EditorialTexts,
+): ReactElement {
+  const palette: readonly DressSwatch[] = [
+    { key: "accent", name: texts["dressCode.swatchAccent"], color: theme.colors.accent },
+    {
+      key: "decoration-one",
+      name: texts["dressCode.swatchDecorationOne"],
+      color: theme.colors.decorationOne,
+    },
+    {
+      key: "decoration-two",
+      name: texts["dressCode.swatchDecorationTwo"],
+      color: theme.colors.decorationTwo,
+    },
+    { key: "soft", name: texts["dressCode.swatchSoft"], color: theme.colors.soft },
+  ];
+  // A wedding reserves white for the bride; `--inv-on-accent` is the line's own pure white, so no literal colour
+  // enters the source and every theme paints the same swatch.
+  const reserved: readonly DressSwatch[] =
+    celebration === "couple"
+      ? [{ key: "white", name: texts["dressCode.swatchWhite"], color: "var(--inv-on-accent)" }]
+      : [];
+
+  const swatch = (entry: DressSwatch): ReactElement =>
+    h(
+      "li",
+      { key: entry.key, className: "flex items-center justify-center" },
+      h("span", {
+        role: "img",
+        "aria-label": `${theme.displayName} · ${entry.name}`,
+        "data-dress-swatch": entry.key,
+        className:
+          "block size-[1.05rem] rounded-full border border-[color-mix(in_srgb,var(--inv-ink)_22%,transparent)]",
+        style: { backgroundColor: entry.color },
+      }),
+    );
+
+  return h(
+    "div",
+    { "data-dress-palette": celebration, className: `mt-5 border-t pt-4 ${HAIRLINE_BORDER}` },
+    h("p", { key: "avoid", className: ROW_LABEL }, texts["dressCode.avoid"]),
+    h(
+      "ul",
+      {
+        key: "palette",
+        role: "list",
+        "aria-label": texts["dressCode.avoid"],
+        className: "mt-2.5 flex flex-wrap items-center gap-2.5",
+      },
+      palette.map(swatch),
+    ),
+    h(
+      "div",
+      { key: "reserved", className: "mt-2.5 flex flex-wrap items-center gap-2" },
+      reserved.length === 0
+        ? null
+        : h(
+            "ul",
+            { key: "white", role: "list", className: "flex items-center gap-2" },
+            reserved.map(swatch),
+          ),
+      h(
+        "p",
+        {
+          key: "note",
+          className:
+            "m-0 text-[0.6rem] font-medium tracking-[0.16em] uppercase text-(color:--inv-accent)",
+        },
+        celebration === "couple" ? texts["dressCode.bride"] : texts["dressCode.quinceanera"],
+      ),
+    ),
+  );
+}
+
+/**
+ * The torn paper edge of the photo band (S8): the photograph's own box clipped to an uneven zigzag, so the picture
+ * reads as a sheet torn out of the spread at both ends. The teeth are computed, never random, so two renders of one
+ * invitation are the same page, and the clip path carries no colour of its own.
+ */
+function tornPhotoStyle(): CSSProperties {
+  const steps = 34;
+  const top: string[] = [];
+  const bottom: string[] = [];
+
+  for (let index = 0; index <= steps; index += 1) {
+    const x = ((index / steps) * 100).toFixed(2);
+    // A tooth of two amplitudes, so the tear never reads as a saw: the sequence is fixed, never random.
+    const tooth = (((index * 37) % 11) / 11) * 2.6;
+    const under = (((index * 53) % 13) / 13) * 2.6;
+
+    top.push(`${x}% ${tooth.toFixed(2)}%`);
+    bottom.push(`${x}% ${(100 - under).toFixed(2)}%`);
+  }
+
+  return { clipPath: `polygon(${[...top, ...bottom.reverse()].join(", ")})` };
+}
+
+/** The full-bleed band of one gallery photograph, torn out of the page (S8). */
+function photoBand(photo: GalleryPhoto, alt: string): ReactElement {
+  return h(
+    "figure",
+    {
+      "data-gallery-band": "",
+      className: "relative m-0 w-full overflow-hidden bg-(--inv-soft)",
+      style: tornPhotoStyle(),
+    },
+    h("img", {
+      "data-gallery-band-photo": "",
+      src: photo.url,
+      alt,
+      loading: "lazy",
+      decoding: "async",
+      className: "block w-full object-cover",
+      style: { aspectRatio: "3 / 2" },
+    }),
+  );
+}
+
+/** The closing photograph of the spread (S8), framed on the page's own paper. */
+function closingPhoto(photo: GalleryPhoto, alt: string): ReactElement {
+  return h(
+    "figure",
+    {
+      "data-closing-photo": "",
+      className:
+        "mx-auto mt-6 w-full max-w-[17rem] overflow-hidden border border-(--inv-decoration-one) bg-(--inv-soft)",
+      style: { aspectRatio: "4 / 5" },
+    },
+    h("img", {
+      src: photo.url,
+      alt,
+      loading: "lazy",
+      decoding: "async",
+      className: "size-full object-cover",
+    }),
+  );
+}
+
 /** One row of the family list: its label in the narrow column, its names aligned in the wide one (S1). */
 function familyRow(row: ArchNameRow, first: boolean): ReactElement {
   return h(
@@ -372,16 +533,32 @@ export function EditorialLayout({
     return String(next).padStart(2, "0");
   };
 
-  const featuresBlock =
+  // Which photographs the gallery gave the spread (S8): the first as a full-bleed band between chapters, the second
+  // as the closing photograph. The block's own gallery section stays where it is; these are the spread's frames.
+  const gallery = features?.gallery ?? [];
+  const band = gallery[0];
+  const closingShot = gallery[1];
+
+  // The block draws everything the API gated for this invitation in the spread's own language: one data and behaviour
+  // path, and only the presentation changes (T1; S2, S4). The music is drawn on its own under the cover (S4), so the
+  // rest of the block leaves it out.
+  const blockOf = (selector: {
+    readonly only?: readonly FeatureSectionId[];
+    readonly exclude?: readonly FeatureSectionId[];
+  }): ReactElement | null =>
     features === undefined
       ? null
       : h(InvitationFeaturesBlock, {
           features,
           facts,
           skin: "editorial",
+          ...selector,
           ...(calendarHref === undefined ? {} : { calendarHref }),
           ...(locale === undefined ? {} : { locale }),
         });
+  const featuresBlock = blockOf({ exclude: ["music"] });
+  const musicBlock =
+    features === undefined || features.music === null ? null : blockOf({ only: ["music"] });
 
   return h(
     "article",
@@ -546,6 +723,9 @@ export function EditorialLayout({
         ),
       ),
     ),
+    // 1b · The music, under the cover (S4): the spread opens on the names and then on the couple's song, drawn by the
+    // shared block's own editorial skin and leaving the rest of the block alone.
+    musicBlock === null ? null : h("div", { key: "music", className: "px-6 pt-10" }, musicBlock),
     // 2 · The story, as a pull-quote (chapter 01).
     message === undefined
       ? null
@@ -616,14 +796,34 @@ export function EditorialLayout({
           chapterNumber(),
           chapters.family,
           [
+            // The blessing above the rows (S7): one sentence, in the voice of the occasion.
+            h(
+              "p",
+              {
+                key: "blessing",
+                "data-family-blessing": "",
+                className:
+                  "m-0 text-[1.08rem] leading-snug text-balance break-words text-(color:--inv-ink)",
+                style: TEXT_ITALIC_STYLE,
+              },
+              celebration === "couple"
+                ? texts["family.blessingCouple"]
+                : texts["family.blessingXV"],
+            ),
             h(
               "dl",
-              { key: "list", "data-family-list": "", className: `border-t ${HAIRLINE_BORDER}` },
+              {
+                key: "list",
+                "data-family-list": "",
+                className: `mt-4 border-t ${HAIRLINE_BORDER}`,
+              },
               shownFamily.map((row, index) => familyRow(row, index === 0)),
             ),
           ],
           message === undefined,
         ),
+    // 3b · A gallery photograph, full bleed between chapters and torn out of the page (S8).
+    band === undefined ? null : photoBand(band, galleryPhotoAlt(band.alt, locale)),
     // 4 · The celebration: the ceremony and the reception, one chapter (S1).
     places.length === 0
       ? null
@@ -676,6 +876,8 @@ export function EditorialLayout({
                 ),
               ),
             ),
+            // The celebration's own colours, under the line that asks a guest to leave them free (S5).
+            dressPalette(theme, celebration, texts),
           ],
           places.length === 0,
         ),
@@ -765,6 +967,10 @@ export function EditorialLayout({
         },
         chapters.thanks,
       ),
+      // The closing photograph (S8): the gallery's second frame, when the invitation has one.
+      closingShot === undefined
+        ? null
+        : closingPhoto(closingShot, galleryPhotoAlt(closingShot.alt, locale)),
       h(
         "p",
         {

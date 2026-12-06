@@ -1,7 +1,11 @@
 import { type CSSProperties, createElement, type ReactElement, useId } from "react";
 
 import type { EventFacts } from "../../../../lib/invitation-features/event-facts.ts";
-import type { InvitationFeatures } from "../../../../lib/invitation-features/invitation-features.ts";
+import { type GalleryPhoto, galleryPhotoAlt } from "../../../../lib/invitation-features/gallery.ts";
+import type {
+  FeatureSectionId,
+  InvitationFeatures,
+} from "../../../../lib/invitation-features/invitation-features.ts";
 import type { Locale } from "../../../../lib/i18n/locale.ts";
 import {
   rendererClockTime,
@@ -33,6 +37,7 @@ import {
   DressArt,
   FloralCrown,
   Flourish,
+  LaceFrame,
   OliveSprig,
   RingsGlyph,
   StationeryCorner,
@@ -85,9 +90,7 @@ const INSERT_STYLE: CSSProperties = {
     "0 1px 0 color-mix(in srgb, var(--inv-ink) 5%, transparent), 0 16px 30px -22px color-mix(in srgb, var(--inv-ink) 45%, transparent)",
 };
 
-/** A sheet laid down by hand: the half degrees the artboard tilts its inserts by, never more. */
-const TILT_LEFT: CSSProperties = { transform: "rotate(-0.5deg)" };
-const TILT_RIGHT: CSSProperties = { transform: "rotate(0.5deg)" };
+/** A sheet laid straight on the column: no insert, print, or seal of the suite is tilted (S1, L2). */
 
 /** The envelope's closed flap: a triangle of the soft color over the body, drawn with a clip path. */
 const FLAP_STYLE: CSSProperties = {
@@ -391,6 +394,160 @@ function familyRow(row: ArchNameRow, first: boolean): ReactElement {
   );
 }
 
+/** The dictionary of one locale, as the suite reads it. */
+type StationeryTexts = ReturnType<typeof rendererTextsFor>;
+
+/** One swatch of the dress code's palette: the colour, and the words a reader hears instead of it (S5). */
+interface DressSwatch {
+  readonly key: string;
+  readonly name: string;
+  readonly color: string;
+}
+
+/**
+ * The palette of the dress code (S5): the celebration's own colours, taken from the theme the invitation already
+ * carries, under the line that asks a guest to leave them free. A couple's suite adds the bride's white; the XV
+ * años says the colours are the quinceañera's. Every swatch names its role and its palette, so the colour never
+ * depends on being seen.
+ */
+function dressPalette(
+  theme: ElegantTheme,
+  celebration: StationeryCelebration,
+  texts: StationeryTexts,
+): ReactElement {
+  const palette: readonly DressSwatch[] = [
+    { key: "accent", name: texts["dressCode.swatchAccent"], color: theme.colors.accent },
+    {
+      key: "decoration-one",
+      name: texts["dressCode.swatchDecorationOne"],
+      color: theme.colors.decorationOne,
+    },
+    {
+      key: "decoration-two",
+      name: texts["dressCode.swatchDecorationTwo"],
+      color: theme.colors.decorationTwo,
+    },
+    { key: "soft", name: texts["dressCode.swatchSoft"], color: theme.colors.soft },
+  ];
+  // A wedding reserves white for the bride; `--inv-on-accent` is the suite's own pure white, so no literal colour
+  // enters the source and every theme paints the same swatch.
+  const reserved: readonly DressSwatch[] =
+    celebration === "couple"
+      ? [{ key: "white", name: texts["dressCode.swatchWhite"], color: "var(--inv-on-accent)" }]
+      : [];
+
+  const swatch = (entry: DressSwatch): ReactElement =>
+    h(
+      "li",
+      { key: entry.key, className: "flex items-center justify-center" },
+      h("span", {
+        role: "img",
+        "aria-label": `${theme.displayName} · ${entry.name}`,
+        "data-dress-swatch": entry.key,
+        className:
+          "block size-[1.15rem] rounded-full border border-[color-mix(in_srgb,var(--inv-ink)_22%,transparent)]",
+        style: { backgroundColor: entry.color },
+      }),
+    );
+
+  return h(
+    "div",
+    { "data-dress-palette": celebration, className: "mt-4" },
+    h("p", { key: "avoid", className: ROW_LABEL }, texts["dressCode.avoid"]),
+    h(
+      "ul",
+      {
+        key: "palette",
+        role: "list",
+        "aria-label": texts["dressCode.avoid"],
+        className: "mt-2 flex flex-wrap items-center justify-center gap-2.5",
+      },
+      palette.map(swatch),
+    ),
+    h(
+      "div",
+      {
+        key: "reserved",
+        className: "mt-3 flex flex-wrap items-center justify-center gap-2",
+      },
+      reserved.length === 0
+        ? null
+        : h(
+            "ul",
+            { key: "white", role: "list", className: "flex items-center gap-2" },
+            reserved.map(swatch),
+          ),
+      h(
+        "p",
+        {
+          key: "note",
+          className:
+            "m-0 text-[0.66rem] font-medium tracking-[0.16em] uppercase text-(color:--inv-accent)",
+        },
+        celebration === "couple" ? texts["dressCode.bride"] : texts["dressCode.quinceanera"],
+      ),
+    ),
+  );
+}
+
+/**
+ * The client's photograph in an oval lace frame (S8), laid after the message slip as the artboard sets it: the print
+ * is the content, so it carries its own description, and the lace ring around it is decoration.
+ */
+function ovalPrint(photo: GalleryPhoto, alt: string): ReactElement {
+  return h(
+    "figure",
+    { "data-gallery-oval": "", className: "m-0 flex justify-center" },
+    h(
+      "span",
+      {
+        className: "relative block w-full max-w-[16rem] text-(color:--inv-decoration-one)",
+      },
+      h(
+        "span",
+        {
+          className:
+            "block overflow-hidden rounded-[50%] border border-(--inv-decoration-two) bg-(--inv-soft)",
+          style: { aspectRatio: "5 / 6" },
+        },
+        h("img", {
+          "data-gallery-oval-photo": "",
+          src: photo.url,
+          alt,
+          loading: "lazy",
+          decoding: "async",
+          className: "size-full object-cover",
+        }),
+      ),
+      h(LaceFrame, {}),
+    ),
+  );
+}
+
+/** One print of the closing polaroids (S8): a straight white sheet with the photograph on it, never tilted (S1). */
+function polaroid(photo: GalleryPhoto, alt: string, index: number): ReactElement {
+  return h(
+    "figure",
+    {
+      key: `polaroid-${index}`,
+      "data-closing-polaroid": "",
+      className: "m-0 border border-(--inv-decoration-two) bg-(--inv-surface) p-2 pb-6",
+      style: INSERT_STYLE,
+    },
+    h(
+      "span",
+      { className: "block overflow-hidden bg-(--inv-soft)", style: { aspectRatio: "1 / 1" } },
+      h("img", {
+        src: photo.url,
+        alt,
+        loading: "lazy",
+        decoding: "async",
+        className: "size-full object-cover",
+      }),
+    ),
+  );
+}
+
 /** One place of the day: its label, the place, the address, and the hour, on its own insert rule. */
 function placeBlock(
   idPrefix: string,
@@ -460,7 +617,8 @@ export function StationeryLayout({
 }: StationeryLayoutProperties): ReactElement {
   const idPrefix = useId();
   const texts = rendererTextsFor(locale);
-  const closingThanks = texts["stationery.thanks"];
+  // The closing of the suite says what the occasion says (S9): a wedding thanks its guests, an XV años waits for them.
+  const closingThanks = celebration === "couple" ? texts["closing.wedding"] : texts["closing.xv"];
   // The programme's title is the two places the card announces, joined by the locale's own «y»/«and»: the
   // sheet is set in capitals, so the labels' own capitalization never shows.
   const programmeTitle = `${texts["label.ceremony"]} ${texts["invitation.nameJoin"]} ${texts["label.reception"]}`;
@@ -472,19 +630,32 @@ export function StationeryLayout({
   // The line under the date names where the day starts: the ceremony, or the reception when the ceremony is
   // switched off (S8.3). Nothing is invented when neither place stays shown.
   const startPlace = places[0];
+  // Which photographs the gallery gave the suite (S8): the first in the oval frame, the next two as polaroids. The
+  // block's own gallery section stays where it is; these are the suite's frames of the same photographs.
+  const gallery = features?.gallery ?? [];
+  const ovalPhoto = gallery[0];
+  const polaroids = gallery.slice(1, 3);
 
   // Between the details and the closing, the features the API gated for this invitation keep the suite's own
-  // language: one data and behaviour path, and only the presentation changes (T1; S2, S4).
-  const featuresBlock =
+  // language: one data and behaviour path, and only the presentation changes (T1; S2, S4). The music is drawn on its
+  // own right after the main card (S4), so the rest of the block leaves it out.
+  const blockOf = (selector: {
+    readonly only?: readonly FeatureSectionId[];
+    readonly exclude?: readonly FeatureSectionId[];
+  }): ReactElement | null =>
     features === undefined
       ? null
       : h(InvitationFeaturesBlock, {
           features,
           facts,
           skin: "stationery",
+          ...selector,
           ...(calendarHref === undefined ? {} : { calendarHref }),
           ...(locale === undefined ? {} : { locale }),
         });
+  const featuresBlock = blockOf({ exclude: ["music"] });
+  const musicBlock =
+    features === undefined || features.music === null ? null : blockOf({ only: ["music"] });
 
   return h(
     "article",
@@ -528,7 +699,7 @@ export function StationeryLayout({
             "data-envelope-card": "",
             className:
               "absolute inset-x-3 top-0 grid h-[12.5rem] content-start justify-items-center gap-1.5 border border-(--inv-decoration-one) bg-(--inv-surface) px-3 pt-4 text-center",
-            style: { ...PAPER_STYLE, ...TILT_LEFT },
+            style: { ...PAPER_STYLE },
           },
           h(
             "p",
@@ -625,7 +796,7 @@ export function StationeryLayout({
         "data-section": "hero",
         "aria-labelledby": `${idPrefix}-names`,
         className: `${INSERT} text-center`,
-        style: { ...PAPER_STYLE, ...INSERT_STYLE, ...TILT_RIGHT },
+        style: { ...PAPER_STYLE, ...INSERT_STYLE },
       },
       h("span", {
         key: "rule-outer",
@@ -682,6 +853,9 @@ export function StationeryLayout({
             ),
       ),
     ),
+    // 2b · The music, right after the main card (S4): «Dale play a nuestra canción» is the first thing a guest sees
+    // of the day's features, drawn by the shared block's own stationery skin and leaving the rest of the block alone.
+    musicBlock,
     // 3 · The photo, when the invitation has one: a framed print laid on the suite, never a hero behind the
     // names, so the script never sits on a photograph.
     mainPhoto === undefined
@@ -692,7 +866,7 @@ export function StationeryLayout({
             "data-section": "photo",
             "aria-label": texts["invitation.portrait"],
             className: INSERT,
-            style: { ...PAPER_STYLE, ...INSERT_STYLE, ...TILT_LEFT },
+            style: { ...PAPER_STYLE, ...INSERT_STYLE },
           },
           h(
             "figure",
@@ -729,7 +903,7 @@ export function StationeryLayout({
             "data-section": "message",
             "aria-labelledby": `${idPrefix}-message`,
             className: `${INSERT} text-center`,
-            style: { ...PAPER_STYLE, ...INSERT_STYLE, ...TILT_RIGHT },
+            style: { ...PAPER_STYLE, ...INSERT_STYLE },
           },
           h(
             "p",
@@ -777,7 +951,21 @@ export function StationeryLayout({
             message.signature,
           ),
         ),
-    // 5 · The family card, with the crest of the occasion above its rows.
+    // 5 · The client's photographs, in the suite's own frames (S8): the first in the oval lace frame the artboard sets
+    // after the message, on a sheet of the suite. Nothing is drawn when the gallery has no photo, so an invitation
+    // without one keeps exactly the sheets it had.
+    ovalPhoto === undefined
+      ? null
+      : h(
+          "section",
+          {
+            "data-section": "gallery",
+            className: INSERT,
+            style: { ...PAPER_STYLE, ...INSERT_STYLE },
+          },
+          ovalPrint(ovalPhoto, galleryPhotoAlt(ovalPhoto.alt, locale)),
+        ),
+    // 6 · The family card, with the crest of the occasion above its rows.
     shownFamily.length === 0
       ? null
       : h(
@@ -786,12 +974,23 @@ export function StationeryLayout({
             "data-section": "family",
             "aria-labelledby": `${idPrefix}-family`,
             className: `${INSERT} text-center`,
-            style: { ...PAPER_STYLE, ...INSERT_STYLE, ...TILT_LEFT },
+            style: { ...PAPER_STYLE, ...INSERT_STYLE },
           },
           h(
             "h2",
             { id: `${idPrefix}-family`, className: SECTION_TITLE },
             texts["invitation.family"],
+          ),
+          h(
+            "p",
+            {
+              key: "blessing",
+              "data-family-blessing": "",
+              className:
+                "mt-3 text-[1.02rem] leading-snug text-balance break-words text-(color:--inv-ink)",
+              style: TEXT_ITALIC_STYLE,
+            },
+            celebration === "couple" ? texts["family.blessingCouple"] : texts["family.blessingXV"],
           ),
           h(
             "div",
@@ -839,7 +1038,7 @@ export function StationeryLayout({
             "data-section": "details",
             "aria-labelledby": `${idPrefix}-details`,
             className: `${INSERT} text-center`,
-            style: { ...PAPER_STYLE, ...INSERT_STYLE, ...TILT_RIGHT },
+            style: { ...PAPER_STYLE, ...INSERT_STYLE },
           },
           h(
             "h2",
@@ -856,6 +1055,9 @@ export function StationeryLayout({
             },
             dressCode,
           ),
+          // The celebration's own colours, under the line that asks a guest to leave them free (S5): the swatches are
+          // the theme the invitation already paints with, so the dress code needs no field of its own.
+          dressPalette(theme, celebration, texts),
           h(
             "div",
             {
@@ -876,7 +1078,7 @@ export function StationeryLayout({
             "data-section": "gifts",
             "aria-labelledby": `${idPrefix}-gifts`,
             className: `${INSERT} text-center`,
-            style: { ...PAPER_STYLE, ...INSERT_STYLE, ...TILT_LEFT },
+            style: { ...PAPER_STYLE, ...INSERT_STYLE },
           },
           h(
             "h2",
@@ -948,7 +1150,7 @@ export function StationeryLayout({
         "data-section": "closing",
         "aria-labelledby": `${idPrefix}-closing`,
         className: `${INSERT} text-center`,
-        style: { ...PAPER_STYLE, ...INSERT_STYLE, ...TILT_RIGHT },
+        style: { ...PAPER_STYLE, ...INSERT_STYLE },
       },
       initials === ""
         ? null
@@ -981,6 +1183,20 @@ export function StationeryLayout({
         },
         closingThanks,
       ),
+      // The closing polaroids (S8): the gallery's next photographs, straight on the sheet, under the words.
+      polaroids.length === 0
+        ? null
+        : h(
+            "div",
+            {
+              key: "polaroids",
+              "data-closing-photos": "",
+              className: `mt-5 grid gap-3 ${polaroids.length > 1 ? "grid-cols-2" : "grid-cols-1"}`,
+            },
+            polaroids.map((photo, index) =>
+              polaroid(photo, galleryPhotoAlt(photo.alt, locale), index),
+            ),
+          ),
       h(
         "p",
         {

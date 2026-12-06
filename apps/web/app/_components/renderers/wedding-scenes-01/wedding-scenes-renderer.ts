@@ -150,7 +150,7 @@ export function WeddingScenesRenderer({
       family: texts["scenes.familyCouple"],
       celebration: texts["scenes.celebration"],
       dressCode: texts["scenes.dressCode"],
-      thanks: texts["scenes.thanks"],
+      thanks: texts["closing.wedding"],
     },
     facts: weddingScenesEventFacts(data, hiddenFields, locale),
     ...(features === undefined ? {} : { features }),

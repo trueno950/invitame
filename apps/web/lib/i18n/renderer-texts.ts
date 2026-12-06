@@ -32,8 +32,33 @@ export const RENDERER_SPANISH_TEXTS = {
   "invitation.photoAlt": "Foto de",
   /** The ornamental card's cameo label. */
   "invitation.portrait": "Retrato",
-  /** The thanks on the closing seal of the stationery suite. */
-  "stationery.thanks": "Gracias por acompañarnos",
+
+  /**
+   * The closing of the three premium layouts (S9): a wedding thanks its guests, an XV años tells them it is waiting
+   * for them. Both lines are set as the heading of the closing.
+   */
+  "closing.wedding": "¡Gracias!",
+  "closing.xv": "¡Te esperamos!",
+
+  /**
+   * The intro line of the family block (S7): the blessing and the parents' love above the rows of names, in the
+   * couple's voice or in the celebrant's.
+   */
+  "family.blessingCouple": "Con la bendición de Dios y el amor de nuestros padres",
+  "family.blessingXV": "Con la bendición de Dios y el amor de mis padres",
+
+  /**
+   * The dress code's palette (S5): the colours a guest is asked to leave for the celebration, named by the role of the
+   * theme each swatch paints, so a reader who cannot see the swatch hears which of the palette it is.
+   */
+  "dressCode.avoid": "Te pedimos evitar estos colores",
+  "dressCode.bride": "El blanco es para la novia",
+  "dressCode.quinceanera": "Estos colores son para la quinceañera",
+  "dressCode.swatchAccent": "Acento",
+  "dressCode.swatchDecorationOne": "Decoración 1",
+  "dressCode.swatchDecorationTwo": "Decoración 2",
+  "dressCode.swatchSoft": "Suave",
+  "dressCode.swatchWhite": "Blanco",
 
   /** The editorial layout: the folio of its cover, the numbered chapters of the spread, and its closing thanks. */
   "editorial.folio": "Invitación",
@@ -43,7 +68,6 @@ export const RENDERER_SPANISH_TEXTS = {
   "editorial.familyCouple": "Las familias",
   "editorial.familyXV": "La familia",
   "editorial.details": "Los detalles",
-  "editorial.thanks": "Gracias por acompañarnos",
 
   /** The scenes layout: the head of each scene, the thanks of its closing, and the cover's scroll cue. */
   "scenes.scrollCue": "Desliza para abrir",
@@ -52,7 +76,6 @@ export const RENDERER_SPANISH_TEXTS = {
   "scenes.familyXV": "Con el amor de",
   "scenes.celebration": "La celebración",
   "scenes.dressCode": "Código de vestir",
-  "scenes.thanks": "Gracias por acompañarnos",
 
   /** The label of one value inside a card: the date, the hour, the place, the address. */
   "label.date": "Fecha",
@@ -149,7 +172,21 @@ export const RENDERER_ENGLISH_TEXTS: Readonly<Record<RendererTextKey, string>> =
   "invitation.nameJoin": "and",
   "invitation.photoAlt": "Photo of",
   "invitation.portrait": "Portrait",
-  "stationery.thanks": "Thank you for celebrating with us",
+
+  "closing.wedding": "Thank you!",
+  "closing.xv": "We'll be waiting for you!",
+
+  "family.blessingCouple": "With God's blessing and the love of our parents",
+  "family.blessingXV": "With God's blessing and the love of my parents",
+
+  "dressCode.avoid": "We kindly ask you to avoid these colours",
+  "dressCode.bride": "White is for the bride",
+  "dressCode.quinceanera": "These colours are for the quinceañera",
+  "dressCode.swatchAccent": "Accent",
+  "dressCode.swatchDecorationOne": "Decoration 1",
+  "dressCode.swatchDecorationTwo": "Decoration 2",
+  "dressCode.swatchSoft": "Soft",
+  "dressCode.swatchWhite": "White",
 
   "editorial.folio": "Invitation",
   "editorial.storyCouple": "Our story",
@@ -158,7 +195,6 @@ export const RENDERER_ENGLISH_TEXTS: Readonly<Record<RendererTextKey, string>> =
   "editorial.familyCouple": "The families",
   "editorial.familyXV": "The family",
   "editorial.details": "The details",
-  "editorial.thanks": "Thank you for celebrating with us",
 
   "scenes.scrollCue": "Scroll to open",
   "scenes.message": "A message",
@@ -166,7 +202,6 @@ export const RENDERER_ENGLISH_TEXTS: Readonly<Record<RendererTextKey, string>> =
   "scenes.familyXV": "With the love of",
   "scenes.celebration": "The celebration",
   "scenes.dressCode": "Dress code",
-  "scenes.thanks": "Thank you for celebrating with us",
 
   "label.date": "Date",
   "label.time": "Time",

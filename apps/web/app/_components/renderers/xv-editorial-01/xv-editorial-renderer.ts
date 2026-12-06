@@ -144,7 +144,7 @@ export function XVEditorialRenderer({
       celebration: texts["editorial.celebration"],
       details: texts["editorial.details"],
       gifts: texts["label.giftRegistry"],
-      thanks: texts["editorial.thanks"],
+      thanks: texts["closing.xv"],
     },
     facts: xvEditorialEventFacts(data, hiddenFields, locale),
     ...(features === undefined ? {} : { features }),

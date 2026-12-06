@@ -146,7 +146,35 @@ interface ScenesCase {
   readonly heads: readonly string[];
   /** The place the day starts at, under the hero's date. */
   readonly startPlace: string;
+  /** The closing of the occasion (S9): the thanks of a wedding, the wait of an XV años. */
+  readonly closing: string;
+  /** The blessing above the family rows (S7), in the voice of the occasion. */
+  readonly blessing: string;
 }
+
+/** The music the block draws on its own, right after the hero (S4). */
+const MUSIC = {
+  url: "https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M",
+  provider: "spotify",
+};
+
+/** The gallery the scenes frame (S8): the torn scene, the closing photograph, and one more. */
+const GALLERY = [
+  {
+    url: "https://example.com/gallery-scene.jpg",
+    width: 1600,
+    height: 1067,
+    alt: "Los novios entre los olivos",
+  },
+  { url: "https://example.com/gallery-closing.jpg", width: 1200, height: 1500, alt: null },
+  { url: "https://example.com/gallery-third.jpg", width: 1200, height: 1200, alt: "Un brindis" },
+];
+
+const FRAMED_FEATURES: InvitationFeatures = {
+  ...FEATURES,
+  music: MUSIC,
+  gallery: GALLERY,
+} as unknown as InvitationFeatures;
 
 const LAYOUTS: readonly ScenesCase[] = [
   {
@@ -191,7 +219,7 @@ const LAYOUTS: readonly ScenesCase[] = [
       /Mesa de regalos/,
       /Liverpool 50894421/,
       /Adriana Solís · 55 8120 4471/,
-      /Gracias por acompañarnos/,
+      /¡Te esperamos!/,
       /14 de agosto de 2027/,
     ],
     minimalStructure: [
@@ -224,9 +252,11 @@ const LAYOUTS: readonly ScenesCase[] = [
       "Código de vestir",
       "Mesa de regalos",
       "Confirma tu asistencia",
-      "Gracias por acompañarnos",
+      "¡Te esperamos!",
     ],
     startPlace: "Parroquia de San Agustín",
+    closing: "¡Te esperamos!",
+    blessing: "Con la bendición de Dios y el amor de mis padres",
   },
   {
     key: "wedding-scenes-01",
@@ -259,7 +289,7 @@ const LAYOUTS: readonly ScenesCase[] = [
       /Código de vestir/,
       /Mesa de regalos/,
       /#AnaYDaniel/,
-      /Gracias por acompañarnos/,
+      /¡Gracias!/,
       /15 de mayo de 2027/,
     ],
     minimalStructure: [
@@ -290,9 +320,11 @@ const LAYOUTS: readonly ScenesCase[] = [
       "Código de vestir",
       "Mesa de regalos",
       "Confirma tu asistencia",
-      "Gracias por acompañarnos",
+      "¡Gracias!",
     ],
     startPlace: "Parroquia de Santa Ana",
+    closing: "¡Gracias!",
+    blessing: "Con la bendición de Dios y el amor de nuestros padres",
   },
 ];
 
@@ -605,7 +637,13 @@ describe("the scenes layouts", () => {
       assert.match(english, /Dress code/);
       assert.match(english, /Gift registry/);
       assert.match(english, /Confirm your attendance/);
-      assert.match(english, /Thank you for celebrating with us/);
+      assert.match(
+        english,
+        layout.key === "wedding-scenes-01" ? />Thank you!</ : />We&#x27;ll be waiting for you!</,
+      );
+      assert.match(english, /With the (?:blessing|love) of/);
+      assert.match(english, /With God&#x27;s blessing and the love of (?:our|my) parents/);
+      assert.match(english, /We kindly ask you to avoid these colours/);
       assert.match(english, /Scroll to open/);
       assert.doesNotMatch(english, /Desliza para abrir/);
       assert.doesNotMatch(english, /Código de vestir/);
@@ -651,6 +689,114 @@ describe("the scenes layouts", () => {
       );
     });
 
+    it(`${layout.key} turns nothing on the page (S1, L2)`, () => {
+      for (const theme of ELEGANT_THEMES) {
+        const html = render(layout, theme);
+
+        // The owner asked for the cards aligned: no scene, card, note, tile, or badge is rotated, and the diamonds of
+        // the ornament are drawn on their own vertices instead of a turned box.
+        assert.doesNotMatch(html, /style="[^"]*rotate/, `${theme} no rotated style`);
+        assert.doesNotMatch(html, /style="[^"]*skew/, `${theme} no skewed style`);
+        assert.doesNotMatch(html, /rotate-45/, `${theme} no rotated box`);
+      }
+    });
+
+    it(`${layout.key} places the music right after the hero (S4)`, () => {
+      const html = render(layout, ELEGANT_THEMES[0], layout.full, { features: FRAMED_FEATURES });
+      const scenes = scenesOf(html);
+
+      assert.equal((html.match(/data-feature="music"/g) ?? []).length, 1);
+      assert.ok(scenes.includes("music"), "the player has its own scene");
+      assert.equal(scenes.indexOf("music"), scenes.indexOf("hero") + 1);
+      assert.ok(
+        html.indexOf('data-feature="music"') < html.indexOf('data-feature="countdown"'),
+        "the other features follow it",
+      );
+      // One title over the features: the slot that hangs the player draws no second heading (T1; S10).
+      assert.equal((html.match(/id="[^"]*-features"/g) ?? []).length, 1);
+    });
+
+    it(`${layout.key} shows the colours of the celebration to avoid (S5)`, () => {
+      const html = render(layout, ELEGANT_THEMES[0], layout.full);
+      const swatches = [...html.matchAll(/data-dress-swatch="([^"]+)"/g)].map((match) => match[1]);
+      const expected =
+        layout.key === "wedding-scenes-01"
+          ? ["accent", "decoration-one", "decoration-two", "soft", "white"]
+          : ["accent", "decoration-one", "decoration-two", "soft"];
+
+      assert.deepEqual(swatches, expected);
+      assert.ok(html.includes("Te pedimos evitar estos colores"));
+      assert.ok(
+        html.includes(
+          layout.key === "wedding-scenes-01"
+            ? "El blanco es para la novia"
+            : "Estos colores son para la quinceañera",
+        ),
+      );
+      const labels = [...html.matchAll(/<span[^>]*data-dress-swatch="[^"]+"[^>]*>/g)].map(
+        (match) => /aria-label="([^"]+)"/.exec(match[0])?.[1],
+      );
+      const theme = ELEGANT_THEME[ELEGANT_THEMES[0]];
+
+      assert.equal(labels.length, expected.length);
+      for (const label of labels) {
+        assert.ok((label as string).includes(theme.displayName), `${label} names the palette`);
+      }
+    });
+
+    it(`${layout.key} draws no swatches when the dress code is hidden (S5, S8.3)`, () => {
+      const html = render(layout, ELEGANT_THEMES[0], layout.full, { hiddenFields: ["dressCode"] });
+
+      assert.doesNotMatch(html, /data-dress-palette/);
+      assert.doesNotMatch(html, /data-dress-swatch/);
+      assert.doesNotMatch(html, /Te pedimos evitar estos colores/);
+      assert.doesNotMatch(html, /data-inv-scene="details"/);
+    });
+
+    it(`${layout.key} opens the family scene with the blessing (S7)`, () => {
+      const html = render(layout, ELEGANT_THEMES[0], layout.full);
+
+      assert.match(html, /data-family-blessing=""/);
+      assert.ok(html.includes(layout.blessing));
+      assert.ok(
+        html.indexOf(layout.blessing) < html.indexOf('data-name-line=""'),
+        "the blessing stands above the rows of names",
+      );
+    });
+
+    it(`${layout.key} frames the gallery photographs (S8)`, () => {
+      const framed = render(layout, ELEGANT_THEMES[0], layout.full, {
+        features: FRAMED_FEATURES,
+      });
+      const scenes = scenesOf(framed);
+
+      // A full-bleed scene torn out of the page, and the closing's own photograph.
+      assert.match(framed, /data-gallery-band=""/);
+      assert.match(framed, /clip-path:polygon\(/);
+      assert.match(framed, /data-closing-photo=""/);
+      assert.ok(framed.includes("https://example.com/gallery-scene.jpg"));
+      assert.ok(framed.includes("https://example.com/gallery-closing.jpg"));
+      assert.match(framed, /alt="Los novios entre los olivos"/);
+      assert.match(framed, /alt="Foto de la galería"/, "a photo without alt is described");
+      assert.ok(scenes.includes("photos"), "the photograph has its own scene");
+      assert.equal(scenes.indexOf("photos"), scenes.indexOf("family") + 1);
+      assert.match(framed, /<img[^>]*data-gallery-band-photo[^>]*loading="lazy"[^>]*>/);
+      assert.match(framed, /<img[^>]*object-cover[^>]*>/);
+
+      // Without a gallery no frame is drawn at all, and the invitation keeps the scenes it always had.
+      const bare = render(layout, ELEGANT_THEMES[0], layout.full);
+
+      assert.doesNotMatch(bare, /data-gallery-band|data-closing-photo/);
+      assert.ok(!scenesOf(bare).includes("photos"));
+    });
+
+    it(`${layout.key} closes on the words of its occasion (S9)`, () => {
+      const html = render(layout, ELEGANT_THEMES[0], layout.full);
+
+      assert.ok(html.includes(`>${layout.closing}<`), layout.closing);
+      assert.doesNotMatch(html, /Gracias por acompañarnos/);
+    });
+
     it(`${layout.key} shows the gift registry only when the API gated it on (F7; S7)`, () => {
       const gatedOff = render(layout, ELEGANT_THEMES[0], layout.full, {
         features: { ...FEATURES, giftRegistry: false } as InvitationFeatures,
@@ -667,6 +813,21 @@ describe("the scenes layouts", () => {
 
     assert.ok(layout, "the scenes layout source is read");
     assert.match(layout.source, /skin: "scenes"/);
+  });
+
+  it("asks the block for the music alone, and for everything but the music (S4)", () => {
+    const layout = scenesSources().find(({ file }) => file.endsWith("scenes-layout.ts"));
+
+    assert.ok(layout, "the scenes layout source is read");
+    assert.match(layout.source, /only: \["music"\]/);
+    assert.match(layout.source, /exclude: \["music"\]/);
+  });
+
+  it("turns no box on the page, with no rotation in its source (S1, L2)", () => {
+    const layout = scenesSources().find(({ file }) => file.endsWith("scenes-layout.ts"));
+
+    assert.ok(layout, "the scenes layout source is read");
+    assert.doesNotMatch(layout.source, /rotate|skew/);
   });
 
   it("closes the features scene on its own seam, so the junction always reads (S1, S2)", () => {
