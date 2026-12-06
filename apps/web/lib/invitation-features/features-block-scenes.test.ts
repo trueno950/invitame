@@ -509,12 +509,12 @@ describe("the scenes skin of the features block (S2, S3, S5)", () => {
     const countdown = bandSlices(html).get("countdown") ?? "";
 
     assert.match(countdown, /data-countdown="upcoming"/);
-    for (const part of ["days", "hours", "minutes"]) {
-      assert.equal(count(countdown, `data-countdown-cell="${part}"`), 1);
+    for (const part of ["days", "hours", "minutes", "seconds"]) {
+      assert.equal(count(countdown, `data-countdown-cell="${part}"`), 1, part);
     }
     const tiles = countdown.match(/data-countdown-cell="[^"]+"[^>]*>/g) ?? [];
 
-    assert.equal(tiles.length, 3);
+    assert.equal(tiles.length, 4);
     for (const tile of tiles) {
       const tileClass = unescapeHtml(attributeOf(tile, "class") ?? "");
 
@@ -777,20 +777,16 @@ describe("the scenes skin of the features block (S2, S3, S5)", () => {
     assert.doesNotMatch(pass, /data-ticket|data-perforation/);
   });
 
-  it("floats the guestbook notes over the deep scene", () => {
+  it("sets the guestbook notes straight on the deep scene", () => {
     const html = scenes();
     const book = bandSlices(html).get("guestbook") ?? "";
     const notes = book.match(/<li[^>]*data-guestbook-note=""[^>]*>/g) ?? [];
 
     assert.equal(notes.length, 2);
-    const angles = notes.map((note) => {
-      const style = attributeOf(note, "style") ?? "";
-      const rotate = /rotate\((-?[\d.]+)deg\)/.exec(style);
-
-      return rotate?.[1] ?? "";
-    });
-
-    assert.notEqual(angles[0], angles[1], "the notes are tilted against each other");
+    // Owner decision (refine L2): the notes are aligned sheets, so no note carries a rotation any more (S1).
+    for (const note of notes) {
+      assert.doesNotMatch(note, /rotate|transform/, note);
+    }
     for (const note of notes) {
       const noteClass = unescapeHtml(attributeOf(note, "class") ?? "");
 

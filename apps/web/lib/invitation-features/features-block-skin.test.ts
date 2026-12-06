@@ -379,12 +379,14 @@ describe("the stationery skin of the features block (S2, S3, S6)", () => {
     assert.match(html, /data-countdown="upcoming"/);
     assert.match(html, /data-countdown-target="2027-05-15T23:00:00.000Z"/);
     assert.match(html, /data-countdown-zone="America\/Mexico_City"/);
-    assert.equal(count(html, 'data-countdown-cell="days"'), 1);
-    assert.equal(count(html, 'data-countdown-cell="hours"'), 1);
-    assert.equal(count(html, 'data-countdown-cell="minutes"'), 1);
+    for (const part of ["days", "hours", "minutes", "seconds"]) {
+      assert.equal(count(html, `data-countdown-cell="${part}"`), 1, part);
+    }
     assert.match(html, />días</);
     assert.match(html, />horas</);
     assert.match(html, />minutos</);
+    // The suite counts the seconds too, so the insert never stands still while a guest watches it (S2).
+    assert.match(html, />segundos</);
   });
 
   it("sets the countdown in lining figures of the text face, except in the look that ships today", () => {
@@ -396,7 +398,7 @@ describe("the stationery skin of the features block (S2, S3, S6)", () => {
       );
     const suite = numerals(stationery(), "cell");
 
-    assert.equal(suite.length, 3);
+    assert.equal(suite.length, 4);
     for (const cell of suite) {
       assert.match(cell, /var\(--font-cormorant-garamond\)/, cell);
       assert.match(cell, /lining-nums/, cell);
@@ -437,11 +439,15 @@ describe("the stationery skin of the features block (S2, S3, S6)", () => {
     assert.match(html, /data-place="Ceremonia"/);
   });
 
-  it("draws the registry as rotated tiles with a stamped copy label", () => {
+  it("draws the registry as straight tiles with a stamped copy label", () => {
     const html = stationery();
 
     assert.equal(count(html, 'data-store-tile=""'), 2);
     assert.equal(count(html, 'data-gift-store="'), 2);
+    // Owner decision (refine L2): no tile is tilted any more, every row sits aligned to the paper (S1).
+    for (const tile of html.match(/<li[^>]*data-store-tile=""[^>]*>/g) ?? []) {
+      assert.doesNotMatch(tile, /rotate|transform/, tile);
+    }
     assert.match(html, /data-copy-clabe="012180000123456782"/);
     assert.match(html, /data-copy-stamp=""/);
     assert.match(html, /data-gift-transfer=""/);

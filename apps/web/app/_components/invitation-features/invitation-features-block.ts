@@ -6,6 +6,7 @@ import { calendarEventFor, googleCalendarUrl } from "../../../lib/invitation-fea
 import {
   GIFT_REGISTRY_VIEW_STORE_ARROW,
   type GiftRegistry,
+  type GiftRegistryStore,
   clabeGroups,
 } from "../../../lib/invitation-features/gift-registry.ts";
 import { countdownParts } from "../../../lib/invitation-features/countdown.ts";
@@ -62,7 +63,7 @@ import {
 import { formatRsvpDeadline } from "../../../lib/invitation-features/rsvp-deadline.ts";
 import { startInstant } from "../../../lib/invitation-features/start-instant.ts";
 import { whatsappUrl } from "../../../lib/invitation-features/whatsapp.ts";
-import { guestPassDataUrl } from "../../../lib/server/guest-pass-qr.ts";
+import { guestPassDataUrl, guestPassUrl } from "../../../lib/server/guest-pass-qr.ts";
 import { DISPLAY_FONT } from "../renderers/themed/theme.ts";
 import { CompanionRowsIsland } from "./companion-rows-island.ts";
 import { CopyClabeIsland } from "./copy-clabe-island.ts";
@@ -70,11 +71,13 @@ import { EDITORIAL } from "./editorial-skin.ts";
 import { SCENES } from "./scenes-skin.ts";
 import { LivestreamPlayerIsland } from "./livestream-player-island.ts";
 import { CountdownIsland } from "./countdown-island.ts";
+import { monthCalendar } from "./month-calendar.ts";
 import { type MapMarker, PlaceMapIsland } from "./place-map-island.ts";
 import {
   type FeatureLook,
   type FeatureSkin,
   type FeaturesPresentation,
+  type GiftQrLook,
   plainLook,
   STATIONERY,
 } from "./stationery-skin.ts";
@@ -110,6 +113,17 @@ export interface InvitationFeaturesBlockProps {
    * the forms, and the islands never change.
    */
   readonly skin?: FeatureSkin | undefined;
+  /**
+   * The sections this slot carries, in the block's own order (refine S10). A layout that hangs one card near the hero
+   * renders `{ only: ["music"] }` there and the rest of the block with `{ exclude: ["music"] }` below it. A part render
+   * draws the named sections and nothing else: no block heading of its own, so one page never reads two of them.
+   */
+  readonly only?: readonly FeatureSectionId[] | undefined;
+  /**
+   * Every section except the named ones (refine S10). The block keeps its own heading, because this render still is the
+   * features block of the page; a section whose id is not named here is never removed, so the guest's own cards stay.
+   */
+  readonly exclude?: readonly FeatureSectionId[] | undefined;
 }
 
 const h = createElement;
@@ -371,7 +385,10 @@ const DEFAULT_PRESENTATION: FeaturesPresentation = {
     stampedCopy: false,
     outlinedCopy: false,
     scenesCopy: false,
+    qr: undefined,
   },
+  // The default look draws the calendar card it has always drawn: only the three premium skins fill this (refine S3).
+  month: undefined,
   lodging: {
     listClassName: "mt-3 flex flex-col gap-2.5",
     listAttrs: () => ({}),
@@ -2000,6 +2017,45 @@ function guestAlbumSection(
 }
 
 /**
+ * The QR of one store (refine S6): the code of its link, drawn on the server by the same encoder that draws a guest's
+ * pass, on its own plate so it scans on any paper. It is an image and never a second link — a preview renders it and
+ * sends nobody anywhere — and it says in words which registry it opens.
+ */
+function giftStoreQr(
+  look: GiftQrLook | undefined,
+  store: GiftRegistryStore,
+  locale: Locale,
+): ReactElement | null {
+  // The encoder accepts an absolute http(s) URL and nothing else; a link it would refuse draws no code at all.
+  if (look === undefined || guestPassUrl(store.url) === undefined) {
+    return null;
+  }
+
+  return h(
+    "div",
+    { key: "qr", className: look.rootClassName },
+    h(
+      "span",
+      { key: "frame", className: look.frameClassName },
+      h("img", {
+        src: guestPassDataUrl(store.url),
+        "data-gift-qr": "",
+        width: 96,
+        height: 96,
+        loading: "lazy",
+        alt: guestFormats(locale).giftQrAlt(store.name),
+        className: look.imageClassName,
+      }),
+    ),
+    h(
+      "p",
+      { key: "note", className: look.noteClassName, style: look.noteStyle },
+      guestText(locale, "giftRegistry.qrNote"),
+    ),
+  );
+}
+
+/**
  * The gift registry (F2; L4.5): one row per store, in the order the owner stored, with its reference and the «Ver mesa →»
  * link that opens it in a new tab without handing the opener over; then the transfer block with the bank, the holder,
  * and the CLABE grouped for reading next to its «Copiar CLABE» button; the envelopes line when the owner switched it
@@ -2071,6 +2127,7 @@ function giftRegistrySection(
                   `${guestText(locale, "giftRegistry.viewStore")} ${GIFT_REGISTRY_VIEW_STORE_ARROW}`,
                 ),
               ),
+              giftStoreQr(skin.gift.qr, store, locale),
             );
           }),
         );
@@ -2238,6 +2295,8 @@ export function InvitationFeaturesBlock({
   now,
   locale = "es",
   skin: requestedSkin,
+  only,
+  exclude,
 }: InvitationFeaturesBlockProps): ReactElement | null {
   // Read the id before the early return, so the hook count never depends on the feature flags.
   const idPrefix = useId();
@@ -2359,12 +2418,18 @@ export function InvitationFeaturesBlock({
   if (features.calendar && start !== undefined) {
     const primary = skin.action(true);
     const secondary = skin.action(false);
+    // The three premium skins open the calendar with the month of the celebration and a heart on its day (refine S3);
+    // every other layout draws the card it has always drawn, because its look has no month calendar at all.
+    const month = skin.month === undefined ? null : monthCalendar(facts.date, locale, skin.month);
 
     addSection(
       "calendar",
       skin.card(
         { key: "calendar", feature: "calendar", tab: guestText(locale, "skin.tab.calendar") },
-        skin.heading.title(guestText(locale, "calendar.title")),
+        skin.heading.title(
+          guestText(locale, month === null ? "calendar.title" : "calendar.grandDay"),
+        ),
+        month,
         h(
           "p",
           { className: skin.text.hintClassName, style: skin.text.hintStyle },
@@ -2605,19 +2670,53 @@ export function InvitationFeaturesBlock({
     addSection("guestbook", guestbookSection(skin, features.guestbook, idPrefix, locale, preview));
   }
 
+  // One page can carry the features in more than one slot (S10): a layout hangs the playlist beside the hero with
+  // `only`, and renders the rest with `exclude`. Naming nothing keeps every section, and a section the caller could not
+  // name — the guest's own greeting and their answer card — is never dropped by `exclude`.
+  const chosen =
+    only === undefined && exclude === undefined
+      ? sections
+      : sections.filter((entry) => {
+          if (only !== undefined && (entry.id === null || !only.includes(entry.id))) {
+            return false;
+          }
+
+          return entry.id === null || exclude === undefined || !exclude.includes(entry.id);
+        });
+
   // The one place the preview marks are applied (S5): a section with no mark, and every block of a render that carries
   // no marks at all, is passed through untouched, which is what keeps the guest page byte for byte as it was.
   const marks = features.previewMarks;
   const renderedSections =
     marks === undefined
-      ? sections.map((entry) => entry.section)
-      : sections.map((entry) => {
+      ? chosen.map((entry) => entry.section)
+      : chosen.map((entry) => {
           const mark = entry.id === null ? undefined : marks[entry.id];
 
           return mark === undefined || entry.id === null
             ? entry.section
             : previewMarkedSection(skin, entry.id, mark, entry.section);
         });
+
+  // A slot that ends up with nothing draws nothing at all, so a layout never leaves an empty block between two sections.
+  if (renderedSections.length === 0) {
+    return null;
+  }
+
+  // A part render is a group of sections, not a second features block: it draws no heading and no block decoration, so
+  // the page reads one title over the whole block and the layout is free to place the part wherever its design wants.
+  // The layouts of the elegant line place this part beside the hero, which is why it keeps a section marker of its own.
+  if (only !== undefined) {
+    return h(
+      "div",
+      {
+        "data-section": "features-part",
+        ...skin.block.attrs,
+        className: skin.block.className,
+      },
+      ...renderedSections,
+    );
+  }
 
   return h(
     "section",

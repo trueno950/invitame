@@ -6,6 +6,8 @@ import type {
   FeatureCardOptions,
   FeatureLook,
   FeaturesPresentation,
+  GiftQrLook,
+  MonthCalendarLook,
 } from "./stationery-skin.ts";
 
 /*
@@ -136,8 +138,10 @@ const THREAD_LINE =
   "h-px flex-1 bg-[linear-gradient(to_right,transparent,var(--inv-decoration-one))]";
 const THREAD_LINE_RIGHT =
   "h-px flex-1 bg-[linear-gradient(to_left,transparent,var(--inv-decoration-one))]";
+// The diamond is a square cut into a lozenge by its own clip path: the line stays straight, and no ornament on it is
+// turned on an angle any more (refine S1).
 const THREAD_DIAMOND =
-  "size-[7px] rotate-45 bg-(--inv-decoration-one) shadow-[0_0_0_3px_color-mix(in_srgb,var(--inv-decoration-one)_18%,transparent)]";
+  "size-[7px] bg-(--inv-decoration-one) shadow-[0_0_0_3px_color-mix(in_srgb,var(--inv-decoration-one)_18%,transparent)] [clip-path:polygon(50%_0,100%_50%,50%_100%,0_50%)]";
 
 /**
  * The seam of a scene: a hairline of the theme's fine gold that runs to a diamond in the middle. Every scene draws its
@@ -499,6 +503,39 @@ function band(options: FeatureCardOptions, ...children: ReactNode[]): ReactEleme
   );
 }
 
+/**
+ * The month calendar of the scenes (refine S3): a luminous plate of the glass the store tiles use, the month and its year
+ * over a row of small caps, and the great day inside an accent heart that stays straight like everything else.
+ */
+export const SCENES_MONTH: MonthCalendarLook = {
+  rootClassName:
+    "mt-4 rounded-[0.6rem] border border-[color-mix(in_srgb,var(--inv-decoration-one)_45%,transparent)] bg-(--scn-glass) px-3.5 py-3.5 shadow-[0_0_30px_-14px_color-mix(in_srgb,var(--inv-decoration-one)_85%,transparent)]",
+  rootStyle: TEXT,
+  headClassName: "flex items-baseline justify-between gap-3",
+  monthClassName: "text-[1.1rem] leading-none text-(color:--scn-ink)",
+  yearClassName:
+    "text-[0.55rem] leading-none font-medium tracking-[0.24em] uppercase text-(color:--scn-muted)",
+  gridClassName: "mt-2.5 grid grid-cols-7 gap-0.5",
+  weekdayClassName:
+    "pb-1.5 text-center text-[0.5rem] leading-none font-medium tracking-[0.1em] uppercase text-(color:--scn-muted)",
+  dayClassName:
+    "relative grid aspect-square place-items-center text-[0.85rem] leading-none text-(color:--scn-muted) tabular-nums",
+  eventDayClassName: "font-semibold text-(color:--scn-label)",
+  numberClassName: "relative z-10",
+  heartClassName: "pointer-events-none absolute inset-0 size-full text-(color:--scn-label)",
+};
+
+/** The QR of a store (refine S6): the code on its own plate of light paper, with the line that says what it opens. */
+export const SCENES_QR: GiftQrLook = {
+  rootClassName: "mt-1 flex items-center gap-3",
+  frameClassName:
+    "shrink-0 rounded-[0.4rem] border border-[color-mix(in_srgb,var(--inv-decoration-one)_55%,transparent)] bg-(--inv-surface) p-1.5",
+  imageClassName: "size-[4.5rem]",
+  noteClassName:
+    "text-[0.55rem] leading-snug font-medium tracking-[0.18em] uppercase text-(color:--scn-muted)",
+  noteStyle: TEXT,
+};
+
 /** The scenes skin of the shared features block (S2, S3, S5). */
 export const SCENES: FeaturesPresentation = {
   kind: "scenes",
@@ -663,7 +700,9 @@ export const SCENES: FeaturesPresentation = {
     stampedCopy: false,
     outlinedCopy: false,
     scenesCopy: true,
+    qr: SCENES_QR,
   },
+  month: SCENES_MONTH,
   lodging: {
     listClassName: HOTEL_LIST,
     // The list is the carousel: a labelled region the keyboard scrolls, with the next card always in sight (S2, S5).
@@ -776,7 +815,8 @@ export const SCENES: FeaturesPresentation = {
   guestbook: {
     listClassName: GUESTBOOK_LIST,
     noteClassName: GUESTBOOK_NOTE,
-    noteStyle: (index) => ({ transform: `rotate(${index % 2 === 0 ? "-1.3" : "1.2"}deg)` }),
+    // The notes are aligned sheets on the deep scene (refine L2, S1): the light paper already tells them apart.
+    noteStyle: () => ({}),
     messageClassName: GUESTBOOK_MESSAGE,
     messageStyle: TEXT_ITALIC,
     signatureClassName: GUESTBOOK_SIGNATURE,
@@ -820,6 +860,8 @@ export const SCENES_COUNTDOWN: CountdownSkin = {
     "block text-[2.7rem] leading-none font-medium lining-nums tabular-nums text-(color:--scn-ink)",
   valueStyle: NUMERALS,
   unit: "block text-[0.5rem] leading-none font-medium tracking-[0.2em] uppercase text-(color:--scn-tile-ink)",
+  // The board counts the seconds on its fourth tile (refine S2).
+  seconds: true,
 };
 
 /** The map of the scenes (S2): an illustrated night card with the gold hairline and the glow of a lamplit street. */

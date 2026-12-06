@@ -30,22 +30,32 @@ const DEFAULT_COUNTDOWN: CountdownSkin = {
   cell: "flex min-w-11 flex-col items-center",
   value: "text-2xl leading-none font-medium text-(color:--inv-accent)",
   unit: "mt-1 text-[0.7rem] tracking-[0.12em] uppercase text-(color:--inv-ink)",
+  // Every layout but the elegant line keeps the three units it has always shown (refine S2).
+  seconds: false,
 };
+
+/**
+ * The countdown look of the skin a layout asked for (S2): the designed cells of the elegant line, or today's look. The
+ * island reads the same answer, because the look is what decides which units exist and how often the numbers change.
+ */
+export function countdownLookOf(skin: FeatureSkin | undefined): CountdownSkin {
+  return skin === "stationery"
+    ? STATIONERY_COUNTDOWN
+    : skin === "editorial"
+      ? EDITORIAL_COUNTDOWN
+      : skin === "scenes"
+        ? SCENES_COUNTDOWN
+        : DEFAULT_COUNTDOWN;
+}
 
 export function countdownMarkup(
   parts: CountdownParts,
   locale: Locale = "es",
   skin?: FeatureSkin,
 ): ReactElement {
-  const groups = countdownGroups(parts, locale);
-  const look =
-    skin === "stationery"
-      ? STATIONERY_COUNTDOWN
-      : skin === "editorial"
-        ? EDITORIAL_COUNTDOWN
-        : skin === "scenes"
-          ? SCENES_COUNTDOWN
-          : DEFAULT_COUNTDOWN;
+  const look = countdownLookOf(skin);
+  const units = { seconds: look.seconds };
+  const groups = countdownGroups(parts, locale, units);
   const note =
     parts.status === "today"
       ? guestText(locale, "countdown.today")
@@ -59,7 +69,7 @@ export function countdownMarkup(
     "div",
     {
       role: "group",
-      "aria-label": countdownLabel(parts, locale),
+      "aria-label": countdownLabel(parts, locale, units),
       "data-countdown": parts.status,
       className: look.root,
     },

@@ -402,12 +402,12 @@ describe("the editorial skin of the features block (S2, S3, S5)", () => {
 
     assert.match(html, /data-countdown="upcoming"/);
     assert.match(html, /data-countdown-target="2027-05-15T23:00:00.000Z"/);
-    for (const part of ["days", "hours", "minutes"]) {
-      assert.equal(count(html, `data-countdown-cell="${part}"`), 1);
+    for (const part of ["days", "hours", "minutes", "seconds"]) {
+      assert.equal(count(html, `data-countdown-cell="${part}"`), 1, part);
     }
     const numerals = html.match(/data-countdown-cell="[^"]+"[^>]*><b[^>]*>/g) ?? [];
 
-    assert.equal(numerals.length, 3);
+    assert.equal(numerals.length, 4);
     for (const cell of numerals) {
       assert.match(cell, /text-\[2\.\d+rem\]/, cell);
       assert.match(cell, /lining-nums/, cell);

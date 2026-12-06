@@ -45,6 +45,7 @@ export const SPANISH_GUEST_TEXTS = {
   // The calendar card (S4).
   "calendar.title": "Agregar al calendario",
   "calendar.hint": "Guarda la fecha para no olvidarla.",
+  "calendar.grandDay": "El gran día",
   "calendar.google": "Google Calendar",
   "calendar.download": "Descargar .ics",
   /** The `PRODID` of the `.ics` file: the product, what it produces, and the language it was written in. */
@@ -74,6 +75,7 @@ export const SPANISH_GUEST_TEXTS = {
   "giftRegistry.holder": "Titular",
   "giftRegistry.clabe": "CLABE",
   "giftRegistry.viewStore": "Ver mesa",
+  "giftRegistry.qrNote": "Escanea el código para abrir la mesa",
   "giftRegistry.copyClabe": "Copiar CLABE",
   "giftRegistry.copied": "¡Copiada!",
   "giftRegistry.envelopes": "También puedes darnos tu regalo en un sobre el día del evento.",
@@ -265,6 +267,7 @@ export const ENGLISH_GUEST_TEXTS: Readonly<Record<GuestTextKey, string>> = {
 
   "calendar.title": "Add to calendar",
   "calendar.hint": "Save the date so you don't forget it.",
+  "calendar.grandDay": "The big day",
   "calendar.google": "Google Calendar",
   "calendar.download": "Download .ics",
   "calendar.prodid": "-//InvitaMe//Invitations//EN",
@@ -289,6 +292,7 @@ export const ENGLISH_GUEST_TEXTS: Readonly<Record<GuestTextKey, string>> = {
   "giftRegistry.holder": "Account holder",
   "giftRegistry.clabe": "CLABE",
   "giftRegistry.viewStore": "View registry",
+  "giftRegistry.qrNote": "Scan the code to open the registry",
   "giftRegistry.copyClabe": "Copy CLABE",
   "giftRegistry.copied": "Copied!",
   "giftRegistry.envelopes":
@@ -442,6 +446,42 @@ export const ENGLISH_GUEST_TEXTS: Readonly<Record<GuestTextKey, string>> = {
 };
 
 /**
+ * The months and the weekdays a month calendar names, in each locale's own words and in the order its week runs: a
+ * Spanish calendar opens on Monday and an English one on Sunday (S3). The month names are the ones a guest reads,
+ * never an ISO index.
+ */
+const SPANISH_MONTHS: readonly string[] = [
+  "enero",
+  "febrero",
+  "marzo",
+  "abril",
+  "mayo",
+  "junio",
+  "julio",
+  "agosto",
+  "septiembre",
+  "octubre",
+  "noviembre",
+  "diciembre",
+];
+const SPANISH_WEEKDAYS: readonly string[] = ["lun", "mar", "mié", "jue", "vie", "sáb", "dom"];
+const ENGLISH_MONTHS: readonly string[] = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+const ENGLISH_WEEKDAYS: readonly string[] = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+/**
  * The interpolated guest texts: counts, dates, names, and the accessible names that wrap them. Each one is a function
  * of the values the page already holds, written once per locale, so an English page never writes a Spanish sentence
  * around a name and a Spanish page never pluralizes like English.
@@ -451,6 +491,20 @@ export const SPANISH_GUEST_FORMATS = {
   countdownDays: (value: number): string => (value === 1 ? "día" : "días"),
   countdownHours: (value: number): string => (value === 1 ? "hora" : "horas"),
   countdownMinutes: (value: number): string => (value === 1 ? "minuto" : "minutos"),
+  /** The seconds a premium skin counts (refine S2): «1 segundo», «45 segundos». */
+  countdownSeconds: (value: number): string => (value === 1 ? "segundo" : "segundos"),
+  /** The month of a month calendar, by its number from 1 to 12: «mayo» (S3). */
+  calendarMonthName: (month: number): string => SPANISH_MONTHS[month - 1] ?? "",
+  /** The weekdays of a month calendar, in the order the locale's week runs (S3). */
+  calendarWeekdays: (): readonly string[] => SPANISH_WEEKDAYS,
+  /** Whether the locale's week opens on Monday: a Spanish calendar does, an English one opens on Sunday (S3). */
+  calendarWeekStartsOnMonday: (): boolean => true,
+  /** The accessible name of a month grid: «Calendario de mayo de 2027». */
+  calendarLabel: (month: string, year: number): string => `Calendario de ${month} de ${year}`,
+  /** The day of the celebration, in words: «15 de mayo, el gran día» (S3). */
+  calendarEventDay: (day: number, month: string): string => `${day} de ${month}, el gran día`,
+  /** The description of a gift registry's QR: it opens that store's registry and nothing else (S6). */
+  giftQrAlt: (name: string): string => `Código QR de la mesa de regalos de ${name}`,
   /** The countdown as one sentence, for the accessible name of the block: «Faltan 4 días y 2 horas». */
   countdownSentence: (
     shown: readonly { readonly value: number; readonly unit: string }[],
@@ -541,6 +595,13 @@ export const ENGLISH_GUEST_FORMATS: GuestFormats = {
   countdownDays: (value: number): string => (value === 1 ? "day" : "days"),
   countdownHours: (value: number): string => (value === 1 ? "hour" : "hours"),
   countdownMinutes: (value: number): string => (value === 1 ? "minute" : "minutes"),
+  countdownSeconds: (value: number): string => (value === 1 ? "second" : "seconds"),
+  calendarMonthName: (month: number): string => ENGLISH_MONTHS[month - 1] ?? "",
+  calendarWeekdays: (): readonly string[] => ENGLISH_WEEKDAYS,
+  calendarWeekStartsOnMonday: (): boolean => false,
+  calendarLabel: (month: string, year: number): string => `${month} ${year} calendar`,
+  calendarEventDay: (day: number, month: string): string => `${month} ${day}, the big day`,
+  giftQrAlt: (name: string): string => `QR code for the ${name} gift registry`,
   countdownSentence: (shown): string =>
     `To go: ${joinEnglish(shown.map((part) => `${part.value} ${part.unit}`))}`,
   partyLimitNote: (people: number): string =>

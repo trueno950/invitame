@@ -60,6 +60,37 @@ export interface AttendingChoiceOptions {
   readonly checked: boolean;
 }
 
+/**
+ * The month calendar of «El gran día» (refine S3): the look of its head, its weekdays, and its days. Every skin of the
+ * elegant line draws the same grid — the month of the celebration with its day inside a heart — and states here how
+ * its own paper sets the words, the numbers, and the heart.
+ */
+export interface MonthCalendarLook {
+  readonly rootClassName: string;
+  /** The face the whole grid is set in, which every line of it inherits. */
+  readonly rootStyle?: CSSProperties;
+  readonly headClassName: string;
+  readonly monthClassName: string;
+  readonly yearClassName: string;
+  readonly gridClassName: string;
+  readonly weekdayClassName: string;
+  readonly dayClassName: string;
+  /** The cell of the celebration's own day: the one the heart is drawn around. */
+  readonly eventDayClassName: string;
+  /** The number of a day, which sits above the heart. */
+  readonly numberClassName: string;
+  readonly heartClassName: string;
+}
+
+/** The QR of one store of the gift registry (refine S6): its frame, the code itself, and the quiet line beside it. */
+export interface GiftQrLook {
+  readonly rootClassName: string;
+  readonly frameClassName: string;
+  readonly imageClassName: string;
+  readonly noteClassName: string;
+  readonly noteStyle: CSSProperties;
+}
+
 /** The dot of one stop of the programme: its glyph follows the order of the moments. */
 export interface StopDotOptions {
   readonly index: number;
@@ -188,7 +219,15 @@ export interface FeaturesPresentation {
     readonly outlinedCopy: boolean;
     /** Whether the copy button is drawn as the one filled action of a scene (S2). */
     readonly scenesCopy: boolean;
+    /** The QR of a store that has a link, or undefined when the look draws no QR (refine S6). */
+    readonly qr: GiftQrLook | undefined;
   };
+
+  /**
+   * The month calendar of the celebration (refine S3), or undefined when the look draws the calendar cards it always
+   * drew. Only the three premium skins fill it, which is what keeps every other layout's calendar exactly as it was.
+   */
+  readonly month: MonthCalendarLook | undefined;
 
   /** The lodging and transport. */
   readonly lodging: {
@@ -355,9 +394,9 @@ const FRAME_OUTER =
 const FRAME_INNER =
   "pointer-events-none absolute inset-[13px] border border-[color-mix(in_srgb,var(--inv-decoration-two)_70%,transparent)]";
 
-/** The tab above a card: the suite's small label, tilted like a label pressed onto the paper. */
+/** The tab above a card: the suite's small label, pressed straight onto the paper (refine S1). */
 const TAB =
-  "absolute -top-2.5 left-4 -rotate-2 border border-[color-mix(in_srgb,var(--inv-decoration-one)_55%,transparent)] bg-(--inv-soft) px-2.5 py-1 text-[0.55rem] leading-none font-medium tracking-[0.22em] uppercase text-(color:--inv-accent) shadow-sm";
+  "absolute -top-2.5 left-4 border border-[color-mix(in_srgb,var(--inv-decoration-one)_55%,transparent)] bg-(--inv-soft) px-2.5 py-1 text-[0.55rem] leading-none font-medium tracking-[0.22em] uppercase text-(color:--inv-accent) shadow-sm";
 
 const TITLE =
   "flex items-center justify-center gap-2.5 text-center text-[0.8rem] leading-tight font-medium tracking-[0.28em] uppercase text-(color:--inv-accent)";
@@ -473,7 +512,7 @@ const GALLERY_TILE =
   "relative block min-h-11 min-w-11 bg-(--inv-surface) p-1.5 shadow-[0_5px_12px_-8px_color-mix(in_srgb,var(--inv-ink)_60%,transparent)]";
 const GALLERY_IMAGE = "h-auto w-full";
 const TAPE =
-  "absolute -top-1.5 left-1/2 h-3.5 w-11 -translate-x-1/2 -rotate-3 bg-[color-mix(in_srgb,var(--inv-decoration-two)_52%,var(--inv-surface))] opacity-85";
+  "absolute -top-1.5 left-1/2 h-3.5 w-11 -translate-x-1/2 bg-[color-mix(in_srgb,var(--inv-decoration-two)_52%,var(--inv-surface))] opacity-85";
 
 const PASS_LABEL = "text-[0.55rem] font-medium tracking-[0.2em] uppercase text-(color:--inv-ink)";
 const PASS_VALUE = "mt-0.5 text-[1.4rem] leading-none font-medium text-(color:--inv-ink)";
@@ -571,6 +610,44 @@ const STOP_GLYPHS: readonly string[] = [
   "M3.4 6.8h2l1-1.6h5.2l1 1.6h2v7H3.4zM9 8.5a1.9 1.9 0 100 3.8 1.9 1.9 0 000-3.8",
   "M7 12.6V5l5.6-1.2v7M7 12.6a1.5 1.5 0 103 0 1.5 1.5 0 00-3 0M12.6 11a1.5 1.5 0 103 0 1.5 1.5 0 00-3 0",
 ];
+
+/**
+ * The month calendar of the suite (refine S3): a ruled head with the month in small caps and the year beside it, and
+ * the days set in the insert's own lining numerals with the great day inside a heart filled from the paper.
+ */
+export const STATIONERY_MONTH: MonthCalendarLook = {
+  rootClassName: "mt-4",
+  rootStyle: BODY,
+  headClassName:
+    "flex items-baseline justify-between gap-3 border-b border-[color-mix(in_srgb,var(--inv-decoration-one)_55%,transparent)] pb-1.5",
+  monthClassName:
+    "text-[0.6rem] leading-none font-medium tracking-[0.24em] uppercase text-(color:--inv-accent)",
+  yearClassName: "text-[0.7rem] leading-none tracking-[0.16em] text-(color:--inv-ink)",
+  gridClassName: "mt-1.5 grid grid-cols-7 gap-y-0.5",
+  weekdayClassName:
+    "pb-1 text-center text-[0.5rem] leading-none font-medium tracking-[0.08em] uppercase text-(color:--inv-ink)",
+  dayClassName:
+    "relative grid min-h-7 place-items-center text-[0.8rem] leading-none text-(color:--inv-ink) tabular-nums",
+  eventDayClassName: "font-semibold text-(color:--inv-accent)",
+  numberClassName: "relative z-10",
+  // An SVG is a replaced element: its own ratio wins over the insets, so the heart states its box in percentages.
+  heartClassName:
+    "pointer-events-none absolute top-[6%] left-[14%] h-[88%] w-[72%] text-(color:--inv-accent) fill-[color-mix(in_srgb,var(--inv-decoration-two)_62%,var(--inv-surface))]",
+};
+
+/**
+ * The QR of a store (refine S6): the suite's framed code, printed under the row with the one line that says what it
+ * opens. It is a picture of the store's page and never a second link.
+ */
+export const STATIONERY_QR: GiftQrLook = {
+  rootClassName:
+    "col-span-2 mt-1 flex items-center gap-3 border border-[color-mix(in_srgb,var(--inv-decoration-one)_55%,transparent)] px-2.5 py-2",
+  frameClassName: "shrink-0 bg-(--inv-surface) p-1",
+  imageClassName: "size-[4.5rem]",
+  noteClassName:
+    "text-[0.55rem] leading-tight font-medium tracking-[0.16em] uppercase text-(color:--inv-accent)",
+  noteStyle: LABEL_FACE,
+};
 
 /** The stationery skin of the shared features block (S2, S3, S6). */
 export const STATIONERY: FeaturesPresentation = {
@@ -765,7 +842,8 @@ export const STATIONERY: FeaturesPresentation = {
   gift: {
     listClassName: STORE_LIST,
     rowClassName: STORE_ROW,
-    rowStyle: (index) => ({ transform: `rotate(${index % 2 === 0 ? "-1.1" : "1.1"}deg)` }),
+    // The owner asked for every card straight (refine L2, S1): the rows sit aligned to the insert.
+    rowStyle: () => ({}),
     nameClassName: STORE_NAME,
     nameStyle: {},
     monogram: undefined,
@@ -781,12 +859,14 @@ export const STATIONERY: FeaturesPresentation = {
     stampedCopy: true,
     outlinedCopy: false,
     scenesCopy: false,
+    qr: STATIONERY_QR,
   },
+  month: STATIONERY_MONTH,
   lodging: {
     listClassName: HOTEL_LIST,
     listAttrs: () => ({}),
     cardClassName: HOTEL_CARD,
-    cardStyle: (index) => ({ transform: `rotate(${index % 2 === 0 ? "0.9" : "-0.9"}deg)` }),
+    cardStyle: () => ({}),
     figure: undefined,
     bodyClassName: "min-w-0",
     nameClassName: HOTEL_NAME,
@@ -834,7 +914,7 @@ export const STATIONERY: FeaturesPresentation = {
           "span",
           {
             className:
-              "flex size-10 -rotate-6 items-center justify-center rounded-full border border-[color-mix(in_srgb,var(--inv-decoration-two)_80%,transparent)] text-[0.4rem] leading-tight font-medium tracking-[0.1em] uppercase text-(color:--inv-accent)",
+              "flex size-10 items-center justify-center rounded-full border border-[color-mix(in_srgb,var(--inv-decoration-two)_80%,transparent)] text-[0.4rem] leading-tight font-medium tracking-[0.1em] uppercase text-(color:--inv-accent)",
             "aria-hidden": "true",
           },
           // A postmark carries no words, so the stamp reads the same for a boda, a XV años and in English.
@@ -868,7 +948,7 @@ export const STATIONERY: FeaturesPresentation = {
     gridClassName: GALLERY_GRID,
     gridAttrs: () => ({}),
     tileClassName: GALLERY_TILE,
-    tileStyle: (index) => ({ transform: `rotate(${index % 2 === 0 ? "-1.4" : "1.2"}deg)` }),
+    tileStyle: () => ({}),
     imageClassName: GALLERY_IMAGE,
     tape: () =>
       createElement("span", {
@@ -907,7 +987,7 @@ export const STATIONERY: FeaturesPresentation = {
   guestbook: {
     listClassName: GUESTBOOK_LIST,
     noteClassName: GUESTBOOK_NOTE,
-    noteStyle: (index) => ({ transform: `rotate(${index % 2 === 0 ? "-0.7" : "0.6"}deg)` }),
+    noteStyle: () => ({}),
     messageClassName: GUESTBOOK_MESSAGE,
     messageStyle: BODY_ITALIC,
     signatureClassName: GUESTBOOK_SIGNATURE,
@@ -949,11 +1029,14 @@ export interface CountdownSkin {
   /** The face of the numbers: today's look sets the theme's display face, the suite its own text face (T1b). */
   readonly valueStyle?: CSSProperties;
   readonly unit: string;
+  /** Whether this look counts the seconds (refine S2): the island then re-reads the clock every second. */
+  readonly seconds: boolean;
 }
 
 export const STATIONERY_COUNTDOWN: CountdownSkin = {
-  root: "mt-3 grid grid-cols-3 gap-1.5",
-  note: "col-span-3 text-center text-[0.95rem] font-medium text-(color:--inv-ink)",
+  // Four cells, one per unit: the suite counts the seconds (refine S2).
+  root: "mt-3 grid grid-cols-4 gap-1.5",
+  note: "col-span-4 text-center text-[0.95rem] font-medium text-(color:--inv-ink)",
   groups: "contents",
   cell: "border border-[color-mix(in_srgb,var(--inv-decoration-one)_45%,transparent)] bg-[color-mix(in_srgb,var(--inv-surface)_80%,var(--inv-soft))] px-1 py-2.5 text-center",
   value:
@@ -962,6 +1045,8 @@ export const STATIONERY_COUNTDOWN: CountdownSkin = {
   // in the theme whose display face is the line's script, a «252» reads as a squiggle (T1b).
   valueStyle: BODY,
   unit: "mt-1.5 block text-[0.5rem] font-medium tracking-[0.18em] uppercase text-(color:--inv-ink)",
+  // The suite counts the seconds, so the insert is alive while a guest looks at it (refine S2).
+  seconds: true,
 };
 
 /** The box of the map when the insert asks for its scalloped edge (S2): the sheet's own bottom is cut into stamps. */

@@ -4,14 +4,15 @@ import { createElement, type ReactElement, useEffect, useState } from "react";
 
 import type { Locale } from "../../../lib/i18n/locale.ts";
 import { type CountdownParts, countdownParts } from "../../../lib/invitation-features/countdown.ts";
-import { countdownMarkup } from "./countdown-markup.ts";
+import { countdownLookOf, countdownMarkup } from "./countdown-markup.ts";
 import type { FeatureSkin } from "./stationery-skin.ts";
 
 /**
  * The countdown island (S3, S4): the only client component of a guest invitation. It receives the parts the
- * server already computed, so the block reads its value before any JavaScript runs, and it recomputes them
- * every half minute from the same pure function. There is no animation and no live region: the numbers
- * change quietly, and a guest with a screen reader is not interrupted every thirty seconds.
+ * server already computed, so the block reads its value before any JavaScript runs, and it recomputes them from the same
+ * pure function: every second for the looks that count the seconds (refine S2), and every half minute for every other
+ * one, which is all the numbers it shows can change by. There is no motion and no live region: the numbers change
+ * quietly, and a guest with a screen reader is not interrupted while they read.
  *
  * The target instant travels as an ISO string and the parts as plain numbers, so everything crossing the
  * server/client boundary is serializable.
@@ -40,6 +41,8 @@ export function CountdownIsland({
   skin,
 }: CountdownIslandProps): ReactElement {
   const [parts, setParts] = useState<CountdownParts>(initial);
+  // The look the layout asked for decides which units exist, and a look with seconds is re-read every second.
+  const seconds = countdownLookOf(skin).seconds;
 
   useEffect(() => {
     const target = new Date(targetAt);
@@ -47,10 +50,17 @@ export function CountdownIsland({
 
     // The server answer can be a page-cached minute or two old, so correct it now and then keep it fresh.
     tick();
+
+    if (seconds) {
+      const secondTimer = setInterval(tick, 1_000);
+
+      return () => clearInterval(secondTimer);
+    }
+
     const timer = setInterval(tick, TICK_MS);
 
     return () => clearInterval(timer);
-  }, [targetAt, timeZone]);
+  }, [targetAt, timeZone, seconds]);
 
   return createElement(
     "div",
