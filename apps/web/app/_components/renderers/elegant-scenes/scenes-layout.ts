@@ -360,13 +360,15 @@ function seam(
   medallion: boolean,
   theme: ElegantTheme,
   themeKey: ElegantThemeKey,
+  boundary: string,
 ): ReactElement {
   const script = displayFaceIsScript(theme, themeKey);
 
   return h(
     "div",
     {
-      key: `seam-${from}-${to}`,
+      // Keyed by the two scenes it joins: tone pairs repeat along the rotation, scene pairs never do.
+      key: `seam-${boundary}`,
       "data-inv-seam": medallion ? "medallion" : "thread",
       "data-inv-from": from,
       "data-inv-to": to,
@@ -1120,7 +1122,18 @@ export function ScenesLayout({
 
     const previous = shownScenes[index - 1] ?? "opening";
 
-    return [seam(toneOf(previous), toneOf(key), initials, index % 2 === 1, theme, themeKey), node];
+    return [
+      seam(
+        toneOf(previous),
+        toneOf(key),
+        initials,
+        index % 2 === 1,
+        theme,
+        themeKey,
+        `${previous}-${key}`,
+      ),
+      node,
+    ];
   });
 
   return h(
