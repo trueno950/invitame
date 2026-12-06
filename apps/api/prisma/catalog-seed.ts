@@ -222,7 +222,7 @@ const PACKAGE_SEEDS = [
       "GUESTBOOK",
       "GUEST_ALBUM",
       "LIVESTREAM",
-      "WHATSAPP_REMINDERS",
+      // WHATSAPP_REMINDERS stays a catalog feature but is not sold until a WhatsApp sender exists (feature-assurance S4).
       "GUEST_LIST",
       "QR_PASS",
       "OPENING_ANIMATION",

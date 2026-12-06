@@ -508,7 +508,8 @@ describe("catalog seed (real PostgreSQL)", () => {
 
     assert.deepEqual(
       deluxe.packageFeatures.map((link) => link.feature.key).sort(),
-      [...SEEDED_FEATURE_KEYS].sort(),
+      // Every seeded feature except the WhatsApp reminders, which no package sells until a sender exists.
+      SEEDED_FEATURE_KEYS.filter((featureKey) => featureKey !== "WHATSAPP_REMINDERS").sort(),
     );
     assert.ok(deluxe.packageFeatures.every((link) => link.included));
   });
