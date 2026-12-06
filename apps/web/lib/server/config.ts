@@ -99,10 +99,21 @@ function parseApiOrigin(value: string): string {
  * The origin the API serves its media from (M8 S4; A5), or nothing when this deployment serves media on its API origin.
  * The name is the API's own (`MEDIA_PUBLIC_BASE_URL`), so both processes read one setting with one meaning.
  */
-function parseMediaOrigin(environment: Environment): string | undefined {
+function parseMediaOrigin(environment: Environment, production: boolean): string | undefined {
   const value = readOptional(environment, "MEDIA_PUBLIC_BASE_URL");
 
-  return value === undefined ? undefined : parseOrigin(value, MEDIA_PUBLIC_BASE_URL_ERROR);
+  if (value === undefined) {
+    return undefined;
+  }
+
+  const origin = parseOrigin(value, MEDIA_PUBLIC_BASE_URL_ERROR);
+
+  // The API refuses an http media origin in production, so an http value here would refuse every real photo.
+  if (production && !origin.startsWith("https://")) {
+    throw new Error("MEDIA_PUBLIC_BASE_URL must use HTTPS in production.");
+  }
+
+  return origin;
 }
 
 /** The same rule for the product's own public origin: a bare http(s) origin, normalized, or nothing at all. */
@@ -173,7 +184,7 @@ export function parseWebServerConfig(environment: Environment): WebServerConfig 
   const apiOrigin = parseApiOrigin(
     readSetting(environment, "API_ORIGIN", production, DEFAULT_API_ORIGIN),
   );
-  const mediaOrigin = parseMediaOrigin(environment);
+  const mediaOrigin = parseMediaOrigin(environment, production);
   const proxySecret = parseProxySecret(environment, production);
   const publicWebOrigin = parsePublicWebOrigin(environment);
   const clientIpHeader = parseHeaderName(
