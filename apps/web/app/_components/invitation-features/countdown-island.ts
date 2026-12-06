@@ -52,7 +52,15 @@ export function CountdownIsland({
     tick();
 
     if (seconds) {
-      const secondTimer = setInterval(tick, 1_000);
+      // Once the celebration has started there is nothing left to count every second, so the timer stops.
+      const secondTimer = setInterval(() => {
+        const next = countdownParts(target, new Date(), timeZone);
+
+        setParts(next);
+        if (next.status === "live" || next.status === "passed") {
+          clearInterval(secondTimer);
+        }
+      }, 1_000);
 
       return () => clearInterval(secondTimer);
     }

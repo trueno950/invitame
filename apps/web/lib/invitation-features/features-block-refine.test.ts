@@ -167,7 +167,10 @@ describe("the countdown of the premium skins counts the seconds (S2)", () => {
     const island = readFileSync(join(FEATURES_DIRECTORY, "countdown-island.ts"), "utf8");
 
     // The second tick is the one a skin that shows seconds asks for; every other look keeps the half-minute tick.
-    assert.match(island, /setInterval\(tick, 1_000\)/);
+    assert.match(island, /}, 1_000\)/);
+    // …and stops once the celebration has started, so a past invitation does not wake every second.
+    assert.match(island, /next\.status === "live" \|\| next\.status === "passed"/);
+    assert.match(island, /clearInterval\(secondTimer\)/);
     assert.match(island, /setInterval\(tick, TICK_MS\)/);
     assert.match(island, /setParts\(countdownParts\(target, new Date\(\), timeZone\)\)/);
     // A number that changes every second is not a number that moves: no animation, no transition, no live region.
@@ -410,3 +413,16 @@ const SECTION_IDS: readonly FeatureSectionId[] = [
   "guestAlbum",
   "guestbook",
 ];
+
+describe("month calendar day gate (review advisory)", () => {
+  it("refuses a day the month does not have, and keeps a real one", async () => {
+    const { monthCalendarDate } = await import(
+      "../../app/_components/invitation-features/month-calendar.ts"
+    );
+
+    assert.equal(monthCalendarDate("2027-02-31"), undefined);
+    assert.equal(monthCalendarDate("2027-04-31"), undefined);
+    assert.deepEqual(monthCalendarDate("2028-02-29"), { year: 2028, month: 2, day: 29 });
+    assert.deepEqual(monthCalendarDate("2027-05-15"), { year: 2027, month: 5, day: 15 });
+  });
+});

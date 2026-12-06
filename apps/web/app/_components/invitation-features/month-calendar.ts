@@ -42,7 +42,10 @@ export function monthCalendarDate(date: string): MonthCalendarDate | undefined {
   const month = Number(match[2]);
   const day = Number(match[3]);
 
-  if (month < 1 || month > 12 || day < 1 || day > 31) {
+  // A day the month does not have (31 de febrero) is refused too, so a drawn calendar always marks its day.
+  const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
+
+  if (month < 1 || month > 12 || day < 1 || day > daysInMonth) {
     return undefined;
   }
 
