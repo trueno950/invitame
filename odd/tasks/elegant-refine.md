@@ -49,3 +49,8 @@ this feature implements everything that does not depend on them.
 - L2 — Owner: «si la 2 y arrgeka los cards de lado no se se ve raro se que es como algo del diseno pero prefiero que
   esten alineados» — implement the improvements that do not need the watercolour art now, and straighten every
   tilted card.
+- L3 — Commits: 969ba89 (T1 block), cb7d64d (T2 layouts), c4c4c33 (full-example column on narrow phones + docs),
+  de81f87 (review advisories: seconds tick stops once the celebration starts; impossible calendar days refused), and
+  the scenes gift-QR note contrast fix (verify found 4.05–4.35:1 on three themes). Verify (Risk item 3): S1–S9 met;
+  default block byte-identical on 51 feature sets and 223 non-premium renders vs 6d42444; QR encodes the store link;
+  forms identical. Native review of the block commit approved. E2E 43/43. Watercolour art still pending (owner PNGs).
