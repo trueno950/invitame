@@ -100,7 +100,7 @@ Guest invitation themes load their own licensed display font per theme and use t
 
 - Reduced motion: under `prefers-reduced-motion: reduce` every animation and transition runs for `0.01ms` once and
   smooth scrolling is off; smooth scrolling is enabled only under `no-preference`.
-- Guest opening animation (keyframes `inv-opening-seal-fade`, `inv-opening-flap-open`, `inv-opening-card-rise`,
+- Guest opening animation (keyframes `inv-opening-envelope-enter`, `inv-opening-seal-fade`, `inv-opening-letter`, `inv-opening-hint`, `inv-opening-flap-open`, `inv-opening-card-rise`,
   `inv-opening-envelope-drop`, `inv-opening-overlay-fade`): about three seconds, `transform` and `opacity` only;
   guests who ask for reduced motion never receive the overlay.
 

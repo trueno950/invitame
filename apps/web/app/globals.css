@@ -194,16 +194,41 @@
  * reduced-motion rule above is the second half of that promise. The colors and the faces come from the invitation's own
  * theme, set as `--inv-*` on the overlay.
  *
- * The envelope is centered; the seal fades first; the flap lifts away from the envelope's top edge with its back face
- * hidden; the card rises from inside the mouth while the front pocket keeps covering its lower part; the back, the flap,
- * and the front pocket drop together as one envelope; and the overlay fades to the invitation it covers.
+ * The sequence: the envelope settles into the middle of the screen, the wax seal presses onto the flap and holds, the
+ * seal gives way and the flap lifts away from the envelope's top edge with its back face hidden, the letter rises out of
+ * the mouth while the front pocket keeps its lower corners tucked in, the body, the flap, and the pocket drop together as
+ * one envelope, and the overlay fades to the invitation it covers.
  */
-@keyframes inv-opening-seal-fade {
+@keyframes inv-opening-envelope-enter {
   from {
-    opacity: 1;
+    opacity: 0;
+    transform: translateY(1.5rem) scale(0.94);
   }
   to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes inv-opening-seal-fade {
+  0% {
     opacity: 0;
+    transform: translate(-50%, -50%) scale(0.55) rotate(-9deg);
+  }
+  16% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.09) rotate(0deg);
+  }
+  26% {
+    transform: translate(-50%, -50%) scale(1) rotate(0deg);
+  }
+  64% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.24) rotate(0deg);
   }
 }
 
@@ -216,17 +241,55 @@
   }
 }
 
+/* The letter rises until its bottom edge meets the mouth's rim: out of the envelope, with no bare body left showing. */
 @keyframes inv-opening-card-rise {
   from {
     transform: translateY(0);
   }
   to {
-    transform: translateY(-160%);
+    transform: translateY(-85%);
+  }
+}
+
+/* The letter's own lines arrive once the sheet has cleared the pocket's folds. */
+@keyframes inv-opening-letter {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 
 @keyframes inv-opening-envelope-drop {
   0% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(42vh) scale(0.96);
+  }
+}
+
+@keyframes inv-opening-overlay-fade {
+  to {
+    opacity: 0;
+  }
+}
+
+/* The one line under the envelope: it arrives after the envelope settles and leaves before the envelope drops away. */
+@keyframes inv-opening-hint {
+  0% {
+    opacity: 0;
+    transform: translateY(0.6rem);
+  }
+  22% {
     opacity: 1;
     transform: translateY(0);
   }
@@ -235,12 +298,6 @@
   }
   100% {
     opacity: 0;
-    transform: translateY(60vh);
-  }
-}
-
-@keyframes inv-opening-overlay-fade {
-  to {
-    opacity: 0;
+    transform: translateY(0);
   }
 }
