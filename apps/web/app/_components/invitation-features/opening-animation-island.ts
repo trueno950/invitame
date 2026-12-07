@@ -15,17 +15,19 @@ import type { InvitationTheme } from "../../../lib/renderers/theme-tokens.ts";
 import { THEME_VARIABLES, themeStyle } from "../renderers/themed/theme.ts";
 
 /**
- * The envelope of a guest invitation (F10; S2.10, L14.2), following `design/opening-animation/01-sobre-con-sello.html`
- * with the invitation's own theme: the sealed envelope waits centered, the seal fades, the flap opens upward from the
- * envelope's top edge, the card rises out of the mouth with the occasion and the celebrant's name, and the envelope
- * drops away in about three seconds.
+ * The envelope of a guest invitation (F10; S2.10, L14.2), drawn with the invitation's own theme: a sealed envelope
+ * waits centered, the wax seal presses and gives way, the flap lifts away from the envelope's top edge in 3D, the
+ * letter rises out of the pocket with the occasion and the celebrant's name, and the envelope drops away in about
+ * three seconds, revealing the invitation.
  *
- * The envelope is one box the same size on every screen, centered on both axes, and every part is a layer of it: the
- * back, the flap, the card, and the front pocket, in that paint order. The card starts below the flap's apex, so the
- * closed flap hides it, and the front pocket covers its lower part while it rises, which is what makes it come out of
- * the envelope instead of floating over it. The flap is hinged on the envelope's top edge with the back face hidden, so
- * it lifts away behind the card; the seal is its own layer above both, because it fades before the flap moves. The back
- * and the front pocket share the drop animation, so the envelope leaves as one piece and no second body is left behind.
+ * The envelope is one box, centered on both axes, and every part is a layer of it: the body (soft paper with a fine
+ * tooth, a lit top and a shadow), the closed flap (a deeper triangle hinged on the body's top edge), the letter, the
+ * front pocket (the three folds a real envelope shows: the two side folds and the bottom one, which tile the area
+ * below the mouth and hide the letter's lower part), and the wax seal on the flap's tip. The letter starts inside the
+ * pocket — its top edge already in the mouth, so opening the flap shows it — and rises until its bottom edge reaches the
+ * mouth's rim, its two bottom corners still tucked behind the pocket's folds, which is what makes it come out of the
+ * envelope instead of floating over it. The body, the flap, and the pocket share one drop, so the envelope leaves as one
+ * piece.
  *
  * It is a client-only overlay over the page the server already rendered: nothing is drawn on the server, so a guest
  * without client script reads the invitation directly, and the overlay never covers the page inside the HTML. Every
@@ -38,17 +40,22 @@ import { THEME_VARIABLES, themeStyle } from "../renderers/themed/theme.ts";
  * are the theme's own `--inv-*` variables.
  */
 
-/** The overlay: the viewport, above the page, in the invitation's background color. */
+/** The overlay: the viewport, above the page, in the invitation's background color and its ambient light. */
 const OVERLAY = "fixed inset-0 z-50 overflow-hidden";
-/** The stage: the envelope centered on both axes, whatever the viewport measures. */
-const STAGE = "absolute inset-0 flex items-center justify-center";
-/** The card: the theme's surface with the two lines of the celebration, below the front pocket. */
-const CARD = "absolute inset-x-6 flex flex-col items-center justify-center gap-2 p-5";
-const OCCASION = "text-[0.7rem] tracking-[0.24em] uppercase";
-const NAME = "text-center text-4xl leading-tight";
-/** The seal's letters: one line, no wrapping, in the theme's contrast partner. */
-const SEAL = "flex size-14 items-center justify-center rounded-full text-xl";
-const HINT = "absolute inset-x-0 bottom-8 text-center text-sm";
+/** The stage: the envelope and its one line, centered on both axes, whatever the viewport measures. */
+const STAGE = "absolute inset-0 flex flex-col items-center justify-center gap-9";
+/** The letter: the theme's surface with the two lines of the celebration, rising out of the pocket. */
+const CARD = "flex flex-1 flex-col items-center justify-center px-[1.1rem] text-center";
+const OCCASION = "text-[0.66rem] tracking-[0.34em] uppercase";
+/** A long couple's name wraps inside the letter instead of running past its edges. */
+const NAME = "mt-4 max-w-full text-balance leading-[1.12]";
+/** The wax seal of the theme's accent, and the ring and monogram it carries. */
+const SEAL = "absolute flex items-center justify-center";
+const SEAL_RING = "absolute rounded-full";
+/** The one line the guest reads under the envelope, and the hairline that carries it. */
+const HINT = "flex flex-col items-center gap-3";
+const HINT_RULE = "h-px w-9";
+const HINT_LINE = "text-center text-[0.72rem] uppercase tracking-[0.3em]";
 
 /** The theme variable each part of the envelope reads; the overlay sets them once, as the layouts do. */
 const BACKGROUND = `var(${THEME_VARIABLES.background})`;
@@ -56,46 +63,157 @@ const SURFACE = `var(${THEME_VARIABLES.surface})`;
 const SOFT = `var(${THEME_VARIABLES.soft})`;
 const ACCENT = `var(${THEME_VARIABLES.accent})`;
 const INK = `var(${THEME_VARIABLES.ink})`;
-const FLAP = `var(${THEME_VARIABLES.decorationTwo})`;
+const DEEP = `var(${THEME_VARIABLES.decorationTwo})`;
+const DECOR = `var(${THEME_VARIABLES.decorationOne})`;
 const ON_ACCENT = "var(--inv-on-accent)";
 
+/** The theme's ink at a low mix: the shadow of every layer, never a literal color. */
+const SHADE = (percent: number): string => `color-mix(in srgb, ${INK} ${percent}%, transparent)`;
+/** One theme color mixed into another: the folds of the paper, always from the theme's own board. */
+const MIX = (color: string, percent: number, into: string): string =>
+  `color-mix(in srgb, ${color} ${percent}%, ${into})`;
+
 /**
- * The envelope's box: the same geometry on a phone and on a laptop, so its percentages are the same everywhere and the
- * card never outgrows its mouth. `perspective` is what makes the flap's rotation read as a lid lifting away.
+ * The envelope's box: the same geometry wherever it is drawn, so its percentages are the same everywhere and the
+ * letter never outgrows its mouth. `perspective` is what makes the flap's rotation read as a lid lifting away.
  */
 const ENVELOPE: CSSProperties = {
   position: "relative",
-  width: "min(21rem, calc(100vw - 3rem))",
-  aspectRatio: "3 / 2",
-  perspective: "900px",
+  width: "min(26rem, calc(100vw - 2.5rem))",
+  aspectRatio: "1.38",
+  perspective: "1100px",
   perspectiveOrigin: "50% 0%",
+  animation: "inv-opening-envelope-enter 560ms cubic-bezier(0.22, 1, 0.36, 1) both",
 };
 
-/**
- * Every part of the envelope that leaves with it, on the same 650 ms drop: the back, the flap, and the front pocket move
- * as one piece, so no second body is left behind (L14.2).
- */
-const ENVELOPE_DROP = "inv-opening-envelope-drop 650ms ease-in 2150ms both";
+/** The mouth's apex, as a share of the envelope's height: the flap's tip, and where the pocket's folds meet. */
+const APEX = 38;
 
-/** The flap's triangle: the top 44% of the envelope, its base on the top edge and its apex at the mouth. */
+/**
+ * Every part of the envelope that leaves with it, on the same drop: the body, the flap, and the pocket move as one
+ * piece, so no second body is left behind (L14.2). The letter is not part of it.
+ */
+const ENVELOPE_DROP = "inv-opening-envelope-drop 620ms cubic-bezier(0.5, 0, 0.9, 0.4) 2000ms both";
+
+/** The flap's triangle: the top 38% of the envelope, its base on the top edge and its apex at the mouth. */
 const FLAP_BOX: CSSProperties = {
   position: "absolute",
   top: 0,
   right: 0,
   left: 0,
-  height: "44%",
+  height: `${APEX}%`,
   animation: ENVELOPE_DROP,
 };
 
-/** The front pocket's mouth: the same V the flap covers, so the card shows exactly through the open envelope. */
-const FRONT_MOUTH = "polygon(0 0, 50% 42%, 100% 0, 100% 100%, 0 100%)";
+/**
+ * The body: the theme's soft paper, lit from the top left, with the fine dot grid the stationery sheets carry and a
+ * shadow deep enough to separate it from the page it covers.
+ */
+const BODY: CSSProperties = {
+  position: "absolute",
+  inset: 0,
+  borderRadius: "0.75rem",
+  backgroundImage: [
+    `radial-gradient(circle at 1px 1px, ${SHADE(4)} 0.45px, transparent 0.8px)`,
+    `radial-gradient(circle at 2px 3px, ${MIX(DEEP, 14, "transparent")} 0.5px, transparent 0.9px)`,
+    `linear-gradient(168deg, ${MIX(SURFACE, 42, SOFT)} 0%, ${SOFT} 46%, ${MIX(DEEP, 22, SOFT)} 100%)`,
+  ].join(", "),
+  backgroundSize: "3px 3px, 7px 7px, auto",
+  boxShadow: `0 2rem 3.5rem -1.75rem ${SHADE(45)}, 0 0.5rem 1.25rem -0.75rem ${SHADE(30)}, inset 0 0 0 1px ${SHADE(9)}`,
+  animation: ENVELOPE_DROP,
+};
+
+/** The flap: the deeper paper of the theme, hinged on the top edge with its back face hidden, so it lifts away. */
+const FLAP: CSSProperties = {
+  position: "absolute",
+  inset: 0,
+  // The body's own rounding, painted into the triangle, so the flap never squares off the envelope's top corners.
+  borderRadius: "0.75rem 0.75rem 0 0",
+  clipPath: "polygon(0 0, 50% 100%, 100% 0)",
+  backgroundImage: `linear-gradient(176deg, ${MIX(SURFACE, 26, DEEP)} 0%, ${DEEP} 62%, ${MIX(INK, 14, DEEP)} 100%)`,
+  transformOrigin: "top center",
+  backfaceVisibility: "hidden",
+  filter: `drop-shadow(0 0.4rem 0.7rem ${SHADE(25)})`,
+  animation: "inv-opening-flap-open 700ms cubic-bezier(0.45, 0, 0.4, 1) 780ms both",
+};
+
+/** The front pocket: the clipped box the three folds live in, so they end on the body's rounded corners. */
+const POCKET: CSSProperties = {
+  position: "absolute",
+  inset: 0,
+  borderRadius: "0.75rem",
+  overflow: "hidden",
+  animation: ENVELOPE_DROP,
+};
+
+/**
+ * The three folds of a real envelope face, which together tile the area below the mouth: the bottom fold first, then
+ * the two side folds over it, each a shade of the theme's own paper so the seams read as creases.
+ */
+const POCKET_BOTTOM: CSSProperties = {
+  position: "absolute",
+  inset: 0,
+  clipPath: `polygon(0 100%, 50% ${APEX}%, 100% 100%)`,
+  backgroundImage: `linear-gradient(0deg, ${MIX(DEEP, 20, SOFT)} 0%, ${MIX(DEEP, 12, SOFT)} 100%)`,
+};
+const POCKET_LEFT: CSSProperties = {
+  position: "absolute",
+  inset: 0,
+  clipPath: `polygon(0 0, 50% ${APEX}%, 0 100%)`,
+  backgroundImage: `linear-gradient(200deg, ${MIX(SURFACE, 34, SOFT)} 0%, ${MIX(INK, 5, SOFT)} 100%)`,
+};
+const POCKET_RIGHT: CSSProperties = {
+  position: "absolute",
+  inset: 0,
+  clipPath: `polygon(100% 0, 50% ${APEX}%, 100% 100%)`,
+  backgroundImage: `linear-gradient(160deg, ${MIX(SOFT, 88, DEEP)} 0%, ${MIX(INK, 8, SOFT)} 100%)`,
+};
+
+/**
+ * The letter: the theme's surface as a sheet, starting inside the pocket with its top edge already in the mouth, and
+ * rising until its bottom edge meets the mouth's rim. Its two bottom corners stay tucked behind the pocket's folds.
+ */
+const CARD_FACE: CSSProperties = {
+  position: "absolute",
+  top: "26%",
+  right: "7%",
+  bottom: 0,
+  left: "7%",
+  display: "flex",
+  borderRadius: "0.5rem",
+  backgroundColor: SURFACE,
+  backgroundImage: `linear-gradient(172deg, ${MIX(SOFT, 24, SURFACE)} 0%, ${SURFACE} 58%, ${MIX(SOFT, 12, SURFACE)} 100%)`,
+  boxShadow: `0 1.5rem 2.5rem -1.5rem ${SHADE(50)}, inset 0 0 0 1px ${SHADE(8)}`,
+  animation: "inv-opening-card-rise 1000ms cubic-bezier(0.22, 1, 0.36, 1) 1120ms both",
+};
+
+/** The letter's own lines, which arrive once the sheet has cleared the mouth instead of being cut by the folds. */
+const LETTER = { animation: "inv-opening-letter 520ms ease-out 1180ms both" };
+
+/**
+ * The wax seal: an uneven disc of the theme's accent on the flap's tip, lit from the top left, with the monogram in
+ * the accent's contrast partner and the ring a stamp leaves pressed into the wax.
+ */
+const SEAL_STYLE: CSSProperties = {
+  top: `${APEX}%`,
+  left: "50%",
+  width: "21%",
+  aspectRatio: "1",
+  borderRadius: "47% 53% 46% 54% / 52% 48% 55% 45%",
+  backgroundImage: `radial-gradient(circle at 34% 26%, ${MIX(ON_ACCENT, 26, ACCENT)} 0%, ${ACCENT} 46%, ${MIX(INK, 22, ACCENT)} 100%)`,
+  color: ON_ACCENT,
+  fontFamily: "var(--inv-display)",
+  fontSize: "clamp(1.5rem, 4.6vw, 1.85rem)",
+  filter: `drop-shadow(0 0.5rem 0.6rem ${SHADE(38)})`,
+  animation: "inv-opening-seal-fade 720ms cubic-bezier(0.33, 1, 0.68, 1) 200ms both",
+};
 
 export interface OpeningAnimationIslandProps {
   /** The invitation's public slug: the one session entry per invitation is keyed by it (L14.2). */
   readonly invitationSlug: string;
   /** Whether the API said the animation plays: the package grants it and the owner's switch is on (L14.4). */
   readonly plays: boolean;
-  /** The two lines of the card and the letters of the seal, read from the celebration's own title. */
+  /** The two lines of the letter and the letters of the seal, read from the celebration's own title. */
   readonly card: OpeningAnimationCard;
   /** The invitation's own theme, so the envelope is the design's and not the app's (L14.6). */
   readonly theme: InvitationTheme;
@@ -160,12 +278,18 @@ export function OpeningAnimationIsland({
   const style: CSSProperties = {
     ...themeStyle(theme),
     backgroundColor: BACKGROUND,
-    animation: "inv-opening-overlay-fade 300ms ease-out 2700ms both",
+    // The light the envelope throws on the page it covers, so the center of the screen reads as a composition.
+    backgroundImage: [
+      `radial-gradient(64% 48% at 50% 46%, ${MIX(ACCENT, 20, "transparent")} 0%, transparent 68%)`,
+      `radial-gradient(130% 100% at 50% 48%, transparent 42%, ${SHADE(12)} 100%)`,
+    ].join(", "),
+    animation: "inv-opening-overlay-fade 320ms ease-out 2660ms both",
   };
 
-  // The layers of the envelope, in paint order: the back, the flap, the card, the front pocket, the seal. The flap is
-  // behind the card, and the front pocket is above it, so the card rises out of the mouth and its lower part stays
-  // tucked in until the envelope drops away (L14.2).
+  // The layers of the envelope, in paint order: the body, the letter, the flap, the front pocket, the wax seal. The
+  // closed flap covers the mouth and the letter inside it, the pocket covers the letter's lower part, and the seal sits
+  // on the flap's tip. The letter starts rising only once the flap has swung past its edge, so nothing is drawn out of
+  // order while it comes out of the envelope (L14.2).
   return createElement(
     "div",
     {
@@ -185,75 +309,90 @@ export function OpeningAnimationIsland({
         "div",
         { key: "envelope", "data-opening-animation-part": "envelope", style: ENVELOPE },
         createElement("div", {
-          key: "back",
-          "data-opening-animation-part": "back",
-          style: {
-            position: "absolute",
-            inset: 0,
-            borderRadius: "10px",
-            backgroundColor: SOFT,
-            animation: ENVELOPE_DROP,
-          },
+          key: "body",
+          "data-opening-animation-part": "body",
+          style: BODY,
         }),
+        createElement(
+          "div",
+          {
+            key: "card",
+            "data-opening-animation-part": "card",
+            style: CARD_FACE,
+          },
+          createElement(
+            "div",
+            { key: "letter", className: CARD, style: LETTER },
+            createElement("span", {
+              key: "motif",
+              "aria-hidden": "true",
+              style: {
+                marginBottom: "1.1rem",
+                width: "0.32rem",
+                height: "0.32rem",
+                backgroundColor: MIX(ACCENT, 70, "transparent"),
+                transform: "rotate(45deg)",
+              },
+            }),
+            createElement(
+              "p",
+              { key: "occasion", className: OCCASION, style: { color: ACCENT } },
+              card.occasion,
+            ),
+            createElement("div", {
+              key: "rule",
+              "aria-hidden": "true",
+              style: {
+                marginTop: "0.75rem",
+                width: "2.5rem",
+                height: "1px",
+                backgroundColor: MIX(ACCENT, 45, "transparent"),
+              },
+            }),
+            createElement(
+              "b",
+              {
+                key: "name",
+                className: NAME,
+                style: {
+                  color: ACCENT,
+                  fontFamily: "var(--inv-display)",
+                  fontSize: "clamp(1.45rem, 4.6vw, 2.1rem)",
+                  fontWeight: 400,
+                },
+              },
+              card.name,
+            ),
+          ),
+        ),
         createElement(
           "div",
           { key: "flap-box", style: FLAP_BOX },
           createElement("div", {
             key: "flap",
             "data-opening-animation-part": "flap",
-            style: {
-              position: "absolute",
-              inset: 0,
-              clipPath: "polygon(0 0, 50% 100%, 100% 0)",
-              backgroundColor: FLAP,
-              transformOrigin: "top center",
-              backfaceVisibility: "hidden",
-              animation: "inv-opening-flap-open 1000ms ease-in-out 600ms both",
-            },
+            style: FLAP,
           }),
         ),
         createElement(
           "div",
-          {
-            key: "card",
-            "data-opening-animation-part": "card",
-            className: CARD,
-            style: {
-              top: "45%",
-              bottom: "0.5rem",
-              borderRadius: "12px",
-              backgroundColor: SURFACE,
-              boxShadow: `inset 0 0 0 1px ${SOFT}`,
-              animation: "inv-opening-card-rise 1000ms cubic-bezier(0.23, 1, 0.32, 1) 1100ms both",
-            },
-          },
-          createElement(
-            "p",
-            { key: "occasion", className: OCCASION, style: { color: ACCENT } },
-            card.occasion,
-          ),
-          createElement(
-            "b",
-            {
-              key: "name",
-              className: NAME,
-              style: { color: ACCENT, fontFamily: "var(--inv-display)", fontWeight: 400 },
-            },
-            card.name,
-          ),
+          { key: "pocket", style: POCKET },
+          createElement("div", {
+            key: "pocket-bottom",
+            "data-opening-animation-part": "pocket-bottom",
+            style: POCKET_BOTTOM,
+          }),
+          createElement("div", {
+            key: "pocket-left",
+            "data-opening-animation-part": "pocket-left",
+            style: POCKET_LEFT,
+          }),
+          createElement("div", {
+            key: "pocket-right",
+            "data-opening-animation-part": "pocket-right",
+            style: POCKET_RIGHT,
+          }),
         ),
-        createElement("div", {
-          key: "front",
-          "data-opening-animation-part": "front",
-          style: {
-            position: "absolute",
-            inset: 0,
-            borderRadius: "10px",
-            backgroundColor: SOFT,
-            clipPath: FRONT_MOUTH,
-            animation: ENVELOPE_DROP,
-          },
-        }),
         createElement(
           "div",
           {
@@ -261,25 +400,57 @@ export function OpeningAnimationIsland({
             "data-opening-animation-part": "seal",
             className: SEAL,
             style: {
-              // The seal sits on the flap, just above the mouth, and fades before the flap moves: it never travels with it.
-              position: "absolute",
-              top: "20%",
-              left: "50%",
+              ...SEAL_STYLE,
+              // Centered on the flap's tip, which is where a wax seal closes an envelope.
               transform: "translate(-50%, -50%)",
-              backgroundColor: ACCENT,
-              color: ON_ACCENT,
-              fontFamily: "var(--inv-display)",
-              animation: "inv-opening-seal-fade 300ms ease-out 250ms both",
             },
           },
-          card.initials,
+          card.initials === ""
+            ? createElement("span", {
+                key: "motif",
+                "aria-hidden": "true",
+                style: {
+                  width: "34%",
+                  aspectRatio: "1",
+                  borderRadius: "50%",
+                  boxShadow: `inset 0 0 0 1px ${MIX(ON_ACCENT, 55, "transparent")}`,
+                },
+              })
+            : createElement(
+                "span",
+                { key: "initials", style: { transform: "translateY(0.02em)" } },
+                card.initials,
+              ),
+          createElement("span", {
+            key: "ring",
+            "aria-hidden": "true",
+            className: SEAL_RING,
+            style: {
+              inset: "11%",
+              boxShadow: `inset 0 0 0 1px ${MIX(ON_ACCENT, 40, "transparent")}`,
+            },
+          }),
         ),
       ),
-    ),
-    createElement(
-      "p",
-      { key: "hint", className: HINT, style: { color: INK } },
-      guestText(locale, "opening.tap"),
+      createElement(
+        "div",
+        {
+          key: "hint",
+          className: HINT,
+          style: { animation: "inv-opening-hint 1400ms ease-out 480ms both" },
+        },
+        createElement("span", {
+          key: "hint-rule",
+          "aria-hidden": "true",
+          className: HINT_RULE,
+          style: { backgroundColor: MIX(DECOR, 75, "transparent") },
+        }),
+        createElement(
+          "p",
+          { key: "hint-line", className: HINT_LINE, style: { color: INK } },
+          guestText(locale, "opening.tap"),
+        ),
+      ),
     ),
   );
 }

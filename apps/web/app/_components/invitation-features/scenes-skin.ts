@@ -257,8 +257,9 @@ const TRANSFER_CLABE =
  */
 const HOTEL_LIST =
   "mt-2 -mx-6 flex min-w-0 snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-6 px-6 pb-2 [contain:inline-size] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
+// Several hotels peek into a carousel; a single hotel takes the whole row instead of sitting off-centre.
 const HOTEL_CARD =
-  "flex w-[85%] shrink-0 snap-start flex-col overflow-hidden rounded-[0.65rem] border border-[color-mix(in_srgb,var(--inv-decoration-one)_45%,transparent)] bg-(--inv-surface) shadow-[0_18px_36px_-26px_color-mix(in_srgb,var(--inv-ink)_85%,transparent)]";
+  "flex w-[85%] shrink-0 snap-start flex-col only:w-full overflow-hidden rounded-[0.65rem] border border-[color-mix(in_srgb,var(--inv-decoration-one)_45%,transparent)] bg-(--inv-surface) shadow-[0_18px_36px_-26px_color-mix(in_srgb,var(--inv-ink)_85%,transparent)]";
 const HOTEL_FIGURE = "flex items-center justify-center bg-(--inv-soft) px-4 pt-3 pb-1";
 const HOTEL_BODY = "flex flex-col gap-1.5 p-4";
 const HOTEL_NAME = "text-[1.15rem] leading-tight break-words text-(color:--inv-ink)";

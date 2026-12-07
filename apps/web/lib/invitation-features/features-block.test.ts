@@ -789,9 +789,17 @@ describe("the envelope of the opening animation (F10; L14.2, L14.5)", () => {
     );
   });
 
-  it("paints the layers in order: back, flap, card, front pocket, seal", () => {
+  it("paints the layers in order: body, letter, flap, the pocket's folds, seal", () => {
     const island = islandSource();
-    const order = ["back", "flap", "card", "front", "seal"].map((part) => {
+    const order = [
+      "body",
+      "card",
+      "flap",
+      "pocket-bottom",
+      "pocket-left",
+      "pocket-right",
+      "seal",
+    ].map((part) => {
       const index = island.indexOf(`"data-opening-animation-part": "${part}"`);
 
       assert.notEqual(index, -1, `${part} is drawn`);
@@ -804,16 +812,25 @@ describe("the envelope of the opening animation (F10; L14.2, L14.5)", () => {
     );
   });
 
-  it("starts the card below the mouth, so the closed flap hides it and it rises from inside", () => {
+  it("starts the letter inside the pocket and stops it at the mouth, so it rises out of the envelope", () => {
     const island = islandSource();
-    const mouth = /const FRONT_MOUTH = "polygon\(0 0, 50% (\d+)%, 100% 0/.exec(island)?.[1] ?? "";
-    const cardTop =
-      /top: "(\d+)%",\s*bottom: "[^"]+",\s*borderRadius: "12px"/.exec(island)?.[1] ?? "";
+    const apex = Number(/const APEX = (\d+);/.exec(island)?.[1] ?? "NaN");
+    const top = Number(/top: "(\d+)%",\s*right: "7%",\s*bottom: 0,/.exec(island)?.[1] ?? "NaN");
+    const rise = Number(
+      /translateY\(-(\d+)%\)/.exec(
+        /@keyframes inv-opening-card-rise \{[\s\S]*?\}\s*\}/.exec(openingKeyframes())?.[0] ?? "",
+      )?.[1] ?? "NaN",
+    );
 
-    assert.ok(Number(cardTop) > Number(mouth), `card top ${cardTop}% below mouth ${mouth}%`);
-    assert.match(
-      openingKeyframes(),
-      /@keyframes inv-opening-card-rise \{\s*from \{\s*transform: translateY\(0\);\s*\}/,
+    // The letter's top edge sits above the mouth's rim: the closed flap covers it, and opening the flap shows the sheet.
+    // The pocket hides the rest of it, so nothing of the letter is drawn until the envelope opens.
+    assert.ok(top < apex, `letter top ${top}% sits under the flap, above the rim ${apex}%`);
+    // It rises until its bottom edge reaches the rim: out of the envelope, and with no bare body left showing.
+    const bottom = 100 + ((100 - top) * -rise) / 100;
+
+    assert.ok(
+      Number.isFinite(bottom) && Math.abs(bottom - apex) <= 3,
+      `letter bottom ${bottom}% lands on the rim ${apex}%`,
     );
   });
 
@@ -821,21 +838,92 @@ describe("the envelope of the opening animation (F10; L14.2, L14.5)", () => {
     const island = islandSource();
     const css = openingKeyframes();
 
-    assert.match(
-      css,
-      /@keyframes inv-opening-seal-fade \{\s*from \{\s*opacity: 1;\s*\}\s*to \{\s*opacity: 0;/,
-    );
+    // The seal presses onto the flap, holds, and gives way: it starts and ends invisible, and the flap moves after it.
+    assert.match(css, /@keyframes inv-opening-seal-fade \{\s*0% \{\s*opacity: 0;/);
+    assert.match(css, /100% \{\s*opacity: 0;/);
+    assert.ok(animationEnd(island, "seal-fade") > 200);
     assert.ok(animationEnd(island, "seal-fade") <= animationEnd(island, "flap-open"));
     assert.ok(animationEnd(island, "flap-open") <= animationEnd(island, "card-rise"));
     assert.ok(animationEnd(island, "card-rise") <= animationEnd(island, "envelope-drop"));
     assert.ok(animationEnd(island, "envelope-drop") <= OPENING_ANIMATION_DURATION_MS);
+    // The overlay hands the page back inside the same budget, so nothing of it outlives the island's timer.
+    assert.ok(animationEnd(island, "overlay-fade") <= OPENING_ANIMATION_DURATION_MS);
   });
 
-  it("drops the back, the flap and the front pocket on one shared animation, leaving no body behind", () => {
+  it("lets the envelope settle before anything opens, so the overlay never pops into place", () => {
+    const island = islandSource();
+    const enter = Number(/inv-opening-envelope-enter (\d+)ms/.exec(island)?.[1] ?? "NaN");
+    const flapStart = Number(/inv-opening-flap-open \d+ms .+? (\d+)ms/.exec(island)?.[1] ?? "NaN");
+
+    assert.ok(Number.isFinite(enter) && enter > 0);
+    assert.ok(
+      enter <= flapStart,
+      `the envelope settles in ${enter} ms, before the flap at ${flapStart} ms`,
+    );
+    assert.match(
+      openingKeyframes(),
+      /@keyframes inv-opening-envelope-enter \{\s*from \{\s*opacity: 0;/,
+    );
+  });
+
+  it("drops the body, the flap and the pocket on one shared animation, leaving no body behind", () => {
     const island = islandSource();
 
     assert.match(island, /const ENVELOPE_DROP = "inv-opening-envelope-drop [^"]+";/);
     assert.equal(island.match(/animation: ENVELOPE_DROP/g)?.length, 3);
+  });
+
+  it("draws the pocket's three folds below the mouth, so the creases tile the envelope's face", () => {
+    const island = islandSource();
+    const apex = /const APEX = (\d+);/.exec(island)?.[1] ?? "";
+
+    for (const fold of ["POCKET_BOTTOM", "POCKET_LEFT", "POCKET_RIGHT"]) {
+      const declaration = new RegExp(`const ${fold}: CSSProperties = \\{[\\s\\S]*?\\n\\};`).exec(
+        island,
+      )?.[0];
+
+      assert.ok(declaration !== undefined, `${fold} is drawn`);
+      assert.match(declaration, /clipPath: `polygon\(/);
+      assert.match(declaration, /\$\{APEX\}%/, `${fold} meets the other folds at the mouth's apex`);
+      assert.match(declaration, /backgroundImage: `linear-gradient\(/);
+    }
+
+    assert.notEqual(apex, "");
+  });
+
+  it("keeps the wax seal on the flap's tip with the monogram the celebration's names give it", () => {
+    const island = islandSource();
+    const apex = /const APEX = (\d+);/.exec(island)?.[1] ?? "";
+    const seal = /const SEAL_STYLE: CSSProperties = \{[\s\S]*?\n\};/.exec(island)?.[0] ?? "";
+
+    assert.ok(seal !== "", "the seal has its own layer style");
+    assert.ok(apex !== "", "the flap's tip is the mouth's apex");
+    assert.match(seal, /top: `\$\{APEX\}%`,/, "the seal sits on the flap's tip");
+    assert.match(seal, /left: "50%"/);
+    assert.match(seal, /backgroundImage: `radial-gradient\(/);
+    // The seal prints the initials the card already computed, in the accent's contrast partner.
+    assert.match(island, /card\.initials/);
+    assert.match(seal, /color: ON_ACCENT/);
+  });
+
+  it("carries the one line under the envelope from the guest dictionary, in the page's locale", () => {
+    const island = islandSource();
+
+    assert.match(island, /guestText\(locale, "opening\.tap"\)/);
+  });
+
+  it("stays decoration: hidden from assistive technology, with nothing focusable, and one tap or key skips it", () => {
+    const island = islandSource();
+
+    assert.match(island, /"aria-hidden": "true"/);
+    assert.match(island, /onPointerDown: stop/);
+    assert.match(island, /onClick: stop/);
+    assert.match(island, /openingAnimationSkips\(event\.key\)/);
+    assert.doesNotMatch(island, /<(?:button|a|input|select|textarea)\b/);
+    assert.doesNotMatch(island, /tabIndex/);
+    // The overlay is drawn only in the browser, from the pure decision, so the server's HTML never carries it.
+    assert.match(island, /useState\(false\)/);
+    assert.match(island, /openingAnimationDecision\(/);
   });
 
   it("draws every part with the theme's variables and nothing else", () => {
@@ -844,7 +932,7 @@ describe("the envelope of the opening animation (F10; L14.2, L14.5)", () => {
 
     assert.doesNotMatch(withoutComments, /#[0-9a-fA-F]{3,8}\b/);
     assert.doesNotMatch(withoutComments, /\b(?:rgb|rgba|hsl|hsla)\(/);
-    assert.match(island, /const FLAP = `var\(\$\{THEME_VARIABLES\.decorationTwo\}\)`/);
+    assert.match(island, /const DEEP = `var\(\$\{THEME_VARIABLES\.decorationTwo\}\)`/);
   });
 });
 
@@ -1814,7 +1902,7 @@ describe("the album of the guests' photos in the features block (F8; S2.8, L11.5
 
     assert.match(html, /<form[^>]*data-guest-album-form/);
     assert.match(html, /<form[^>]*encType="multipart\/form-data"/i);
-    assert.match(html, /method="post"/);
+    assert.match(html, /method="POST"/);
     assert.match(html, /type="hidden" name="slug" value="invitacion-k7m2qx"/);
     assert.match(html, /type="file"/);
     assert.match(html, /name="file"/);

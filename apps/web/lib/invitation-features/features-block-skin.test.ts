@@ -606,7 +606,7 @@ describe("the stationery skin of the features block (S2, S3, S6)", () => {
     assert.equal(actionOf("data-guest-rsvp-form"), GUEST_RSVP_ACTION);
     assert.equal(actionOf("data-guestbook-form"), GUESTBOOK_ACTION);
     assert.equal(actionOf("data-guest-album-form"), ALBUM_ACTION);
-    assert.match(html, /method="post"/);
+    assert.match(html, /method="POST"/);
     assert.match(html, /encType="multipart\/form-data"/i);
     assert.deepEqual(controlNames(html), controlNames(render(RICH)));
     // The three islands the forms rely on are the same ones.
