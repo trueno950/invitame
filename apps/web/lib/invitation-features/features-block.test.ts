@@ -1814,7 +1814,7 @@ describe("the album of the guests' photos in the features block (F8; S2.8, L11.5
 
     assert.match(html, /<form[^>]*data-guest-album-form/);
     assert.match(html, /<form[^>]*encType="multipart\/form-data"/i);
-    assert.match(html, /method="post"/);
+    assert.match(html, /method="POST"/);
     assert.match(html, /type="hidden" name="slug" value="invitacion-k7m2qx"/);
     assert.match(html, /type="file"/);
     assert.match(html, /name="file"/);

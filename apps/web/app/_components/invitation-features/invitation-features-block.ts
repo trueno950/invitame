@@ -1935,7 +1935,9 @@ function guestAlbumSection(
               key: "form",
               "data-guest-album-form": "",
               action: album.action,
-              method: "post",
+              // Upper case, as React writes it for a server action on the server: a lower-case value made the browser render
+              // disagree with the server one (a hydration warning).
+              method: "POST",
               encType: "multipart/form-data",
               className: skin.form.className,
             },
