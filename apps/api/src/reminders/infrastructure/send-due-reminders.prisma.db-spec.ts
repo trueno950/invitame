@@ -257,7 +257,8 @@ describe("WhatsApp reminders on real PostgreSQL (F6)", () => {
         ["ReminderDelivery_invitationId_guestId_kind_dueDate_key"],
       );
 
-      // The new gated capability is catalog data granted to Deluxe (L9.2), inserted by the migration by key.
+      // The gated capability is catalog data inserted by the migration by key; no package grants it while no WhatsApp
+      // sender exists (feature-assurance S4), so a later migration removed the Deluxe link.
       const key = await prisma.feature.findUnique({ where: { key: "WHATSAPP_REMINDERS" } });
       assert.ok(key, "the migration inserts WHATSAPP_REMINDERS");
       const deluxe = await prisma.package.findUnique({ where: { key: "deluxe" } });
@@ -265,7 +266,7 @@ describe("WhatsApp reminders on real PostgreSQL (F6)", () => {
         const granted = await prisma.packageFeature.count({
           where: { packageId: deluxe.id, featureId: key.id, included: true },
         });
-        assert.equal(granted, 1, "Deluxe grants WHATSAPP_REMINDERS");
+        assert.equal(granted, 0, "Deluxe no longer grants WHATSAPP_REMINDERS");
       }
     });
   });

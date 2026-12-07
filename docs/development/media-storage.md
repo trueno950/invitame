@@ -70,7 +70,7 @@ Development and test need no new variable: the local driver, a gitignored direct
 | Variable | When | Rule |
 | --- | --- | --- |
 | `MEDIA_STORAGE_DRIVER` | No | `local` or `s3`. Defaults to `local` in development and test and to `s3` in production; `local` is refused in production. |
-| `MEDIA_PUBLIC_BASE_URL` | No | An `http` or `https` origin used to build `/media/<assetId>` URLs. Defaults to `http://localhost:3001`; production requires `https`. |
+| `MEDIA_PUBLIC_BASE_URL` | No | An `http` or `https` origin used to build `/media/<assetId>` URLs. Defaults to `http://localhost:3001`; production requires `https`. The web reads the same variable as the only origin it accepts media URLs from (falling back to its `API_ORIGIN`), and refuses any other host. |
 | `MEDIA_LOCAL_DIRECTORY` | With `local` | An absolute or relative directory. Defaults to `apps/api/.local-media`, which is gitignored. |
 | `MEDIA_S3_ENDPOINT` | With `s3` | The provider's `http` or `https` origin. Production requires `https`. |
 | `MEDIA_S3_REGION` | With `s3` | A region name such as `auto` (R2) or `us-east-1`. |

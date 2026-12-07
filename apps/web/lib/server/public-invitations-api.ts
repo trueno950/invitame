@@ -36,6 +36,7 @@ import {
   isGuestToken,
   isInvitationSlug,
 } from "./invitations-api.ts";
+import { mediaOriginOf } from "./config.ts";
 import { isApiMediaUrl } from "./media-api.ts";
 
 /**
@@ -355,7 +356,10 @@ function parsePublicGuestbook(value: unknown): readonly GuestbookEntryValue[] | 
 }
 
 /** One published photo of the album, or undefined when a field breaks the documented contract (F8; L11.4). */
-function parseGuestAlbumPhoto(value: unknown, apiOrigin: string): GuestAlbumPhotoValue | undefined {
+function parseGuestAlbumPhoto(
+  value: unknown,
+  mediaOrigin: string,
+): GuestAlbumPhotoValue | undefined {
   const photo = record(value);
 
   if (photo === undefined) {
@@ -364,7 +368,7 @@ function parseGuestAlbumPhoto(value: unknown, apiOrigin: string): GuestAlbumPhot
 
   const { url, uploaderName } = photo;
 
-  if (typeof url !== "string" || !isApiMediaUrl(url, apiOrigin)) {
+  if (typeof url !== "string" || !isApiMediaUrl(url, mediaOrigin)) {
     return undefined;
   }
   // The name is plain text the API already trimmed and bounded: an empty one is no name, never an empty label.
@@ -390,7 +394,7 @@ function parseGuestAlbumPhoto(value: unknown, apiOrigin: string): GuestAlbumPhot
  */
 function parsePublicGuestAlbum(
   value: unknown,
-  apiOrigin: string,
+  mediaOrigin: string,
 ): GuestAlbumValue | null | undefined {
   if (value === undefined || value === null) {
     return null;
@@ -407,7 +411,7 @@ function parsePublicGuestAlbum(
 
   const photos: GuestAlbumPhotoValue[] = [];
   for (const item of album.photos) {
-    const photo = parseGuestAlbumPhoto(item, apiOrigin);
+    const photo = parseGuestAlbumPhoto(item, mediaOrigin);
 
     if (photo === undefined) {
       return undefined;
@@ -435,7 +439,7 @@ const MAX_GALLERY_PHOTOS = 12;
  * configured API origin (A5), a non-positive dimension, or a photo count past the API's own limit is not this
  * contract, so the whole body is refused instead of being shown.
  */
-function parseGalleryPhoto(value: unknown, apiOrigin: string): GalleryPhoto | undefined {
+function parseGalleryPhoto(value: unknown, mediaOrigin: string): GalleryPhoto | undefined {
   const photo = record(value);
 
   if (photo === undefined) {
@@ -444,7 +448,7 @@ function parseGalleryPhoto(value: unknown, apiOrigin: string): GalleryPhoto | un
 
   const { url, width, height, alt } = photo;
 
-  if (typeof url !== "string" || !isApiMediaUrl(url, apiOrigin)) {
+  if (typeof url !== "string" || !isApiMediaUrl(url, mediaOrigin)) {
     return undefined;
   }
   if (
@@ -465,14 +469,14 @@ function parseGalleryPhoto(value: unknown, apiOrigin: string): GalleryPhoto | un
 }
 
 /** The gallery of a guest page: every photo of the documented shape, or nothing at all (M8 S4). */
-function parseGallery(value: unknown, apiOrigin: string): GalleryPhoto[] | undefined {
+function parseGallery(value: unknown, mediaOrigin: string): GalleryPhoto[] | undefined {
   if (!Array.isArray(value) || value.length > MAX_GALLERY_PHOTOS) {
     return undefined;
   }
 
   const photos: GalleryPhoto[] = [];
   for (const item of value) {
-    const photo = parseGalleryPhoto(item, apiOrigin);
+    const photo = parseGalleryPhoto(item, mediaOrigin);
     if (photo === undefined) {
       return undefined;
     }
@@ -490,7 +494,7 @@ function parseGallery(value: unknown, apiOrigin: string): GalleryPhoto[] | undef
  */
 function parsePublicFeatures(
   value: unknown,
-  apiOrigin: string,
+  mediaOrigin: string,
 ): PublicInvitationFeatures | undefined {
   const features = record(value);
 
@@ -505,7 +509,7 @@ function parsePublicFeatures(
 
   const music = features.music === null ? null : musicServiceOf(features.music);
   const rsvp = parsePublicRsvp(features.rsvp);
-  const gallery = parseGallery(features.gallery, apiOrigin);
+  const gallery = parseGallery(features.gallery, mediaOrigin);
   // An absent itinerary (a body written before the column existed) reads as none; another shape refuses the body.
   const itinerary = features.itinerary === undefined ? null : parseItinerary(features.itinerary);
   // The structured card follows the same rule (F2; L4.3): absent (a body written before F2) reads as none, and another
@@ -538,7 +542,7 @@ function parsePublicFeatures(
 
   // The album follows the same rule (F8; L20): an absent field (a body written before F8) reads as no album, and another
   // shape refuses the body instead of reaching a guest.
-  const guestAlbum = parsePublicGuestAlbum(features.guestAlbum, apiOrigin);
+  const guestAlbum = parsePublicGuestAlbum(features.guestAlbum, mediaOrigin);
 
   if (
     guestbook === undefined ||
@@ -590,12 +594,12 @@ function parsePublicFeatures(
 /**
  * The public invitation of a success body, or `undefined` when it breaks the documented contract. Only
  * the fields of the projection are kept: a body that grows an owner, a package, a price, a status, or an id
- * never reaches the page. `apiOrigin` is the origin of the API this deployment reads, and the only host a gallery
+ * never reaches the page. `mediaOrigin` is the deployment's media origin (`mediaOriginOf`), and the only host a gallery
  * photo's URL may name (A5).
  */
 export function parsePublicInvitation(
   value: unknown,
-  apiOrigin: string,
+  mediaOrigin: string,
 ): PublicInvitation | undefined {
   const invitation = record(value);
 
@@ -606,7 +610,7 @@ export function parsePublicInvitation(
   const configuration = record(invitation.configuration);
   const content = record(invitation.content);
   const componentKey = invitation.componentKey;
-  const features = parsePublicFeatures(invitation.features, apiOrigin);
+  const features = parsePublicFeatures(invitation.features, mediaOrigin);
   const places = parseStoredPlaces(invitation.places);
   const hiddenFields = parseHiddenFields(invitation.hiddenFields);
   // The read-only flag is part of the contract, so a body without it is not this API's answer (S2, T3).
@@ -789,9 +793,9 @@ function parsePublicGuestResponse(
  */
 export function parsePublicGuestInvitation(
   value: unknown,
-  apiOrigin: string,
+  mediaOrigin: string,
 ): PublicGuestInvitation | undefined {
-  const page = parsePublicInvitation(value, apiOrigin);
+  const page = parsePublicInvitation(value, mediaOrigin);
   const guest = record(record(value)?.guest);
 
   if (page === undefined || guest === undefined) {
@@ -1178,7 +1182,7 @@ export function createPublicInvitationsClient(options: ApiClientOptions): Public
         throw new ApiClientError(status >= 500 ? "unavailable" : "rejected", status);
       }
 
-      const invitation = parsePublicInvitation(readJson(text), options.config.apiOrigin);
+      const invitation = parsePublicInvitation(readJson(text), mediaOriginOf(options.config));
 
       if (invitation === undefined) {
         throw new ApiClientError("invalid-response", status);
@@ -1260,7 +1264,7 @@ export function createPublicInvitationsClient(options: ApiClientOptions): Public
         payload = undefined;
       }
 
-      const page = parsePublicGuestInvitation(payload, options.config.apiOrigin);
+      const page = parsePublicGuestInvitation(payload, mediaOriginOf(options.config));
 
       if (page === undefined) {
         throw new ApiClientError("invalid-response", status);

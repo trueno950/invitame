@@ -208,7 +208,7 @@ a restore drill, what the RPO and RTO are, and how a release is rolled back are 
 | Service | Variables |
 | --- | --- |
 | `api` | Everything in the API matrix that the first release needs, including `DATABASE_URL` pointing at the Postgres service. It never receives `API_ORIGIN`. |
-| `web` | `API_ORIGIN` (the API service's internal origin, `http` inside the project), `AUTH_PROXY_SECRET` (same value as the API), `AUTH_CLIENT_IP_HEADER`, `AUTH_EDGE_CLIENT_IP_HEADER`. It never receives `DATABASE_URL`, `BETTER_AUTH_SECRET`, `RESEND_API_KEY`, or the media credentials. |
+| `web` | `API_ORIGIN` (the API service's internal origin, `http` inside the project), `AUTH_PROXY_SECRET` (same value as the API), `AUTH_CLIENT_IP_HEADER`, `AUTH_EDGE_CLIENT_IP_HEADER`, and `MEDIA_PUBLIC_BASE_URL` (the same public origin the API builds media URLs from; without it the web accepts media only from `API_ORIGIN`, so every photo of an internal-origin deployment is refused). It never receives `DATABASE_URL`, `BETTER_AUTH_SECRET`, `RESEND_API_KEY`, or the media credentials. |
 | `Postgres` | No application variables; `DATABASE_URL` is derived from its credentials and given to `api`. |
 
 The exact variable-reference form Railway uses for the database URL, and the port each service listens on, are

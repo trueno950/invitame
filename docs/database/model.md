@@ -365,7 +365,8 @@ normalization, the playlist link allow-list, and the gating — lives in
   presentation data that decides *whether* a reminder is sent and nothing else: no phone, no provider, no credential, and
   no delivery state. The API domain (`apps/api/src/invitations/domain/invitation-reminders.ts`) is the only authority on
   the shape, and the commands that read it (`apps/api/src/reminders/domain/reminder-schedule.ts`) refuse any stored value
-  that is not one. The gate is the new `WHATSAPP_REMINDERS` key, granted to Deluxe (L9.2).
+  that is not one. The gate is the new `WHATSAPP_REMINDERS` key, granted to Deluxe (L9.2) until
+  `20261218120000_unlink_whatsapp_reminders` removed every package link while no WhatsApp sender exists (feature-assurance S4).
 - `ReminderDelivery` records one attempt per `(invitationId, guestId, kind, dueDate)` (F6; L9.4). `dueDate` is a `DATE`
   of the invitation's own calendar zone rather than an instant, so two runs on the same day agree whatever hour they
   start at. A run claims the row as `pending` before the message leaves and then records the outcome — `sent`,

@@ -110,6 +110,32 @@ async function fillContentField(page: Page, property: string, value: string): Pr
 const FIXTURE_OCCASION = "Cumpleaños";
 
 /**
+ * One design of the chooser, as a journey that needs a specific presentation path names it (feature-assurance S3). The
+ * occasion and the design title are the two labels the chooser's first two steps publish, and the content is every
+ * property the design's pinned schema requires, with the value the journey stores. Naming the design by its labels keeps
+ * the fixture data-driven: the chooser offers whatever the catalog publishes, and no key selects a branch here.
+ */
+export interface InvitationDesign {
+  /** The Spanish name of the occasion, as the chooser's first step lists it («Cumpleaños», «Boda», «XV años»). */
+  readonly occasion: string;
+  /** The Spanish title of the design, as the chooser's second step lists it («Mapa», «Papelería en capas», …). */
+  readonly title: string;
+  /** Every content property the design's schema requires, as the schema names it and the value it takes. */
+  readonly content: readonly (readonly [string, string])[];
+}
+
+/**
+ * The design these journeys have always created: «Cumpleaños» and its first seeded design, «Mapa»
+ * (`birthday-map-01`), filled with the eight facts the birthday schema requires. It is what a caller that names no
+ * design gets, so every existing journey keeps the invitation it created before this parameter existed.
+ */
+export const BIRTHDAY_MAP_DESIGN: InvitationDesign = {
+  occasion: FIXTURE_OCCASION,
+  title: "Mapa",
+  content: REQUIRED_CONTENT,
+};
+
+/**
  * What a journey says when the chooser offers no occasion at all. The reference catalog is the fixture, so a database
  * without it is a broken harness and never a reason to pass: the journey fails with this line instead of skipping
  * silently (F15; L37, L38).
@@ -123,14 +149,32 @@ const NO_CATALOG =
  * draft does, so it lives here instead of in each spec. The choice is step 1 of the four-step flow and it advances to
  * step 2, where the occasion's designs are (S1, S6).
  */
-export async function chooseOccasion(page: Page): Promise<void> {
+export async function chooseOccasion(
+  page: Page,
+  occasion: string = FIXTURE_OCCASION,
+): Promise<void> {
   const occasions = page
     .getByRole("list", { name: INVITATION_COPY.occasionLabel })
     .getByRole("link");
 
   await expect(occasions, NO_CATALOG).not.toHaveCount(0);
-  await occasions.filter({ hasText: FIXTURE_OCCASION }).click();
+  await occasions.filter({ hasText: occasion }).click();
   await expect(page).toHaveURL(/[?&]paso=2/);
+}
+
+/**
+ * The chooser's step 2 to 3 by the design's own title (feature-assurance S3). Each card of the step carries two links —
+ * the card itself, which chooses the design, and «Ver invitación completa» — so the title picks the first one, exactly
+ * as the occasion picks its own link.
+ */
+export async function chooseDesign(page: Page, title: string): Promise<void> {
+  await page
+    .getByRole("list", { name: INVITATION_COPY.templateLabel })
+    .getByRole("link")
+    .filter({ hasText: title })
+    .first()
+    .click();
+  await expect(page).toHaveURL(/[?&]paso=3/);
 }
 
 /** The chooser's step 2 to 3: the first design the chosen occasion publishes (S6). */
@@ -203,19 +247,23 @@ export async function choosePlan(page: Page, packageName: string): Promise<void>
 
 /**
  * Creates one invitation of the named package («Basic», «Premium», or «Deluxe», the names the seed gives them) from the
- * first published design and theme, fills every required field the editor autosaves, and publishes it. The seed's
- * catalog is the fixture, so a database without it fails the test naming the seed instead of passing it.
+ * named design and its first theme, fills every required field the editor autosaves, and publishes it. The seed's
+ * catalog is the fixture, so a database without it fails the test naming the seed instead of passing it. A caller that
+ * names no design gets `BIRTHDAY_MAP_DESIGN`, which is the invitation these journeys created before the parameter
+ * existed.
  */
 export async function createPublishedInvitation(
   page: Page,
-  input: { readonly packageName: string },
+  input: { readonly packageName: string; readonly design?: InvitationDesign },
 ): Promise<PublishedInvitation> {
+  const design = input.design ?? BIRTHDAY_MAP_DESIGN;
+
   await page.goto("/crear");
 
   // The chooser's four steps: the occasion, its designs, the theme, then the plan and the create form (T10b; S10; S1).
   // The first visit offers the occasions only, so one is chosen before the design row exists.
-  await chooseOccasion(page);
-  await chooseFirstDesign(page);
+  await chooseOccasion(page, design.occasion);
+  await chooseDesign(page, design.title);
   await chooseFirstTheme(page);
   await continueToPackageStep(page);
 
@@ -234,7 +282,7 @@ export async function createPublishedInvitation(
   // Every property the pinned schema requires, so the API's completeness rule lets the draft publish (A1). The fields
   // are named by the schema's own property, which is what both the form and the API call them, so a card title, a
   // switch, and a label that share a word on screen can never pick two controls here.
-  for (const [property, value] of REQUIRED_CONTENT) {
+  for (const [property, value] of design.content) {
     await fillContentField(page, property, value);
   }
 
@@ -257,20 +305,24 @@ export async function createPublishedInvitation(
  * One isolated guest browser: its own cookies and its own client address, so a sign-in, a language choice, an access
  * token, or a spent rate-limit budget never couples two tests (or the owner's own session with the guest's).
  *
- * `reducedMotion` is «reduce» because the opening animation is F10's own behavior, already proven in its own right: a
- * guest who asked for less motion reads the invitation directly, so these journeys never race a three-second overlay
- * for the first click. A script-free context (`javaScriptEnabled: false`) renders the same server HTML with no overlay
- * at all, which is what the script-off cases prove.
+ * `reducedMotion` is «reduce» unless a journey asks otherwise, because the opening animation is F10's own behavior,
+ * already proven in its own right: a guest who asked for less motion reads the invitation directly, so these journeys
+ * never race a three-second overlay for the first click. The journey that proves the envelope itself asks for
+ * `no-preference`. A script-free context (`javaScriptEnabled: false`) renders the same server HTML with no overlay at
+ * all, which is what the script-off cases prove.
  */
 export async function newGuestContext(
   browser: Browser,
   clientIp: string,
-  options: { readonly javaScriptEnabled?: boolean } = {},
+  options: {
+    readonly javaScriptEnabled?: boolean;
+    readonly reducedMotion?: "reduce" | "no-preference";
+  } = {},
 ): Promise<BrowserContext> {
   return browser.newContext({
     baseURL: WEB_ORIGIN,
     locale: "es-MX",
-    reducedMotion: "reduce",
+    reducedMotion: options.reducedMotion ?? "reduce",
     extraHTTPHeaders: { [EDGE_CLIENT_IP_HEADER]: clientIp },
     ...(options.javaScriptEnabled === false ? { javaScriptEnabled: false } : {}),
   });

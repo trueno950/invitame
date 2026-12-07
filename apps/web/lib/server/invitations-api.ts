@@ -48,6 +48,7 @@ import {
   sendApiRequest,
   sessionCookieHeader,
 } from "./api-client.ts";
+import { mediaOriginOf } from "./config.ts";
 import { isApiMediaUrl } from "./media-api.ts";
 
 /**
@@ -1433,7 +1434,7 @@ function isGuestPhotoStatus(value: unknown): value is GuestPhotoStatus {
 }
 
 /** One stored photo, or undefined when a field breaks the documented contract (F8; L11.6). */
-export function parseGuestPhoto(value: unknown, apiOrigin: string): GuestPhotoItem | undefined {
+export function parseGuestPhoto(value: unknown, mediaOrigin: string): GuestPhotoItem | undefined {
   const photo = record(value);
 
   if (photo === undefined) {
@@ -1445,7 +1446,7 @@ export function parseGuestPhoto(value: unknown, apiOrigin: string): GuestPhotoIt
   if (
     !isInvitationId(id) ||
     typeof url !== "string" ||
-    !isApiMediaUrl(url, apiOrigin) ||
+    !isApiMediaUrl(url, mediaOrigin) ||
     !(
       uploaderName === null ||
       (typeof uploaderName === "string" &&
@@ -1467,7 +1468,10 @@ export function parseGuestPhoto(value: unknown, apiOrigin: string): GuestPhotoIt
  * screen's tabs show are the whole album's, so each one holds at least the photos of its own state on this page; a body
  * that claims fewer is refused instead of drawing a tab nobody can trust.
  */
-export function parseGuestAlbumRead(value: unknown, apiOrigin: string): GuestAlbumRead | undefined {
+export function parseGuestAlbumRead(
+  value: unknown,
+  mediaOrigin: string,
+): GuestAlbumRead | undefined {
   const read = record(value);
 
   if (read === undefined || !Array.isArray(read.photos)) {
@@ -1479,7 +1483,7 @@ export function parseGuestAlbumRead(value: unknown, apiOrigin: string): GuestAlb
 
   const photos: GuestPhotoItem[] = [];
   for (const item of read.photos) {
-    const photo = parseGuestPhoto(item, apiOrigin);
+    const photo = parseGuestPhoto(item, mediaOrigin);
 
     if (photo === undefined) {
       return undefined;
@@ -2478,7 +2482,7 @@ export function createInvitationsClient(
     album: (id: string, cursor?: string): Promise<InvitationResult<GuestAlbumRead>> =>
       onDraft(id, `/guest-photos${cursorQuery(cursor)}`, (path) =>
         call("GET", path, undefined, (value) =>
-          parseGuestAlbumRead(value, options.config.apiOrigin),
+          parseGuestAlbumRead(value, mediaOriginOf(options.config)),
         ),
       ),
     /**
@@ -2498,7 +2502,7 @@ export function createInvitationsClient(
             failure: "guest-photo-not-found",
           })
         : call("PATCH", path, { status }, (value) =>
-            parseGuestPhoto(value, options.config.apiOrigin),
+            parseGuestPhoto(value, mediaOriginOf(options.config)),
           );
     },
     /**
