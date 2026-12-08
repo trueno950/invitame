@@ -213,19 +213,33 @@ describe("landing copy", () => {
 
   it("sells the outcome in the hero and backs it with the trust strip", () => {
     const { hero, trust, gallery, steps, stickyAction } = LANDING_COPY;
-    assert.equal(
-      headingText(hero.heading),
-      "Tu invitación digital, lista hoy y en el WhatsApp de todos",
-    );
+    // The notifications illustrate features, never a pretend guest: no names, no confirmation that happened.
     assert.deepEqual(
-      hero.toasts.map((toast) => toast.title),
-      ["Familia Ramírez", "Música de fondo", "Cómo llegar"],
+      hero.toasts.map((toast) => [toast.slot, toast.title, toast.detail]),
+      [
+        [1, "Confirmar asistencia", "Incluida desde Premium"],
+        [2, "Música de fondo", "Incluida en Premium"],
+        [3, "Cómo llegar", "Abre el mapa con un toque"],
+      ],
     );
-    const themes = gallery.designs.reduce((total, design) => total + design.themeCount, 0);
-    assert.equal(themes, 38);
+    for (const toast of hero.toasts) {
+      assert.doesNotMatch(`${toast.title} ${toast.detail}`, /familia|confirm(ó|aron)/i);
+      assert.ok(
+        hero.illustrationLabel.includes(toast.title),
+        `the drawing's label names «${toast.title}»`,
+      );
+    }
+    // Package-gated features name their package; Basic includes neither RSVP nor the QR pass.
+    assert.doesNotMatch(hero.lead, /confirman asistencia y/);
+    assert.ok(gallery.designs.length === 5);
     assert.deepEqual(
-      trust.items.map((item) => item.title),
-      [`${themes} temas`, "Confirmación en línea", "Pase con código QR", "Pago seguro"],
+      trust.items.map((item) => [item.title, item.detail]),
+      [
+        ["38 temas", "para cinco tipos de celebración"],
+        ["Confirmación en línea", "desde Premium, sin llamadas ni listas en papel"],
+        ["Pase con código QR", "en Deluxe, para recibir a tus invitados"],
+        ["Pago seguro", "con Mercado Pago, en pesos mexicanos"],
+      ],
     );
     assert.deepEqual(steps.action, {
       kind: "create-invitation",

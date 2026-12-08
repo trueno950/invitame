@@ -46,6 +46,9 @@ const PETALS = [
   ["90%", 24, 22, -9, -60],
 ] as const;
 
+/** The position of each feature note over the drawing, by its `slot` in the copy. */
+const TOAST_SLOTS = { 1: styles.toast1, 2: styles.toast2, 3: styles.toast3 } as const;
+
 const SPARKLES: CSSProperties[] = [
   { left: "18%", top: "8%" },
   { left: "68%", top: "4%", animationDelay: "-1.2s", width: "1.8cqw" },
@@ -102,8 +105,8 @@ export function LandingHero() {
           <HeroStationery />
           <DrawnBouquet className={styles.rosesFront} />
           <Art className={styles.rosesLow} eager name="bouquet" />
-          {hero.toasts.map((toast, index) => (
-            <span className={`${styles.toast} ${styles[`toast${index + 1}`]}`} key={toast.title}>
+          {hero.toasts.map((toast) => (
+            <span className={`${styles.toast} ${TOAST_SLOTS[toast.slot]}`} key={toast.title}>
               <span className={styles.toastIcon}>{toast.icon}</span>
               <span>
                 <b>{toast.title}</b>

@@ -256,18 +256,21 @@ export const LANDING_COPY = {
       accent: "lista hoy",
       after: " y en el WhatsApp de todos",
     } as Heading,
-    lead: "Elige un diseño, escribe tus datos y compártela con un enlace. Tus invitados confirman asistencia y tú ves la lista desde tu cuenta.",
-    /** Sample notifications floating over the illustration; decorative, inside the labeled drawing. */
+    lead: "Elige un diseño, escribe tus datos y compártela con un enlace. Tus invitados la abren sin instalar nada, y desde Premium confirman su asistencia ahí mismo.",
+    /**
+     * Feature notes floating over the illustration, each in its own position `slot`. They name real features and
+     * the package that includes them, never a pretend guest; the drawing's label names them for assistive technology.
+     */
     toasts: [
-      { icon: "✓", title: "Familia Ramírez", detail: "Confirmó su asistencia" },
-      { icon: "♪", title: "Música de fondo", detail: "Incluida en Premium" },
-      { icon: "⌖", title: "Cómo llegar", detail: "Abre el mapa con un toque" },
-    ],
+      { slot: 1, icon: "✓", title: "Confirmar asistencia", detail: "Incluida desde Premium" },
+      { slot: 2, icon: "♪", title: "Música de fondo", detail: "Incluida en Premium" },
+      { slot: 3, icon: "⌖", title: "Cómo llegar", detail: "Abre el mapa con un toque" },
+    ] as const,
     primary: CREATE_INVITATION,
     secondary: TO_GALLERY,
     notes: ["Sin contraseñas", "Pagas en pesos (MXN)", "Lista hoy mismo"],
     illustrationLabel:
-      "Ilustración de muestra: invitaciones de XV años, boda y cumpleaños que salen de un sobre con sello de cera, junto a un celular con una invitación abierta.",
+      "Ilustración de muestra: invitaciones de XV años, boda y cumpleaños que salen de un sobre con sello de cera, junto a un celular con una invitación abierta y tres notas: Confirmar asistencia, Música de fondo y Cómo llegar.",
     monogram: "IM",
     xv: {
       kicker: "Mis XV años",
@@ -296,8 +299,8 @@ export const LANDING_COPY = {
         title: `${GALLERY_DESIGNS.reduce((total, design) => total + design.themeCount, 0)} temas`,
         detail: "para cinco tipos de celebración",
       },
-      { title: "Confirmación en línea", detail: "sin llamadas ni listas en papel" },
-      { title: "Pase con código QR", detail: "para recibir a tus invitados" },
+      { title: "Confirmación en línea", detail: "desde Premium, sin llamadas ni listas en papel" },
+      { title: "Pase con código QR", detail: "en Deluxe, para recibir a tus invitados" },
       { title: "Pago seguro", detail: "con Mercado Pago, en pesos mexicanos" },
     ],
   },
