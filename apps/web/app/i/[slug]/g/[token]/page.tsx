@@ -35,7 +35,7 @@ import { rsvpNotice } from "../../../../../lib/public/invitation-rsvp.ts";
 import { findRenderer } from "../../../../../lib/renderers/registry.ts";
 import { requestOrigin } from "../../../../../lib/server/request-origin.ts";
 import { OpeningAnimationIsland } from "../../../../_components/invitation-features/opening-animation-island.ts";
-import { textButton } from "../../../../_components/ui.ts";
+import { quietButton } from "../../../../_components/ui.ts";
 import { InvitationMessage } from "../../_components/invitation-message.tsx";
 import { LanguageSwitch } from "../../_components/language-switch.ts";
 import {
@@ -264,7 +264,7 @@ export default async function GuestInvitationPage({
         {photoNotice === undefined ? null : <GuestAlbumNoticeNote notice={photoNotice} />}
         <Renderer {...rendererProps} />
         <footer className="flex justify-center">
-          <Link className={textButton} href="/">
+          <Link className={quietButton} href="/">
             {guestText(locale, "footer.madeWith")}
           </Link>
         </footer>

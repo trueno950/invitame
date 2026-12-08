@@ -119,6 +119,7 @@ describe("text contrast is at least 4.5:1 (WCAG AA)", () => {
     ["muted text on surface", "muted", "surface"],
     ["white on primary", "on-primary", "primary"],
     ["white on deep primary (pressed button)", "on-primary", "primary-deep"],
+    ["white on the light wine stop of a button", "on-primary", "wine-light"],
     ["primary on background", "primary", "background"],
     ["primary on surface", "primary", "surface"],
     ["placeholder on a field", "placeholder", "surface"],

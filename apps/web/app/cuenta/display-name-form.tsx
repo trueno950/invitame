@@ -8,7 +8,7 @@ import {
   errorNote,
   fieldHint,
   fieldLabel,
-  quietButton,
+  primaryButton,
   statusNote,
   textField,
 } from "../_components/ui.ts";
@@ -53,7 +53,7 @@ export function DisplayNameForm({ displayName }: DisplayNameFormProperties) {
       </div>
 
       <div>
-        <button className={quietButton} disabled={pending} type="submit">
+        <button className={`${primaryButton} sm:w-auto`} disabled={pending} type="submit">
           {pending ? ACCOUNT_COPY.saving : ACCOUNT_COPY.saveName}
         </button>
       </div>

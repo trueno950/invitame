@@ -9,7 +9,7 @@ import { Ornament } from "./ornament.tsx";
  * full width a form's one main action takes. Same tokens, radius, shadow, and focus ring.
  */
 export const pageActionButton =
-  "inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-primary bg-linear-to-b from-primary from-55% to-primary-deep px-6 py-2.5 font-sans text-sm font-medium tracking-[0.03em] text-on-primary shadow-button ring-1 ring-primary-deep transition-[transform,background-color] duration-150 ease-out-soft hover:from-primary-deep active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-primary";
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-primary bg-linear-to-b from-wine-light via-primary via-55% to-primary-deep px-6 py-2.5 font-sans text-sm font-medium tracking-[0.03em] text-on-primary shadow-button ring-1 ring-primary-deep transition-[transform,background-color] duration-150 ease-out-soft hover:from-primary hover:via-primary-deep active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-primary";
 
 interface CustomerWorkspaceShellProperties {
   eyebrow: string;

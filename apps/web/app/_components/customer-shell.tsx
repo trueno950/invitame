@@ -88,6 +88,8 @@ interface CustomerShellProperties {
   aside?: ReactNode;
   /** The page's main panel: a form or the account details. */
   children: ReactNode;
+  /** The header's navigation; `/ingresar` passes `"public"`, since its visitor has no session yet. */
+  nav?: CustomerNav;
 }
 
 /**
@@ -102,9 +104,10 @@ export function CustomerShell({
   intro,
   aside,
   children,
+  nav = "account",
 }: CustomerShellProperties) {
   return (
-    <CustomerPageFrame className="pb-44 sm:pb-28">
+    <CustomerPageFrame className="pb-44 sm:pb-28" nav={nav}>
       <div className="mx-auto flex w-full max-w-[30rem] flex-col items-center pt-12 sm:pt-16 lg:pt-20">
         <div className="w-full rounded-card bg-surface/55 p-2 shadow-paper ring-1 ring-gold/45">
           <div className="rounded-panel bg-surface px-6 pb-6 pt-9 ring-1 ring-rose/50 sm:px-10 sm:pb-7 sm:pt-11">
