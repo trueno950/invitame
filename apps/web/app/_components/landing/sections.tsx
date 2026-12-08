@@ -14,7 +14,23 @@ import { Art, type ArtName, pick } from "./art.tsx";
 import styles from "./landing.module.css";
 import { DesignThumbnail } from "./stationery.tsx";
 
-const { gallery, pricing, steps, faq } = LANDING_COPY;
+const { gallery, pricing, steps, faq, trust } = LANDING_COPY;
+
+/** The trust strip under the hero: what every celebration gets, in four short facts. */
+export function TrustStrip() {
+  return (
+    <section aria-label={trust.label} className={styles.trust}>
+      <ul className={`${styles.wrap} ${styles.trustList}`}>
+        {trust.items.map((item) => (
+          <li key={item.title}>
+            <b>{item.title}</b>
+            <span>{item.detail}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
 
 interface SectionHeadProperties {
   id: string;
@@ -195,6 +211,9 @@ export function HowItWorks() {
             </li>
           ))}
         </ol>
+        <div className={styles.stepsAction}>
+          <CreateInvitationLink action={steps.action} />
+        </div>
       </div>
     </section>
   );

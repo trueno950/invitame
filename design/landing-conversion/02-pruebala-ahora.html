@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>InvitaMe — Pruébala ahora</title>
+<style>
+:root{--bg:#fff7f5;--surface:#fff;--rose-50:#fdeef2;--rose-100:#f8d7e0;--ink:#3b1424;--muted:#6b3a4c;--ph:#8a6070;--primary:#8c1c3a;--primary-deep:#6e1530;--border:#a06e7e;--gold:#c29a54;
+--display:"Cormorant Garamond",Garamond,"Times New Roman",serif;--script:"Great Vibes","Snell Roundhand",cursive;--sans:Jost,"Helvetica Neue",Arial,sans-serif;--ease:cubic-bezier(.23,1,.32,1);
+--shadow-soft:0 2px 6px color-mix(in srgb,var(--primary-deep) 5%,transparent),0 24px 60px -28px color-mix(in srgb,var(--primary-deep) 30%,transparent);
+--shadow-paper:0 1px 1px color-mix(in srgb,var(--primary-deep) 6%,transparent),0 10px 24px -8px color-mix(in srgb,var(--primary-deep) 18%,transparent),0 34px 60px -24px color-mix(in srgb,var(--primary-deep) 28%,transparent);
+--shadow-button:inset 0 1px 0 rgba(255,255,255,.22),0 14px 30px -12px color-mix(in srgb,var(--primary) 65%,transparent)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.6 var(--sans)}
+:focus-visible{outline:3px solid var(--primary);outline-offset:3px}
+.wrap{max-width:1200px;margin:0 auto;padding:0 32px}
+.btn{display:inline-flex;justify-content:center;align-items:center;gap:.5rem;padding:.95rem 1.7rem;border-radius:999px;font:500 1rem var(--sans);text-decoration:none;border:0;cursor:pointer;transition:background .3s var(--ease)}
+.btn-primary{background:var(--primary);color:#fff;box-shadow:var(--shadow-button)}.btn-primary:hover{background:var(--primary-deep)}
+.btn-ghost{border:1px solid var(--border);color:var(--primary);background:transparent}
+header .wrap{display:flex;justify-content:space-between;align-items:center;height:76px}
+.logo{font:600 1.7rem var(--display);color:var(--primary);text-decoration:none}
+header nav{display:flex;gap:1.6rem;align-items:center}header nav a{color:var(--muted);text-decoration:none}
+.hero{text-align:center;padding:40px 0 0}
+h1{font:500 clamp(2.6rem,5vw,4.2rem)/1.04 var(--display);margin:0 auto .8rem;max-width:15ch}h1 em{color:var(--primary)}
+.lead{color:var(--muted);font-size:1.15rem;margin:0 auto 40px;max-width:36rem}
+/* builder */
+.builder{display:grid;grid-template-columns:420px 1fr;background:var(--surface);border-radius:2rem;box-shadow:var(--shadow-paper);overflow:hidden;text-align:left;border:1px solid var(--rose-100)}
+.panel{padding:36px;border-right:1px solid var(--rose-100)}
+.panel h2{font:600 1.5rem var(--display);margin:0 0 .2rem}.panel>p{color:var(--muted);margin:0 0 1.4rem;font-size:.95rem}
+fieldset{border:0;padding:0;margin:0 0 1.2rem}legend,label{display:block;font-weight:500;font-size:.92rem;margin-bottom:.45rem}
+.occ{display:flex;flex-wrap:wrap;gap:.5rem}.occ input{position:absolute;opacity:0}
+.occ label{border:1px solid var(--border);border-radius:999px;padding:.45rem 1rem;cursor:pointer;font-weight:400;margin:0}
+.occ input:checked+label{background:var(--primary);color:#fff;border-color:var(--primary)}.occ input:focus-visible+label{outline:3px solid var(--primary);outline-offset:2px}
+input[type=text],input[type=date]{width:100%;font:inherit;padding:.75rem 1rem;border:1px solid var(--border);border-radius:1rem;background:#fff;color:var(--ink);margin-bottom:1rem}
+input::placeholder{color:var(--ph)}
+.swatches{display:flex;gap:.6rem}.swatches input{position:absolute;opacity:0}.swatches label{width:40px;height:40px;border-radius:50%;cursor:pointer;margin:0;border:3px solid #fff;box-shadow:0 0 0 1px var(--border)}
+.swatches input:checked+label{box-shadow:0 0 0 3px var(--primary)}.swatches input:focus-visible+label{outline:3px solid var(--primary);outline-offset:3px}
+.panel .btn{width:100%;margin-top:.6rem}.note{font-size:.85rem;color:var(--muted);text-align:center;margin:.8rem 0 0}
+.preview{background:radial-gradient(circle at 50% 30%,var(--rose-50),#fbf0ec);display:grid;place-items:center;padding:40px;position:relative}
+.live{position:absolute;top:20px;right:24px;font-size:.8rem;color:var(--muted);display:flex;align-items:center;gap:.4rem}.live::before{content:"";width:8px;height:8px;border-radius:50%;background:#2e7d4f}
+.inv{width:330px;min-height:470px;background:var(--c-bg);border-radius:1.4rem;box-shadow:var(--shadow-paper);text-align:center;padding:48px 28px;transition:background .4s var(--ease);color:var(--c-ink)}
+.inv .k{font:italic 500 1rem var(--display);letter-spacing:.22em;text-transform:uppercase;opacity:.85}
+.inv .n{font:400 3.4rem/1.05 var(--script);color:var(--c-acc);margin:.6rem 0;word-break:break-word}
+.inv hr{border:0;border-top:1px solid var(--gold);width:64px;margin:1.2rem auto}
+.inv .d{font:500 1.2rem var(--display)}.inv .p{font-size:.92rem;opacity:.85;margin:.4rem 0 1.6rem}
+.inv .r{display:inline-block;background:var(--c-acc);color:#fff;border-radius:999px;padding:.55rem 1.4rem;font-size:.9rem}
+/* proof / features */
+.chips{display:flex;justify-content:center;gap:2rem;flex-wrap:wrap;margin:36px 0 0;padding:0;list-style:none;color:var(--muted)}.chips li::before{content:"✓ ";color:var(--primary)}
+section{padding:96px 0}.sec-h{text-align:center;margin-bottom:48px}.sec-h h2{font:500 clamp(2.1rem,3.4vw,2.9rem)/1.1 var(--display);margin:0}.sec-h h2 em{color:var(--primary)}.sec-h p{color:var(--muted)}
+.feat{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.f{background:var(--surface);border-radius:1.6rem;padding:30px;box-shadow:var(--shadow-soft)}
+.f .ic{width:48px;height:48px;border-radius:14px;background:var(--rose-50);display:grid;place-items:center;color:var(--primary);font-size:1.3rem}
+.f h3{font:600 1.3rem var(--display);margin:1rem 0 .3rem}.f p{margin:0;color:var(--muted);font-size:.95rem}
+.table{background:var(--surface);border-radius:2rem;box-shadow:var(--shadow-soft);overflow:hidden}
+table{width:100%;border-collapse:collapse}th,td{padding:16px 24px;text-align:center;border-bottom:1px solid var(--rose-100)}th:first-child,td:first-child{text-align:left}
+thead th{font:600 1.4rem var(--display);vertical-align:bottom}thead small{display:block;font:600 1.8rem var(--display);color:var(--primary)}thead .hl{background:var(--rose-50)}td.hl{background:var(--rose-50)}
+.y{color:var(--primary);font-weight:600}.no{color:var(--ph)}
+tfoot td{border:0;padding:24px}
+.final{text-align:center;padding:80px 0 120px}.final h2{font:500 3rem/1.1 var(--display);margin:0 0 1rem}
+footer{text-align:center;color:var(--muted);padding-bottom:40px;font-size:.9rem}
+@media (max-width:960px){.builder{grid-template-columns:1fr}.panel{border-right:0;border-bottom:1px solid var(--rose-100)}.feat{grid-template-columns:1fr}.wrap{padding:0 18px}header nav a:not(.btn){display:none}
+.table{overflow-x:auto}th,td{padding:12px}.inv{width:100%;max-width:330px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><a class="logo" href="#">InvitaMe</a><nav aria-label="Principal"><a href="#funciones">Funciones</a><a href="#precios">Precios</a><a href="#">Ingresar</a></nav></div></header>
+<main>
+<div class="hero wrap">
+  <h1>Escribe tu nombre y <em>mira tu invitación</em> al instante</h1>
+  <p class="lead">Pruébala aquí mismo, sin cuenta. Cuando te guste, la terminas con fotos, música y confirmación de asistencia.</p>
+  <div class="builder">
+    <form class="panel" aria-labelledby="bt" onsubmit="return false">
+      <h2 id="bt">Tu invitación en 30 segundos</h2><p>Cambia cualquier dato y la vista previa se actualiza.</p>
+      <fieldset><legend>¿Qué celebras?</legend><div class="occ">
+        <input type="radio" name="o" id="o1" value="Mis XV años" checked><label for="o1">XV años</label>
+        <input type="radio" name="o" id="o2" value="Nuestra boda"><label for="o2">Boda</label>
+        <input type="radio" name="o" id="o3" value="¡Mi cumpleaños!"><label for="o3">Cumpleaños</label>
+        <input type="radio" name="o" id="o4" value="Baby shower"><label for="o4">Baby shower</label>
+        <input type="radio" name="o" id="o5" value="Mi bautizo"><label for="o5">Bautizo</label>
+      </div></fieldset>
+      <label for="nm">Nombre o nombres</label><input type="text" id="nm" value="Valeria" placeholder="Ej. Ana &amp; Luis" maxlength="28">
+      <label for="dt">Fecha</label><input type="date" id="dt" value="2027-03-13">
+      <label for="pl">Lugar</label><input type="text" id="pl" value="Salón Jardín Real, Guadalajara" maxlength="40">
+      <fieldset><legend>Color</legend><div class="swatches">
+        <input type="radio" name="c" id="c1" checked data-bg="#fdeef2" data-acc="#8c1c3a" data-ink="#3b1424"><label for="c1" style="background:#8c1c3a"><span class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Vino</span></label>
+        <input type="radio" name="c" id="c2" data-bg="#eef1e6" data-acc="#3d5a33" data-ink="#26331f"><label for="c2" style="background:#3d5a33"><span class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Olivo</span></label>
+        <input type="radio" name="c" id="c3" data-bg="#e9f1f8" data-acc="#24506e" data-ink="#1d3346"><label for="c3" style="background:#24506e"><span class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Azul</span></label>
+        <input type="radio" name="c" id="c4" data-bg="#fbf3e4" data-acc="#7a5410" data-ink="#3d2b0b"><label for="c4" style="background:#7a5410"><span class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Dorado</span></label>
+      </div></fieldset>
+      <a class="btn btn-primary" href="#">Seguir con este diseño →</a>
+      <p class="note">Gratis hasta publicar · Sin tarjeta para empezar</p>
+    </form>
+    <div class="preview" aria-live="polite">
+      <span class="live">Vista previa en vivo</span>
+      <article class="inv" id="inv" style="--c-bg:#fdeef2;--c-acc:#8c1c3a;--c-ink:#3b1424">
+        <div class="k" id="vk">Mis XV años</div><div class="n" id="vn">Valeria</div><hr><div class="d" id="vd">sábado, 13 de marzo de 2027</div><div class="p" id="vp">Salón Jardín Real, Guadalajara</div><span class="r">Confirmar asistencia</span>
+      </article>
+    </div>
+  </div>
+  <ul class="chips"><li>38 temas listos</li><li>Tus invitados no descargan nada</li><li>Un solo pago en MXN</li></ul>
+</div>
+<section id="funciones"><div class="wrap">
+  <div class="sec-h"><h2>Todo lo que tu fiesta necesita, <em>en un enlace</em></h2><p>Lo que tus invitados ven y lo que tú controlas.</p></div>
+  <div class="feat">
+    <div class="f"><div class="ic" aria-hidden="true">✓</div><h3>Confirmación de asistencia</h3><p>Cada invitado confirma con sus acompañantes y tú ves la lista al momento.</p></div>
+    <div class="f"><div class="ic" aria-hidden="true">⌖</div><h3>Mapa y cómo llegar</h3><p>Un toque abre la ruta al salón y a la ceremonia.</p></div>
+    <div class="f"><div class="ic" aria-hidden="true">▦</div><h3>Pase con código QR</h3><p>Recibe a tus invitados en la entrada sin listas en papel.</p></div>
+    <div class="f"><div class="ic" aria-hidden="true">♪</div><h3>Música y galería</h3><p>Tu canción y tus mejores fotos desde que abren la invitación.</p></div>
+    <div class="f"><div class="ic" aria-hidden="true">🎁</div><h3>Mesa de regalos</h3><p>Enlaces a tus tiendas favoritas en un solo lugar.</p></div>
+    <div class="f"><div class="ic" aria-hidden="true">⏱</div><h3>Cuenta regresiva</h3><p>La emoción crece cada vez que alguien la vuelve a abrir.</p></div>
+  </div>
+</div></section>
+<section id="precios" style="padding-top:0"><div class="wrap">
+  <div class="sec-h"><h2>Compara y elige <em>sin letra pequeña</em></h2><p>Un solo pago por invitación. Precios en MXN.</p></div>
+  <div class="table"><table>
+    <caption style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Comparación de paquetes</caption>
+    <thead><tr><th scope="col">Incluye</th><th scope="col">Basic<small>$249</small></th><th scope="col" class="hl">Premium<small>$449</small><span style="font:500 .78rem var(--sans);color:var(--primary)">El más elegido</span></th><th scope="col">Deluxe<small>$749</small></th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Diseño, fecha, mapa y WhatsApp</th><td class="y">✓</td><td class="y hl">✓</td><td class="y">✓</td></tr>
+      <tr><th scope="row">Cuenta regresiva</th><td class="y">✓</td><td class="y hl">✓</td><td class="y">✓</td></tr>
+      <tr><th scope="row">Música y galería de fotos</th><td class="no">—</td><td class="y hl">✓</td><td class="y">✓</td></tr>
+      <tr><th scope="row">Confirmar asistencia (RSVP)</th><td class="no">—</td><td class="y hl">✓</td><td class="y">✓</td></tr>
+      <tr><th scope="row">Mesa de regalos y lista de invitados</th><td class="no">—</td><td class="no hl">—</td><td class="y">✓</td></tr>
+      <tr><th scope="row">Pase con código QR</th><td class="no">—</td><td class="no hl">—</td><td class="y">✓</td></tr>
+    </tbody>
+    <tfoot><tr><td></td><td><a class="btn btn-ghost" href="#">Elegir Basic</a></td><td class="hl"><a class="btn btn-primary" href="#">Elegir Premium</a></td><td><a class="btn btn-ghost" href="#">Elegir Deluxe</a></td></tr></tfoot>
+  </table></div>
+</div></section>
+<div class="final wrap"><h2>¿Lista tu fiesta? Tu invitación también.</h2><a class="btn btn-primary" href="#">Crear mi invitación gratis →</a></div>
+</main>
+<footer>© 2026 InvitaMe · Hecho en México</footer>
+<script>
+const $=s=>document.querySelector(s);
+function upd(){
+  $('#vk').textContent=document.querySelector('input[name=o]:checked').value;
+  $('#vn').textContent=$('#nm').value.trim()||'Tu nombre';
+  const d=$('#dt').value;$('#vd').textContent=d?new Date(d+'T12:00').toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long',year:'numeric'}):'Fecha por definir';
+  $('#vp').textContent=$('#pl').value.trim()||'Lugar por definir';
+  const c=document.querySelector('input[name=c]:checked').dataset;const i=$('#inv');
+  i.style.setProperty('--c-bg',c.bg);i.style.setProperty('--c-acc',c.acc);i.style.setProperty('--c-ink',c.ink);
+}
+document.querySelectorAll('.panel input').forEach(e=>e.addEventListener('input',upd));upd();
+</script>
+</body>
+</html>

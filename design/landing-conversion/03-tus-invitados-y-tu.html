@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>InvitaMe — Tus invitados y tú</title>
+<style>
+:root{--bg:#fff7f5;--surface:#fff;--rose-50:#fdeef2;--rose-100:#f8d7e0;--ink:#3b1424;--muted:#6b3a4c;--primary:#8c1c3a;--primary-deep:#6e1530;--border:#a06e7e;--rose:#e9a3b5;--gold:#c29a54;--leaf:#8faf8c;
+--display:"Cormorant Garamond",Garamond,"Times New Roman",serif;--script:"Great Vibes","Snell Roundhand",cursive;--sans:Jost,"Helvetica Neue",Arial,sans-serif;--ease:cubic-bezier(.23,1,.32,1);
+--shadow-soft:0 2px 6px color-mix(in srgb,var(--primary-deep) 5%,transparent),0 24px 60px -28px color-mix(in srgb,var(--primary-deep) 30%,transparent);
+--shadow-paper:0 1px 1px color-mix(in srgb,var(--primary-deep) 6%,transparent),0 10px 24px -8px color-mix(in srgb,var(--primary-deep) 18%,transparent),0 34px 60px -24px color-mix(in srgb,var(--primary-deep) 28%,transparent);
+--shadow-button:inset 0 1px 0 rgba(255,255,255,.22),0 14px 30px -12px color-mix(in srgb,var(--primary) 65%,transparent)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.6 var(--sans)}
+:focus-visible{outline:3px solid var(--primary);outline-offset:3px}
+.wrap{max-width:1200px;margin:0 auto;padding:0 32px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;padding:.95rem 1.7rem;border-radius:999px;font-weight:500;text-decoration:none;transition:background .3s var(--ease)}
+.btn-primary{background:var(--primary);color:#fff;box-shadow:var(--shadow-button)}.btn-primary:hover{background:var(--primary-deep)}
+.btn-ghost{border:1px solid var(--border);color:var(--primary)}
+header .wrap{display:flex;justify-content:space-between;align-items:center;height:76px}
+.logo{font:600 1.7rem var(--display);color:var(--primary);text-decoration:none}
+header nav{display:flex;gap:1.6rem;align-items:center}header nav a{color:var(--muted);text-decoration:none}
+/* hero: full-bleed with occasion strip */
+.hero{position:relative;padding:48px 0 0;overflow:hidden}
+.hero-grid{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:end}
+h1{font:500 clamp(2.8rem,5.4vw,4.8rem)/1 var(--display);margin:0 0 1rem}h1 .s{font:400 1.25em var(--script);color:var(--primary);display:block;line-height:1}
+.lead{font-size:1.15rem;color:var(--muted);max-width:30rem}
+.cta-row{display:flex;gap:1rem;flex-wrap:wrap;margin:2rem 0 3rem}
+.fan{position:relative;height:500px}
+.sheet{position:absolute;bottom:-40px;width:250px;height:380px;border-radius:1.4rem;box-shadow:var(--shadow-paper);display:grid;place-items:center;text-align:center;padding:24px}
+.sheet .n{font:400 2.8rem/1 var(--script)}.sheet .d{font:500 .85rem var(--display);letter-spacing:.14em;text-transform:uppercase}
+.s1{left:0;transform:rotate(-9deg);background:#eef1e6;color:#26331f}.s1 .n{color:#3d5a33}
+.s2{left:50%;margin-left:-125px;bottom:-10px;z-index:2;background:#fdeef2;color:#3b1424;height:420px}.s2 .n{color:#8c1c3a}
+.s3{right:0;transform:rotate(9deg);background:#e9f1f8;color:#1d3346}.s3 .n{color:#24506e}
+.strip{background:var(--ink);color:#fff;position:relative;z-index:3}
+.strip ul{display:flex;justify-content:space-between;list-style:none;margin:0;padding:20px 0;gap:1rem;flex-wrap:wrap}
+.strip a{color:#fff;text-decoration:none;font:500 1.25rem var(--display);opacity:.9}.strip a:hover{opacity:1;text-decoration:underline;text-underline-offset:6px}
+/* two sides */
+section{padding:100px 0}.sec-h{max-width:40rem;margin:0 auto 56px;text-align:center}.sec-h h2{font:500 clamp(2.2rem,3.6vw,3rem)/1.1 var(--display);margin:0 0 .6rem}.sec-h p{color:var(--muted);margin:0}
+.sides{display:grid;grid-template-columns:1fr 1fr;gap:32px}
+.side{border-radius:2rem;padding:44px;background:var(--surface);box-shadow:var(--shadow-soft)}
+.side.host{background:var(--primary);color:#fff}
+.tag{font-size:.8rem;letter-spacing:.14em;text-transform:uppercase;font-weight:500}
+.side h3{font:500 2.1rem/1.1 var(--display);margin:.4rem 0 1.4rem}
+.side ul{list-style:none;padding:0;margin:0 0 2rem;display:grid;gap:14px}
+.side li{display:flex;gap:.9rem}.side li b{display:block}.side li span{opacity:.85;font-size:.95rem}
+.dot{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--rose-50);color:var(--primary)}
+.host .dot{background:rgba(255,255,255,.15);color:#fff}
+.dash{background:#fff;color:var(--ink);border-radius:1.2rem;padding:18px}
+.dash .row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--rose-100);font-size:.92rem}.dash .row:last-child{border:0}
+.pill{font-size:.75rem;padding:.15rem .6rem;border-radius:999px;background:#e7f3ea;color:#1f5a33}.pill.p{background:var(--rose-50);color:var(--muted)}
+.bars{display:flex;gap:10px;margin-bottom:10px}.bars div{flex:1;background:var(--rose-50);border-radius:12px;padding:10px;text-align:center}.bars b{display:block;font:600 1.6rem var(--display);color:var(--primary)}.bars small{font-size:.75rem;color:var(--muted)}
+.guest-phone{background:#fbf3ee;border-radius:1.2rem;padding:24px;text-align:center}
+.guest-phone .n{font:400 2.4rem var(--script);color:var(--primary)}
+.guest-phone .opts{display:flex;gap:8px;justify-content:center;margin-top:12px}.guest-phone .opts span{border:1px solid var(--border);border-radius:999px;padding:.35rem .9rem;font-size:.85rem}.guest-phone .opts .on{background:var(--primary);color:#fff;border-color:var(--primary)}
+/* pricing compact */
+.plans{display:grid;grid-template-columns:repeat(3,1fr);border-radius:2rem;overflow:hidden;box-shadow:var(--shadow-soft);background:var(--surface)}
+.plan{padding:40px 36px;border-right:1px solid var(--rose-100);display:flex;flex-direction:column}.plan:last-child{border:0}
+.plan.f{background:var(--rose-50)}.plan h3{font:600 1.6rem var(--display);margin:0}.plan .tg{font-size:.8rem;color:var(--primary);font-weight:500;min-height:1.3em}
+.amt{font:600 2.8rem/1 var(--display);color:var(--primary);margin:.8rem 0}.amt small{font:400 .9rem var(--sans);color:var(--muted)}
+.plan p{color:var(--muted);font-size:.95rem;flex:1}
+/* quote-free proof: occasion stats from catalog */
+.faq{display:grid;grid-template-columns:1fr 1fr;gap:20px 48px;max-width:1000px;margin:0 auto}
+.faq h3{font:600 1.25rem var(--display);margin:0 0 .3rem}.faq p{margin:0;color:var(--muted)}
+.close{text-align:center;padding:90px 32px;background:radial-gradient(circle at 50% 0,var(--rose-100),var(--bg) 70%)}
+.close h2{font:500 clamp(2.4rem,4vw,3.6rem)/1.05 var(--display);margin:0 0 1.6rem}
+footer{text-align:center;color:var(--muted);padding:32px;font-size:.9rem}
+@media (max-width:920px){.hero-grid,.sides,.plans,.faq{grid-template-columns:1fr}.fan{height:380px}.sheet{width:180px;height:280px}.s2{height:310px;margin-left:-90px}.plan{border-right:0;border-bottom:1px solid var(--rose-100)}.wrap{padding:0 18px}header nav a:not(.btn){display:none}.side{padding:28px}.strip ul{justify-content:center}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><a class="logo" href="#">InvitaMe</a><nav aria-label="Principal"><a href="#asi-funciona">Así funciona</a><a href="#precios">Precios</a><a href="#">Ingresar</a><a class="btn btn-primary" href="#" style="padding:.6rem 1.2rem">Crear mi invitación</a></nav></div></header>
+<main>
+<div class="hero"><div class="wrap hero-grid">
+  <div>
+    <h1><span class="s">Menos llamadas,</span>más celebración</h1>
+    <p class="lead">Una invitación digital hermosa para tus invitados y una lista de confirmaciones ordenada para ti. Todo desde un enlace.</p>
+    <div class="cta-row"><a class="btn btn-primary" href="#">Crear mi invitación gratis →</a><a class="btn btn-ghost" href="#asi-funciona">Ver cómo funciona</a></div>
+  </div>
+  <div class="fan" aria-hidden="true">
+    <div class="sheet s1"><div><div class="d">Nuestra boda</div><div class="n">Ana &amp; Luis</div><div class="d">21 · 11 · 2027</div></div></div>
+    <div class="sheet s2"><div><div class="d">Mis XV años</div><div class="n">Valeria</div><div class="d">13 · 03 · 2027</div></div></div>
+    <div class="sheet s3"><div><div class="d">Baby shower</div><div class="n">Sofía</div><div class="d">12 · 04 · 2027</div></div></div>
+  </div>
+</div>
+<nav class="strip" aria-label="Empieza por ocasión"><div class="wrap"><ul>
+  <li><a href="#">XV años →</a></li><li><a href="#">Bodas →</a></li><li><a href="#">Cumpleaños →</a></li><li><a href="#">Baby shower →</a></li><li><a href="#">Bautizos →</a></li>
+</ul></div></nav></div>
+<section id="asi-funciona"><div class="wrap">
+  <div class="sec-h"><h2>Una invitación, <em style="color:var(--primary)">dos experiencias</em></h2><p>Lo que viven tus invitados al abrir el enlace y lo que tú ves desde tu cuenta.</p></div>
+  <div class="sides">
+    <article class="side">
+      <span class="tag" style="color:var(--primary)">Tus invitados</span><h3>Abren, se emocionan y confirman</h3>
+      <ul>
+        <li><span class="dot" aria-hidden="true">♪</span><div><b>Tu diseño, tu música, tus fotos</b><span>Sin descargar nada, desde cualquier teléfono.</span></div></li>
+        <li><span class="dot" aria-hidden="true">⌖</span><div><b>Cómo llegar en un toque</b><span>Mapa de la ceremonia y del salón.</span></div></li>
+        <li><span class="dot" aria-hidden="true">✓</span><div><b>Confirman con sus acompañantes</b><span>En segundos, sin mensajes de ida y vuelta.</span></div></li>
+      </ul>
+      <div class="guest-phone"><div class="n">Valeria</div><div>¿Nos acompañas?</div><div class="opts"><span class="on">Sí, asistiré</span><span>No podré ir</span></div></div>
+    </article>
+    <article class="side host">
+      <span class="tag">Tú</span><h3>Sabes quién viene, sin perseguir a nadie</h3>
+      <ul>
+        <li><span class="dot" aria-hidden="true">▤</span><div><b>Lista de confirmaciones al momento</b><span>Con número de acompañantes por familia.</span></div></li>
+        <li><span class="dot" aria-hidden="true">▦</span><div><b>Pase con código QR</b><span>Recibe a cada invitado en la entrada.</span></div></li>
+        <li><span class="dot" aria-hidden="true">✎</span><div><b>Cambia datos cuando quieras</b><span>El enlace se mantiene igual.</span></div></li>
+      </ul>
+      <div class="dash">
+        <div class="bars"><div><b>86</b><small>confirmados</small></div><div><b>12</b><small>pendientes</small></div><div><b>4</b><small>no asistirán</small></div></div>
+        <div class="row">Familia Ramírez · 4 <span class="pill">Asistirá</span></div>
+        <div class="row">Mariana López · 2 <span class="pill">Asistirá</span></div>
+        <div class="row">Tíos Hernández · 3 <span class="pill p">Pendiente</span></div>
+      </div>
+    </article>
+  </div>
+</div></section>
+<section id="precios" style="padding-top:0"><div class="wrap">
+  <div class="sec-h"><h2>Un pago, <em style="color:var(--primary)">sin sorpresas</em></h2><p>Precios en MXN por invitación. Empiezas gratis y eliges al publicar.</p></div>
+  <div class="plans">
+    <article class="plan"><h3>Basic</h3><span class="tg"></span><div class="amt">$249 <small>MXN</small></div><p>Fecha, mapa, cuenta regresiva y enlace de WhatsApp.</p><a class="btn btn-ghost" href="#">Empezar</a></article>
+    <article class="plan f"><h3>Premium</h3><span class="tg">El más elegido</span><div class="amt">$449 <small>MXN</small></div><p>Todo lo de Basic, más música, galería y confirmación de asistencia.</p><a class="btn btn-primary" href="#">Empezar con Premium</a></article>
+    <article class="plan"><h3>Deluxe</h3><span class="tg"></span><div class="amt">$749 <small>MXN</small></div><p>Todo lo de Premium, más mesa de regalos, lista de invitados y pase QR.</p><a class="btn btn-ghost" href="#">Empezar</a></article>
+  </div>
+</div></section>
+<section style="padding-top:0"><div class="wrap">
+  <div class="sec-h"><h2>Antes de empezar</h2></div>
+  <div class="faq">
+    <div><h3>¿Puedo probar antes de pagar?</h3><p>Sí. Eliges y personalizas tu diseño sin cuenta; pagas solo al publicar.</p></div>
+    <div><h3>¿Mis invitados necesitan una app?</h3><p>No. Abren el enlace desde WhatsApp en cualquier teléfono.</p></div>
+    <div><h3>¿Puedo cambiar la invitación después?</h3><p>Sí. Editas los datos y el mismo enlace muestra lo nuevo.</p></div>
+    <div><h3>¿Cómo pago?</h3><p>Con pago en línea seguro, una sola vez por invitación.</p></div>
+  </div>
+</div></section>
+<div class="close"><h2>Tu fiesta empieza con<br>la invitación</h2><a class="btn btn-primary" href="#">Crear mi invitación gratis →</a></div>
+</main>
+<footer>© 2026 InvitaMe · Hecho en México</footer>
+</body>
+</html>

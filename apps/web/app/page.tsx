@@ -7,10 +7,16 @@ import {
   type PublicCatalogPackage,
 } from "../lib/server/public-catalog-api.ts";
 import { errorClass } from "../lib/server/server-log.ts";
-import { ClosingBand, LandingFooter } from "./_components/landing/closing.tsx";
+import { ClosingBand, LandingFooter, StickyCreateBar } from "./_components/landing/closing.tsx";
 import { LandingHeader, LandingHero } from "./_components/landing/hero.tsx";
 import styles from "./_components/landing/landing.module.css";
-import { DesignGallery, Faq, HowItWorks, Pricing } from "./_components/landing/sections.tsx";
+import {
+  DesignGallery,
+  Faq,
+  HowItWorks,
+  Pricing,
+  TrustStrip,
+} from "./_components/landing/sections.tsx";
 
 /**
  * The launch landing (odd/tasks/launch-landing.md; S1-S6): the chosen direction «Editorial romántica»
@@ -66,7 +72,7 @@ export default async function HomePage() {
       <LandingHeader signedIn={signedIn} />
       <main id="contenido" tabIndex={-1}>
         <LandingHero />
-        <div aria-hidden="true" className={`${styles.wrap} ${styles.hairline}`} />
+        <TrustStrip />
         <DesignGallery />
         <Pricing catalog={packages} />
         <HowItWorks />
@@ -74,6 +80,7 @@ export default async function HomePage() {
         <ClosingBand signedIn={signedIn} />
       </main>
       <LandingFooter signedIn={signedIn} />
+      <StickyCreateBar />
     </div>
   );
 }

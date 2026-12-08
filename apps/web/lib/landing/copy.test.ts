@@ -44,6 +44,11 @@ function objects(value: unknown = LANDING_COPY): Node[] {
 
 const ACTION_KINDS = new Set(["sign-in", "account", "create-invitation", "anchor"]);
 const CREATE_HREF = "/crear";
+const CREATE_INVITATION_ACTION = {
+  kind: "create-invitation",
+  label: "Crear mi invitación",
+  href: CREATE_HREF,
+};
 const actions = () =>
   objects().filter((node) => "href" in node || ACTION_KINDS.has(node.kind as string));
 
@@ -97,8 +102,11 @@ describe("landing copy", () => {
       label: "Crear mi invitación",
       href: CREATE_HREF,
     });
-    assert.equal(headingText(hero.heading), "Invitaciones que enamoran desde el primer vistazo");
-    assert.equal(hero.eyebrow, "Invitaciones digitales");
+    assert.equal(
+      headingText(hero.heading),
+      "Tu invitación digital, lista hoy y en el WhatsApp de todos",
+    );
+    assert.equal(hero.eyebrow, "XV años · Bodas · Cumpleaños · Baby shower · Bautizo");
     assert.deepEqual(hero.secondary, {
       kind: "anchor",
       label: "Ver diseños",
@@ -201,6 +209,30 @@ describe("landing copy", () => {
         assert.equal(design.name, "Línea elegante");
       }
     }
+  });
+
+  it("sells the outcome in the hero and backs it with the trust strip", () => {
+    const { hero, trust, gallery, steps, stickyAction } = LANDING_COPY;
+    assert.equal(
+      headingText(hero.heading),
+      "Tu invitación digital, lista hoy y en el WhatsApp de todos",
+    );
+    assert.deepEqual(
+      hero.toasts.map((toast) => toast.title),
+      ["Familia Ramírez", "Música de fondo", "Cómo llegar"],
+    );
+    const themes = gallery.designs.reduce((total, design) => total + design.themeCount, 0);
+    assert.equal(themes, 38);
+    assert.deepEqual(
+      trust.items.map((item) => item.title),
+      [`${themes} temas`, "Confirmación en línea", "Pase con código QR", "Pago seguro"],
+    );
+    assert.deepEqual(steps.action, {
+      kind: "create-invitation",
+      label: "Empezar ahora",
+      href: CREATE_HREF,
+    });
+    assert.deepEqual(stickyAction, CREATE_INVITATION_ACTION);
   });
 
   it("shows exactly the three seeded packages with their feature lists, and no price of its own", () => {

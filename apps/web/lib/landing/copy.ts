@@ -250,13 +250,19 @@ export const LANDING_COPY = {
     signIn: SIGN_IN,
   },
   hero: {
-    eyebrow: "Invitaciones digitales",
+    eyebrow: "XV años · Bodas · Cumpleaños · Baby shower · Bautizo",
     heading: {
-      before: "Invitaciones que ",
-      accent: "enamoran",
-      after: " desde el primer vistazo",
+      before: "Tu invitación digital, ",
+      accent: "lista hoy",
+      after: " y en el WhatsApp de todos",
     } as Heading,
-    lead: "Elige un diseño para XV años, boda, cumpleaños, baby shower o bautizo, personalízalo con tus datos y compártelo en minutos.",
+    lead: "Elige un diseño, escribe tus datos y compártela con un enlace. Tus invitados confirman asistencia y tú ves la lista desde tu cuenta.",
+    /** Sample notifications floating over the illustration; decorative, inside the labeled drawing. */
+    toasts: [
+      { icon: "✓", title: "Familia Ramírez", detail: "Confirmó su asistencia" },
+      { icon: "♪", title: "Música de fondo", detail: "Incluida en Premium" },
+      { icon: "⌖", title: "Cómo llegar", detail: "Abre el mapa con un toque" },
+    ],
     primary: CREATE_INVITATION,
     secondary: TO_GALLERY,
     notes: ["Sin contraseñas", "Pagas en pesos (MXN)", "Lista hoy mismo"],
@@ -283,6 +289,18 @@ export const LANDING_COPY = {
       reply: "Confirmar asistencia",
     },
   },
+  trust: {
+    label: "Lo que incluye InvitaMe",
+    items: [
+      {
+        title: `${GALLERY_DESIGNS.reduce((total, design) => total + design.themeCount, 0)} temas`,
+        detail: "para cinco tipos de celebración",
+      },
+      { title: "Confirmación en línea", detail: "sin llamadas ni listas en papel" },
+      { title: "Pase con código QR", detail: "para recibir a tus invitados" },
+      { title: "Pago seguro", detail: "con Mercado Pago, en pesos mexicanos" },
+    ],
+  },
   gallery: {
     eyebrow: "Galería",
     heading: { before: "Diseños para cada ", accent: "celebración" } as Heading,
@@ -304,6 +322,7 @@ export const LANDING_COPY = {
     eyebrow: "Cuatro pasos",
     heading: { before: "Cómo ", accent: "funciona" } as Heading,
     intro: "De cero a compartida en cuatro pasos.",
+    action: { ...CREATE_INVITATION, label: "Empezar ahora" } as CreateInvitationAction,
     items: [
       {
         title: "Elige un diseño",
@@ -356,6 +375,8 @@ export const LANDING_COPY = {
     create: CREATE_INVITATION,
     account: SIGN_IN,
   },
+  /** The bar fixed to the bottom of narrow screens, so the main action is always one tap away. */
+  stickyAction: CREATE_INVITATION,
   footer: {
     label: "Pie de página",
     links: [TO_DESIGNS, TO_PRICING, TO_FAQ],

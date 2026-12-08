@@ -102,6 +102,15 @@ export function LandingHero() {
           <HeroStationery />
           <DrawnBouquet className={styles.rosesFront} />
           <Art className={styles.rosesLow} eager name="bouquet" />
+          {hero.toasts.map((toast, index) => (
+            <span className={`${styles.toast} ${styles[`toast${index + 1}`]}`} key={toast.title}>
+              <span className={styles.toastIcon}>{toast.icon}</span>
+              <span>
+                <b>{toast.title}</b>
+                <small>{toast.detail}</small>
+              </span>
+            </span>
+          ))}
           {SPARKLES.map((style) => (
             <span className={styles.sparkle} key={String(style.left)} style={style} />
           ))}

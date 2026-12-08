@@ -1920,3 +1920,121 @@
     text-align: center;
   }
 }
+/* ---------- conversion layer (design/landing-conversion/01-vista-previa-en-vivo.html) ---------- */
+.toast {
+  --r: 0deg;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.7rem 1rem;
+  border-radius: 1.125rem;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-soft);
+  font-size: 0.875rem;
+  line-height: 1.3;
+  animation: float 6s var(--ease-out-soft) infinite alternate;
+}
+
+.toast b {
+  display: block;
+  font-weight: 500;
+}
+
+.toast small {
+  color: var(--color-muted);
+  font-size: 0.78rem;
+}
+
+.toastIcon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.125rem;
+  height: 2.125rem;
+  border-radius: 50%;
+  background: var(--color-rose-50);
+  color: var(--color-primary);
+}
+
+.toast1 {
+  left: 2%;
+  top: 6%;
+}
+
+.toast2 {
+  right: 0;
+  bottom: 30%;
+  animation-delay: -2s;
+}
+
+.toast3 {
+  left: 6%;
+  bottom: 4%;
+  animation-delay: -4s;
+}
+
+.trust {
+  border-block: 1px solid var(--color-rose-100);
+  background: var(--color-surface);
+}
+
+.trustList {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1.5rem;
+  margin-block: 0;
+  padding: 1.75rem 0;
+  list-style: none;
+}
+
+.trustList b {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--color-primary);
+}
+
+.trustList span {
+  color: var(--color-muted);
+  font-size: 0.94rem;
+}
+
+.stepsAction {
+  display: flex;
+  justify-content: center;
+  margin-top: 3rem;
+}
+
+.stickyBar {
+  display: none;
+}
+
+@media (max-width: 1080px) {
+  .trustList {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .toast {
+    display: none;
+  }
+  .trustList {
+    text-align: center;
+  }
+  .stickyBar {
+    position: fixed;
+    inset: auto 0.75rem 0.75rem;
+    z-index: 30;
+    display: flex;
+  }
+  .stickyBar > a {
+    flex: 1;
+    justify-content: center;
+  }
+  .footer {
+    padding-bottom: 5.5rem;
+  }
+}
