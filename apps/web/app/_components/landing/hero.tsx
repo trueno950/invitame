@@ -106,7 +106,11 @@ export function LandingHero() {
           <DrawnBouquet className={styles.rosesFront} />
           <Art className={styles.rosesLow} eager name="bouquet" />
           {hero.toasts.map((toast) => (
-            <span className={`${styles.toast} ${TOAST_SLOTS[toast.slot]}`} key={toast.title}>
+            <span
+              aria-hidden="true"
+              className={`${styles.toast} ${TOAST_SLOTS[toast.slot]}`}
+              key={toast.title}
+            >
               <span className={styles.toastIcon}>{toast.icon}</span>
               <span>
                 <b>{toast.title}</b>
