@@ -80,3 +80,6 @@ backups, runbooks are already there); this document covers the product-side gaps
   own notice instead of hiding the whole page when that read fails, and the retention purge deletes the two tables in
   sequence (each delete idempotent, so a failed run is safe to rerun). Also fixed a master defect from T2: `/privacidad`,
   `/terminos`, and `/reembolsos` are now reserved invitation slugs.
+- L10 — Owner: «9 que recomiendas», then «continua». The recommendation (Railway email notifications, a free external
+  uptime monitor on both `/health` routes, a daily manual check of the P1 events) is recorded in
+  `docs/development/runbooks.md` §10 as a proposal; no row is filled until the owner names the responsible person.

@@ -727,6 +727,22 @@ and it is deliberately not filled with an invented name or channel.
 | `admin_*_call_failed` / `invitation_media_call_failed` (one page could not read its data; it shows its own retry notice) | P3 | Destination not decided yet (T8 owner decision). Responsible person: ______________________ | `apps/web/lib/server/admin-catalog-log.ts:11`, `apps/web/lib/server/invitation-media-log.ts:14`, and the equivalent constant at `:32`/`:34` of each other `apps/web/lib/server/admin-*-api.ts` |
 | `/health` 503 on the API (database unreachable) — not a log event | P1 | Destination not decided yet (T8 owner decision). Responsible person: ______________________ | `apps/api/src/health/health.controller.ts:18-24`; Railway's own health check (`railway.api.json:19`) |
 
+### Recommended first-release setup (proposal, not yet accepted)
+
+Proposed on 2026-12-09 for a single owner with low volume (`odd/tasks/launch-readiness.md`, L10); it fills no row above
+until the owner accepts it and names the responsible person:
+
+1. **Railway notifications by email** for failed deploys and crashed services (project settings, no code). Covers
+   `web_config_invalid` exits and every crash loop.
+2. **An external uptime monitor** on the free plan of a service such as UptimeRobot or Better Stack, checking the
+   API's `/health` and the web's `/health` every five minutes, alerting by email (or Telegram). Covers the API `/health`
+   503 row and a down web even when Railway itself is degraded.
+3. **A daily manual check** of `/admin` payments and the Railway logs for the P1 events (`email_delivery_degraded`,
+   `PAYMENT_WEBHOOK_REJECTED`, `auth_proxy_rejected`, `auth_request_unavailable`) until sales are daily; then a
+   log-based alert replaces it.
+
+All three send to the owner's mailbox or hola@invitame.com.
+
 How to fill this table when the destination is decided: name the channel (a Railway alert, an email, an on-call
 rotation), name the person who answers it, and keep the severity column as it is unless the owner changes the
 threshold. A row that names no person is not an owner, and S5's exit criterion is not met by a channel alone.
