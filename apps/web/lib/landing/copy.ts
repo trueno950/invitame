@@ -11,6 +11,9 @@
  *   work today (S5);
  * - the FAQ answers the duration, RSVP, payment, and refund questions (S6).
  *
+ * The footer also links the three draft legal pages (odd/tasks/launch-readiness.md; S3), which live at
+ * `/privacidad`, `/terminos`, and `/reembolsos`.
+ *
  * Keep every landing string here; `copy.test.ts` checks the rules above. When a claim changes, it
  * changes here first, after the owner reviews it.
  */
@@ -55,6 +58,24 @@ export interface PageAnchor {
   readonly label: string;
   readonly href: `#${LandingSectionId}`;
 }
+
+/**
+ * A site page the footer links to, such as a legal document (odd/tasks/launch-readiness.md; S3). Unlike an
+ * anchor it leaves the landing, so it names a path instead of a section, and the path is a real App Router
+ * route (`app/privacidad`, `app/terminos`, `app/reembolsos`).
+ */
+export interface SitePageLink {
+  readonly kind: "page";
+  readonly label: string;
+  readonly href: "/privacidad" | "/terminos" | "/reembolsos";
+}
+
+/** The three draft legal pages the footer links to, in reading order (S3). */
+export const LEGAL_PAGE_LINKS: readonly SitePageLink[] = [
+  { kind: "page", label: "Privacidad", href: "/privacidad" },
+  { kind: "page", label: "Términos", href: "/terminos" },
+  { kind: "page", label: "Reembolsos", href: "/reembolsos" },
+];
 
 /** A heading with one accented phrase, set in the wine italic. */
 export interface Heading {
@@ -390,6 +411,8 @@ export const LANDING_COPY = {
   footer: {
     label: "Pie de página",
     links: [TO_DESIGNS, TO_PRICING, TO_FAQ],
+    /** The legal pages, which a visitor reaches from the footer and not from the header (S3). */
+    legal: LEGAL_PAGE_LINKS,
     signIn: SIGN_IN,
     copyright: (year: number) => `© ${year} InvitaMe · Hecho con cariño`,
   },

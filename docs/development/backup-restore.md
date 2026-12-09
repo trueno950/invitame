@@ -153,7 +153,7 @@ What each answers, and what it must match:
 | Query | Proves | Compared against |
 | --- | --- | --- |
 | `"Invitation"` by `status` (`DRAFT`, `ARCHIVED`, `PUBLISHED`) | the invitation truth survived: drafts, published, archived | the administrator's invitation list filtered by each status before the backup |
-| `"Payment"` by `status` (`pending`, `paid`, `failed`, `expired`, `refunded`) | the payment truth survived, and no `paid` row was lost. On the free first release (`PAYMENTS_MODE=free`, S2) it can legitimately be empty: every count is zero and nothing is lost there yet | the administrator's payments view before the backup |
+| `"Payment"` by `status` (`pending`, `paid`, `failed`, `expired`, `refunded`) | the payment truth survived, and no `paid` row was lost. Before the first paid publication it can legitimately be empty: every count is zero and nothing is lost there yet | the administrator's payments view before the backup |
 | `max("PaymentEvent"."receivedAt")` | the provider-event intake reached the instant it had reached; a missing recent event is the RPO loss made visible | the instant the last event was recorded |
 | `count(*)` of `"AdminAction"` | the append-only audit is complete and was never trimmed | the administrator's audit view before the backup |
 | `max("InvitationView"."day")` | the analytics counters reached their latest day; rows older than ninety days may reappear and are the retention command's business | the last day the analytics window showed a count for |

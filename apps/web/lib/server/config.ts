@@ -223,3 +223,16 @@ export function getWebServerConfig(): WebServerConfig {
 export function mediaOriginOf(config: WebServerConfig): string {
   return config.mediaOrigin ?? config.apiOrigin;
 }
+
+/**
+ * The product's public origin on its own (`PUBLIC_WEB_ORIGIN`), validated with the rule and the message that setting
+ * owns (odd/tasks/launch-readiness.md; S4). `metadataBase`, `robots.txt`, and `sitemap.xml` are produced while the web
+ * is built, when a production deployment's API origin, proxy secret, and client IP headers are not available, so they
+ * read this one optional setting here instead of `getWebServerConfig`, which requires the complete production
+ * configuration. An absent origin is not an error: it is a deployment without a public domain yet.
+ */
+export function readPublicWebOrigin(
+  environment: Readonly<Record<string, string | undefined>> = process.env,
+): string | undefined {
+  return parsePublicWebOrigin(environment);
+}

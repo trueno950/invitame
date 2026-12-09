@@ -15,7 +15,18 @@ export const WEB_REQUEST_BODY_LIMIT = "16mb";
  */
 export const INVITATION_FRAME_SRC = "https://www.youtube-nocookie.com";
 
+/**
+ * Extra hosts allowed to load `next dev` resources, so a phone on the same network can open the app by its LAN address
+ * (for example `WEB_DEV_ALLOWED_ORIGINS=192.168.1.68`, comma-separated). Development only: `next start` ignores it,
+ * and without the variable Next keeps its default of `localhost` alone.
+ */
+const DEV_ALLOWED_ORIGINS = (process.env.WEB_DEV_ALLOWED_ORIGINS ?? "")
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter((origin) => origin.length > 0);
+
 const nextConfig: NextConfig = {
+  allowedDevOrigins: DEV_ALLOWED_ORIGINS,
   experimental: {
     serverActions: { bodySizeLimit: WEB_REQUEST_BODY_LIMIT },
     proxyClientMaxBodySize: WEB_REQUEST_BODY_LIMIT,

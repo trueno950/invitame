@@ -1,0 +1,53 @@
+# Launch readiness — what the repository can do before the first paid release
+
+Status: in progress on `feat/production-readiness`. Complements `odd/tasks/m10-release.md` (infrastructure, CI,
+backups, runbooks are already there); this document covers the product-side gaps found on 2026-12-08.
+
+## Specs
+
+- S1 — Prices: «Basic $299 · Premium $549 · Deluxe $899» (MXN, per invitation). There is no production database yet,
+  so the amounts are set in `/admin` at the first release (m10 T8); the release checklist names them.
+- S2 — Payments at launch: «no vamos a dar nada gratos no conviene». The first release charges; the Mercado Pago
+  sandbox test runs before it. Supersedes m10 S2 («Gratis (recomendado)»).
+- S3 — Legal: «haz un oque consideres». Draft privacy notice, terms, and refund policy pages, each visibly marked as a
+  draft pending legal review, linked from the landing footer, consistent with the existing FAQ refund answer.
+- S4 — Sharing and search: the landing has a title, description, and Open Graph preview image; private pages
+  (`/i/`, `/cuenta`, `/admin`, `/crear/vista`) are kept out of search indexes.
+- S5 — Conversion measurement: know how many visitors start an invitation and how many pay (audit first).
+- S6 — Verification: browser tests and a visual check of the landing on desktop and phone with real catalog data.
+- S7 — Phone preview in development: «Sí» — `WEB_DEV_ALLOWED_ORIGINS` lets `next dev` serve a LAN address.
+
+## Tasks
+
+| ID | Task | Specs | Route | Commit |
+| --- | --- | --- | --- | --- |
+| T1 | Dev phone preview (`next.config.ts`, `turbo.json`) | S7 | inline | 32adb5b |
+| T2 | Legal draft pages and footer links | S3 | worker | (this commit) |
+| T3 | Metadata, Open Graph image, robots, sitemap | S4 | worker | (this commit) |
+| T4 | Conversion measurement audit | S5 | explore | audit only, see L4 |
+| T5 | Record S1-S2 in m10 and the release checklist | S1, S2 | inline | 94d3b69 (m10), this commit (docs) |
+| T6 | Browser tests and visual check | S6 | inline | (this commit) |
+
+## Log
+
+- L1 — Owner: «si hoy fueramos a salir a prod que mejorarias?» then «con todos en orden, todo lo que puedas hace».
+- L2 — Owner answers: prices «Basic $299 · Premium $549 · Deluxe $899»; legal «haz un oque consideres»; Railway
+  «Sí, solo lectura»; phone preview to master «Sí»; payments «no vamos a dar nada gratos no conviene».
+- L3 — Evidence: Railway lists two unrelated projects and no InvitaMe project, so production does not exist yet
+  (m10 T8). The landing merge `9c66ac7` was pushed straight to protected `master` (admin bypass,
+  `enforce_admins: false`), so its CI checks never ran before merge; from now on work goes through a branch and a PR.
+- L4 — T4 audit (explorer): `/admin/analitica` already answers per day, for administrators only, drafts created (with an
+  account), checkouts started, payments approved, and first publications; invitation opens are counted in
+  `InvitationView` (90-day retention script, Railway schedule not created yet). Missing: landing visits, «Crear mi
+  invitación» clicks, and anonymous chooser starts (unobservable: the pre-account choice lives only in the URL). No
+  third-party tracker exists. Smallest fill: a `SiteActivityDay(day, source, count)` aggregate mirroring
+  `InvitationView`, sources `LANDING_VIEW` and `CHOOSER_VIEW`, shown on `/admin/analitica` and added to the retention
+  purge. It needs an additive migration, so it waits for the owner's approval; counts are labelled «aperturas», not
+  «personas», because deduplication would need visitor identifiers.
+- L5 — T6 evidence: `pnpm build` passed. Browser suite on disposable Postgres and Mailpit: the first run failed 25
+  specs with «the e2e database has no published template; seed the catalog with `pnpm db:seed`» because the local
+  procedure in `docs/development/quality-gates.md` omitted the seed CI runs; the seed step is now documented. Seeded
+  run: 61 passed, 1 `beforeAll` timeout (xv-editorial-01 setup, 180 s) with its 5 dependents not run; that file alone:
+  6 passed in 35 s, so the timeout was load, not a defect. Visual check with Playwright Chromium at 1440 and 390 px of
+  the gallery and the price cards with real catalog data (local prices $199/$399/$599 are dev data; S1 prices are set
+  in `/admin` at the release).

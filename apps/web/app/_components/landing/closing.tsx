@@ -46,6 +46,11 @@ export function ClosingBand({ signedIn }: { signedIn: boolean }) {
   );
 }
 
+/**
+ * The footer: the wordmark, the landing's three sections, the three legal pages (odd/tasks/launch-readiness.md;
+ * S3), the account link, and the copyright line. Every label and every target is the landing copy's own, so the
+ * component holds no literal link.
+ */
 export function LandingFooter({ signedIn }: { signedIn: boolean }) {
   const account = signedIn ? accountAction(true) : footer.signIn;
   return (
@@ -58,6 +63,11 @@ export function LandingFooter({ signedIn }: { signedIn: boolean }) {
             <a className={`${styles.footerLink} ${focusRing}`} href={link.href} key={link.href}>
               {link.label}
             </a>
+          ))}
+          {footer.legal.map((link) => (
+            <Link className={`${styles.footerLink} ${focusRing}`} href={link.href} key={link.href}>
+              {link.label}
+            </Link>
           ))}
           <Link className={`${styles.footerLink} ${focusRing}`} href={account.href}>
             {account.label}

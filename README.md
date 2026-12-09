@@ -31,6 +31,11 @@ pnpm dev
 
 The web app runs on `http://localhost:3000`; the API runs on `http://localhost:3001`.
 
+To open the web app from a phone on the same network, start it with the computer's LAN address allowed, for example
+`WEB_DEV_ALLOWED_ORIGINS=192.168.1.68 pnpm dev`, and open `http://192.168.1.68:3000` (comma-separate several hosts).
+`next dev` blocks its scripts from any other host; production ignores the variable. Signing in from that address may
+fail, because the session settings expect `localhost`.
+
 Check `apps/api/.env` against the API table below before `pnpm dev`. The API refuses to start until the file sets
 a `BETTER_AUTH_SECRET` of at least 32 characters and an `AUTH_BASE_URL` that is one of the `CORS_ORIGIN` entries:
 locally, `http://localhost:3000` for both. The web needs no env file for local development, because each of its
@@ -104,6 +109,7 @@ Web (`apps/web/.env.local`, optional locally):
 | `AUTH_PROXY_SECRET` | Production | The same value as the API's; at least 32 characters. |
 | `AUTH_CLIENT_IP_HEADER` | Production | The same value as the API's; the web sets that header to the client IP. `x-forwarded-for` outside production. |
 | `AUTH_EDGE_CLIENT_IP_HEADER` | Production | The header the platform edge overwrites with the client IP, which the web reads. `x-forwarded-for` outside production, which Next.js fills from the socket; production refuses `x-forwarded-for` and `forwarded`, because a browser can set them. |
+| `PUBLIC_WEB_ORIGIN` | Optional | The site's own public origin (`https://invitame.mx`), with no path, query, fragment, or credentials. The landing's share metadata, the `Sitemap:` line of `robots.txt`, and every `sitemap.xml` entry are absolute URLs built from it; without it those stay relative and the sitemap is empty. No production domain exists yet, so leave it unset until one does. |
 
 The browser talks only to the web origin. The web proxies `/api/auth/*` to the API and calls the API from its
 server with the session cookie (ADR 0004 decision 4). Its settings are read only by server code and never use

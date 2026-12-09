@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import { describe, it } from "node:test";
 
-import { parseWebServerConfig } from "./config.ts";
+import { parseWebServerConfig, readPublicWebOrigin } from "./config.ts";
 
 // Server-only web configuration (M2 T8b; S7, S14, L33, L36): the API's internal origin, the shared
 // web-to-API secret, and the client IP headers, validated on first use. Secrets are generated per run.
@@ -223,5 +223,53 @@ describe("parseWebServerConfig", () => {
         `${name} must not be the proxy secret header.`,
       );
     }
+  });
+});
+
+describe("readPublicWebOrigin", () => {
+  const PUBLIC_WEB_ORIGIN_ERROR =
+    "PUBLIC_WEB_ORIGIN must be an http or https origin without a path, query, fragment, or credentials.";
+
+  it("reads the product's public origin without the rest of the production settings", () => {
+    // `metadataBase`, `robots.txt`, and `sitemap.xml` are produced while the web is built (odd/tasks/launch-readiness.md;
+    // S4), when a production deployment's API origin, proxy secret, and client IP headers are not available: this
+    // reader validates the one setting those routes need, with the same rule and message the setting owns.
+    assert.equal(readPublicWebOrigin({}), undefined);
+    assert.equal(readPublicWebOrigin({ NODE_ENV: "production" }), undefined);
+    assert.equal(
+      readPublicWebOrigin({ PUBLIC_WEB_ORIGIN: " https://invitame.mx/ " }),
+      "https://invitame.mx",
+    );
+  });
+
+  it("refuses a PUBLIC_WEB_ORIGIN that is not a bare http(s) origin, without echoing it", () => {
+    for (const origin of [
+      "not a url",
+      "ftp://invitame.mx",
+      "https://invitame.mx/i",
+      "https://invitame.mx?probe=1",
+      "https://invitame.mx#probe",
+      "https://probe-user@invitame.mx",
+    ]) {
+      assert.throws(
+        () => readPublicWebOrigin({ PUBLIC_WEB_ORIGIN: origin }),
+        (error: unknown) => {
+          assert.ok(error instanceof Error);
+          assert.equal(error.message, PUBLIC_WEB_ORIGIN_ERROR, origin);
+          assert.ok(!error.message.includes("probe"), origin);
+          return true;
+        },
+        origin,
+      );
+    }
+  });
+
+  it("keeps the setting optional inside a complete production configuration", () => {
+    assert.equal(parseWebServerConfig(production()).publicWebOrigin, undefined);
+    assert.equal(
+      parseWebServerConfig(production({ PUBLIC_WEB_ORIGIN: "https://invitame.mx" }))
+        .publicWebOrigin,
+      "https://invitame.mx",
+    );
   });
 });
