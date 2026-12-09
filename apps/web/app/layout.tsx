@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import type { ReactNode } from "react";
 
-import { LANDING_COPY } from "../lib/landing/copy.ts";
+import { readPublicWebOrigin } from "../lib/server/config.ts";
+import { publicSiteMetadata } from "../lib/seo/site.ts";
 import "./globals.css";
 
 /*
@@ -269,11 +270,13 @@ const themeFontVariables = [
   italiana.variable,
 ].join(" ");
 
-/** Defaults for every page; the landing's honest pre-launch title and description (T8l; S37). */
-export const metadata: Metadata = {
-  title: LANDING_COPY.metadata.title,
-  description: LANDING_COPY.metadata.description,
-};
+/**
+ * Defaults for every page: the landing's honest title and description (T8l; S37), its Open Graph and X cards, and the
+ * base URL an absolute share URL is resolved against (odd/tasks/launch-readiness.md; S4). Every value comes from
+ * `lib/seo/site.ts`, and the base URL from the product's configured public origin — never from a hardcoded domain,
+ * because production has none yet. A private route states its own `robots` rule, which replaces this one.
+ */
+export const metadata: Metadata = publicSiteMetadata(readPublicWebOrigin());
 
 interface RootLayoutProperties {
   children: ReactNode;

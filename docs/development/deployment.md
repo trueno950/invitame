@@ -93,10 +93,18 @@ repository, a log, or a screenshot) or plain configuration.
 | `AUTH_PROXY_SECRET` | secret | Production; optional in development and test | At least 32 characters; the same value the API holds (`config.ts:36`, `111-129`) | `AUTH_PROXY_SECRET must be provided in production.` / `AUTH_PROXY_SECRET must be at least 32 characters long.` | 32 random bytes, base64 |
 | `AUTH_CLIENT_IP_HEADER` | plain | Production; `x-forwarded-for` elsewhere | One lower-case header name, and not `x-invitame-proxy-secret` (`config.ts:97-109`, `138-141`) | `AUTH_CLIENT_IP_HEADER must be provided in production.` / `AUTH_CLIENT_IP_HEADER must be a single HTTP header name.` / `AUTH_CLIENT_IP_HEADER must not be the proxy secret header.` | `x-invitame-client-ip` (the same name the API reads) |
 | `AUTH_EDGE_CLIENT_IP_HEADER` | plain | Production; `x-forwarded-for` elsewhere | One lower-case header name, and in production it must not be `x-forwarded-for` or `forwarded`, because a browser can set both (`config.ts:26-30`, `97-109`, `142-156`) | `AUTH_EDGE_CLIENT_IP_HEADER must be provided in production.` / `AUTH_EDGE_CLIENT_IP_HEADER must be a single HTTP header name.` / `AUTH_EDGE_CLIENT_IP_HEADER must name a header the platform edge overwrites in production.` | `x-real-ip` — only if the edge overwrites it |
+| `PUBLIC_WEB_ORIGIN` | plain | Optional, at every stage | An `http`/`https` origin, normalized, with no `@` anywhere, no credentials, and no path, query, or fragment (`config.ts:81-82`, `109-113`, `234-238`). Read on its own by `readPublicWebOrigin` (`config.ts:228-238`) rather than through `getWebServerConfig`, because `metadataBase`, `robots.txt`, and `sitemap.xml` are produced while the web is built and must not require the production settings | `PUBLIC_WEB_ORIGIN must be an http or https origin without a path, query, fragment, or credentials.` | `https://invitame.mx` — once a domain exists; unset until then |
 
 The two header names are a cross-app contract: the web reads the client IP from `AUTH_EDGE_CLIENT_IP_HEADER` and
 sets `AUTH_CLIENT_IP_HEADER` on its request to the API, and the API reads `AUTH_CLIENT_IP_HEADER` next to a valid
 proxy secret (`config.ts:14-17`; `README.md` "Environment variables").
+
+`PUBLIC_WEB_ORIGIN` is optional at every stage, and it is the only source of the site's absolute addresses: the
+editor's invitation prefix (F11), `metadataBase`, the `Sitemap:` line of `robots.txt`, and every entry of
+`sitemap.xml` (`lib/seo/site.ts`). Without it the share metadata keeps relative URLs, `robots.txt` omits the sitemap
+line, and `sitemap.xml` is empty instead of naming a host that does not exist. `robots.txt`, `sitemap.xml`, and the
+share metadata of a prerendered page are produced when the web is built, so set the variable on the `web` service
+before its build, not only before its start.
 
 ## Rules that make a deployment dangerous
 
@@ -208,7 +216,7 @@ a restore drill, what the RPO and RTO are, and how a release is rolled back are 
 | Service | Variables |
 | --- | --- |
 | `api` | Everything in the API matrix that the first release needs, including `DATABASE_URL` pointing at the Postgres service. It never receives `API_ORIGIN`. |
-| `web` | `API_ORIGIN` (the API service's internal origin, `http` inside the project), `AUTH_PROXY_SECRET` (same value as the API), `AUTH_CLIENT_IP_HEADER`, `AUTH_EDGE_CLIENT_IP_HEADER`, and `MEDIA_PUBLIC_BASE_URL` (the same public origin the API builds media URLs from; without it the web accepts media only from `API_ORIGIN`, so every photo of an internal-origin deployment is refused). It never receives `DATABASE_URL`, `BETTER_AUTH_SECRET`, `RESEND_API_KEY`, or the media credentials. |
+| `web` | `API_ORIGIN` (the API service's internal origin, `http` inside the project), `AUTH_PROXY_SECRET` (same value as the API), `AUTH_CLIENT_IP_HEADER`, `AUTH_EDGE_CLIENT_IP_HEADER`, and `MEDIA_PUBLIC_BASE_URL` (the same public origin the API builds media URLs from; without it the web accepts media only from `API_ORIGIN`, so every photo of an internal-origin deployment is refused). `PUBLIC_WEB_ORIGIN` once the site has a domain, because `metadataBase`, `robots.txt`, and `sitemap.xml` are built from it. It never receives `DATABASE_URL`, `BETTER_AUTH_SECRET`, `RESEND_API_KEY`, or the media credentials. |
 | `Postgres` | No application variables; `DATABASE_URL` is derived from its credentials and given to `api`. |
 
 The exact variable-reference form Railway uses for the database URL, and the port each service listens on, are

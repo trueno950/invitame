@@ -109,6 +109,7 @@ Web (`apps/web/.env.local`, optional locally):
 | `AUTH_PROXY_SECRET` | Production | The same value as the API's; at least 32 characters. |
 | `AUTH_CLIENT_IP_HEADER` | Production | The same value as the API's; the web sets that header to the client IP. `x-forwarded-for` outside production. |
 | `AUTH_EDGE_CLIENT_IP_HEADER` | Production | The header the platform edge overwrites with the client IP, which the web reads. `x-forwarded-for` outside production, which Next.js fills from the socket; production refuses `x-forwarded-for` and `forwarded`, because a browser can set them. |
+| `PUBLIC_WEB_ORIGIN` | Optional | The site's own public origin (`https://invitame.mx`), with no path, query, fragment, or credentials. The landing's share metadata, the `Sitemap:` line of `robots.txt`, and every `sitemap.xml` entry are absolute URLs built from it; without it those stay relative and the sitemap is empty. No production domain exists yet, so leave it unset until one does. |
 
 The browser talks only to the web origin. The web proxies `/api/auth/*` to the API and calls the API from its
 server with the session cookie (ADR 0004 decision 4). Its settings are read only by server code and never use
