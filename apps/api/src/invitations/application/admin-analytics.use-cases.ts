@@ -47,8 +47,11 @@ export interface AdminAnalyticsQuery {
  * The window one request reads (S2, S5, S8): the bounds it named, or the configured default ending today in Ciudad de
  * México. The settings row is read on every request, so a saved default applies to the next page load; the ninety-day
  * maximum and the ninety-day retention are fixed in the domain and never read from the panel.
+ *
+ * Exported because the site aperturas read (T8; S8) resolves its window with this same rule — one configured default,
+ * one maximum, one set of refusals — instead of restating it.
  */
-async function windowOfRequest(
+export async function windowOfRequest(
   query: AdminAnalyticsQuery,
   settings: OperationalSettingsReader,
   now: AnalyticsClock,

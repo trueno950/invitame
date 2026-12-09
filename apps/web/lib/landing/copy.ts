@@ -160,6 +160,27 @@ export interface GalleryDesign {
   readonly age?: string;
 }
 
+/**
+ * One testimonial on the landing (odd/tasks/launch-readiness.md; S10). Only a real customer's words, given with their
+ * permission, belong here: the list ships empty and the section renders nothing until one is added.
+ */
+export interface Testimonial {
+  /** The customer's own words, quoted as they gave them. */
+  readonly quote: string;
+  /** The name the customer agreed to show, such as «Mariana L.». */
+  readonly name: string;
+  /** The celebration their invitation was for, such as «XV años» or «Boda». */
+  readonly occasion: string;
+}
+
+/** Real testimonials, added only with the customer's permission. Empty until the first one arrives. */
+const TESTIMONIALS: readonly Testimonial[] = [];
+
+/** Whether the landing shows the testimonials section: never with an empty list, so nothing is ever invented. */
+export function shouldShowTestimonials(items: readonly Testimonial[]): boolean {
+  return items.length > 0;
+}
+
 /** The key of a seeded package; the ids of the three price cards, matched against the catalog by key (S4). */
 export type PackageKey = "basic" | "premium" | "deluxe";
 
@@ -405,6 +426,11 @@ export const LANDING_COPY = {
     body: "Elige el diseño, llena tus datos y comparte el enlace. En minutos tienes tu invitación lista para enviar.",
     create: CREATE_INVITATION,
     account: SIGN_IN,
+  },
+  testimonials: {
+    eyebrow: "Opiniones",
+    heading: { before: "Lo que dicen quienes ya ", accent: "celebraron" } as Heading,
+    items: TESTIMONIALS,
   },
   /** The bar fixed to the bottom of narrow screens, so the main action is always one tap away. */
   stickyAction: CREATE_INVITATION,

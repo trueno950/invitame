@@ -1642,6 +1642,20 @@ are computed on read.
   with the day computed by PostgreSQL as `(at AT TIME ZONE 'America/Mexico_City')::date`, and it is fire-and-forget: the
   public read never awaits it, and a failure is one structured line `{ event: "invitation_view_count_failed" }` with no
   slug, no id, and nothing about the visitor, so the guest's page is identical whether the counter is healthy or not.
+- Site aperturas (T8; S8, L4, L8 «8 si»): the landing and the public chooser at `/crear` count one `LANDING_VIEW` and one
+  `CHOOSER_VIEW` per served page in the `SiteActivityDay` table — one row per calendar day in `America/Mexico_City` and
+  source, no foreign key, and no visitor column — reported as «aperturas» and never as «personas». The web server is the
+  only writer: `POST /public/site-activity` is `@Public()` (a visitor has no session) and `WebProxyOnlyGuard` refuses every
+  caller that does not present the web-to-API proxy secret, so a browser that found the path cannot inflate a count; the
+  DTO accepts only the two allow-listed sources, so no path, day, count, or visitor identifier can be written. The write
+  is one upsert with the day computed by PostgreSQL, and the pages schedule it after their own response
+  (`after(() => recordSiteActivity(...))`): a page never waits for it and never fails because of it, and a failure is one
+  structured line `{ event: "site_activity_count_failed", source, … }` without a cookie or anything about a visitor. A
+  router prefetch is not an opening: Next marks its own `<Link>` prefetches with `next-router-prefetch: 1`, which the page
+  reads, and the standard `purpose: prefetch` is honored too, so a prefetch the visitor never follows counts nothing. The
+  table lives in this module's analytics slice because it is read on the same page, with the same `America/Mexico_City`
+  window and the same ninety-day retention as `InvitationView`; a separate module would have to import another module's
+  day rules or duplicate them.
 - Window (S2, S3, S5): a day is the calendar day in `America/Mexico_City`; both bounds are `YYYY-MM-DD` and optional,
   `to` defaults to today in the zone and `from` to the configured default window ending there (thirty days unless an
   administrator saved another, see Operational settings below), the window may not be reversed, and it may hold at
@@ -1651,8 +1665,11 @@ are computed on read.
 - `GET /admin/analytics/views?from&to` → 200 `{ days: [{ day, public, guest }], topInvitations: [{ invitationId, slug,
   public, guest }] }`, the top list at most twenty invitations ordered by the total of both links descending and then by
   slug. `GET /admin/analytics/funnel?from&to` → 200 `{ days: [{ day, draftsCreated, checkoutsStarted,
-  paymentsApproved, firstPublications }] }`. Both are `@AdminOnly()` (401 without a session, 403 for a customer, before
-  any validation) and read-only.
+  paymentsApproved, firstPublications }] }`. `GET /admin/analytics/site-activity?from&to` → 200
+  `{ days: [{ day, landing, chooser }] }`, the aperturas of the landing and of the public chooser of the same window, zero
+  filled like the other reads and shown on `/admin/analitica` as «Aperturas de la landing» and «Aperturas de crear
+  invitación». All three are `@AdminOnly()` (401 without a session, 403 for a customer, before any validation) and
+  read-only.
 - Funnel and RSVP totals need no table (S2): drafts created are `Invitation."createdAt"`, checkouts started
   `Payment."createdAt"`, approved payments `Payment."paidAt"` where the status is `paid`, and first publications
   `Invitation."firstPublishedAt"`, each grouped by the zone's day in SQL. The admin invitation detail gains
@@ -1664,23 +1681,29 @@ are computed on read.
   user agent, referrer, cookie, session, token, or slug is stored, read, or answered, and no analytics response names a
   visitor, a guest, an owner, or a payment. An invitation appears only as its id and its public slug, exactly like the
   status view, and the funnel answers totals, never a row.
-- Retention (S3, S7, L12): `pnpm analytics:retention` deletes the rows older than ninety days, idempotently and with a
-  `--dry-run`; it prints counts only and exits non-zero on failure. The Railway schedule is a production change the
+- Retention (S3, S7, L12; S8): `pnpm analytics:retention` deletes the rows older than ninety days from both counted
+  tables — `InvitationView` and `SiteActivityDay` — with one cutoff, idempotently and with a `--dry-run`; it prints counts
+  only (`deletedViews` and `deletedSiteActivity`) and exits non-zero on failure. The Railway schedule is a production change the
   owner approves separately. See [`../development/analytics-retention.md`](../development/analytics-retention.md).
 - Migrations: `20261128120000_add_invitation_views` (the enum and the table, additive) and
   `20261128130000_add_analytics_indexes` (`Payment(createdAt)`, `Payment(paidAt)`,
   `Invitation(firstPublishedAt)`, additive; built without `CONCURRENTLY` because Prisma sends a multi-statement
-  migration as one implicit transaction). See [`../database/model.md`](../database/model.md).
+  migration as one implicit transaction), and `20261219120000_add_site_activity` (the `SiteActivitySource` enum and the
+  `SiteActivityDay` table with its non-negative-count check, additive and with no foreign key). See
+  [`../database/model.md`](../database/model.md).
 - Tests: `src/invitations/domain/analytics-window.spec.ts` (the zone's day cut, day arithmetic, the default window, the
   refusals, the retention cutoff), `src/invitations/application/admin-analytics.use-cases.spec.ts` (zero-filled asc
   days, the top list bounded at twenty, the funnel merge, the window refusals), `invitation-views.spec.ts` and
-  `invitation-view-retention.spec.ts` (the counted source and the clock, the dry run and the idempotent delete),
+  `invitation-view-retention.spec.ts` (the counted source and the clock, the dry run and the idempotent delete, and the
+  site aperturas purged by the same run), `site-activity.spec.ts`, `site-activity.use-cases.spec.ts`, and
+  `site-activity.controller.spec.ts` (the two allowed sources, the zero-filled window, and the proxy-secret refusal),
   `src/invitations/presentation/admin-analytics.controller.spec.ts` (401/403, 400 for each bad window, the exact shapes,
   the full day coverage and the UUID top list), `admin-invitations.controller.spec.ts` (the detail always answers both
   analytics objects, zeros included), and `src/invitations/infrastructure/analytics.prisma.db-spec.ts` (the upsert
   counting two openings as two, the two sources apart, the zone-midnight buckets of all four funnel steps, the RSVP
   aggregate equal to the owner totals, the top order, the three indexes, and the retention cutoff with a dry run that
-  deletes nothing). The public counting rule is pinned in `src/invitations/presentation/invitations.controller.spec.ts`
+  deletes nothing), and `src/invitations/infrastructure/site-activity.prisma.db-spec.ts` (the two sources counted apart,
+  the zone midnight, the non-negative check, the window read, and the retention of the site rows with the view rows). The public counting rule is pinned in `src/invitations/presentation/invitations.controller.spec.ts`
   (one `PUBLIC` opening, one `GUEST` opening, nothing for a 404 or an RSVP submission or the owner preview, and the same
   page when the counter fails).
 

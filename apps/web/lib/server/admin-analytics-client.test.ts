@@ -9,6 +9,7 @@ import {
   ANALYTICS_MAX_WINDOW_DAYS,
   ANALYTICS_TOP_INVITATIONS_LIMIT,
   adminAnalyticsFunnelPath,
+  adminAnalyticsSiteActivityPath,
   adminAnalyticsViewsPath,
   createAdminAnalyticsClient,
   isAnalyticsDay,
@@ -360,5 +361,82 @@ describe("isAnalyticsDay and isAnalyticsWindow", () => {
     assert.equal(isAnalyticsWindow("2026-01-01", "2026-04-01"), false);
     assert.equal(isAnalyticsWindow("2026-02-30", "2026-03-01"), false);
     assert.equal(isAnalyticsWindow("2026-01-01", "2026-04-01"), false);
+  });
+});
+
+/** The landing and chooser aperturas of one window (T8; S8), as the API answers them. */
+const SITE = {
+  days: [
+    { day: "2026-11-10", landing: 40, chooser: 7 },
+    { day: "2026-11-11", landing: 0, chooser: 0 },
+  ],
+};
+
+describe("the site aperturas read", () => {
+  it("reads the site aperturas of one window with the session cookie and the secret", async () => {
+    answer(200, SITE);
+
+    assert.deepEqual(await client().siteActivity(FROM, TO), { ok: true, value: SITE });
+
+    const request = received[0];
+    assert.equal(received.length, 1);
+    assert.equal(request?.method, "GET");
+    assert.equal(request?.url, `/admin/analytics/site-activity?from=${FROM}&to=${TO}`);
+    assert.equal(request?.headers.cookie, SESSION_COOKIE);
+    assert.equal(request?.headers["x-invitame-proxy-secret"], PROXY_SECRET);
+  });
+
+  it("builds the path from the window, encoded as query parameters", () => {
+    assert.equal(
+      adminAnalyticsSiteActivityPath({ from: FROM, to: TO }),
+      `/admin/analytics/site-activity?from=${FROM}&to=${TO}`,
+    );
+  });
+
+  it("never sends a window outside the contract", async () => {
+    assert.deepEqual(await client().siteActivity(TO, FROM), { ok: false, failure: "validation" });
+    assert.equal(received.length, 0);
+  });
+
+  it("maps each documented refusal to its outcome", async () => {
+    answer(401, {});
+    assert.deepEqual(await client().siteActivity(FROM, TO), { ok: false, failure: "signed-out" });
+
+    answer(403, {});
+    assert.deepEqual(await client().siteActivity(FROM, TO), { ok: false, failure: "forbidden" });
+
+    answer(400, {});
+    assert.deepEqual(await client().siteActivity(FROM, TO), { ok: false, failure: "validation" });
+
+    answer(503, {});
+    assert.deepEqual(await client().siteActivity(FROM, TO), { ok: false, failure: "unavailable" });
+  });
+
+  it("fails closed on a day outside the window, a negative count, a malformed day, or a repeated day", async () => {
+    const bodies: unknown[] = [
+      { days: [{ day: "2026-12-01", landing: 1, chooser: 0 }] },
+      { days: [{ day: "2026-11-10", landing: -1, chooser: 0 }] },
+      { days: [{ day: "2026-11-10", landing: 1, chooser: 0.5 }] },
+      { days: [{ day: "2026-11-10", landing: "1", chooser: 0 }] },
+      { days: [{ day: "2026-02-30", landing: 1, chooser: 0 }] },
+      { days: [{ day: "2026-11-10", landing: 1 }] },
+      {
+        days: [
+          { day: "2026-11-10", landing: 1, chooser: 0 },
+          { day: "2026-11-10", landing: 2, chooser: 0 },
+        ],
+      },
+      { days: "none" },
+      {},
+    ];
+
+    for (const body of bodies) {
+      answer(200, body);
+      await assert.rejects(
+        client().siteActivity(FROM, TO),
+        (error: unknown) => error instanceof ApiClientError && error.kind === "invalid-response",
+        JSON.stringify(body),
+      );
+    }
   });
 });

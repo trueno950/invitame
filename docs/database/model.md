@@ -41,7 +41,10 @@ no row is rewritten and nothing is deleted. The analytics slice adds two additiv
 opening per invitation, calendar day, and link) with its composite primary key, its day index, its `RESTRICT`
 reference, and its non-negative-count check, and `20261128130000_add_analytics_indexes` adds the three funnel indexes
 `Payment(createdAt)`, `Payment(paidAt)`, and `Invitation(firstPublishedAt)`. Every object is new, so no row is rewritten
-and nothing is deleted. The configuration-panel slice adds three additive migrations:
+and nothing is deleted. The launch-readiness slice adds the additive `20261219120000_add_site_activity` migration: the
+`SiteActivitySource` enum and the `SiteActivityDay` table (one counted opening per anonymous page and calendar day) with
+its composite primary key and its non-negative-count check. It has no foreign key and no visitor column, and every object
+is new, so no row is rewritten and nothing is deleted. The configuration-panel slice adds three additive migrations:
 `20261129120000_add_operational_settings` creates the single-row `OperationalSettings` table with its per-column bound
 checks, its two cross-field checks, and the one seeded row (the limits the code used up to that slice, so nothing
 changes on deploy); `20261129120050_add_settings_admin_action_type` appends the `SETTINGS_UPDATED` label to the
@@ -122,6 +125,7 @@ design is documented separately in [`future-model.md`](future-model.md); that do
 | `InvitationPlace` | The point one invitation's address field refers to: the invitation reference, the content `field` name (`address`, `ceremonyAddress`), the geocoder `label` the owner chose, the `lat`/`lng` of the point, and `updatedAt`; the pair `(invitationId, field)` is the primary key, so one address field has at most one point |
 | `PaymentEvent` | One received provider event: the nullable `paymentId` it was matched to, the `provider` and its unique `providerEventId`, the normalized `type` (`paid`, `failed`, `expired`, `refunded`), `receivedAt`, `processedAt`, the decision `outcome`, and the SHA-256 `payloadSha256` of the raw body |
 | `InvitationView` | One counted opening of one invitation's link: the invitation reference, the calendar `day` in `America/Mexico_City`, the `source` (`PUBLIC` or `GUEST`), and the `count` of openings that pair counted; the composite primary key is `(invitationId, day, source)`. No IP address, user agent, referrer, cookie, session, token, or slug |
+| `SiteActivityDay` | One counted opening of one anonymous site page: the calendar `day` in `America/Mexico_City`, the `source` (`LANDING_VIEW` for the landing, `CHOOSER_VIEW` for `/crear`), and the `count` of openings that pair counted; the composite primary key is `(day, source)` and there is no foreign key. No invitation, visitor, IP address, user agent, referrer, cookie, session, token, or slug |
 | `OperationalSettings` | The administrator's configuration panel as one row, whose `id` is the literal `default`: `rsvpDefaultPartyLimit`, `rsvpMaxPartyLimit`, `galleryPhotoLimit`, `storedAssetLimit`, `maxUploadMegabytes`, `placeSearchResultLimit`, `analyticsDefaultWindowDays`, and `updatedAt`. No email, name, secret, or other personal datum |
 | `AdminAction` | One append-only audit row of one state-changing action: the `adminUserId` who acted, the `action` (`INVITATION_UNPUBLISHED`, `ACCOUNT_DISABLED`, `ACCOUNT_REACTIVATED`, `SIGN_IN_CODE_RESENT`, `SETTINGS_UPDATED`), the `reason` (`ABUSE`, `OWNER_REQUEST`, `PAYMENT_ERROR`, `OTHER`), the optional `note` (up to 500 characters, required for `OTHER`), and the target the action names — exactly one `targetUserId` or `invitationId` for every action except `SETTINGS_UPDATED`, which names none — with `createdAt`. No email address, client address, or provider payload |
 
@@ -966,12 +970,31 @@ already carry, so there is no second writer that could drift from the truth and 
 - The RSVP totals of one invitation are a bounded aggregate over `RsvpResponse`: the sum of the attending party sizes,
   the number of declining responses, and the number of rows — the same semantics the owner read's `rsvpTotalsOf`
   applies, answered from SQL instead of from the response list.
+- `SiteActivityDay` counts the two anonymous pages the owner approved (T8; S8, L4, L8 «8 si»): the landing
+  (`LANDING_VIEW`) and the public chooser at `/crear` (`CHOOSER_VIEW`). One row is one calendar day in
+  `America/Mexico_City`, one of those two sources, and how many openings that pair counted, so a day of a page is one
+  row that grows — never one row per opening and never one row per visitor. There is no foreign key, because a landing
+  visit belongs to no invitation, and no visitor column of any kind: no IP address, user agent, referrer, cookie,
+  session, token, or slug. Counts are reported as «aperturas», never as «personas» (L4, L12): deduplication would need an
+  identifier this table deliberately does not have.
+- `SiteActivityDay_pkey` is `(day, source)` and is the upsert's conflict target: one opening is
+  `INSERT … ON CONFLICT ("day", "source") DO UPDATE SET "count" = "count" + 1`, so a retry and two concurrent requests
+  both increment instead of duplicating. Its leading column also serves the administrator's window read and the retention
+  delete, so the table needs no second index. `SiteActivityDay_count_non_negative` keeps the counter at zero or above,
+  because the API only ever increments it.
+- Only the API writes a `SiteActivityDay` row, through the one route the web server may call
+  (`POST /public/site-activity`, `@Public()` plus the web-to-API proxy secret) and with the day computed by PostgreSQL as
+  `(at AT TIME ZONE 'America/Mexico_City')::date`, exactly like `InvitationView`. The DTO accepts only the two
+  allow-listed sources, so no page path, day, count, or visitor identifier can be written.
 - Rollback / recovery of `20261128120000_add_invitation_views`: additive, so recovery is redeploying the previous
   migration set or dropping the objects by hand — `DROP TABLE "InvitationView";` then
   `DROP TYPE "InvitationViewSource";`. Only the counted openings are lost; invitations, content, guests, RSVP answers,
   payments, and media are untouched. Rollback of `20261128130000_add_analytics_indexes` drops
   `"Payment_createdAt_idx"`, `"Payment_paidAt_idx"`, and `"Invitation_firstPublishedAt_idx"`, which costs the funnel its
-  range scans and nothing else. Never edit an applied migration file.
+  range scans and nothing else. Rollback of `20261219120000_add_site_activity` is the same shape: redeploy the previous
+  migration set, or by hand `DROP TABLE "SiteActivityDay";` then `DROP TYPE "SiteActivitySource";`. Only the counted
+  landing and chooser openings are lost; invitations, content, guests, payments, media, and the invitation views are
+  untouched. Never edit an applied migration file.
 
 ## Co-hosts (invitation collaborators)
 

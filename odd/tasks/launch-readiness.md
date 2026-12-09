@@ -20,6 +20,14 @@ backups, runbooks are already there); this document covers the product-side gaps
 - S6 — Verification: browser tests and a visual check of the landing on desktop and phone with real catalog data.
 - S7 — Phone preview in development: «Sí» — `WEB_DEV_ALLOWED_ORIGINS` lets `next dev` serve a LAN address.
 
+- S8 — Conversion counters: «8 si» (approval of the T4 proposal in L4): a daily `SiteActivityDay(day, source, count)`
+  aggregate with sources `LANDING_VIEW` and `CHOOSER_VIEW`, no visitor identifier, counted on the server when the
+  landing and `/crear` render, shown on `/admin/analitica` as «aperturas» (not «personas»), and purged with the same
+  90-day retention as `InvitationView`. Additive migration only.
+- S9 — Invoices: «11 no facturamos». No page promises an invoice (CFDI).
+- S10 — Testimonials: «12 crealo». A testimonials section on the landing fed only by real testimonials given with
+  permission; it renders nothing while the list is empty, so no testimonial is ever invented.
+
 ## Tasks
 
 | ID | Task | Specs | Route | Commit |
@@ -30,7 +38,10 @@ backups, runbooks are already there); this document covers the product-side gaps
 | T4 | Conversion measurement audit | S5 | explore | audit only, see L4 |
 | T5 | Record S1-S2 in m10 and the release checklist | S1, S2 | inline | 94d3b69 (m10), this commit (docs) |
 | T6 | Browser tests and visual check | S6 | inline | 8bfd628 |
-| T7 | Simplify the legal pages: brand as responsible party, hola@invitame.com, no placeholders | S3 | worker | (this commit) |
+| T7 | Simplify the legal pages: brand as responsible party, hola@invitame.com, no placeholders | S3 | worker | a95af40 |
+| T8 | Landing and chooser opening counters | S8 | worker | (this commit) |
+| T9 | Check that no page promises an invoice | S9 | inline | none found |
+| T10 | Testimonials section that hides while empty | S10 | inline | (this commit) |
 
 ## Log
 
@@ -61,3 +72,11 @@ backups, runbooks are already there); this document covers the product-side gaps
   The parent advised that a Mexican privacy notice needs at least a responsible party and a contact; the owner chose the
   brand and one email. S3 rewritten; T7 opened.
 - L7 — Owner: «quita Borrador: este texto está pendiente de revisión legal.» S3 rewritten: no draft note on any page.
+- L8 — Owner: «8 si, 9 que recomiendas, 11 no facturamos 12 crealo». S8-S10 added; T8-T10 opened. T9: `grep -i "factura|CFDI"` over `apps/web/lib` and `apps/web/app` finds no promise of an invoice.
+- L9 — T8 evidence: independent verify (gentle-ai-verify) met every item: the migration applies to a fresh database and
+  on top of master's 44 migrations; `POST /public/site-activity` refused 7 bad-secret variants (403) and 8 bad bodies
+  (400) with zero counts; API 2643/2643, web 3210/3210, db specs 15/15. Native review `review-b47b2276f8e65be5`
+  (high tier) approved and acknowledged; its non-blocking findings fixed here: `/admin/analitica` shows the site table's
+  own notice instead of hiding the whole page when that read fails, and the retention purge deletes the two tables in
+  sequence (each delete idempotent, so a failed run is safe to rerun). Also fixed a master defect from T2: `/privacidad`,
+  `/terminos`, and `/reembolsos` are now reserved invitation slugs.

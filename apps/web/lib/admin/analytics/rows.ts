@@ -1,5 +1,6 @@
 import {
   type AnalyticsFunnelDay,
+  type AnalyticsSiteActivityDay,
   type AnalyticsTopInvitation,
   type AnalyticsViewsDay,
   isAnalyticsDay,
@@ -84,6 +85,46 @@ export function viewsDayRows(days: readonly AnalyticsViewsDay[]): readonly Analy
     public: formatAnalyticsCount(day.public),
     guest: formatAnalyticsCount(day.guest),
     total: formatAnalyticsCount(day.public + day.guest),
+  }));
+}
+
+/** The totals of one window of site aperturas: the landing and the chooser together and separately (S8). */
+export interface SiteActivityTotals {
+  readonly landing: number;
+  readonly chooser: number;
+}
+
+/** One row of the site aperturas table, every number already formatted. */
+export interface SiteActivityDayRow {
+  /** The API's own day, so the row keeps its machine-readable value. */
+  readonly day: string;
+  readonly label: string;
+  readonly landing: string;
+  readonly chooser: string;
+}
+
+/** The site aperturas of the window, counted from the days the API answered (T8; S8). */
+export function siteActivityTotals(days: readonly AnalyticsSiteActivityDay[]): SiteActivityTotals {
+  let landing = 0;
+  let chooser = 0;
+
+  for (const day of days) {
+    landing += day.landing;
+    chooser += day.chooser;
+  }
+
+  return { landing, chooser };
+}
+
+/** One row per day of site aperturas, oldest first; the totals row is `siteActivityTotals` of the same days. */
+export function siteActivityDayRows(
+  days: readonly AnalyticsSiteActivityDay[],
+): readonly SiteActivityDayRow[] {
+  return oldestFirst(days).map((day) => ({
+    day: day.day,
+    label: formatAnalyticsDay(day.day),
+    landing: formatAnalyticsCount(day.landing),
+    chooser: formatAnalyticsCount(day.chooser),
   }));
 }
 

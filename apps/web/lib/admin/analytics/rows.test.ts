@@ -9,6 +9,8 @@ import {
   funnelDayRows,
   funnelTotals,
   invitationActivityView,
+  siteActivityDayRows,
+  siteActivityTotals,
   topInvitationRows,
   viewsDayRows,
   viewsTotals,
@@ -242,5 +244,51 @@ describe("the analytics copy", () => {
   it("says that a reload and the owner's own visit count", () => {
     assert.match(ANALYTICS_COPY.viewsIntro, /recarga/u);
     assert.match(ANALYTICS_COPY.viewsIntro, /dueñ/u);
+  });
+});
+
+describe("the site aperturas table", () => {
+  it("totals the window, counting the landing and the chooser together", () => {
+    assert.deepEqual(
+      siteActivityTotals([
+        { day: "2026-11-10", landing: 40, chooser: 7 },
+        { day: "2026-11-11", landing: 0, chooser: 2 },
+      ]),
+      { landing: 40, chooser: 9 },
+    );
+  });
+
+  it("totals an empty window as zero instead of failing", () => {
+    assert.deepEqual(siteActivityTotals([]), { landing: 0, chooser: 0 });
+  });
+
+  it("answers one row per day, oldest first, with the numbers formatted", () => {
+    assert.deepEqual(
+      siteActivityDayRows([
+        { day: "2026-11-11", landing: 0, chooser: 2 },
+        { day: "2026-11-10", landing: 1234, chooser: 7 },
+      ]),
+      [
+        { day: "2026-11-10", label: "10 nov 2026", landing: "1,234", chooser: "7" },
+        { day: "2026-11-11", label: "11 nov 2026", landing: "0", chooser: "2" },
+      ],
+    );
+  });
+});
+
+describe("the site aperturas copy", () => {
+  it("labels each column as aperturas of its own page, never as people", () => {
+    assert.equal(ANALYTICS_COPY.siteHeading, "Aperturas de la landing y de crear invitación");
+    assert.equal(ANALYTICS_COPY.landingColumn, "Aperturas de la landing");
+    assert.equal(ANALYTICS_COPY.chooserColumn, "Aperturas de crear invitación");
+  });
+
+  it("describes the two counted pages without naming a visitor", () => {
+    const text = `${ANALYTICS_COPY.siteIntro} ${ANALYTICS_COPY.siteEmpty}`.toLowerCase();
+
+    assert.match(text, /apertura/);
+    for (const forbidden of ["persona", "visitante", "único"]) {
+      assert.equal(text.includes(forbidden), false, forbidden);
+    }
   });
 });

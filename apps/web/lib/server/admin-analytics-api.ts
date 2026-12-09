@@ -69,4 +69,6 @@ export const adminAnalytics = {
     logged((api) => api.views(...args)),
   funnel: (...args: Parameters<AdminAnalyticsClient["funnel"]>) =>
     logged((api) => api.funnel(...args)),
+  siteActivity: (...args: Parameters<AdminAnalyticsClient["siteActivity"]>) =>
+    logged((api) => api.siteActivity(...args)),
 };

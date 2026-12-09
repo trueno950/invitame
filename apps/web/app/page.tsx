@@ -1,4 +1,5 @@
 import { headers } from "next/headers";
+import { after } from "next/server";
 
 import { ApiClientError, sessionCookieHeader } from "../lib/server/api-client.ts";
 import { getWebServerConfig } from "../lib/server/config.ts";
@@ -7,6 +8,7 @@ import {
   type PublicCatalogPackage,
 } from "../lib/server/public-catalog-api.ts";
 import { errorClass } from "../lib/server/server-log.ts";
+import { isPrefetchRequest, recordSiteActivity } from "../lib/server/site-activity-api.ts";
 import { ClosingBand, LandingFooter, StickyCreateBar } from "./_components/landing/closing.tsx";
 import { LandingHeader, LandingHero } from "./_components/landing/hero.tsx";
 import styles from "./_components/landing/landing.module.css";
@@ -35,6 +37,11 @@ import {
  * sends no cookie, only the web-to-API proxy secret. The shared API client never caches a body
  * (`cache: "no-store"`), and this page renders per request because it reads the incoming headers, so a
  * price the administration changes shows up on the next visit.
+ *
+ * Every served landing also counts one `LANDING_VIEW` (T8; S8): the write is scheduled after this response
+ * (`after`), so the page never waits for it and renders the same whether the counter is healthy or not. The
+ * router's own prefetch of a `<Link>` to `/` is not a visit and is not counted; a reload, the owner's own
+ * visit, and a client navigation are, and the page calls all of them «aperturas», never people.
  */
 const LANDING_CATALOG_READ_FAILED = "landing_catalog_read_failed";
 
@@ -63,8 +70,14 @@ async function landingPackages(): Promise<readonly PublicCatalogPackage[] | unde
 }
 
 export default async function HomePage() {
-  const cookie = (await headers()).get("cookie");
-  const signedIn = sessionCookieHeader(cookie) !== undefined;
+  const requestHeaders = await headers();
+  const signedIn = sessionCookieHeader(requestHeaders.get("cookie")) !== undefined;
+
+  // Counted after the response, and never for a prefetch the visitor may not follow (T8; S8).
+  if (!isPrefetchRequest(requestHeaders)) {
+    after(() => recordSiteActivity("LANDING_VIEW"));
+  }
+
   const packages = await landingPackages();
 
   return (

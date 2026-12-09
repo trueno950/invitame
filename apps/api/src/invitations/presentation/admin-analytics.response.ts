@@ -4,6 +4,7 @@ import type {
   AdminFunnelAnalytics,
   AdminViewsAnalytics,
 } from "../application/admin-analytics.use-cases";
+import type { AdminSiteActivity } from "../application/site-activity.use-cases";
 import { InvalidAnalyticsWindowError } from "../domain/analytics-window";
 
 // The stable REST shapes of the administrator's analytics (M9 T11; S2, S3, S7). Both reads answer a `days` array that
@@ -47,6 +48,18 @@ export interface AdminFunnelAnalyticsResponse {
   days: AdminFunnelAnalyticsDayResponse[];
 }
 
+/** One day of the site aperturas read (S8): the landing and the public chooser, counted separately. */
+export interface AdminSiteActivityDayResponse {
+  day: string;
+  landing: number;
+  chooser: number;
+}
+
+/** `GET /admin/analytics/site-activity` (S8). */
+export interface AdminSiteActivityResponse {
+  days: AdminSiteActivityDayResponse[];
+}
+
 export function toAdminViewsAnalyticsResponse(
   analytics: AdminViewsAnalytics,
 ): AdminViewsAnalyticsResponse {
@@ -61,6 +74,18 @@ export function toAdminViewsAnalyticsResponse(
       slug: invitation.slug,
       public: invitation.public,
       guest: invitation.guest,
+    })),
+  };
+}
+
+export function toAdminSiteActivityResponse(
+  analytics: AdminSiteActivity,
+): AdminSiteActivityResponse {
+  return {
+    days: analytics.days.map((day) => ({
+      day: day.day,
+      landing: day.landing,
+      chooser: day.chooser,
     })),
   };
 }

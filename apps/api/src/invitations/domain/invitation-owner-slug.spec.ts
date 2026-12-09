@@ -106,7 +106,10 @@ describe("reserved words", () => {
         "me",
         "media",
         "payments",
+        "privacidad",
         "public",
+        "reembolsos",
+        "terminos",
         "_next",
       ],
     );

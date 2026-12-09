@@ -14,6 +14,7 @@ import { GetRsvpResponsesUseCase } from "../application/invitation-rsvp.use-case
 import { PrismaAdminAnalyticsRepository } from "./prisma-admin-analytics.repository";
 import { PrismaInvitationRepository } from "./prisma-invitation.repository";
 import { PrismaInvitationViewRepository } from "./prisma-invitation-view.repository";
+import { PrismaSiteActivityRepository } from "./prisma-site-activity.repository";
 import { PrismaRsvpRepository } from "./prisma-rsvp.repository";
 
 // View counting, the analytics reads, and the retention command on real PostgreSQL (M9 T11; S2, S3, S7, L12): the
@@ -522,9 +523,10 @@ describe("invitation analytics on real PostgreSQL (M9 T11; S2, S3, S7)", () => {
           const inTransaction = transaction as unknown as PrismaClient;
           const purge = new PurgeInvitationViewsUseCase(
             new PrismaInvitationViewRepository(inTransaction),
+            new PrismaSiteActivityRepository(inTransaction),
             () => NOW,
           );
-          /** Every suite's rows older than the cutoff, read in the transaction that is about to delete them. */
+          /** Every suite's view rows older than the cutoff, read in the transaction that is about to delete them. */
           const olderThanCutoff = async () => {
             const rows = await inTransaction.$queryRaw<Array<{ count: number }>>(Prisma.sql`
               SELECT count(*)::int AS "count" FROM "InvitationView" WHERE "day" < '2026-08-30'::date
@@ -532,13 +534,26 @@ describe("invitation analytics on real PostgreSQL (M9 T11; S2, S3, S7)", () => {
 
             return rows[0]?.count ?? 0;
           };
+          /**
+           * The site activity rows the same run deletes (T8; S8): the purge keeps one cutoff for both tables, so this
+           * command reports both counts and the suite compares each one against the table it read.
+           */
+          const olderSiteRows = async () => {
+            const rows = await inTransaction.$queryRaw<Array<{ count: number }>>(Prisma.sql`
+              SELECT count(*)::int AS "count" FROM "SiteActivityDay" WHERE "day" < '2026-08-30'::date
+            `);
+
+            return rows[0]?.count ?? 0;
+          };
 
           const before = await olderThanCutoff();
+          const beforeSite = await olderSiteRows();
           assert.ok(before >= 2, "both ninety-one-day rows are older than the cutoff");
 
           assert.deepEqual(await purge.execute({ dryRun: true }), {
             dryRun: true,
             deletedViews: before,
+            deletedSiteActivity: beforeSite,
           });
           assert.deepEqual(
             await storedViews(invitationId, inTransaction),
@@ -550,17 +565,20 @@ describe("invitation analytics on real PostgreSQL (M9 T11; S2, S3, S7)", () => {
           assert.deepEqual(await purge.execute({ dryRun: false }), {
             dryRun: false,
             deletedViews: before,
+            deletedSiteActivity: beforeSite,
           });
           // The exactly-ninety-day row and today's row stay: the delete is `day < cutoff`, so the cutoff day is kept.
           assert.deepEqual(await storedViews(invitationId, inTransaction), kept);
           // The delete is by day, not by invitation: the other run's row went with this run's older one.
           assert.deepEqual(await storedViews(otherRun, inTransaction), []);
           assert.equal(await olderThanCutoff(), 0);
+          assert.equal(await olderSiteRows(), 0);
 
           // Idempotent: the same command on the same day deletes nothing the second time, not even this run's rows.
           assert.deepEqual(await purge.execute({ dryRun: false }), {
             dryRun: false,
             deletedViews: 0,
+            deletedSiteActivity: 0,
           });
           assert.deepEqual(await storedViews(invitationId, inTransaction), kept);
 

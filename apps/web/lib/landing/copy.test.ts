@@ -2,7 +2,13 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
-import { accountAction, headingText, LANDING_COPY, LANDING_SECTION_IDS } from "./copy.ts";
+import {
+  accountAction,
+  headingText,
+  LANDING_COPY,
+  LANDING_SECTION_IDS,
+  shouldShowTestimonials,
+} from "./copy.ts";
 
 /*
  * The launch landing (odd/tasks/launch-landing.md; S1-S6). The page sells the product that already
@@ -386,5 +392,21 @@ describe("landing page source", () => {
         `no element with id="${id}"`,
       );
     }
+  });
+});
+
+describe("landing testimonials", () => {
+  it("ships no testimonial until a real customer gives one with permission", () => {
+    const { testimonials } = LANDING_COPY;
+    assert.equal(testimonials.heading.before.length > 0, true);
+    assert.deepEqual(testimonials.items, []);
+  });
+
+  it("renders the section only when there is a testimonial, so an empty list shows nothing", () => {
+    assert.equal(shouldShowTestimonials([]), false);
+    assert.equal(
+      shouldShowTestimonials([{ quote: "Texto", name: "Nombre", occasion: "Boda" }]),
+      true,
+    );
   });
 });
