@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { accountAction, LANDING_COPY } from "../../../lib/landing/copy.ts";
+import { accountAction, LANDING_COPY, shouldShowTestimonials } from "../../../lib/landing/copy.ts";
 import { Ornament } from "../ornament.tsx";
 import { focusRing } from "../ui.ts";
 import { Wordmark } from "../wordmark.tsx";
@@ -8,7 +8,43 @@ import { CreateInvitationLink, SignInLink } from "./actions.tsx";
 import { Art } from "./art.tsx";
 import styles from "./landing.module.css";
 
-const { closing, footer, hero, stickyAction } = LANDING_COPY;
+const { closing, footer, hero, stickyAction, testimonials } = LANDING_COPY;
+
+/** Real customers' words (S10). With no testimonial yet the section is not rendered at all. */
+export function Testimonials() {
+  if (!shouldShowTestimonials(testimonials.items)) {
+    return null;
+  }
+  return (
+    <section aria-labelledby="opiniones-title" className={styles.section}>
+      <div className={styles.wrap}>
+        <div className={styles.sectionHead}>
+          <p className={styles.eyebrow}>
+            <Ornament name="bud" />
+            {testimonials.eyebrow}
+          </p>
+          <h2 className={styles.sectionTitle} id="opiniones-title">
+            {testimonials.heading.before}
+            <em className={styles.accent}>{testimonials.heading.accent}</em>
+          </h2>
+        </div>
+        <ul className={styles.testimonials}>
+          {testimonials.items.map((item) => (
+            <li key={item.name + item.quote}>
+              <figure className={styles.testimonial}>
+                <blockquote>{item.quote}</blockquote>
+                <figcaption>
+                  <b>{item.name}</b>
+                  <span>{item.occasion}</span>
+                </figcaption>
+              </figure>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
 
 /** The main action fixed to the bottom of narrow screens; hidden on wide screens, where the header is enough. */
 export function StickyCreateBar() {
@@ -22,27 +58,33 @@ export function StickyCreateBar() {
 /** The closing band: the wax seal in its crest, the invitation, and the two ways forward. */
 export function ClosingBand({ signedIn }: { signedIn: boolean }) {
   return (
-    <section aria-labelledby="cierre-title" className={styles.section}>
-      <div className={`${styles.wrap} ${styles.closingShell}`}>
-        <div className={styles.closing}>
-          <Art className={`${styles.closingRoses} ${styles.closingRosesLow}`} name="bouquet" />
-          <Art className={`${styles.closingRoses} ${styles.closingRosesHigh}`} name="bouquet" />
-          <div aria-hidden="true" className={styles.crest}>
-            <span className={styles.seal}>
-              <span className={styles.monogram}>{hero.monogram}</span>
-            </span>
-          </div>
-          <h2 className={`${styles.sectionTitle} ${styles.closingTitle}`} id="cierre-title">
-            {closing.heading}
-          </h2>
-          <p className={styles.closingBody}>{closing.body}</p>
-          <div className={styles.closingActions}>
-            <CreateInvitationLink action={closing.create} />
-            <SignInLink action={signedIn ? accountAction(true) : closing.account} variant="ghost" />
+    <>
+      <Testimonials />
+      <section aria-labelledby="cierre-title" className={styles.section}>
+        <div className={`${styles.wrap} ${styles.closingShell}`}>
+          <div className={styles.closing}>
+            <Art className={`${styles.closingRoses} ${styles.closingRosesLow}`} name="bouquet" />
+            <Art className={`${styles.closingRoses} ${styles.closingRosesHigh}`} name="bouquet" />
+            <div aria-hidden="true" className={styles.crest}>
+              <span className={styles.seal}>
+                <span className={styles.monogram}>{hero.monogram}</span>
+              </span>
+            </div>
+            <h2 className={`${styles.sectionTitle} ${styles.closingTitle}`} id="cierre-title">
+              {closing.heading}
+            </h2>
+            <p className={styles.closingBody}>{closing.body}</p>
+            <div className={styles.closingActions}>
+              <CreateInvitationLink action={closing.create} />
+              <SignInLink
+                action={signedIn ? accountAction(true) : closing.account}
+                variant="ghost"
+              />
+            </div>
           </div>
         </div>
-      </div>
-    </section>
+      </section>
+    </>
   );
 }
 
