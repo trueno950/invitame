@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import { describe, it } from "node:test";
 
+import { LANDING_COPY } from "../landing/copy.ts";
 import { SHARE_IMAGE_ALT, SHARE_IMAGE_HEADING, SITE_NAME } from "./site.ts";
 
 // The share image of the landing (odd/tasks/launch-readiness.md; S4): a 1200×630 card generated with `ImageResponse`.
@@ -20,11 +21,25 @@ describe("the landing share image", () => {
     assert.ok(SHARE_IMAGE_ALT.includes(SHARE_IMAGE_HEADING));
   });
 
-  it("is generated with ImageResponse and loads no font or asset over the network", () => {
+  it("is generated with ImageResponse in the brand fonts, read from the repository and never over the network", () => {
     assert.match(SOURCE, /import \{ ImageResponse \} from "next\/og";/u);
     assert.match(SOURCE, /return new ImageResponse\(/u);
-    assert.doesNotMatch(SOURCE, /\bfonts:\s*\[/u);
-    assert.doesNotMatch(SOURCE, /\bfetch\(/u);
+    assert.doesNotMatch(SOURCE, /\bfetch\(|https?:\/\//u);
+    for (const file of ["cormorant-garamond-500.ttf", "great-vibes-400.ttf", "jost-500.ttf"]) {
+      assert.ok(SOURCE.includes(file), `${file} is loaded by the image`);
+      assert.ok(
+        statSync(new URL(`./fonts/${file}`, import.meta.url)).size > 10_000,
+        `${file} is a real font file`,
+      );
+    }
+    for (const family of ["cormorant-garamond", "great-vibes", "jost"]) {
+      const license = readFileSync(new URL(`./fonts/OFL-${family}.txt`, import.meta.url), "utf8");
+      assert.match(
+        license,
+        /SIL Open Font License, Version 1\.1/u,
+        `${family} ships with its license`,
+      );
+    }
   });
 
   it("draws the brand tokens, the wordmark, and the landing heading", () => {
@@ -32,6 +47,13 @@ describe("the landing share image", () => {
       assert.ok(SOURCE.includes(token), `${token} is one of the brand tokens`);
     }
     assert.match(SOURCE, /\{SITE_NAME\}/u);
-    assert.match(SOURCE, /\{SHARE_IMAGE_HEADING\}/u);
+    // The heading is drawn from its parts so the accent can take the wine color; together they are the landing heading.
+    for (const part of ["heading.before", "heading.accent", "heading.after"]) {
+      assert.ok(SOURCE.includes(part), `the image draws ${part}`);
+    }
+    assert.equal(
+      `${LANDING_COPY.hero.heading.before}${LANDING_COPY.hero.heading.accent}${LANDING_COPY.hero.heading.after ?? ""}`,
+      SHARE_IMAGE_HEADING,
+    );
   });
 });
