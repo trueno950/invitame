@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "chosen": "01-vista-previa-en-vivo.html",
+  "handoffs": {
+    "01-vista-previa-en-vivo.html": {
+      "status": "implemented",
+      "queued": false,
+      "sentAt": "2026-12-08T03:09:12.618Z",
+      "startedAt": "2026-12-08T03:09:18.173Z",
+      "implementedAt": "2026-12-08T03:13:47.292Z",
+      "note": "Hero copy + avisos flotantes, franja de confianza, CTA tras los pasos y barra fija en móvil sobre la landing existente. Sin app corriendo para preview."
+    }
+  }
+}

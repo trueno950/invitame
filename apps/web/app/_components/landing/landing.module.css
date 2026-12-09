@@ -1022,23 +1022,24 @@
   list-style: none;
 }
 
+/* One card per occasion: the whole card is the link (the action's ::after covers it), so a tap anywhere starts. */
 .design {
+  position: relative;
   display: flex;
   flex-direction: column;
+  padding: 0.5rem 0.5rem 1.25rem;
+  border-radius: 1.875rem;
+  background: color-mix(in srgb, var(--color-surface) 70%, transparent);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--color-gold) 35%, transparent),
+    0 30px 50px -36px color-mix(in srgb, var(--shade) 50%, transparent);
+  transition:
+    transform 240ms var(--ease-out-soft),
+    box-shadow 240ms ease;
 }
 
 .shell {
   display: block;
-  padding: 0.5rem;
-  border-radius: 1.875rem;
-  background: color-mix(in srgb, var(--color-surface) 55%, transparent);
-  box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--color-gold) 40%, transparent),
-    0 30px 50px -36px color-mix(in srgb, var(--shade) 50%, transparent);
-}
-
-.design:nth-child(even) .shell {
-  margin-top: 2.5rem;
 }
 
 .thumb {
@@ -1082,7 +1083,7 @@
 }
 
 .designMeta {
-  padding: 1.25rem 0.375rem 0;
+  padding: 1.125rem 0.75rem 0;
 }
 
 .tag {
@@ -1109,7 +1110,34 @@
 
 .design .btn {
   align-self: flex-start;
-  margin: 1.125rem 0.375rem 0;
+  margin: auto 0.75rem 0;
+}
+
+.designMeta + .btn {
+  margin-top: 1.125rem;
+}
+
+.design .btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 1.875rem;
+}
+
+.design .thumb .mini {
+  transition: scale 320ms var(--ease-out-soft);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .design:hover {
+    transform: translateY(-4px);
+    box-shadow:
+      inset 0 0 0 1.5px color-mix(in srgb, var(--color-primary) 45%, transparent),
+      0 36px 56px -34px color-mix(in srgb, var(--shade) 60%, transparent);
+  }
+  .design:hover .thumb .mini {
+    scale: 1.04;
+  }
 }
 
 /* mini invitations inside the thumbnails */
@@ -1778,9 +1806,6 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 2.125rem 1.5rem;
   }
-  .design:nth-child(even) .shell {
-    margin-top: 0;
-  }
   .plans {
     grid-template-columns: 1fr;
     max-width: 34rem;
@@ -1919,4 +1944,307 @@
     flex-direction: column;
     text-align: center;
   }
+}
+/* ---------- conversion layer (design/landing-conversion/01-vista-previa-en-vivo.html) ---------- */
+.toast {
+  --r: 0deg;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.7rem 1rem;
+  border-radius: 1.125rem;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-soft);
+  font-size: 0.875rem;
+  line-height: 1.3;
+  animation: float 6s var(--ease-out-soft) infinite alternate;
+}
+
+.toast b {
+  display: block;
+  font-weight: 500;
+}
+
+.toast small {
+  color: var(--color-muted);
+  font-size: 0.78rem;
+}
+
+.toastIcon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.125rem;
+  height: 2.125rem;
+  border-radius: 50%;
+  background: var(--color-rose-50);
+  color: var(--color-primary);
+}
+
+.toast1 {
+  left: 2%;
+  top: 6%;
+}
+
+.toast2 {
+  right: 0;
+  bottom: 30%;
+  animation-delay: -2s;
+}
+
+.toast3 {
+  left: 6%;
+  bottom: 4%;
+  animation-delay: -4s;
+}
+
+.trust {
+  border-block: 1px solid var(--color-rose-100);
+  background: var(--color-surface);
+}
+
+.trustList {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1.5rem;
+  margin-block: 0;
+  padding: 1.75rem 0;
+  list-style: none;
+}
+
+.trustList b {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--color-primary);
+}
+
+.trustList span {
+  color: var(--color-muted);
+  font-size: 0.94rem;
+}
+
+.stepsAction {
+  display: flex;
+  justify-content: center;
+  margin-top: 3rem;
+}
+
+.stickyBar {
+  display: none;
+}
+
+@media (max-width: 1080px) {
+  .trustList {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .toast {
+    display: none;
+  }
+  .trustList {
+    text-align: center;
+  }
+  .stickyBar {
+    position: fixed;
+    inset: auto 0.75rem 0.75rem;
+    z-index: 30;
+    display: flex;
+  }
+  .stickyBar > a {
+    flex: 1;
+    justify-content: center;
+  }
+  .footer {
+    padding-bottom: 5.5rem;
+  }
+}
+
+/* ---------- gallery cards: real theme palettes, fanned sheets, featured XV años and bodas ---------- */
+.designs {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 1.75rem;
+}
+
+.design {
+  grid-column: span 2;
+  padding: 0.625rem;
+  background: var(--color-surface);
+}
+
+.designFeatured {
+  grid-column: span 3;
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  align-items: stretch;
+}
+
+.design .thumb {
+  background:
+    radial-gradient(
+      90% 70% at 50% 30%,
+      color-mix(in srgb, var(--color-surface) 70%, transparent),
+      transparent 70%
+    ),
+    linear-gradient(
+      165deg,
+      var(--card-soft) 0%,
+      color-mix(in srgb, var(--card-accent) 28%, var(--card-soft)) 100%
+    );
+}
+
+.design .thumb::before {
+  opacity: 0.35;
+}
+
+/* two blank invitations in the line's other theme colors, fanned behind the sample */
+.sheet {
+  position: absolute;
+  z-index: 0;
+  top: 50%;
+  left: 50%;
+  width: 52cqw;
+  aspect-ratio: 5 / 7;
+  border-radius: 1.4cqw;
+  box-shadow:
+    inset 0 0 0 1.2cqw color-mix(in srgb, var(--color-surface) 70%, transparent),
+    0 4cqw 7cqw -3cqw color-mix(in srgb, var(--shade) 35%, transparent);
+  transition: transform 320ms var(--ease-out-soft);
+}
+
+.sheetOne {
+  background: var(--sheet-one);
+  border-top: 2cqw solid var(--sheet-one-edge);
+  transform: translate(-62%, -50%) rotate(-11deg);
+}
+
+.sheetTwo {
+  background: var(--sheet-two);
+  border-top: 2cqw solid var(--sheet-two-edge);
+  transform: translate(-38%, -48%) rotate(9deg);
+}
+
+.designMeta {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 1.25rem 0.75rem 0.5rem;
+}
+
+.designFeatured .designMeta {
+  justify-content: center;
+  padding: 1.5rem 1.25rem 1.5rem 1.75rem;
+}
+
+.designFeatured .designName {
+  font-size: 2.25rem;
+}
+
+.palette {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.swatches {
+  display: flex;
+}
+
+.swatches > span {
+  width: 1.125rem;
+  height: 1.125rem;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--color-surface);
+}
+
+.swatches > span + span {
+  margin-left: -0.3rem;
+}
+
+.palette .designDetail {
+  margin: 0;
+}
+
+.design .btn {
+  margin: auto 0 0;
+}
+
+.designMeta .btn {
+  margin-top: 1.5rem;
+}
+
+.designFeatured .designMeta .btn {
+  margin-top: 1.75rem;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .design:hover .sheetOne {
+    transform: translate(-70%, -50%) rotate(-15deg);
+  }
+  .design:hover .sheetTwo {
+    transform: translate(-30%, -48%) rotate(13deg);
+  }
+}
+
+@media (max-width: 1080px) {
+  .designs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .design {
+    grid-column: span 1;
+  }
+  .designFeatured {
+    grid-column: span 2;
+  }
+}
+
+@media (max-width: 720px) {
+  .designs {
+    grid-template-columns: 1fr;
+  }
+  .design,
+  .designFeatured {
+    grid-column: auto;
+  }
+  .designFeatured {
+    display: flex;
+  }
+  .designFeatured .designMeta {
+    padding: 1.25rem 0.75rem 0.5rem;
+  }
+  .designFeatured .designName {
+    font-size: 1.6875rem;
+  }
+}
+
+/* ---------- price cards: each card lists only what it adds to the previous package ---------- */
+.planSummary {
+  min-height: 3.2em;
+}
+
+.planBase {
+  align-self: flex-start;
+  margin: 1.5rem 0 -0.75rem;
+  padding: 0.3rem 0.85rem;
+  border-radius: 999px;
+  background: var(--color-rose-50);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: var(--color-primary);
+}
+
+.planFeatured .planBase {
+  background: color-mix(in srgb, var(--color-surface) 12%, transparent);
+  color: var(--color-surface);
+}
+
+.plan .btn {
+  align-self: stretch;
+  justify-content: space-between;
 }

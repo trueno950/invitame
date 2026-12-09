@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 import {
   type GalleryDesign,
@@ -6,7 +6,12 @@ import {
   LANDING_COPY,
   type PricingPackage,
 } from "../../../lib/landing/copy.ts";
-import { planFeatures, planPrice, type LandingCatalog } from "../../../lib/landing/pricing.ts";
+import { planAdditions, planPrice, type LandingCatalog } from "../../../lib/landing/pricing.ts";
+import { BABY_SHOWER_THEME } from "../../../lib/renderers/baby-shower-themes.ts";
+import { BAPTISM_THEME } from "../../../lib/renderers/baptism-themes.ts";
+import { BIRTHDAY_THEME } from "../../../lib/renderers/birthday-themes.ts";
+import { ELEGANT_THEME } from "../../../lib/renderers/elegant-themes.ts";
+import type { GalleryOccasionKey } from "../../../lib/landing/copy.ts";
 import { Ornament } from "../ornament.tsx";
 import { focusRing } from "../ui.ts";
 import { CreateInvitationLink } from "./actions.tsx";
@@ -14,7 +19,26 @@ import { Art, type ArtName, pick } from "./art.tsx";
 import styles from "./landing.module.css";
 import { DesignThumbnail } from "./stationery.tsx";
 
-const { gallery, pricing, steps, faq } = LANDING_COPY;
+const { gallery, pricing, steps, faq, trust } = LANDING_COPY;
+
+/** The first cards of the gallery, XV años and bodas, take a wide horizontal layout. */
+const FEATURED_DESIGNS = 2;
+
+/** The trust strip under the hero: what every celebration gets, in four short facts. */
+export function TrustStrip() {
+  return (
+    <section aria-label={trust.label} className={styles.trust}>
+      <ul className={`${styles.wrap} ${styles.trustList}`}>
+        {trust.items.map((item) => (
+          <li key={item.title}>
+            <b>{item.title}</b>
+            <span>{item.detail}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
 
 interface SectionHeadProperties {
   id: string;
@@ -61,6 +85,32 @@ export function AccentHeading({ heading }: { heading: Heading }): ReactNode {
 }
 
 /** «Diseños para cada celebración»: the published occasion lines, each one a way to start (S3). */
+interface ThemeColors {
+  colors: { background: string; soft: string; accent: string };
+}
+
+/** The published themes of each occasion line, so a card shows the real palettes a customer can choose from. */
+const OCCASION_THEMES: Record<GalleryOccasionKey, readonly ThemeColors[]> = {
+  quinceanera: Object.values(ELEGANT_THEME),
+  wedding: [...Object.values(ELEGANT_THEME)].reverse(),
+  birthday: Object.values(BIRTHDAY_THEME),
+  "baby-shower": Object.values(BABY_SHOWER_THEME),
+  baptism: Object.values(BAPTISM_THEME),
+};
+
+/** The card's palette: its lead theme tints the backdrop and the next two color the sheets fanned behind the sample. */
+function cardPalette(themes: readonly ThemeColors[]): CSSProperties {
+  const [lead, second = lead, third = lead] = themes;
+  return {
+    "--card-soft": lead?.colors.soft,
+    "--card-accent": lead?.colors.accent,
+    "--sheet-one": second?.colors.background,
+    "--sheet-one-edge": second?.colors.accent,
+    "--sheet-two": third?.colors.background,
+    "--sheet-two-edge": third?.colors.accent,
+  } as CSSProperties;
+}
+
 export function DesignGallery() {
   return (
     <section
@@ -76,19 +126,36 @@ export function DesignGallery() {
           intro={gallery.intro}
         />
         <ul className={styles.designs}>
-          {gallery.designs.map((design: GalleryDesign) => (
-            <li className={styles.design} key={design.occasion}>
-              <span className={styles.shell}>
-                <DesignThumbnail design={design} />
-              </span>
-              <div className={styles.designMeta}>
-                <span className={styles.tag}>{design.occasion}</span>
-                <h3 className={styles.designName}>{design.name}</h3>
-                <p className={styles.designDetail}>{design.detail}</p>
-              </div>
-              <CreateInvitationLink action={design.action} small variant="ghost" />
-            </li>
-          ))}
+          {gallery.designs.map((design: GalleryDesign, index) => {
+            const themes = OCCASION_THEMES[design.occasionKey];
+            return (
+              <li
+                className={`${styles.design} ${index < FEATURED_DESIGNS ? styles.designFeatured : ""}`}
+                key={design.occasion}
+                style={cardPalette(themes)}
+              >
+                <span className={styles.shell}>
+                  <DesignThumbnail design={design} />
+                </span>
+                <div className={styles.designMeta}>
+                  <span className={styles.tag}>{design.occasion}</span>
+                  <h3 className={styles.designName}>{design.name}</h3>
+                  <div className={styles.palette}>
+                    <span aria-hidden="true" className={styles.swatches}>
+                      {themes.map((theme) => (
+                        <span
+                          key={theme.colors.accent + theme.colors.soft}
+                          style={{ background: theme.colors.accent }}
+                        />
+                      ))}
+                    </span>
+                    <p className={styles.designDetail}>{design.detail}</p>
+                  </div>
+                  <CreateInvitationLink action={design.action} small variant="ghost" />
+                </div>
+              </li>
+            );
+          })}
         </ul>
       </div>
     </section>
@@ -102,6 +169,7 @@ export function DesignGallery() {
  */
 function PlanCard({ item, catalog }: { item: PricingPackage; catalog: LandingCatalog }) {
   const price = planPrice(catalog, item);
+  const { base, features } = planAdditions(catalog, item);
 
   return (
     <article className={`${styles.plan} ${item.featured ? styles.planFeatured : ""}`}>
@@ -120,8 +188,9 @@ function PlanCard({ item, catalog }: { item: PricingPackage; catalog: LandingCat
         )}
       </p>
       <p className={styles.planSummary}>{item.summary}</p>
+      {base === null ? null : <p className={styles.planBase}>{pricing.includesBase(base)}</p>}
       <ul className={styles.planFeatures}>
-        {planFeatures(catalog, item).map((feature) => (
+        {features.map((feature) => (
           <li key={feature}>
             <Ornament name="bud" />
             {feature}
@@ -195,6 +264,9 @@ export function HowItWorks() {
             </li>
           ))}
         </ol>
+        <div className={styles.stepsAction}>
+          <CreateInvitationLink action={steps.action} />
+        </div>
       </div>
     </section>
   );

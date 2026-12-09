@@ -38,6 +38,7 @@ export default async function SignInPage() {
       eyebrow={SIGN_IN_COPY.eyebrow}
       heading={SIGN_IN_COPY.heading}
       intro={SIGN_IN_COPY.intro}
+      nav="public"
     >
       <SignInForm />
     </CustomerShell>

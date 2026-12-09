@@ -16,7 +16,7 @@
 export const focusRing =
   "focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-primary";
 
-export const primaryButton = `inline-flex min-h-13 w-full items-center justify-center gap-2 rounded-full bg-primary bg-linear-to-b from-primary from-55% to-primary-deep px-7 py-3 font-sans text-base font-medium tracking-[0.03em] text-on-primary shadow-button ring-1 ring-primary-deep transition-[transform,background-color] duration-150 ease-out-soft hover:from-primary-deep active:scale-[0.97] disabled:cursor-wait disabled:from-primary-deep disabled:active:scale-100 ${focusRing}`;
+export const primaryButton = `inline-flex min-h-13 w-full items-center justify-center gap-2 rounded-full bg-primary bg-linear-to-b from-wine-light via-primary via-55% to-primary-deep px-7 py-3 font-sans text-base font-medium tracking-[0.03em] text-on-primary shadow-button ring-1 ring-primary-deep transition-[transform,background-color] duration-150 ease-out-soft hover:from-primary hover:via-primary-deep active:scale-[0.97] disabled:cursor-wait disabled:from-primary-deep disabled:via-primary-deep disabled:active:scale-100 ${focusRing}`;
 
 export const quietButton = `inline-flex min-h-11 items-center justify-center rounded-full bg-surface px-5 py-2.5 text-sm font-medium tracking-[0.02em] text-primary ring-[1.5px] ring-field-border transition-[transform,background-color] duration-150 ease-out-soft hover:bg-rose-50 active:scale-[0.97] disabled:cursor-wait disabled:opacity-70 disabled:active:scale-100 ${focusRing}`;
 

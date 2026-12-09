@@ -44,6 +44,11 @@ function objects(value: unknown = LANDING_COPY): Node[] {
 
 const ACTION_KINDS = new Set(["sign-in", "account", "create-invitation", "anchor"]);
 const CREATE_HREF = "/crear";
+const CREATE_INVITATION_ACTION = {
+  kind: "create-invitation",
+  label: "Crear mi invitación",
+  href: CREATE_HREF,
+};
 const actions = () =>
   objects().filter((node) => "href" in node || ACTION_KINDS.has(node.kind as string));
 
@@ -97,8 +102,11 @@ describe("landing copy", () => {
       label: "Crear mi invitación",
       href: CREATE_HREF,
     });
-    assert.equal(headingText(hero.heading), "Invitaciones que enamoran desde el primer vistazo");
-    assert.equal(hero.eyebrow, "Invitaciones digitales");
+    assert.equal(
+      headingText(hero.heading),
+      "Tu invitación digital, lista hoy y en el WhatsApp de todos",
+    );
+    assert.equal(hero.eyebrow, "XV años · Bodas · Cumpleaños · Baby shower · Bautizo");
     assert.deepEqual(hero.secondary, {
       kind: "anchor",
       label: "Ver diseños",
@@ -189,7 +197,7 @@ describe("landing copy", () => {
         design.action,
         {
           kind: "create-invitation",
-          label: "Empezar",
+          label: "Ver diseños",
           href: `${CREATE_HREF}?ocasion=${design.occasionKey}`,
         },
         `gallery action of ${design.occasion}`,
@@ -201,6 +209,44 @@ describe("landing copy", () => {
         assert.equal(design.name, "Línea elegante");
       }
     }
+  });
+
+  it("sells the outcome in the hero and backs it with the trust strip", () => {
+    const { hero, trust, gallery, steps, stickyAction } = LANDING_COPY;
+    // The notifications illustrate features, never a pretend guest: no names, no confirmation that happened.
+    assert.deepEqual(
+      hero.toasts.map((toast) => [toast.slot, toast.title, toast.detail]),
+      [
+        [1, "Confirmar asistencia", "Incluida desde Premium"],
+        [2, "Tu canción", "Enlace a Spotify o YouTube, desde Premium"],
+        [3, "Cómo llegar", "Abre el mapa con un toque"],
+      ],
+    );
+    for (const toast of hero.toasts) {
+      assert.doesNotMatch(`${toast.title} ${toast.detail}`, /familia|confirm(ó|aron)/i);
+      assert.ok(
+        hero.illustrationLabel.includes(toast.title),
+        `the drawing's label names «${toast.title}»`,
+      );
+    }
+    // Package-gated features name their package; Basic includes neither RSVP nor the QR pass.
+    assert.doesNotMatch(hero.lead, /confirman asistencia y/);
+    assert.ok(gallery.designs.length === 5);
+    assert.deepEqual(
+      trust.items.map((item) => [item.title, item.detail]),
+      [
+        ["38 temas", "para cinco tipos de celebración"],
+        ["Confirmación en línea", "desde Premium, sin llamadas ni listas en papel"],
+        ["Pase con código QR", "en Deluxe, para recibir a tus invitados"],
+        ["Pago seguro", "con Mercado Pago, en pesos mexicanos"],
+      ],
+    );
+    assert.deepEqual(steps.action, {
+      kind: "create-invitation",
+      label: "Empezar ahora",
+      href: CREATE_HREF,
+    });
+    assert.deepEqual(stickyAction, CREATE_INVITATION_ACTION);
   });
 
   it("shows exactly the three seeded packages with their feature lists, and no price of its own", () => {

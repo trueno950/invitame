@@ -128,6 +128,8 @@ export function DesignThumbnail({ design }: { design: Design }) {
   const Mini = MINIS[design.thumbnail];
   return (
     <span aria-hidden="true" className={`${styles.thumb} ${TINTS[design.thumbnail]}`}>
+      <span className={`${styles.sheet} ${styles.sheetOne}`} />
+      <span className={`${styles.sheet} ${styles.sheetTwo}`} />
       <Mini design={design} />
     </span>
   );

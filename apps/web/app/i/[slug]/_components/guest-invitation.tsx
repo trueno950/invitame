@@ -5,7 +5,7 @@ import { guestText } from "../../../../lib/i18n/guest-texts.ts";
 import type { Locale } from "../../../../lib/i18n/locale.ts";
 import type { InvitationFeatures } from "../../../../lib/invitation-features/invitation-features.ts";
 import { findRenderer } from "../../../../lib/renderers/registry.ts";
-import { textButton } from "../../../_components/ui.ts";
+import { quietButton } from "../../../_components/ui.ts";
 
 /**
  * The invitation a guest reads, exactly as `/i/<slug>` renders it (M5 T5; T2b). One server component for both pages
@@ -89,7 +89,7 @@ export function GuestInvitation({
         {photoNotice ?? null}
         <Renderer {...props} />
         <footer className="flex justify-center">
-          <Link className={textButton} href="/">
+          <Link className={quietButton} href="/">
             {guestText(locale, "footer.madeWith")}
           </Link>
         </footer>

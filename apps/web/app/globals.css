@@ -24,6 +24,8 @@
   /* Actions: buttons are wine with white text */
   --color-primary: #8c1c3a;
   --color-primary-deep: #6e1530;
+  /* The light top stop of the wine button gradient, as the landing draws it (primary 88% on white) */
+  --color-wine-light: #9a3752;
   --color-on-primary: #ffffff;
 
   /* Component borders that must reach 3:1 */
@@ -106,6 +108,7 @@
   --color-muted: var(--color-admin-muted);
   --color-placeholder: var(--color-admin-placeholder);
   --color-primary: var(--color-admin-primary);
+  --color-wine-light: var(--color-admin-primary);
   --color-primary-deep: var(--color-admin-primary-deep);
   --color-on-primary: var(--color-admin-on-primary);
   --color-field-border: var(--color-admin-input);

@@ -8,7 +8,16 @@ import { CreateInvitationLink, SignInLink } from "./actions.tsx";
 import { Art } from "./art.tsx";
 import styles from "./landing.module.css";
 
-const { closing, footer, hero } = LANDING_COPY;
+const { closing, footer, hero, stickyAction } = LANDING_COPY;
+
+/** The main action fixed to the bottom of narrow screens; hidden on wide screens, where the header is enough. */
+export function StickyCreateBar() {
+  return (
+    <div className={styles.stickyBar}>
+      <CreateInvitationLink action={stickyAction} />
+    </div>
+  );
+}
 
 /** The closing band: the wax seal in its crest, the invitation, and the two ways forward. */
 export function ClosingBand({ signedIn }: { signedIn: boolean }) {

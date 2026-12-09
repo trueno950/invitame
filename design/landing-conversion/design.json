@@ -1,0 +1,27 @@
+{
+  "title": "Landing para captar más clientes",
+  "brief": "Mejorar el diseño de la landing actual para convertir más visitantes en clientes: propuesta clara, prueba sin fricción, beneficios para anfitrión e invitados, precios fáciles de comparar y llamadas a la acción repetidas.",
+  "artboards": [
+    {
+      "file": "01-vista-previa-en-vivo.html",
+      "title": "Vista previa en vivo",
+      "tradeoff": "Evolución segura de la landing actual con teléfono, señales de confianza y CTA fijo en móvil; menos diferenciación",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "file": "02-pruebala-ahora.html",
+      "title": "Pruébala ahora",
+      "tradeoff": "Mayor conversión: el visitante crea su invitación en el hero; requiere implementar un mini editor y llevar sus datos a /crear",
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "file": "03-tus-invitados-y-tu.html",
+      "title": "Tus invitados y tú",
+      "tradeoff": "Vende el beneficio para el anfitrión (confirmaciones ordenadas), no solo lo bonito; muestra menos diseños",
+      "width": 1440,
+      "height": 900
+    }
+  ]
+}

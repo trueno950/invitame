@@ -1,5 +1,5 @@
 import type { PublicCatalogPackage } from "../server/public-catalog-api.ts";
-import type { PricingPackage } from "./copy.ts";
+import { LANDING_COPY, type PricingPackage } from "./copy.ts";
 
 /**
  * The landing's price cards (T4; S4). The amount and the feature set of every card come from the public catalog
@@ -78,11 +78,43 @@ export function planPrice(catalog: LandingCatalog, item: PricingPackage): PlanPr
  * The feature list of one card: the catalog's included keys, labelled in Spanish and in the catalog's order, or
  * the seeded list of the copy when the catalog answers no feature this deployment can label.
  */
-export function planFeatures(catalog: LandingCatalog, item: PricingPackage): readonly string[] {
-  const labelled = (catalogEntry(catalog, item.key)?.features ?? []).flatMap((key) => {
-    const label = FEATURE_LABELS[key];
+/** What a price card lists: the package it builds on (`null` for the first) and only the features it adds. */
+export interface PlanAdditions {
+  readonly base: string | null;
+  readonly features: readonly string[];
+}
+
+function catalogLabels(catalog: LandingCatalog, key: PricingPackage["key"]): readonly string[] {
+  return (catalogEntry(catalog, key)?.features ?? []).flatMap((feature) => {
+    const label = FEATURE_LABELS[feature];
     return label === undefined ? [] : [label];
   });
+}
+
+/**
+ * The card's list as «Todo lo de <previous>, más:» and the features the package adds over the previous one, so a
+ * visitor sees what an upgrade buys instead of the same list again. Without catalog features it keeps the seeded
+ * list, which already starts with «Todo lo de …».
+ */
+export function planAdditions(catalog: LandingCatalog, item: PricingPackage): PlanAdditions {
+  const own = catalogLabels(catalog, item.key);
+  if (own.length === 0) {
+    return { base: null, features: item.features };
+  }
+  const packages = LANDING_COPY.pricing.packages;
+  const previous = packages[packages.findIndex((candidate) => candidate.key === item.key) - 1];
+  const previousLabels = previous === undefined ? [] : catalogLabels(catalog, previous.key);
+  if (previous === undefined || previousLabels.length === 0) {
+    return { base: null, features: own };
+  }
+  return {
+    base: previous.name,
+    features: own.filter((label) => !previousLabels.includes(label)),
+  };
+}
+
+export function planFeatures(catalog: LandingCatalog, item: PricingPackage): readonly string[] {
+  const labelled = catalogLabels(catalog, item.key);
 
   return labelled.length > 0 ? labelled : item.features;
 }

@@ -32,6 +32,7 @@ The guest page `/i/<slug>` wraps the renderer in the app's `paper-wash` and a «
 | `placeholder` | `#8a6070` | Input placeholders |
 | `primary` | `#8c1c3a` | Buttons (white text) |
 | `primary-deep` | `#6e1530` | Button hover |
+| `wine-light` | `#9a3752` | Top stop of the wine button gradient (`wine-light` → `primary` 55% → `primary-deep`) |
 | `on-primary` | `#ffffff` | Text on primary |
 | `field-border` | `#a06e7e` | Component borders at 3:1 |
 | `rose` | `#e9a3b5` | Ornaments |
