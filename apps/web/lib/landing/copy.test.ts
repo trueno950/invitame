@@ -197,7 +197,7 @@ describe("landing copy", () => {
         design.action,
         {
           kind: "create-invitation",
-          label: "Empezar",
+          label: "Ver diseños",
           href: `${CREATE_HREF}?ocasion=${design.occasionKey}`,
         },
         `gallery action of ${design.occasion}`,
@@ -218,7 +218,7 @@ describe("landing copy", () => {
       hero.toasts.map((toast) => [toast.slot, toast.title, toast.detail]),
       [
         [1, "Confirmar asistencia", "Incluida desde Premium"],
-        [2, "Música de fondo", "Incluida en Premium"],
+        [2, "Tu canción", "Enlace a Spotify o YouTube, desde Premium"],
         [3, "Cómo llegar", "Abre el mapa con un toque"],
       ],
     );
