@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
-import { connection } from "next/server";
+import { after, connection } from "next/server";
 import type { ReactNode } from "react";
 
 import {
@@ -33,6 +33,7 @@ import {
 } from "../../lib/customer/template-steps.ts";
 import { sessionCookieHeader } from "../../lib/server/api-client.ts";
 import { requestOrigin } from "../../lib/server/request-origin.ts";
+import { isPrefetchRequest, recordSiteActivity } from "../../lib/server/site-activity-api.ts";
 import { CustomerPageFrame } from "../_components/customer-shell.tsx";
 import { pageActionButton } from "../_components/customer-workspace-shell.tsx";
 import { errorNote, primaryButton, quietButton } from "../_components/ui.ts";
@@ -102,6 +103,10 @@ const SUMMARY_COLUMN_HEIGHT = "xl:h-[calc(100dvh-11.25rem)]";
  * phone the full introduction only on the first step, since the other steps must show their one decision without
  * scrolling.
  *
+ * Every served `/crear` also counts one `CHOOSER_VIEW` (T8; S8): the write is scheduled after this response (`after`),
+ * so the page never waits for it and renders the same whether the counter is healthy or not. The router's own prefetch of
+ * a `<Link>` to `/crear` is not a visit and is not counted, and the page calls what it counts «aperturas», never people.
+ *
  * The catalog comes from the anonymous public read for everyone, so a signed-in customer and a visitor without a
  * session see exactly the same designs and packages. A visitor with a session keeps the account header, the
  * «← Mis invitaciones» pill, and the create form it posts; a visitor without one sees the public header, and the same
@@ -110,6 +115,10 @@ const SUMMARY_COLUMN_HEIGHT = "xl:h-[calc(100dvh-11.25rem)]";
 export default async function ChooserPage({ searchParams }: { searchParams: SearchParameters }) {
   await connection();
   const [parameters, requestHeaders] = await Promise.all([searchParams, headers()]);
+  // Counted after the response, and never for a prefetch the visitor may not follow (T8; S8).
+  if (!isPrefetchRequest(requestHeaders)) {
+    after(() => recordSiteActivity("CHOOSER_VIEW"));
+  }
   const notices = invitationPageNotices(parameters);
   const origin = requestOrigin(requestHeaders);
   // The cookie only decides which header and which create action this page renders. The API still authorizes the

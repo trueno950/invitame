@@ -159,8 +159,15 @@ function matchesSecret(presented: string | null, secret: string): boolean {
 /**
  * Whether the presented value is any configured secret. Every secret is compared, with no early
  * exit, so the response time does not tell which of the two matched.
+ *
+ * Exported because the API has a second route that only the web server may call (T8; S8): the site
+ * activity counter declares `WebProxyOnlyGuard`, which reuses this comparison instead of writing a
+ * second, possibly weaker one.
  */
-function matchesAnySecret(presented: string | null, secrets: readonly (string | undefined)[]) {
+export function matchesAnySecret(
+  presented: string | null,
+  secrets: readonly (string | undefined)[],
+) {
   let valid = false;
 
   for (const secret of secrets) {

@@ -105,6 +105,14 @@ enum InvitationViewSource {
   GUEST
 }
 
+// The two anonymous pages whose openings are counted (T8; S8): the landing and the public chooser at `/crear`. No
+// other value exists, because no other page is counted without an invitation; the API's DTO and the domain allow-list
+// refuse anything else before a write runs.
+enum SiteActivitySource {
+  LANDING_VIEW
+  CHOOSER_VIEW
+}
+
 // The three things a co-host may be allowed to do on somebody else's invitation (F12; S2.12, L17.2). The stored value
 // is the row's `permissions` array, so a collaborator holds at least one and at most these three. Paying, refunds,
 // archiving, the address rename, and managing collaborators are owner-only and are not enumerated here on purpose:
@@ -920,6 +928,28 @@ model InvitationView {
   @@id([invitationId, day, source])
   // The retention delete and both window reads filter by day, which the primary key cannot serve.
   @@index([day])
+}
+
+// One counted opening of an anonymous site page (T8; S8): a calendar day in `America/Mexico_City`, which page was
+// opened (`LANDING_VIEW` for the landing, `CHOOSER_VIEW` for `/crear`), and how many openings that pair counted. The
+// owner approved the smallest fill the conversion audit named (L4, L8 «8 si»): the landing visits and the «Crear mi
+// invitación» page it cannot observe today, counted as «aperturas» and never as «personas», because telling two visitors
+// apart would need an identifier this table deliberately does not have.
+//
+// It is not an invitation table: there is no foreign key, no slug, and no owner, so a day of the landing is one row that
+// grows. The composite primary key `(day, source)` is the upsert's conflict target — one increment is
+// `INSERT … ON CONFLICT ("day", "source") DO UPDATE SET "count" = "count" + 1` — and its leading column also serves
+// both the window read and the retention delete, so the table needs no second index. Migration
+// 20261219120000_add_site_activity adds what Prisma cannot express: the `SiteActivityDay_count_non_negative` check.
+// Rows older than the same ninety-day window as `InvitationView` are deleted by `pnpm analytics:retention`.
+model SiteActivityDay {
+  // The calendar day the openings were counted in, cut in `America/Mexico_City` by the writing statement.
+  day    DateTime           @db.Date
+  source SiteActivitySource
+  // The openings counted for this pair; the API only ever increments it.
+  count  Int                @default(0)
+
+  @@id([day, source])
 }
 
 // One append-only audit row per state-changing support action (M9 T6; S4, S6, L9): who acted, what they did, why, and

@@ -68,6 +68,16 @@ import {
 } from "./application/invitation-views";
 import { INVITATION_VIEW_RETENTION_REPOSITORY } from "./application/invitation-view-retention";
 import {
+  SITE_ACTIVITY_READER,
+  SITE_ACTIVITY_RETENTION_REPOSITORY,
+  SITE_ACTIVITY_REPOSITORY,
+  type SiteActivityRepository,
+} from "./application/site-activity";
+import {
+  GetAdminSiteActivityUseCase,
+  RecordSiteActivityUseCase,
+} from "./application/site-activity.use-cases";
+import {
   ArchiveInvitationUseCase,
   CreateInvitationDraftUseCase,
   GetOwnInvitationUseCase,
@@ -166,6 +176,7 @@ import { createPlaceSearch } from "./infrastructure/create-place-search";
 import { PrismaAdminInvitationRepository } from "./infrastructure/prisma-admin-invitation.repository";
 import { PrismaAdminAnalyticsRepository } from "./infrastructure/prisma-admin-analytics.repository";
 import { PrismaInvitationViewRepository } from "./infrastructure/prisma-invitation-view.repository";
+import { PrismaSiteActivityRepository } from "./infrastructure/prisma-site-activity.repository";
 import { PrismaGuestRepository } from "./infrastructure/prisma-guest.repository";
 import { PrismaInvitationRepository } from "./infrastructure/prisma-invitation.repository";
 import { PrismaPlaceSearchRateLimiter } from "./infrastructure/prisma-place-search-rate-limiter";
@@ -178,6 +189,7 @@ import { InvitationsController } from "./presentation/invitations.controller";
 import { AdminAnalyticsController } from "./presentation/admin-analytics.controller";
 import { AdminInvitationsController } from "./presentation/admin-invitations.controller";
 import { PublicInvitationsController } from "./presentation/public-invitations.controller";
+import { SiteActivityController } from "./presentation/site-activity.controller";
 
 /** A use case that needs both the invitation port and the catalog contract. */
 function useCase(
@@ -246,9 +258,10 @@ export const ADMIN_INVITATION_USE_CASES: Provider[] = [
 ];
 
 /**
- * The administrator's analytics (M9 T11; S2, S3, S7): the views read and the funnel read over the same repository, and
- * the payment steps of the funnel through the port the payments module implements. Both use cases resolve their own
- * window from the request, so nothing here depends on the clock.
+ * The administrator's analytics (M9 T11; S2, S3, S7; T8; S8): the views read and the funnel read over the same
+ * repository, the payment steps of the funnel through the port the payments module implements, and the aperturas of the
+ * landing and of the chooser over this module's site activity table. Every use case resolves its own window from the
+ * request, so nothing here depends on the clock.
  */
 export const ADMIN_ANALYTICS_USE_CASES: Provider[] = [
   {
@@ -271,6 +284,14 @@ export const ADMIN_ANALYTICS_USE_CASES: Provider[] = [
       INVITATION_FUNNEL_PAYMENT_READER,
       OPERATIONAL_SETTINGS_READER,
     ],
+  },
+  {
+    // The aperturas of the landing and of the public chooser (T8; S8): the same window rule as the other reads, through
+    // this module's own site activity repository.
+    provide: GetAdminSiteActivityUseCase,
+    useFactory: (activity: SiteActivityRepository, settings: OperationalSettingsReader) =>
+      new GetAdminSiteActivityUseCase(activity, undefined, settings),
+    inject: [SITE_ACTIVITY_READER, OPERATIONAL_SETTINGS_READER],
   },
 ];
 
@@ -656,6 +677,7 @@ export const INVITATION_USE_CASES: Provider[] = [
     PublicInvitationsController,
     AdminInvitationsController,
     AdminAnalyticsController,
+    SiteActivityController,
   ],
   providers: [
     ...INVITATION_USE_CASES,
@@ -677,6 +699,25 @@ export const INVITATION_USE_CASES: Provider[] = [
     },
     { provide: INVITATION_VIEW_REPOSITORY, useExisting: PrismaInvitationViewRepository },
     { provide: INVITATION_VIEW_RETENTION_REPOSITORY, useExisting: PrismaInvitationViewRepository },
+    {
+      // One adapter for the site activity table: the counted upsert the web server's route runs, the administrator's
+      // window read, and the two bounded statements of the retention command (T8; S8).
+      provide: PrismaSiteActivityRepository,
+      useFactory: (prisma: PrismaService) => new PrismaSiteActivityRepository(prisma),
+      inject: [PrismaService],
+    },
+    {
+      // Counting one opening of the landing or of the chooser (T8; S8): one statement, run by the route only the web
+      // server may call and never awaited by the page that rendered. It is bound here, not in `INVITATION_USE_CASES`,
+      // because it belongs to the site activity route and not to an invitation: a test module that composes the
+      // invitation use cases alone needs no site activity port.
+      provide: RecordSiteActivityUseCase,
+      useFactory: (activity: SiteActivityRepository) => new RecordSiteActivityUseCase(activity),
+      inject: [SITE_ACTIVITY_REPOSITORY],
+    },
+    { provide: SITE_ACTIVITY_REPOSITORY, useExisting: PrismaSiteActivityRepository },
+    { provide: SITE_ACTIVITY_READER, useExisting: PrismaSiteActivityRepository },
+    { provide: SITE_ACTIVITY_RETENTION_REPOSITORY, useExisting: PrismaSiteActivityRepository },
     {
       // The administrator's one global invitation read and its one write, on the same client; the write also asks the
       // `admin` module's recorder, injected here so no other module reaches the audit table (T8; S6).

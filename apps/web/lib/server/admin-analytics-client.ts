@@ -25,8 +25,9 @@ import {
  * an `ApiClientError` (`invalid-response`) that never carries the response, and so does an unexpected status or code
  * (`rejected`); neither the cookie nor a body is logged or kept. An outage is an outcome too (`unavailable`).
  *
- * The contracts mirror `GET /admin/analytics/views?from&to` and `GET /admin/analytics/funnel?from&to` of the S2 design
- * in `odd/tasks/m9-admin-operations.md`; the web never imports API code, so they are kept equal by hand.
+ * The contracts mirror `GET /admin/analytics/views?from&to`, `GET /admin/analytics/funnel?from&to`, and
+ * `GET /admin/analytics/site-activity?from&to` of the S2 design in `odd/tasks/m9-admin-operations.md` (the third one is
+ * T8; S8 of `odd/tasks/launch-readiness.md`); the web never imports API code, so they are kept equal by hand.
  */
 
 /** The window the API uses when a caller names none: the last 30 days (S2). */
@@ -73,6 +74,18 @@ export interface AnalyticsTopInvitation {
 export interface AnalyticsViews {
   readonly days: readonly AnalyticsViewsDay[];
   readonly topInvitations: readonly AnalyticsTopInvitation[];
+}
+
+/** One day of the site aperturas: the landing and the public chooser, counted separately (S8). */
+export interface AnalyticsSiteActivityDay {
+  readonly day: string;
+  readonly landing: number;
+  readonly chooser: number;
+}
+
+/** `GET /admin/analytics/site-activity?from&to`: the daily aperturas of the landing and of the chooser (S8). */
+export interface AnalyticsSiteActivity {
+  readonly days: readonly AnalyticsSiteActivityDay[];
 }
 
 /** One day of the purchase funnel: the four steps of the window, as daily totals (S2). */
@@ -186,6 +199,11 @@ export function adminAnalyticsFunnelPath(window: AnalyticsWindow): string {
   return `/admin/analytics/funnel${windowQuery(window)}`;
 }
 
+/** The API path of the site aperturas of one window (T8; S8). */
+export function adminAnalyticsSiteActivityPath(window: AnalyticsWindow): string {
+  return `/admin/analytics/site-activity${windowQuery(window)}`;
+}
+
 function windowQuery(window: AnalyticsWindow): string {
   const parameters = new URLSearchParams();
   parameters.set("from", window.from);
@@ -218,6 +236,38 @@ function parseViewsDay(value: unknown, window: AnalyticsWindow): AnalyticsViewsD
     isCount(day.guest)
     ? { day: day.day, public: day.public, guest: day.guest }
     : undefined;
+}
+
+/** One day of the site aperturas, kept only when its day is inside the window and both counts are integers. */
+function parseSiteActivityDay(
+  value: unknown,
+  window: AnalyticsWindow,
+): AnalyticsSiteActivityDay | undefined {
+  const day = record(value);
+
+  return day !== undefined &&
+    isAnalyticsDay(day.day) &&
+    inWindow(day.day, window) &&
+    isCount(day.landing) &&
+    isCount(day.chooser)
+    ? { day: day.day, landing: day.landing, chooser: day.chooser }
+    : undefined;
+}
+
+/** The daily site aperturas of one window, refused whole when a day or a count is outside the contract. */
+export function parseAnalyticsSiteActivity(
+  value: unknown,
+  window: AnalyticsWindow,
+): AnalyticsSiteActivity | undefined {
+  const activity = record(value);
+
+  if (activity === undefined) {
+    return undefined;
+  }
+
+  const days = mapAll(activity.days, (item) => parseSiteActivityDay(item, window));
+
+  return days === undefined || !isDistinct(days) ? undefined : { days };
 }
 
 /** One day of the funnel, kept only when its day is inside the window and every step is an integer. */
@@ -407,6 +457,12 @@ export function createAdminAnalyticsClient(
       : Promise.resolve(VALIDATION);
   }
 
+  function siteActivity(from: string, to: string): Promise<AnalyticsResult<AnalyticsSiteActivity>> {
+    return isAnalyticsWindow(from, to)
+      ? call(adminAnalyticsSiteActivityPath({ from, to }), parseAnalyticsSiteActivity, { from, to })
+      : Promise.resolve(VALIDATION);
+  }
+
   return {
     /**
      * `GET /admin/analytics/views?from&to`: the daily aperturas, public and guest, and the bounded top invitations of the
@@ -415,6 +471,11 @@ export function createAdminAnalyticsClient(
     views,
     /** `GET /admin/analytics/funnel?from&to`: the daily totals of the four purchase steps (S2). */
     funnel,
+    /**
+     * `GET /admin/analytics/site-activity?from&to`: the daily aperturas of the landing and of the public chooser (T8;
+     * S8), counted as aperturas and never as people.
+     */
+    siteActivity,
   };
 }
 

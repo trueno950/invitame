@@ -12,20 +12,27 @@ import type {
   AnalyticsFailure,
   AnalyticsFunnel,
   AnalyticsResult,
+  AnalyticsSiteActivity,
   AnalyticsViews,
 } from "../../../lib/server/admin-analytics-client.ts";
 import { getAuthSession } from "../../../lib/server/session-api.ts";
 import { AdminShell } from "../_components/admin-shell.tsx";
 import { AnalyticsFiltersForm } from "./_components/analytics-filters.tsx";
-import { FunnelTable, TopInvitationsTable, ViewsTable } from "./_components/analytics-tables.tsx";
+import {
+  FunnelTable,
+  SiteActivityTable,
+  TopInvitationsTable,
+  ViewsTable,
+} from "./_components/analytics-tables.tsx";
 import { AnalyticsUnavailable } from "./_components/analytics-unavailable.tsx";
 
 export const metadata: Metadata = { title: ANALYTICS_COPY.pageTitle };
 
 /**
- * `/admin/analitica`: the analytics of one bounded window (M9 T12; S2, S3, S7). The page asks the API for the daily
- * aperturas with the bounded top invitations and for the daily purchase funnel of the window its own query validated,
- * then shows them as tables: no chart, no chart library, and no number the API did not answer.
+ * `/admin/analitica`: the analytics of one bounded window (M9 T12; S2, S3, S7; T8; S8). The page asks the API for the
+ * daily aperturas with the bounded top invitations, the aperturas of the landing and of the public chooser, and the
+ * daily purchase funnel of the window its own query validated, then shows them as tables: no chart, no chart library,
+ * and no number the API did not answer.
  *
  * An «apertura» is one served opening of an invitation link, reloads and the owner's own visit included (L12), so the
  * page never turns a count into people. The API stores no IP, user agent, referrer, or session for a view (S7), keeps
@@ -56,10 +63,12 @@ export default async function AdminAnalyticsPage({
   const period = parseAnalyticsPeriod(await searchParams);
   let views: AnalyticsResult<AnalyticsViews>;
   let funnel: AnalyticsResult<AnalyticsFunnel>;
+  let siteActivity: AnalyticsResult<AnalyticsSiteActivity>;
   try {
-    [views, funnel] = await Promise.all([
+    [views, funnel, siteActivity] = await Promise.all([
       adminAnalytics.views(period.from, period.to),
       adminAnalytics.funnel(period.from, period.to),
+      adminAnalytics.siteActivity(period.from, period.to),
     ]);
   } catch {
     // An unexpected failure is already logged by the server wrapper; the page never shows a body it could not read.
@@ -71,6 +80,9 @@ export default async function AdminAnalyticsPage({
   }
   if (!funnel.ok) {
     return analyticsFailurePage(funnel.failure);
+  }
+  if (!siteActivity.ok) {
+    return analyticsFailurePage(siteActivity.failure);
   }
 
   return (
@@ -85,6 +97,7 @@ export default async function AdminAnalyticsPage({
     >
       <AnalyticsFiltersForm period={period} />
       <ViewsTable days={views.value.days} />
+      <SiteActivityTable days={siteActivity.value.days} />
       <FunnelTable days={funnel.value.days} />
       <TopInvitationsTable items={views.value.topInvitations} />
     </AdminShell>

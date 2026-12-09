@@ -39,6 +39,14 @@ export const ANALYTICS_COPY = {
   totalColumn: "Total",
   totalsRow: "Total del periodo",
   viewsEmpty: "No hay aperturas en este periodo.",
+  /** The aperturas of the two anonymous pages (T8; S8), counted as aperturas and never as people. */
+  siteHeading: "Aperturas de la landing y de crear invitación",
+  siteIntro:
+    "Cuántas veces se abrió la landing y cuántas la página para crear una invitación. Cada apertura cuenta, incluidas las recargas.",
+  siteTableCaption: "Aperturas de la landing y de crear invitación por día",
+  landingColumn: "Aperturas de la landing",
+  chooserColumn: "Aperturas de crear invitación",
+  siteEmpty: "No hay aperturas del sitio en este periodo.",
   funnelHeading: "Embudo de compra",
   funnelIntro:
     "Totales diarios de los borradores creados, los pagos iniciados, los pagos aprobados y las publicaciones.",

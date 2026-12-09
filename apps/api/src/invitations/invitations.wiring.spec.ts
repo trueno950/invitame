@@ -116,6 +116,7 @@ import { PrismaRsvpRateLimiter } from "./infrastructure/prisma-rsvp-rate-limiter
 import { InvitationsModule } from "./invitations.module";
 import { ADMIN_ANALYTICS_REPOSITORY } from "./application/admin-analytics";
 import { AdminAnalyticsController } from "./presentation/admin-analytics.controller";
+import { SiteActivityController } from "./presentation/site-activity.controller";
 import { AdminInvitationsController } from "./presentation/admin-invitations.controller";
 import { InvitationsController } from "./presentation/invitations.controller";
 import { PublicInvitationsController } from "./presentation/public-invitations.controller";
@@ -362,7 +363,7 @@ describe("InvitationsModule wiring", () => {
     }
   });
 
-  it("registers the owner and the public invitation controllers", () => {
+  it("registers the owner, the public, the administrator, and the site activity controllers", () => {
     const controllers: unknown = Reflect.getMetadata("controllers", InvitationsModule) ?? [];
 
     assert.deepEqual(controllers, [
@@ -370,6 +371,8 @@ describe("InvitationsModule wiring", () => {
       PublicInvitationsController,
       AdminInvitationsController,
       AdminAnalyticsController,
+      // The one route only the web server may call: the opening counters of the landing and of the chooser (T8; S8).
+      SiteActivityController,
     ]);
   });
 });

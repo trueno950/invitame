@@ -39,7 +39,7 @@ backups, runbooks are already there); this document covers the product-side gaps
 | T5 | Record S1-S2 in m10 and the release checklist | S1, S2 | inline | 94d3b69 (m10), this commit (docs) |
 | T6 | Browser tests and visual check | S6 | inline | 8bfd628 |
 | T7 | Simplify the legal pages: brand as responsible party, hola@invitame.com, no placeholders | S3 | worker | a95af40 |
-| T8 | Landing and chooser opening counters | S8 | worker | |
+| T8 | Landing and chooser opening counters | S8 | worker | (this commit) |
 | T9 | Check that no page promises an invoice | S9 | inline | none found |
 | T10 | Testimonials section that hides while empty | S10 | inline | (this commit) |
 

@@ -27,6 +27,8 @@ import {
   GetAdminFunnelAnalyticsUseCase,
   GetAdminViewsAnalyticsUseCase,
 } from "../application/admin-analytics.use-cases";
+import type { SiteActivityCounts, SiteActivityRepository } from "../application/site-activity";
+import { GetAdminSiteActivityUseCase } from "../application/site-activity.use-cases";
 import { AdminAnalyticsController } from "./admin-analytics.controller";
 
 // The administrator's analytics routes (M9 T11; S2, S3, S7) through the shared `createApp` boundary, the project-owned
@@ -41,6 +43,7 @@ const AUTH_BASE_URL = "http://localhost:3000";
 const SESSION_COOKIE = "better-auth.session_token";
 const VIEWS_PATH = "/admin/analytics/views";
 const FUNNEL_PATH = "/admin/analytics/funnel";
+const SITE_PATH = "/admin/analytics/site-activity";
 /** 2026-11-29 02:00 UTC is 2026-11-28 in Ciudad de México: the clock every window is resolved at. */
 const NOW = new Date("2026-11-29T02:00:00.000Z");
 
@@ -80,6 +83,21 @@ class StubAnalyticsRepository implements AdminAnalyticsRepository {
   }
 }
 
+/** The site activity table the administrator's third read aggregates (T8; S8). */
+class StubSiteActivityRepository implements SiteActivityRepository {
+  days = new Map<string, SiteActivityCounts>();
+  readonly windows: Array<{ from: string; to: string }> = [];
+
+  async increment() {
+    // The administrator's routes only read; the write is proved by its own suite.
+  }
+
+  async aperturesByDay(window: { from: string; to: string }) {
+    this.windows.push({ from: window.from, to: window.to });
+    return new Map(this.days);
+  }
+}
+
 class StubPaymentFunnelReader implements InvitationFunnelPaymentReader {
   days = new Map<string, PaymentFunnelDay>();
 
@@ -92,6 +110,7 @@ interface Harness {
   app: INestApplication;
   analytics: StubAnalyticsRepository;
   payments: StubPaymentFunnelReader;
+  activity: StubSiteActivityRepository;
   signIn(role: "CUSTOMER" | "ADMIN"): Promise<string>;
   send(path: string, options?: { cookie?: string }): Promise<Response>;
 }
@@ -122,6 +141,7 @@ async function startHarness(): Promise<Harness> {
 
   const analytics = new StubAnalyticsRepository();
   const payments = new StubPaymentFunnelReader();
+  const activity = new StubSiteActivityRepository();
 
   @Module({
     imports: [
@@ -145,6 +165,10 @@ async function startHarness(): Promise<Harness> {
         provide: GetAdminFunnelAnalyticsUseCase,
         useValue: new GetAdminFunnelAnalyticsUseCase(analytics, payments, () => NOW),
       },
+      {
+        provide: GetAdminSiteActivityUseCase,
+        useValue: new GetAdminSiteActivityUseCase(activity, () => NOW),
+      },
     ],
   })
   class AdminAnalyticsTestModule {}
@@ -158,6 +182,7 @@ async function startHarness(): Promise<Harness> {
     app,
     analytics,
     payments,
+    activity,
     async signIn(role): Promise<string> {
       counter += 1;
       const context = await auth.$context;
@@ -211,7 +236,7 @@ describe("admin analytics routes (M9 T11; S2, S3, S7)", () => {
   describe("authorization", () => {
     it("answers 401 without a session and reads no port", async () => {
       const reads = harness.analytics.windows.length;
-      for (const path of [VIEWS_PATH, FUNNEL_PATH]) {
+      for (const path of [VIEWS_PATH, FUNNEL_PATH, SITE_PATH]) {
         assert.equal((await harness.send(path)).status, 401, path);
       }
       assert.equal(harness.analytics.windows.length, reads);
@@ -219,7 +244,7 @@ describe("admin analytics routes (M9 T11; S2, S3, S7)", () => {
 
     it("answers 403 to a signed-in customer", async () => {
       const reads = harness.analytics.windows.length;
-      for (const path of [VIEWS_PATH, FUNNEL_PATH]) {
+      for (const path of [VIEWS_PATH, FUNNEL_PATH, SITE_PATH]) {
         assert.equal((await harness.send(path, { cookie: customerCookie })).status, 403, path);
       }
       assert.equal(harness.analytics.windows.length, reads);
@@ -243,7 +268,7 @@ describe("admin analytics routes (M9 T11; S2, S3, S7)", () => {
       ];
 
       const reads = harness.analytics.windows.length;
-      for (const path of [VIEWS_PATH, FUNNEL_PATH]) {
+      for (const path of [VIEWS_PATH, FUNNEL_PATH, SITE_PATH]) {
         for (const query of queries) {
           const response = await harness.send(`${path}?${query}`, { cookie: adminCookie });
 
@@ -329,6 +354,7 @@ describe("admin analytics routes (M9 T11; S2, S3, S7)", () => {
     const STEP_FIELDS: Record<string, string[]> = {
       [VIEWS_PATH]: ["guest", "public"],
       [FUNNEL_PATH]: ["checkoutsStarted", "draftsCreated", "firstPublications", "paymentsApproved"],
+      [SITE_PATH]: ["chooser", "landing"],
     };
 
     it("answers every day of the window exactly once, ascending, as YYYY-MM-DD, and no day outside it", async () => {
@@ -338,6 +364,8 @@ describe("admin analytics routes (M9 T11; S2, S3, S7)", () => {
         [FUNNEL_PATH, "2026-11-20", "2026-11-28"],
         // A request that names only `from` ends today in Ciudad de México.
         [FUNNEL_PATH, "2026-10-30", "2026-11-28"],
+        [SITE_PATH, "2026-11-20", "2026-11-28"],
+        [SITE_PATH, "2026-11-28", "2026-11-28"],
       ];
 
       for (const [path, from, to] of cases) {
@@ -410,6 +438,33 @@ describe("admin analytics routes (M9 T11; S2, S3, S7)", () => {
         assert.equal(typeof invitation.public, "number");
         assert.equal(typeof invitation.guest, "number");
       }
+    });
+  });
+
+  describe("GET /admin/analytics/site-activity", () => {
+    it("answers the aperturas of the landing and of the chooser of every day, exactly", async () => {
+      harness.activity.days = new Map([["2026-11-27", { landing: 40, chooser: 7 }]]);
+      const reads = harness.activity.windows.length;
+
+      const response = await harness.send(`${SITE_PATH}?from=2026-11-26&to=2026-11-28`, {
+        cookie: adminCookie,
+      });
+      const body = (await response.json()) as { days: Array<Row> };
+
+      assert.equal(response.status, 200);
+      assert.deepEqual(Object.keys(body), ["days"]);
+      assert.deepEqual(body.days, [
+        { day: "2026-11-26", landing: 0, chooser: 0 },
+        { day: "2026-11-27", landing: 40, chooser: 7 },
+        { day: "2026-11-28", landing: 0, chooser: 0 },
+      ]);
+      for (const day of body.days) {
+        assert.deepEqual(Object.keys(day).sort(), ["chooser", "day", "landing"]);
+      }
+      // One read of the window the query named, and no other: the page asks one question per card.
+      assert.deepEqual(harness.activity.windows.slice(reads), [
+        { from: "2026-11-26", to: "2026-11-28" },
+      ]);
     });
   });
 
