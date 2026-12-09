@@ -68,11 +68,16 @@ Three phases, in this order. Nothing here is a script: each step is a command or
 
 4. **`PAYMENTS_MODE` decided and set explicitly.** Production has no default, because the default would decide
    whether money is charged (`apps/api/src/config/environment.ts:615-621`), and `simulated` is refused there
-   (`:638`). The first release is `free` (S2), so:
+   (`:638`). The first release charges (S2, `PAYMENTS_MODE=mercadopago`), so:
 
-   - `PAYMENTS_MODE=free` means publication needs no payment, `POST /invitations/:id/checkout` answers
-     `409 PAYMENTS_DISABLED`, and **every webhook delivery is refused** (`docs/development/payments.md#modes`).
-     In that mode `PAYMENT_WEBHOOK_REJECTED` is expected traffic, not an incident.
+   - The Mercado Pago sandbox run passed before the release (checkout, approved payment through the signed webhook,
+     publication granted, rejected payment leaves the invitation unpublished), and the production credentials and
+     webhook URL are set (`docs/development/deployment.md`, the paid first release).
+   - The three launch prices are set in `/admin`: Basic $299, Premium $549, Deluxe $899 (MXN). The seed carries no
+     price, so without this step every card says «Precio por definir».
+   - With `PAYMENTS_MODE=free` (not the first release), publication needs no payment, `POST /invitations/:id/checkout`
+     answers `409 PAYMENTS_DISABLED`, and every webhook delivery is refused (`docs/development/payments.md#modes`); in
+     that mode `PAYMENT_WEBHOOK_REJECTED` is expected traffic, not an incident.
    - Write the chosen value into the release record. A release whose mode nobody wrote down is the failure mode
      this step exists to prevent.
 
@@ -132,8 +137,9 @@ Six actions, in order, on the deployed system. Every one of them is a real user 
    press «Crear mi invitación». A visitor without a session does the same and is asked for an email code in the save
    dialog instead. (The API route behind it is `POST /invitations`,
    `apps/api/src/invitations/presentation/invitations.controller.ts:138`.)
-2. **Publish a free invitation.** On the draft page, press «Publicar»; with `PAYMENTS_MODE=free` the publication
-   gate grants without a charge (`apps/api/src/invitations/application/invitation.use-cases.ts:590`,
+2. **Publish a paid invitation.** On the draft page, press «Publicar», pay the smallest package with a real card, and
+   check that the approved payment opens the publication gate; then refund it from the Mercado Pago panel (with
+   `PAYMENTS_MODE=free` the gate would grant without a charge: `apps/api/src/invitations/application/invitation.use-cases.ts:590`,
    `apps/api/src/payments/infrastructure/payment-gate.ts:26`). The web form calls
    `POST /invitations/:id/publish` through `apps/web/app/cuenta/invitaciones/actions.ts:103`.
 3. **Open it publicly.** Open `https://app.<domain>/i/<slug>` in a fresh private window. That page is the one that

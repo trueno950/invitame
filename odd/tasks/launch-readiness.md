@@ -25,7 +25,7 @@ backups, runbooks are already there); this document covers the product-side gaps
 | T2 | Legal draft pages and footer links | S3 | worker | (this commit) |
 | T3 | Metadata, Open Graph image, robots, sitemap | S4 | worker | (this commit) |
 | T4 | Conversion measurement audit | S5 | explore | audit only, see L4 |
-| T5 | Record S1-S2 in m10 and the release checklist | S1, S2 | inline | |
+| T5 | Record S1-S2 in m10 and the release checklist | S1, S2 | inline | 94d3b69 (m10), this commit (docs) |
 | T6 | Browser tests and visual check | S6 | inline | |
 
 ## Log

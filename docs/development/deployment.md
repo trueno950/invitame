@@ -62,7 +62,7 @@ repository, a log, or a screenshot) or plain configuration.
 | `MUSIC_METADATA_LOOKUP` | plain | Optional | `on` or `off`; `on` in development and production, `off` in test (`environment.ts:220-224`, `872-884`) | `MUSIC_METADATA_LOOKUP must be on or off.` | `on` |
 | `PLACE_SEARCH_PROVIDER` | plain | Optional | `photon` or `off`; `photon` in development and production, `off` in test (`environment.ts:226-230`, `928-938`) | `PLACE_SEARCH_PROVIDER must be photon or off.` | `photon` |
 | `PLACE_SEARCH_PHOTON_URL` | plain | Optional, but always validated | An `http`/`https` URL with no credentials, query, or fragment; a path is allowed; default `https://photon.komoot.io/api/` (`environment.ts:232`, `891-921`, `940-942`) | `PLACE_SEARCH_PHOTON_URL must be an http or https URL without credentials, query, or fragment.` | `https://photon.komoot.io/api/` |
-| `PAYMENTS_MODE` | plain | Production; `free` elsewhere | `free`, `simulated`, or `mercadopago`; required in production and `simulated` refused there (`environment.ts:611-639`) | `PAYMENTS_MODE must be provided in production.` / `PAYMENTS_MODE must be free, simulated, or mercadopago.` / `PAYMENTS_MODE must not be simulated in production.` | `free` for the first release |
+| `PAYMENTS_MODE` | plain | Production; `free` elsewhere | `free`, `simulated`, or `mercadopago`; required in production and `simulated` refused there (`environment.ts:611-639`) | `PAYMENTS_MODE must be provided in production.` / `PAYMENTS_MODE must be free, simulated, or mercadopago.` / `PAYMENTS_MODE must not be simulated in production.` | `mercadopago` for the first release (paid, S2) |
 | `PAYMENTS_SIMULATED_SECRET` | secret | With `PAYMENTS_MODE=simulated` (never in production) | Required, at least 32 characters, different from every auth secret (`environment.ts:641-649`, `729-765`) | `PAYMENTS_SIMULATED_SECRET must be provided when PAYMENTS_MODE is simulated.` / `PAYMENTS_SIMULATED_SECRET must be at least 32 characters long.` / `PAYMENTS_SIMULATED_SECRET must differ from <other secret>.` | 32 random bytes, base64 |
 | `PAYMENTS_RETURN_BASE_URL` | plain | With `simulated` or `mercadopago`; not read in `free` | An `http`/`https` origin, default `http://localhost:3000`; `https` in production for `mercadopago` (`environment.ts:245`, `654-658`, `706-713`) | `PAYMENTS_RETURN_BASE_URL must be a valid HTTP origin.` / `PAYMENTS_RETURN_BASE_URL must use HTTP or HTTPS.` / `PAYMENTS_RETURN_BASE_URL must not include a path, query, or fragment.` / `PAYMENTS_RETURN_BASE_URL must use HTTPS in production.` | `https://app.example.com` |
 | `PAYMENTS_WEBHOOK_BASE_URL` | plain | With `PAYMENTS_MODE=mercadopago` | Required, an `http`/`https` origin, `https` in production (`environment.ts:682-701`) | `PAYMENTS_WEBHOOK_BASE_URL must be provided when PAYMENTS_MODE is mercadopago.` / `PAYMENTS_WEBHOOK_BASE_URL must be a valid HTTP origin.` / `PAYMENTS_WEBHOOK_BASE_URL must use HTTPS in production.` | `https://api.example.com` |
@@ -149,26 +149,30 @@ before its build, not only before its start.
     deployed ahead of an API that does not send it cannot read any package: the chooser and the signed-in catalog
     both fail until the API catches up.
 
-## The first release with `PAYMENTS_MODE=free`
+## The first release charges with `PAYMENTS_MODE=mercadopago`
 
-The owner chose a free first release: the product publishes without charging until a Mercado Pago sandbox test
-happens with test credentials (`odd/tasks/m10-release.md`, S2).
+The owner decided that the first release charges (`odd/tasks/m10-release.md`, S2, superseding the earlier free
+release): «no vamos a dar nada gratos no conviene». The launch prices are «Basic $299 · Premium $549 · Deluxe $899»
+(MXN per invitation), set in `/admin` before the site opens, because the catalog seed carries no price.
 
-`free` needs `PAYMENTS_MODE=free` and nothing else in the payments family: `parsePaymentsEnvironment` returns
-immediately for `free` (`environment.ts:629-631`), so the following are not read at all and need not be set:
+Before production, the Mercado Pago sandbox test runs end to end with the owner's test credentials (checkout, approved
+payment through the signed webhook, publication granted, and a rejected payment that keeps the invitation
+unpublished); see [`payments.md`](payments.md) for the modes and the provider checklist. Production then needs
+`PAYMENTS_MODE=mercadopago` and the whole Mercado Pago family (`environment.ts:669-713`):
 
-- `PAYMENTS_SIMULATED_SECRET`, `PAYMENTS_RETURN_BASE_URL` (read only for `simulated`, `environment.ts:641-658`);
-- `PAYMENTS_WEBHOOK_BASE_URL`, `MERCADOPAGO_ACCESS_TOKEN`, `MERCADOPAGO_WEBHOOK_SECRET`,
-  `MERCADOPAGO_API_BASE_URL` (read only for `mercadopago`, `environment.ts:669-704`).
+- `PAYMENTS_WEBHOOK_BASE_URL` and `PAYMENTS_RETURN_BASE_URL`, both `https` origins in production;
+- `MERCADOPAGO_ACCESS_TOKEN` and `MERCADOPAGO_WEBHOOK_SECRET`, production credentials from the Mercado Pago panel,
+  each different from every auth, proxy, and webhook secret;
+- `MERCADOPAGO_API_BASE_URL` keeps its default unless the provider documents another base.
 
-`PAYMENTS_MODE` itself is required in production regardless of mode (`environment.ts:617-620`). Nothing else about
-the release is free: email still needs Resend, and media still needs the S3-compatible bucket (rules 4 and 5 above).
-The provider test itself stays deferred; see [`payments.md`](payments.md) for the modes and the provider checklist.
+`PAYMENTS_SIMULATED_SECRET` is not read and `simulated` is refused in production (rule 3 above). Email still needs
+Resend, and media still needs the S3-compatible bucket (rules 4 and 5 above).
 
 ### API variables the first release needs
 
 `NODE_ENV=production`, `DATABASE_URL`, `CORS_ORIGIN`, `BETTER_AUTH_SECRET`, `AUTH_BASE_URL`,
-`AUTH_PROXY_SECRET`, `AUTH_CLIENT_IP_HEADER`, `EMAIL_FROM`, `RESEND_API_KEY`, `PAYMENTS_MODE=free`,
+`AUTH_PROXY_SECRET`, `AUTH_CLIENT_IP_HEADER`, `EMAIL_FROM`, `RESEND_API_KEY`, `PAYMENTS_MODE=mercadopago`,
+`PAYMENTS_WEBHOOK_BASE_URL`, `PAYMENTS_RETURN_BASE_URL`, `MERCADOPAGO_ACCESS_TOKEN`, `MERCADOPAGO_WEBHOOK_SECRET`,
 `MEDIA_PUBLIC_BASE_URL`, `MEDIA_S3_ENDPOINT`, `MEDIA_S3_REGION`, `MEDIA_S3_BUCKET`, `MEDIA_S3_ACCESS_KEY_ID`,
 `MEDIA_S3_SECRET_ACCESS_KEY`, plus `MEDIA_S3_FORCE_PATH_STYLE=true` only when the provider needs path-style addressing
 (MinIO; R2 and AWS S3 do not). `PORT` comes from the host when it injects one. The remaining variables have working
@@ -196,7 +200,8 @@ repository, a commit message, an issue, or a screenshot.
    DKIM, and DMARC before it can be used (ADR 0004, "Email delivery").
 5. `MEDIA_S3_ACCESS_KEY_ID` and `MEDIA_S3_SECRET_ACCESS_KEY` — created as an API token in the object-storage
    provider's panel, not generated locally, and scoped to the media bucket only.
-6. Nothing for payments at this release: no `PAYMENTS_SIMULATED_SECRET`, no `MERCADOPAGO_*` credential.
+6. `MERCADOPAGO_ACCESS_TOKEN` and `MERCADOPAGO_WEBHOOK_SECRET` — created in the Mercado Pago panel (test credentials for
+   the sandbox run, production credentials for the release), never generated locally; no `PAYMENTS_SIMULATED_SECRET`.
 
 If `AUTH_PROXY_SECRET` is ever rotated, follow the order in `README.md` ("Environment variables"): set
 `AUTH_PROXY_SECRET_PREVIOUS` and the new `AUTH_PROXY_SECRET` on the API, then the new value on the web, then remove
