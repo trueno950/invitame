@@ -88,14 +88,14 @@ export const START_PLAN: CreateInvitationAction = {
 export type GalleryOccasionKey = "quinceanera" | "wedding" | "birthday" | "baby-shower" | "baptism";
 
 /**
- * «Empezar» of one gallery card: it opens the chooser with that occasion already chosen, so a card is a way to start
+ * «Ver diseños» of one gallery card: it opens the chooser with that occasion already chosen, so a card is a way to start
  * instead of a badge. The value is a catalog key; a chooser that no longer publishes it falls back to the first
  * occasion it has, never to an error.
  */
 export function startForOccasion(occasionKey: GalleryOccasionKey): CreateInvitationAction {
   return {
     kind: "create-invitation",
-    label: START_PLAN.label,
+    label: "Ver diseños",
     href: `${START_PLAN.href}?ocasion=${occasionKey}`,
   };
 }
@@ -263,14 +263,19 @@ export const LANDING_COPY = {
      */
     toasts: [
       { slot: 1, icon: "✓", title: "Confirmar asistencia", detail: "Incluida desde Premium" },
-      { slot: 2, icon: "♪", title: "Música de fondo", detail: "Incluida en Premium" },
+      {
+        slot: 2,
+        icon: "♪",
+        title: "Tu canción",
+        detail: "Enlace a Spotify o YouTube, desde Premium",
+      },
       { slot: 3, icon: "⌖", title: "Cómo llegar", detail: "Abre el mapa con un toque" },
     ] as const,
     primary: CREATE_INVITATION,
     secondary: TO_GALLERY,
     notes: ["Sin contraseñas", "Pagas en pesos (MXN)", "Lista hoy mismo"],
     illustrationLabel:
-      "Ilustración de muestra: invitaciones de XV años, boda y cumpleaños que salen de un sobre con sello de cera, junto a un celular con una invitación abierta y tres notas: Confirmar asistencia, Música de fondo y Cómo llegar.",
+      "Ilustración de muestra: invitaciones de XV años, boda y cumpleaños que salen de un sobre con sello de cera, junto a un celular con una invitación abierta y tres notas: Confirmar asistencia, Tu canción y Cómo llegar.",
     monogram: "IM",
     xv: {
       kicker: "Mis XV años",
@@ -319,6 +324,8 @@ export const LANDING_COPY = {
     note: "Precios en pesos mexicanos (MXN), por invitación.",
     /** The line of a card whose package the administration has not priced yet, or whose read failed (S4). */
     unknownPrice: "Precio por definir",
+    /** The line over a card's list when it shows only what the package adds to the previous one. */
+    includesBase: (base: string | number) => `Todo lo de ${base}, más:`,
     packages: PRICING_PACKAGES,
   },
   steps: {

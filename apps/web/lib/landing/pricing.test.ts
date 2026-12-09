@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 
 import type { PublicCatalogPackage } from "../server/public-catalog-api.ts";
 import { LANDING_COPY, type PricingPackage } from "./copy.ts";
-import { FEATURE_LABELS, planFeatures, planPrice } from "./pricing.ts";
+import { FEATURE_LABELS, planAdditions, planFeatures, planPrice } from "./pricing.ts";
 
 // The landing's price cards (T4; S4). The amount and the feature set come from the catalog the administration
 // edits, so the page never invents a price: a package without a current MXN price says «Precio por definir», and
@@ -62,6 +62,55 @@ describe("landing price formatting", () => {
     assert.equal(planPrice([], plan("basic")), null);
     // The API was unreachable: the page passes no catalog at all and must still render its cards.
     assert.equal(planPrice(undefined, plan("basic")), null);
+  });
+});
+
+describe("landing price card additions", () => {
+  const DELUXE: PublicCatalogPackage = {
+    key: "deluxe",
+    name: "Deluxe",
+    description: null,
+    features: [
+      "COUNTDOWN",
+      "MUSIC",
+      "GALLERY",
+      "MAP",
+      "RSVP",
+      "WHATSAPP",
+      "GIFT_REGISTRY",
+      "QR_PASS",
+    ],
+    price: null,
+  };
+  const FULL = [BASIC, PREMIUM, DELUXE];
+
+  it("lists the first package whole, with no base", () => {
+    assert.deepEqual(planAdditions(FULL, plan("basic")), {
+      base: null,
+      features: ["Cuenta regresiva", "Mapa", "Enlace de WhatsApp"],
+    });
+  });
+
+  it("names the previous package and lists only what each next package adds, in the catalog's order", () => {
+    assert.deepEqual(planAdditions(FULL, plan("premium")), {
+      base: "Basic",
+      features: ["Música", "Galería de fotos", "Confirmar asistencia (RSVP)"],
+    });
+    assert.deepEqual(planAdditions(FULL, plan("deluxe")), {
+      base: "Premium",
+      features: ["Mesa de regalos", "Pase con código QR"],
+    });
+  });
+
+  it("keeps the seeded list, which already names its base, when the catalog answers no feature", () => {
+    assert.deepEqual(planAdditions(undefined, plan("premium")), {
+      base: null,
+      features: plan("premium").features,
+    });
+    assert.deepEqual(planAdditions(CATALOG, plan("deluxe")), {
+      base: null,
+      features: plan("deluxe").features,
+    });
   });
 });
 
