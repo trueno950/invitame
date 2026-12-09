@@ -31,6 +31,11 @@ pnpm dev
 
 The web app runs on `http://localhost:3000`; the API runs on `http://localhost:3001`.
 
+To open the web app from a phone on the same network, start it with the computer's LAN address allowed, for example
+`WEB_DEV_ALLOWED_ORIGINS=192.168.1.68 pnpm dev`, and open `http://192.168.1.68:3000` (comma-separate several hosts).
+`next dev` blocks its scripts from any other host; production ignores the variable. Signing in from that address may
+fail, because the session settings expect `localhost`.
+
 Check `apps/api/.env` against the API table below before `pnpm dev`. The API refuses to start until the file sets
 a `BETTER_AUTH_SECRET` of at least 32 characters and an `AUTH_BASE_URL` that is one of the `CORS_ORIGIN` entries:
 locally, `http://localhost:3000` for both. The web needs no env file for local development, because each of its
