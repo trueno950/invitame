@@ -54,7 +54,11 @@ export const RESERVED_INVITATION_SLUGS = [
   "me",
   "media",
   "payments",
+  // The public legal pages (odd/tasks/launch-readiness.md; S3).
+  "privacidad",
   "public",
+  "reembolsos",
+  "terminos",
   "_next",
 ] as const;
 

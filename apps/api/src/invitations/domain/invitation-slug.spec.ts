@@ -184,7 +184,10 @@ describe("reserved slugs", () => {
         "me",
         "media",
         "payments",
+        "privacidad",
         "public",
+        "reembolsos",
+        "terminos",
         "_next",
       ],
     );
