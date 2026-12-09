@@ -5,7 +5,6 @@ import { describe, it } from "node:test";
 import { LANDING_COPY } from "../landing/copy.ts";
 import {
   LEGAL_COPY,
-  LEGAL_DRAFT_NOTE,
   LEGAL_LAST_UPDATED,
   LEGAL_PAGES,
   legalNavigation,
@@ -13,13 +12,14 @@ import {
 } from "./copy.ts";
 
 /*
- * The draft legal pages (odd/tasks/launch-readiness.md; S3). Each one is visibly a draft pending legal
- * review, carries the same date, speaks to the customer with "tú" and no em dash, and says only what the
- * repository does. The refund page repeats the landing FAQ's refund rule word for word, because the two
- * pages answer the same question and may never disagree.
+ * The draft legal pages (odd/tasks/launch-readiness.md; S3). Each one carries the same date, speaks to
+ * the customer with "tú" and no em dash, and says only what the repository does. The owner asked to
+ * drop the draft note, so no page may still call itself a draft. The responsible party is the brand
+ * InvitaMe and the only contact is hola@invitame.com, so no placeholder may remain. The refund page
+ * repeats the landing FAQ's refund rule word for word, because the two pages answer the same question
+ * and may never disagree.
  */
 
-const DRAFT_NOTE = "Borrador: este texto está pendiente de revisión legal.";
 const LAST_UPDATED = "8 de diciembre de 2026";
 
 /** The three legal pages in the order the footer and the legal navigation show them. */
@@ -39,18 +39,16 @@ function strings(value: unknown): string[] {
   return [];
 }
 
-/** The placeholders a fact the owner still has to confirm is written as: an invented value never appears. */
-const PLACEHOLDERS = [
-  "Correo de contacto pendiente",
-  "Domicilio pendiente",
-  "Razón social pendiente",
-];
+/** The only contact the owner gave: every page repeats it and no other address may be invented. */
+const CONTACT = "hola@invitame.com";
 
 describe("legal copy", () => {
-  it("marks every page as a draft pending legal review", () => {
-    assert.equal(LEGAL_DRAFT_NOTE, DRAFT_NOTE);
+  it("no page still calls itself a draft or pending legal review", () => {
     for (const page of pages) {
-      assert.equal(page.draftNote, DRAFT_NOTE, page.slug);
+      for (const value of strings(page)) {
+        assert.doesNotMatch(value, /borrador/i, `${page.slug}: ${value}`);
+        assert.doesNotMatch(value, /pendiente de revisión/i, `${page.slug}: ${value}`);
+      }
     }
   });
 
@@ -97,23 +95,24 @@ describe("legal copy", () => {
     }
   });
 
-  it("keeps the Mexican aviso de privacidad structure on the privacy page", () => {
+  it("keeps the short privacy notice structure: responsible party, data, purposes, sharing, retention, and ARCO", () => {
     const headings = LEGAL_COPY.privacy.sections.map((section) => section.heading);
+    assert.ok(
+      headings.length >= 5 && headings.length <= 6,
+      `expected a short notice: ${headings.join(" / ")}`,
+    );
     for (const required of [
-      "Responsable",
-      "Datos personales",
-      "Para qué",
-      "Transferencias",
-      "Cuánto tiempo",
-      "ARCO",
-      "Cómo ejercer",
-      "Menores",
-      "Cambios",
-      "Contacto",
+      /responsable/i,
+      /contact/i,
+      /datos/i,
+      /para qué/i,
+      /compart/i,
+      /cuánto tiempo/i,
+      /arco/i,
     ]) {
       assert.ok(
-        headings.some((heading) => heading.includes(required)),
-        `the notice has no «${required}» section: ${headings.join(" / ")}`,
+        headings.some((heading) => required.test(heading)),
+        `the notice has no ${required} section: ${headings.join(" / ")}`,
       );
     }
     const privacy = strings(LEGAL_COPY.privacy).join("\n");
@@ -145,31 +144,23 @@ describe("legal copy", () => {
     }
   });
 
-  it("marks every unknown real-world fact as a placeholder instead of inventing it", () => {
-    const found = new Set<string>();
+  it("names the brand InvitaMe as responsible and hola@invitame.com as the only contact, with no placeholder left", () => {
     for (const page of pages) {
-      for (const value of strings(page)) {
-        assert.doesNotMatch(
-          value,
-          /[\w.+-]+@[\w-]+\.[a-z]{2,}/i,
-          `an invented address: "${value}"`,
-        );
-        const brackets = value.match(/\[[^\]]*\]/g) ?? [];
-        assert.equal(
-          (value.match(/\[/g) ?? []).length,
-          brackets.length,
-          `an unclosed placeholder: "${value}"`,
-        );
-        for (const bracket of brackets) {
-          found.add(bracket.slice(1, -1));
+      const all = strings(page);
+      assert.ok(
+        all.some((value) => value.includes(CONTACT)),
+        `the contact is missing from ${page.slug}`,
+      );
+      for (const value of all) {
+        assert.ok(!value.includes("["), `a placeholder remained in ${page.slug}: "${value}"`);
+        assert.ok(!value.includes("]"), `a placeholder remained in ${page.slug}: "${value}"`);
+        for (const address of value.match(/[\w.+-]+@[\w-]+\.[a-z]{2,}/gi) ?? []) {
+          assert.equal(address, CONTACT, `an invented address in ${page.slug}: "${value}"`);
         }
       }
     }
-    assert.deepEqual(
-      [...found].sort(),
-      [...PLACEHOLDERS].sort(),
-      "every placeholder is one the owner still has to confirm",
-    );
+    const privacy = strings(LEGAL_COPY.privacy).join("\n");
+    assert.match(privacy, /InvitaMe es el responsable/);
   });
 
   it("links each page to the other two", () => {

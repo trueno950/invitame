@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 };
 
 /**
- * `/privacidad`: the draft privacy notice (odd/tasks/launch-readiness.md; S3). It is indexable, so a
+ * `/privacidad`: the privacy notice (odd/tasks/launch-readiness.md; S3). It is indexable, so a
  * customer or a payment provider can find it, and it renders as a static server component: no session,
  * no API call, no client JavaScript.
  */
