@@ -26,7 +26,7 @@ backups, runbooks are already there); this document covers the product-side gaps
 | T3 | Metadata, Open Graph image, robots, sitemap | S4 | worker | (this commit) |
 | T4 | Conversion measurement audit | S5 | explore | audit only, see L4 |
 | T5 | Record S1-S2 in m10 and the release checklist | S1, S2 | inline | 94d3b69 (m10), this commit (docs) |
-| T6 | Browser tests and visual check | S6 | inline | |
+| T6 | Browser tests and visual check | S6 | inline | (this commit) |
 
 ## Log
 
@@ -44,3 +44,10 @@ backups, runbooks are already there); this document covers the product-side gaps
   `InvitationView`, sources `LANDING_VIEW` and `CHOOSER_VIEW`, shown on `/admin/analitica` and added to the retention
   purge. It needs an additive migration, so it waits for the owner's approval; counts are labelled «aperturas», not
   «personas», because deduplication would need visitor identifiers.
+- L5 — T6 evidence: `pnpm build` passed. Browser suite on disposable Postgres and Mailpit: the first run failed 25
+  specs with «the e2e database has no published template; seed the catalog with `pnpm db:seed`» because the local
+  procedure in `docs/development/quality-gates.md` omitted the seed CI runs; the seed step is now documented. Seeded
+  run: 61 passed, 1 `beforeAll` timeout (xv-editorial-01 setup, 180 s) with its 5 dependents not run; that file alone:
+  6 passed in 35 s, so the timeout was load, not a defect. Visual check with Playwright Chromium at 1440 and 390 px of
+  the gallery and the price cards with real catalog data (local prices $199/$399/$599 are dev data; S1 prices are set
+  in `/admin` at the release).

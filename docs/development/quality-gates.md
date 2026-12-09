@@ -199,6 +199,7 @@ export E2E_DATABASE_URL="postgresql://postgres@$(docker port invitame-e2e-postgr
 export E2E_MAILPIT_URL="http://$(docker port invitame-e2e-mailpit 8025)"
 until docker exec invitame-e2e-postgres pg_isready -U postgres -d invitame_e2e; do sleep 1; done
 DATABASE_URL="$E2E_DATABASE_URL" pnpm --filter @invitame/api prisma:migrate:deploy
+DATABASE_URL="$E2E_DATABASE_URL" pnpm --filter @invitame/api prisma:seed   # the catalog the specs choose from
 pnpm --filter @invitame/web test:e2e
 docker stop invitame-e2e-postgres invitame-e2e-mailpit
 ```
