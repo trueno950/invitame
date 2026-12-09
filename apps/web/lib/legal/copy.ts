@@ -1,8 +1,10 @@
 /**
- * Spanish copy of the three draft legal pages (odd/tasks/launch-readiness.md; S3): the privacy notice
+ * Spanish copy of the three legal pages (odd/tasks/launch-readiness.md; S3): the privacy notice
  * (`/privacidad`), the terms and conditions (`/terminos`), and the refund policy (`/reembolsos`). The
- * owner asked for the version each page should have ("haz un oque consideres"), so every claim here
- * describes what the repository does today:
+ * owner asked to keep them simple ("no quiero agrgear nada de eso es una pagina sencilla"): each page is
+ * a short document, the responsible party is the brand InvitaMe only (no person, legal entity, or
+ * address), and the only contact is hola@invitame.com. Every claim here describes what the repository
+ * does today:
  *
  * - accounts are created and opened with a one-time code sent by email, and the sign-in session stores
  *   the address and the browser it was opened from (`apps/api/prisma/schema.prisma`, `Session`);
@@ -16,15 +18,11 @@
  * - the durations, the package-gated features, and the refund rule repeat the landing FAQ
  *   (`lib/landing/copy.ts`), because both pages answer the same questions.
  *
- * A real-world fact the repository cannot answer (the legal entity, its address, the contact address)
- * stays a clearly marked placeholder: `[Razón social pendiente]`, `[Domicilio pendiente]`,
- * `[Correo de contacto pendiente]`. Inventing one would be worse than showing the gap, and every
- * placeholder is listed for the owner to fill before the text leaves draft. `copy.test.ts` checks the
- * draft note, the date, the style rules, the placeholders, and the refund rule.
+ * No real-world fact is left as a placeholder anymore: the owner decided the brand and one address
+ * (launch-readiness.md, L6), so `copy.test.ts` checks that no bracket placeholder remains, that
+ * hola@invitame.com is the only address, and that InvitaMe is named as the responsible party. The owner
+ * also dropped the draft note, so no page calls itself a draft or announces a pending legal review.
  */
-
-/** The note every page shows: it is a draft, not reviewed legal text. */
-export const LEGAL_DRAFT_NOTE = "Borrador: este texto está pendiente de revisión legal.";
 
 /** The line above the date, so a reader knows what the date means. */
 export const LEGAL_LAST_UPDATED_LABEL = "Última actualización";
@@ -68,7 +66,6 @@ export interface LegalPageCopy {
   readonly eyebrow: string;
   readonly heading: string;
   readonly intro: string;
-  readonly draftNote: string;
   readonly lastUpdatedLabel: string;
   readonly lastUpdated: string;
   /** The same date as a machine-readable value, so the page can mark it up with `<time>`. */
@@ -100,55 +97,39 @@ const PRIVACY: LegalPageCopy = {
   eyebrow: "Legal",
   heading: "Aviso de privacidad",
   intro:
-    "Este aviso explica qué datos personales tratamos cuando usas InvitaMe, para qué los usamos, con quién los compartimos y cómo puedes ejercer tus derechos. Está escrito en español sencillo y sigue la estructura de un aviso de privacidad mexicano.",
-  draftNote: LEGAL_DRAFT_NOTE,
+    "Este aviso explica qué datos personales tratamos cuando usas InvitaMe, para qué los usamos, con quién los compartimos y cómo puedes ejercer tus derechos. Está escrito en español sencillo.",
   lastUpdatedLabel: LEGAL_LAST_UPDATED_LABEL,
   lastUpdated: LEGAL_LAST_UPDATED,
   lastUpdatedIso: LEGAL_LAST_UPDATED_ISO,
   sections: [
     {
-      heading: "Responsable de tus datos personales",
+      heading: "Quién es responsable y cómo contactarnos",
       paragraphs: [
-        "El responsable del tratamiento de tus datos personales es [Razón social pendiente], que opera InvitaMe desde su domicilio en [Domicilio pendiente].",
-        "Para cualquier asunto relacionado con este aviso puedes escribir a [Correo de contacto pendiente].",
+        "InvitaMe es el responsable de los datos personales que tratamos cuando usas el servicio.",
+        "Para cualquier asunto relacionado con este aviso o con tus datos, escribe a hola@invitame.com.",
       ],
     },
     {
-      heading: "Datos personales que tratamos",
+      heading: "Qué datos personales tratamos",
       paragraphs: [
         "Tratamos solo los datos que necesitas para crear tu cuenta, armar tu invitación y recibir las respuestas de tus invitados.",
-        "Cuando escribes datos de otras personas, como los de tu lista de invitados, esos datos los proporcionas tú. Al hacerlo confirmas que cuentas con su consentimiento para que los tratemos con las finalidades de este aviso.",
+        "Cuando escribes datos de otras personas, como los de tu lista de invitados, esos datos los proporcionas tú y confirmas que cuentas con su consentimiento.",
       ],
       items: [
         {
-          term: "Datos de tu cuenta",
+          term: "Datos de tu cuenta y de tu sesión",
           description:
-            "Tu correo electrónico, tu nombre visible si decides escribirlo y el estado de tu cuenta. Entras con un código de un solo uso que enviamos a tu correo.",
+            "Tu correo electrónico, tu nombre visible si decides escribirlo y el estado de tu cuenta, que abres con un código de un solo uso. El sistema de sesiones guarda la dirección IP y el navegador para mantenerla segura y cerrarla cuando corresponde.",
         },
         {
-          term: "Datos de tu sesión",
+          term: "Contenido de tu invitación y de tus invitados",
           description:
-            "La dirección IP y el navegador con el que abres tu cuenta, que el sistema de sesiones guarda para mantenerla segura y cerrarla cuando corresponde.",
+            "Los nombres, la fecha, los lugares y direcciones, el itinerario, los datos de la mesa de regalos, los enlaces de música, hospedaje y transmisión y el teléfono de WhatsApp si lo agregas. También la lista de invitados con sus lugares reservados, su teléfono y la nota y la mesa que les asignes.",
         },
         {
-          term: "Contenido de tu invitación",
+          term: "Respuestas de asistencia, libro de mensajes y álbum",
           description:
-            "Los nombres, la fecha, los lugares y direcciones, el itinerario, los datos de la mesa de regalos que decidas publicar, los enlaces de música, hospedaje y transmisión, y el teléfono de WhatsApp si lo agregas.",
-        },
-        {
-          term: "Datos de tus invitados",
-          description:
-            "El nombre, los lugares reservados, el teléfono y la nota que escribas de cada invitado, y la mesa que le asignes. La lista de invitados es tuya y tú decides qué contiene.",
-        },
-        {
-          term: "Respuestas de asistencia",
-          description:
-            "El nombre de quien confirma, si asiste, cuántas personas van, el nombre de cada acompañante y si es menor de edad, las restricciones alimentarias y el mensaje opcional. Un invitado confirma sin crear cuenta.",
-        },
-        {
-          term: "Libro de mensajes y álbum",
-          description:
-            "El nombre y el mensaje que un invitado firma en el libro, las fotos que sube al álbum y el nombre del autor si decide escribirlo.",
+            "El nombre de quien confirma, si asiste, cuántas personas van, los acompañantes y sus restricciones alimentarias, y el mensaje opcional. El libro de mensajes y las fotos del álbum con el nombre de su autor si lo escribe.",
         },
         {
           term: "Pagos",
@@ -170,54 +151,16 @@ const PRIVACY: LegalPageCopy = {
     {
       heading: "Para qué usamos tus datos",
       paragraphs: [
-        "Usamos tus datos para las finalidades que necesitas para que el servicio funcione. Estas finalidades son necesarias y no puedes pedir que dejemos de tratarlas mientras uses InvitaMe.",
-      ],
-      items: [
-        {
-          term: "Crear tu cuenta y darte acceso",
-          description:
-            "Enviamos un código a tu correo con Resend, verificamos que eres tú y mantenemos tu sesión abierta mientras la uses.",
-        },
-        {
-          term: "Publicar y mostrar tu invitación",
-          description:
-            "Guardamos el contenido que escribes y lo mostramos a quien abra el enlace, con el diseño y el paquete que elegiste.",
-        },
-        {
-          term: "Recibir confirmaciones y administrar la lista",
-          description:
-            "Registramos las respuestas de asistencia, los acompañantes, las restricciones alimentarias, las mesas y los pases con código QR.",
-        },
-        {
-          term: "Publicar el libro de mensajes y el álbum",
-          description:
-            "Mostramos los mensajes y las fotos que autorizas, y te damos la moderación para ocultar lo que no quieras en tu invitación.",
-        },
-        {
-          term: "Cobrar y reembolsar",
-          description:
-            "Procesamos el pago con Mercado Pago, habilitamos la publicación cuando el pago se aprueba y atendemos los reembolsos que cumplen la política.",
-        },
-        {
-          term: "Cuidar la seguridad y darte soporte",
-          description:
-            "Prevenimos el abuso, protegemos los accesos de administración, registramos las acciones de soporte y respondemos tus solicitudes.",
-        },
-        {
-          term: "Cumplir obligaciones",
-          description:
-            "Conservamos la información fiscal, contable y legal que la ley nos pide mantener por un tiempo determinado.",
-        },
+        "Usamos tus datos para las finalidades que necesitas para que el servicio funcione, y no puedes pedir que dejemos de tratarlas mientras uses InvitaMe.",
+        "Con ellos creamos tu cuenta y te damos acceso, publicamos y mostramos tu invitación, recibimos las confirmaciones de asistencia, moderamos el libro de mensajes y el álbum, cobramos y reembolsamos con Mercado Pago, cuidamos la seguridad, te damos soporte y cumplimos las obligaciones legales, fiscales y contables que nos aplican.",
       ],
     },
     {
-      heading: "Transferencias y encargados",
+      heading: "Con quién compartimos tus datos",
       paragraphs: [
         "No vendemos tus datos personales ni los transferimos a terceros para fines propios.",
-        "Para operar el servicio compartimos lo necesario con proveedores que tratan los datos por nuestra cuenta y con nuestras instrucciones: Mercado Pago para cobrar y reembolsar; Resend para enviar los códigos de acceso y las invitaciones a colaborar; el servicio de almacenamiento de objetos, compatible con S3, donde viven las fotos; el buscador de direcciones que sugiere ubicaciones mientras escribes; y el proveedor de hospedaje que mantiene la aplicación en línea.",
-        "Cuando pegas un enlace de música consultamos al proveedor de ese enlace, por ejemplo Spotify o YouTube, para mostrar el título y la portada de la lista.",
-        "Además, tu invitación es pública por diseño: cualquiera que tenga el enlace puede ver el contenido que publicas, el libro de mensajes y el álbum aprobado. No incluyas en la invitación datos que no quieras que vea quien reciba el enlace.",
-        "Podemos revelar datos cuando una autoridad competente lo solicite conforme a la ley.",
+        "Compartimos lo necesario con proveedores que los tratan por nuestra cuenta y con nuestras instrucciones: Mercado Pago para cobrar y reembolsar, Resend para enviar los códigos de acceso y las invitaciones a colaborar, el servicio de almacenamiento de objetos compatible con S3 donde viven las fotos, el buscador de direcciones que sugiere ubicaciones mientras escribes y el proveedor de hospedaje que mantiene la aplicación en línea. Cuando pegas un enlace de música consultamos al proveedor de ese enlace, por ejemplo Spotify o YouTube, para mostrar el título y la portada de la lista.",
+        "Tu invitación es pública por diseño: cualquiera que tenga el enlace puede ver el contenido que publicas, el libro de mensajes y el álbum aprobado. También podemos revelar datos cuando una autoridad competente lo solicite conforme a la ley.",
       ],
     },
     {
@@ -253,9 +196,12 @@ const PRIVACY: LegalPageCopy = {
       ],
     },
     {
-      heading: "Tus derechos ARCO",
+      heading: "Tus derechos ARCO y cómo ejercerlos",
       paragraphs: [
         "Puedes ejercer en cualquier momento tus derechos de acceso, rectificación, cancelación y oposición, además de revocar tu consentimiento y pedir que limitemos el uso o la divulgación de tus datos.",
+        "Escribe a hola@invitame.com con tu nombre, un medio para contactarte, el derecho que quieres ejercer y una descripción clara de tu solicitud.",
+        "Responderemos en los plazos que marca la ley. Algunos datos no se pueden eliminar de inmediato porque una obligación legal o fiscal nos pide conservarlos, y en ese caso te explicaremos cuáles son y hasta cuándo los guardamos.",
+        "Si no estás de acuerdo con nuestra respuesta, puedes acudir a la autoridad mexicana en materia de protección de datos personales.",
       ],
       items: [
         { term: "Acceso", description: "Saber qué datos tenemos de ti y cómo los usamos." },
@@ -274,34 +220,6 @@ const PRIVACY: LegalPageCopy = {
         },
       ],
     },
-    {
-      heading: "Cómo ejercer tus derechos",
-      paragraphs: [
-        "Escribe a [Correo de contacto pendiente] con tu nombre, un medio para contactarte, el derecho que quieres ejercer y una descripción clara de tu solicitud. Si pides acceso o rectificación, señala los datos de tu cuenta para que podamos localizarla.",
-        "Responderemos en los plazos que marca la ley. Si tu solicitud procede, haremos el cambio en los días siguientes y te lo confirmaremos por el mismo medio.",
-        "Algunos datos no se pueden eliminar de inmediato porque una obligación legal o fiscal nos pide conservarlos. En ese caso te explicaremos cuáles son y hasta cuándo los guardamos.",
-        "También puedes pedir la desactivación de tu cuenta con el mismo correo. Te diremos qué datos se conservan y por qué antes de hacer el cambio.",
-        "Si no estás de acuerdo con nuestra respuesta, puedes acudir a la autoridad mexicana en materia de protección de datos personales.",
-      ],
-    },
-    {
-      heading: "Menores de edad",
-      paragraphs: [
-        "InvitaMe no crea cuentas para menores de edad. Un anfitrión puede anotar el nombre de un acompañante menor de edad para contar los lugares de su celebración, y ese dato lo proporciona el anfitrión bajo su responsabilidad.",
-      ],
-    },
-    {
-      heading: "Cambios a este aviso",
-      paragraphs: [
-        "Podemos actualizar este aviso cuando cambie la forma en que tratamos tus datos. Publicaremos la nueva versión en esta página con su fecha de última actualización y, si el cambio es relevante, te avisaremos por correo antes de que empiece a aplicar.",
-      ],
-    },
-    {
-      heading: "Contacto",
-      paragraphs: [
-        "Para dudas sobre este aviso o sobre tus datos personales, escribe a [Correo de contacto pendiente].",
-      ],
-    },
   ],
 };
 
@@ -317,28 +235,21 @@ const TERMS: LegalPageCopy = {
   heading: "Términos y condiciones",
   intro:
     "Estos términos explican cómo funciona InvitaMe, qué puedes esperar del servicio y qué esperamos de ti. Al crear una cuenta y publicar una invitación los aceptas.",
-  draftNote: LEGAL_DRAFT_NOTE,
   lastUpdatedLabel: LEGAL_LAST_UPDATED_LABEL,
   lastUpdated: LEGAL_LAST_UPDATED,
   lastUpdatedIso: LEGAL_LAST_UPDATED_ISO,
   sections: [
     {
-      heading: "Qué es InvitaMe",
+      heading: "Qué es InvitaMe y cómo abres tu cuenta",
       paragraphs: [
-        "InvitaMe es un servicio para crear y publicar invitaciones digitales para celebraciones como XV años, bodas, cumpleaños, baby shower y bautizos. Eliges un diseño, llenas tus datos, pagas y compartes un enlace. Tus invitados abren la invitación en el navegador, sin instalar nada.",
-      ],
-    },
-    {
-      heading: "Tu cuenta",
-      paragraphs: [
-        "Para crear una invitación necesitas una cuenta, que se abre con tu correo electrónico y un código de un solo uso. No usamos contraseñas: la seguridad de tu cuenta depende de que mantengas tu correo protegido.",
-        "Eres responsable de la actividad que ocurra en tu cuenta. Si detectas un acceso que no reconoces, escríbenos a [Correo de contacto pendiente] para revisarlo contigo.",
+        "InvitaMe es un servicio para crear y publicar invitaciones digitales para celebraciones como XV años, bodas, cumpleaños, baby shower y bautizos. Eliges un diseño, llenas tus datos, pagas y compartes un enlace que tus invitados abren en el navegador, sin instalar nada.",
+        "Para crear tu invitación necesitas una cuenta, que se abre con tu correo electrónico y un código de un solo uso, sin contraseñas. Eres responsable de la actividad que ocurra en tu cuenta, así que mantén tu correo protegido y escríbenos a hola@invitame.com si detectas un acceso que no reconoces.",
       ],
     },
     {
       heading: "El contenido de tu invitación",
       paragraphs: [
-        "El contenido que escribes sigue siendo tuyo. Nos das el permiso necesario para guardarlo, publicarlo en tu enlace y mostrarlo a quien lo abra mientras la invitación esté disponible.",
+        "El contenido que escribes sigue siendo tuyo y nos das el permiso necesario para guardarlo, publicarlo en tu enlace y mostrarlo mientras la invitación esté disponible.",
         "Solo puedes publicar contenido que sea tuyo o que puedas usar. Cuando escribes datos de tus invitados, como su nombre, su teléfono o sus restricciones alimentarias, confirmas que cuentas con su consentimiento para compartirlos con InvitaMe y para que los tratemos como describe el aviso de privacidad.",
         "No publiques datos sensibles de otras personas que no necesites para la celebración, ni información que no quieras que vea cualquiera que reciba el enlace.",
       ],
@@ -347,7 +258,7 @@ const TERMS: LegalPageCopy = {
       heading: "Paquetes, pago y duración",
       paragraphs: [
         "Cada invitación se paga una vez y el precio se muestra en pesos mexicanos antes de pagar. El cobro se hace con Mercado Pago y los datos de tu tarjeta no pasan por InvitaMe.",
-        "Puedes editar tu invitación incluso después de publicarla, y puedes despublicarla para seguir trabajando en ella. Archivar es definitivo: una invitación archivada ya no se publica y se conserva en modo de solo lectura.",
+        "Puedes editar tu invitación después de publicarla y despublicarla para seguir trabajando en ella. Archivar es definitivo: una invitación archivada ya no se publica y se conserva en modo de solo lectura.",
       ],
       items: [
         {
@@ -368,76 +279,24 @@ const TERMS: LegalPageCopy = {
       ],
     },
     {
-      heading: "Colaboradores",
+      heading: "Colaboradores y el contenido de tus invitados",
       paragraphs: [
-        "Puedes invitar hasta cinco personas a colaborar en una invitación. Tú decides qué puede hacer cada una y puedes revocar el acceso cuando quieras. Cada persona acepta con su propia cuenta y su propio correo.",
-      ],
-    },
-    {
-      heading: "El contenido de tus invitados",
-      paragraphs: [
+        "Puedes invitar hasta cinco personas a colaborar en una invitación, cada una con su propia cuenta y su propio correo. Tú decides qué puede hacer cada una y puedes revocar el acceso cuando quieras.",
         "El libro de mensajes y el álbum reciben lo que tus invitados escriben y suben cuando tu paquete los incluye. Tú moderas: puedes ocultar mensajes y fotos de tu invitación sin que se borren para ti.",
-        "No se permite contenido ilegal, ofensivo, discriminatorio, sexual, violento ni de terceros sin permiso. Podemos retirar el contenido que incumpla esta regla y avisarte cuando lo hagamos.",
       ],
     },
     {
       heading: "Uso aceptable",
-      items: [
-        {
-          term: "No suplantes a otra persona",
-          description:
-            "No crees una cuenta ni publiques una invitación haciéndote pasar por alguien más.",
-        },
-        {
-          term: "No uses el servicio para abusar de otros",
-          description:
-            "No envíes spam, no acoses, no amenaces y no uses la invitación para fraude o para promover actividades ilegales.",
-        },
-        {
-          term: "No interfieras con la plataforma",
-          description:
-            "No intentes entrar a cuentas ajenas, extraer datos de forma automatizada, eludir los límites de uso ni afectar la seguridad y la disponibilidad del servicio.",
-        },
+      paragraphs: [
+        "No suplantes a otra persona, no envíes spam, no acoses ni amenaces, y no uses la invitación para fraude o para promover actividades ilegales. Tampoco intentes entrar a cuentas ajenas, extraer datos de forma automatizada, eludir los límites de uso ni afectar la seguridad y la disponibilidad del servicio.",
+        "No se permite contenido ilegal, ofensivo, discriminatorio, sexual, violento ni de terceros sin permiso. Podemos retirar el contenido que incumpla esta regla y avisarte cuando lo hagamos.",
       ],
     },
     {
-      heading: "Propiedad intelectual",
+      heading: "Disponibilidad, ley aplicable y contacto",
       paragraphs: [
-        "La marca InvitaMe, los diseños, los temas, el código y los textos de la plataforma son nuestros o de quienes nos dieron licencia. Te damos una licencia limitada para usar el servicio en tu celebración.",
-        "Las fotos, los textos y los mensajes que subes siguen siendo de quien los creó. No usamos tu contenido para otros fines sin tu permiso.",
-      ],
-    },
-    {
-      heading: "Disponibilidad y cambios del servicio",
-      paragraphs: [
-        "Trabajamos para que el servicio esté disponible siempre, pero puede haber interrupciones por mantenimiento, fallas de proveedores o causas fuera de nuestro control. No podemos garantizar que el servicio funcione sin interrupciones.",
-        "Podemos mejorar, cambiar o retirar funciones. Si un cambio reduce lo que ya pagaste, te avisaremos y buscaremos contigo una solución razonable.",
-      ],
-    },
-    {
-      heading: "Límite de responsabilidad",
-      paragraphs: [
-        "Respondemos por el servicio con la diligencia que la ley exige. En la medida en que la ley lo permita, no respondemos por daños indirectos, por lucro cesante ni por el uso que tus invitados hagan del enlace o del contenido que publiques.",
-        "Nada en estos términos limita los derechos que la ley otorga a las personas consumidoras.",
-      ],
-    },
-    {
-      heading: "Terminación",
-      paragraphs: [
-        "Puedes dejar de usar InvitaMe cuando quieras y pedir la desactivación de tu cuenta. Podemos suspender o cerrar una cuenta que incumpla estos términos, que ponga en riesgo a otras personas o que use el servicio para fines ilegales.",
-        "Cuando sea posible te explicaremos la razón de la suspensión y qué puedes hacer para recuperar el acceso.",
-      ],
-    },
-    {
-      heading: "Ley aplicable y contacto",
-      paragraphs: [
-        "Estos términos se rigen por las leyes de los Estados Unidos Mexicanos. Si eres consumidor, puedes acudir a la Procuraduría Federal del Consumidor para resolver una inconformidad; antes de eso, escríbenos a [Correo de contacto pendiente] y buscaremos resolverlo contigo.",
-      ],
-    },
-    {
-      heading: "Cambios a estos términos",
-      paragraphs: [
-        "Podemos actualizar estos términos. Publicaremos la versión vigente en esta página con su fecha de última actualización y, si el cambio es relevante, te avisaremos antes de que entre en vigor. Si no estás de acuerdo, puedes dejar de usar el servicio.",
+        "Trabajamos para que el servicio esté disponible siempre, pero puede haber interrupciones por mantenimiento, fallas de proveedores o causas fuera de nuestro control.",
+        "Estos términos se rigen por las leyes de los Estados Unidos Mexicanos. Si eres consumidor, puedes acudir a la Procuraduría Federal del Consumidor para resolver una inconformidad; antes de eso, escríbenos a hola@invitame.com y buscaremos resolverlo contigo.",
       ],
     },
   ],
@@ -455,7 +314,6 @@ const REFUND: LegalPageCopy = {
   heading: "Política de reembolsos",
   intro:
     "Una celebración cambia de planes, y queremos que sepas con claridad en qué casos devolvemos tu pago y en qué casos no.",
-  draftNote: LEGAL_DRAFT_NOTE,
   lastUpdatedLabel: LEGAL_LAST_UPDATED_LABEL,
   lastUpdated: LEGAL_LAST_UPDATED,
   lastUpdatedIso: LEGAL_LAST_UPDATED_ISO,
@@ -496,38 +354,16 @@ const REFUND: LegalPageCopy = {
       paragraphs: [
         "Una vez publicada, la invitación no es reembolsable, aunque después la despublices, la archives o dejes de compartir el enlace. Publicar entrega el servicio: la invitación queda en línea para tus invitados y la confirmación de asistencia se abre desde el primer momento.",
         "Tampoco hay reembolso por una invitación que ya cumplió la duración de su paquete, porque el servicio se entregó durante todo ese periodo.",
-      ],
-    },
-    {
-      heading: "Antes de publicar puedes cambiar de opinión",
-      paragraphs: [
-        "Antes de publicar puedes editar o archivar tu invitación sin costo, y no pierdes el pago: sigues pudiendo publicarla cuando estés listo. Si decides no publicarla, pide el reembolso completo con las instrucciones de abajo.",
-      ],
-    },
-    {
-      heading: "Pagos rechazados o expirados",
-      paragraphs: [
-        "Si tu pago fue rechazado o el proceso de pago expiró, no se cobró nada y puedes intentarlo de nuevo desde tu invitación. Un pago rechazado no bloquea la invitación.",
+        "Antes de publicar puedes editar o archivar tu invitación sin costo, y no pierdes el pago: sigues pudiendo publicarla cuando estés listo.",
+        "Si tu pago fue rechazado o el proceso de pago expiró, no se cobró nada y puedes intentarlo de nuevo desde tu invitación.",
       ],
     },
     {
       heading: "Cómo pedir un reembolso",
       paragraphs: [
-        "Escríbenos a [Correo de contacto pendiente] desde el correo de tu cuenta y dinos cuál invitación es: incluye el enlace o el nombre de la invitación y la fecha del pago.",
+        "Escríbenos a hola@invitame.com desde el correo de tu cuenta y dinos cuál invitación es: incluye el enlace o el nombre de la invitación y la fecha del pago.",
         "Revisamos que el pago esté aprobado y que la invitación nunca se haya publicado. Si el caso cumple la regla principal, pedimos a Mercado Pago el reembolso completo y te avisamos por correo cuando la solicitud sale.",
         "Si tu banco abrió un contracargo, escríbenos antes de iniciarlo: un reembolso y un contracargo sobre el mismo pago pueden duplicar el movimiento y tardar más en resolverse.",
-      ],
-    },
-    {
-      heading: "Cambios a esta política",
-      paragraphs: [
-        "Podemos actualizar esta política cuando cambien las reglas del servicio. La versión vigente vive en esta página con su fecha de última actualización, y los cambios no se aplican a los pagos hechos antes de esa fecha.",
-      ],
-    },
-    {
-      heading: "Contacto",
-      paragraphs: [
-        "Para dudas sobre un cobro o un reembolso, escribe a [Correo de contacto pendiente].",
       ],
     },
   ],

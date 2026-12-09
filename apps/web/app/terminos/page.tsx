@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 };
 
 /**
- * `/terminos`: the draft terms and conditions (odd/tasks/launch-readiness.md; S3). It is indexable and
+ * `/terminos`: the terms and conditions (odd/tasks/launch-readiness.md; S3). It is indexable and
  * renders as a static server component: no session, no API call, no client JavaScript.
  */
 export default function TermsPage() {

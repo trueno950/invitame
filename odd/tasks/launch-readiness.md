@@ -9,8 +9,11 @@ backups, runbooks are already there); this document covers the product-side gaps
   so the amounts are set in `/admin` at the first release (m10 T8); the release checklist names them.
 - S2 — Payments at launch: «no vamos a dar nada gratos no conviene». The first release charges; the Mercado Pago
   sandbox test runs before it. Supersedes m10 S2 («Gratis (recomendado)»).
-- S3 — Legal: «haz un oque consideres». Draft privacy notice, terms, and refund policy pages, each visibly marked as a
-  draft pending legal review, linked from the landing footer, consistent with the existing FAQ refund answer.
+- S3 — Legal: «haz un oque consideres», then «no quiero agrgear nada de eso es una pagina sencilla» and the contact
+  «hola@invitame.com». Short privacy notice, terms, and refund policy pages: the responsible party is the brand
+  «InvitaMe» (no person, legal entity, or address), the only contact is hola@invitame.com, no placeholders remain, no
+  page shows a draft note («quita Borrador: este texto está pendiente de revisión legal.»), each page is linked from the landing footer, and repeats the FAQ
+  refund rule word for word.
 - S4 — Sharing and search: the landing has a title, description, and Open Graph preview image; private pages
   (`/i/`, `/cuenta`, `/admin`, `/crear/vista`) are kept out of search indexes.
 - S5 — Conversion measurement: know how many visitors start an invitation and how many pay (audit first).
@@ -26,7 +29,8 @@ backups, runbooks are already there); this document covers the product-side gaps
 | T3 | Metadata, Open Graph image, robots, sitemap | S4 | worker | (this commit) |
 | T4 | Conversion measurement audit | S5 | explore | audit only, see L4 |
 | T5 | Record S1-S2 in m10 and the release checklist | S1, S2 | inline | 94d3b69 (m10), this commit (docs) |
-| T6 | Browser tests and visual check | S6 | inline | (this commit) |
+| T6 | Browser tests and visual check | S6 | inline | 8bfd628 |
+| T7 | Simplify the legal pages: brand as responsible party, hola@invitame.com, no placeholders | S3 | worker | (this commit) |
 
 ## Log
 
@@ -51,3 +55,9 @@ backups, runbooks are already there); this document covers the product-side gaps
   6 passed in 35 s, so the timeout was load, not a defect. Visual check with Playwright Chromium at 1440 and 390 px of
   the gallery and the price cards with real catalog data (local prices $199/$399/$599 are dev data; S1 prices are set
   in `/admin` at the release).
+
+- L6 — Owner, after the advice that a natural person can be the responsible party: «de los datos leges no soy una empresa
+  como le hacemos», then «no quiero agrgear nada de eso es una pagina sencilla», then the contact «hola@invitame.com».
+  The parent advised that a Mexican privacy notice needs at least a responsible party and a contact; the owner chose the
+  brand and one email. S3 rewritten; T7 opened.
+- L7 — Owner: «quita Borrador: este texto está pendiente de revisión legal.» S3 rewritten: no draft note on any page.

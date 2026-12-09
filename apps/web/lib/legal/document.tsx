@@ -2,16 +2,16 @@ import Link from "next/link";
 
 import { CustomerPageFrame } from "../../app/_components/customer-shell.tsx";
 import { Ornament } from "../../app/_components/ornament.tsx";
-import { statusNote, textButton } from "../../app/_components/ui.ts";
+import { textButton } from "../../app/_components/ui.ts";
 import { legalNavigation, type LegalPageCopy, type LegalPageKey } from "./copy.ts";
 
 /**
- * The shared shell of the three draft legal pages (odd/tasks/launch-readiness.md; S3): the public frame
- * of `/ingresar`, so a visitor without a session lands on a page of the same product, around one reading
- * column. The head carries the eyebrow, the title, the intro, the draft note, and the date; the body is
- * the typed sections of `copy.ts`, rendered as paragraphs and description lists, so no page markup can
- * drift from the text the test checks. A server component without client JavaScript, and indexable: it
- * answers no `robots` metadata.
+ * The shared shell of the three legal pages (odd/tasks/launch-readiness.md; S3): the public frame of
+ * `/ingresar`, so a visitor without a session lands on a page of the same product, around one reading
+ * column. The head carries the eyebrow, the title, the intro, and the date; the body is the typed
+ * sections of `copy.ts`, rendered as paragraphs and description lists, so no page markup can drift from
+ * the text the test checks. A server component without client JavaScript, and indexable: it answers no
+ * `robots` metadata.
  */
 export function LegalDocument({
   page,
@@ -40,8 +40,7 @@ export function LegalDocument({
               <p className="mt-3 text-[0.9375rem] leading-relaxed text-pretty text-muted">
                 {page.intro}
               </p>
-              <p className={`${statusNote} mt-6 font-medium`}>{page.draftNote}</p>
-              <p className="mt-3 text-sm text-muted">
+              <p className="mt-4 text-sm text-muted">
                 {page.lastUpdatedLabel}:{" "}
                 <time dateTime={page.lastUpdatedIso}>{page.lastUpdated}</time>
               </p>

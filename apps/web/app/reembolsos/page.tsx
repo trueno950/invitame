@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 };
 
 /**
- * `/reembolsos`: the draft refund policy (odd/tasks/launch-readiness.md; S3). Its main rule repeats the
+ * `/reembolsos`: the refund policy (odd/tasks/launch-readiness.md; S3). Its main rule repeats the
  * landing FAQ answer word for word. It is indexable and renders as a static server component: no
  * session, no API call, no client JavaScript.
  */
