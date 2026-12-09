@@ -21,6 +21,7 @@ import { AnalyticsFiltersForm } from "./_components/analytics-filters.tsx";
 import {
   FunnelTable,
   SiteActivityTable,
+  SiteActivityUnavailable,
   TopInvitationsTable,
   ViewsTable,
 } from "./_components/analytics-tables.tsx";
@@ -63,12 +64,13 @@ export default async function AdminAnalyticsPage({
   const period = parseAnalyticsPeriod(await searchParams);
   let views: AnalyticsResult<AnalyticsViews>;
   let funnel: AnalyticsResult<AnalyticsFunnel>;
-  let siteActivity: AnalyticsResult<AnalyticsSiteActivity>;
+  let siteActivity: AnalyticsResult<AnalyticsSiteActivity> | null;
   try {
     [views, funnel, siteActivity] = await Promise.all([
       adminAnalytics.views(period.from, period.to),
       adminAnalytics.funnel(period.from, period.to),
-      adminAnalytics.siteActivity(period.from, period.to),
+      // The site counter is auxiliary: an exception reading it degrades to its own notice, never the whole page.
+      adminAnalytics.siteActivity(period.from, period.to).catch(() => null),
     ]);
   } catch {
     // An unexpected failure is already logged by the server wrapper; the page never shows a body it could not read.
@@ -80,9 +82,6 @@ export default async function AdminAnalyticsPage({
   }
   if (!funnel.ok) {
     return analyticsFailurePage(funnel.failure);
-  }
-  if (!siteActivity.ok) {
-    return analyticsFailurePage(siteActivity.failure);
   }
 
   return (
@@ -97,7 +96,11 @@ export default async function AdminAnalyticsPage({
     >
       <AnalyticsFiltersForm period={period} />
       <ViewsTable days={views.value.days} />
-      <SiteActivityTable days={siteActivity.value.days} />
+      {siteActivity?.ok ? (
+        <SiteActivityTable days={siteActivity.value.days} />
+      ) : (
+        <SiteActivityUnavailable />
+      )}
       <FunnelTable days={funnel.value.days} />
       <TopInvitationsTable items={views.value.topInvitations} />
     </AdminShell>

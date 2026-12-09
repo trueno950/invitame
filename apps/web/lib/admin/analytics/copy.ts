@@ -47,6 +47,8 @@ export const ANALYTICS_COPY = {
   landingColumn: "Aperturas de la landing",
   chooserColumn: "Aperturas de crear invitación",
   siteEmpty: "No hay aperturas del sitio en este periodo.",
+  /** Shown in place of the site table alone when its read fails, so the other tables stay visible. */
+  siteUnavailable: "No pudimos cargar las aperturas del sitio. Las demás tablas sí están al día.",
   funnelHeading: "Embudo de compra",
   funnelIntro:
     "Totales diarios de los borradores creados, los pagos iniciados, los pagos aprobados y las publicaciones.",

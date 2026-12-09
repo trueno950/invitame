@@ -153,6 +153,24 @@ export function ViewsTable({ days }: { days: readonly AnalyticsViewsDay[] }) {
  * The daily aperturas of the landing and of the public chooser (T8; S8): two columns of openings of the site itself,
  * counted as aperturas and never as people, with the totals row of the window.
  */
+/**
+ * The site table's card when its read failed: the counter is auxiliary, so its failure is shown in place and never
+ * hides the views and funnel tables the page could read.
+ */
+export function SiteActivityUnavailable() {
+  return (
+    <AdminCard
+      description={ANALYTICS_COPY.siteIntro}
+      id="analytics-site-activity"
+      title={ANALYTICS_COPY.siteHeading}
+    >
+      <p className={`${adminHint} px-5 py-4`} role="status">
+        {ANALYTICS_COPY.siteUnavailable}
+      </p>
+    </AdminCard>
+  );
+}
+
 export function SiteActivityTable({ days }: { days: readonly AnalyticsSiteActivityDay[] }) {
   const totals = siteActivityTotals(days);
   const rows: readonly DayRow[] = siteActivityDayRows(days).map((row) => ({

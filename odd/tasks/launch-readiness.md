@@ -73,3 +73,10 @@ backups, runbooks are already there); this document covers the product-side gaps
   brand and one email. S3 rewritten; T7 opened.
 - L7 — Owner: «quita Borrador: este texto está pendiente de revisión legal.» S3 rewritten: no draft note on any page.
 - L8 — Owner: «8 si, 9 que recomiendas, 11 no facturamos 12 crealo». S8-S10 added; T8-T10 opened. T9: `grep -i "factura|CFDI"` over `apps/web/lib` and `apps/web/app` finds no promise of an invoice.
+- L9 — T8 evidence: independent verify (gentle-ai-verify) met every item: the migration applies to a fresh database and
+  on top of master's 44 migrations; `POST /public/site-activity` refused 7 bad-secret variants (403) and 8 bad bodies
+  (400) with zero counts; API 2643/2643, web 3210/3210, db specs 15/15. Native review `review-b47b2276f8e65be5`
+  (high tier) approved and acknowledged; its non-blocking findings fixed here: `/admin/analitica` shows the site table's
+  own notice instead of hiding the whole page when that read fails, and the retention purge deletes the two tables in
+  sequence (each delete idempotent, so a failed run is safe to rerun). Also fixed a master defect from T2: `/privacidad`,
+  `/terminos`, and `/reembolsos` are now reserved invitation slugs.

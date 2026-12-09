@@ -58,10 +58,9 @@ export class PurgeInvitationViewsUseCase {
           this.views.countOlderThan(cutoff),
           this.siteActivity.countOlderThan(cutoff),
         ])
-      : await Promise.all([
-          this.views.deleteOlderThan(cutoff),
-          this.siteActivity.deleteOlderThan(cutoff),
-        ]);
+      : // One table after the other, so a failure names the table that failed. Each delete is idempotent: a run that
+        // fails after the first leaves nothing inconsistent, and the next run purges whatever is still older.
+        [await this.views.deleteOlderThan(cutoff), await this.siteActivity.deleteOlderThan(cutoff)];
 
     return { dryRun: options.dryRun, deletedViews, deletedSiteActivity };
   }
