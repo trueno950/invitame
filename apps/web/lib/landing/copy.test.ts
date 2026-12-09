@@ -42,7 +42,9 @@ function objects(value: unknown = LANDING_COPY): Node[] {
   return [];
 }
 
-const ACTION_KINDS = new Set(["sign-in", "account", "create-invitation", "anchor"]);
+const ACTION_KINDS = new Set(["sign-in", "account", "create-invitation", "anchor", "page"]);
+/** The only site pages an action may name: the three draft legal pages (odd/tasks/launch-readiness.md; S3). */
+const SITE_PAGE_HREFS = new Set(["/privacidad", "/terminos", "/reembolsos"]);
 const CREATE_HREF = "/crear";
 const CREATE_INVITATION_ACTION = {
   kind: "create-invitation",
@@ -143,6 +145,12 @@ describe("landing copy", () => {
           (LANDING_SECTION_IDS as readonly string[]).includes(target),
           `anchor to a missing section: ${String(action.href)}`,
         );
+      } else if (action.kind === "page") {
+        assert.ok(
+          SITE_PAGE_HREFS.has(String(action.href)),
+          `a page action to an unknown route: ${String(action.href)}`,
+        );
+        assert.ok(String(action.label).trim().length > 0, "a page action without a label");
       }
     }
   });
@@ -161,6 +169,17 @@ describe("landing copy", () => {
     assert.deepEqual(
       footer.links.map((link) => link.href),
       nav.links.map((link) => link.href),
+    );
+  });
+
+  it("links the three draft legal pages from the footer", () => {
+    assert.deepEqual(
+      LANDING_COPY.footer.legal.map((link) => [link.label, link.href]),
+      [
+        ["Privacidad", "/privacidad"],
+        ["Términos", "/terminos"],
+        ["Reembolsos", "/reembolsos"],
+      ],
     );
   });
 

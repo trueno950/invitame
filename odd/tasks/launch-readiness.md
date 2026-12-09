@@ -21,10 +21,10 @@ backups, runbooks are already there); this document covers the product-side gaps
 
 | ID | Task | Specs | Route | Commit |
 | --- | --- | --- | --- | --- |
-| T1 | Dev phone preview (`next.config.ts`, `turbo.json`) | S7 | inline | |
-| T2 | Legal draft pages and footer links | S3 | worker | |
+| T1 | Dev phone preview (`next.config.ts`, `turbo.json`) | S7 | inline | 32adb5b |
+| T2 | Legal draft pages and footer links | S3 | worker | (this commit) |
 | T3 | Metadata, Open Graph image, robots, sitemap | S4 | worker | |
-| T4 | Conversion measurement audit | S5 | explore | |
+| T4 | Conversion measurement audit | S5 | explore | audit only, see L4 |
 | T5 | Record S1-S2 in m10 and the release checklist | S1, S2 | inline | |
 | T6 | Browser tests and visual check | S6 | inline | |
 
@@ -36,3 +36,11 @@ backups, runbooks are already there); this document covers the product-side gaps
 - L3 — Evidence: Railway lists two unrelated projects and no InvitaMe project, so production does not exist yet
   (m10 T8). The landing merge `9c66ac7` was pushed straight to protected `master` (admin bypass,
   `enforce_admins: false`), so its CI checks never ran before merge; from now on work goes through a branch and a PR.
+- L4 — T4 audit (explorer): `/admin/analitica` already answers per day, for administrators only, drafts created (with an
+  account), checkouts started, payments approved, and first publications; invitation opens are counted in
+  `InvitationView` (90-day retention script, Railway schedule not created yet). Missing: landing visits, «Crear mi
+  invitación» clicks, and anonymous chooser starts (unobservable: the pre-account choice lives only in the URL). No
+  third-party tracker exists. Smallest fill: a `SiteActivityDay(day, source, count)` aggregate mirroring
+  `InvitationView`, sources `LANDING_VIEW` and `CHOOSER_VIEW`, shown on `/admin/analitica` and added to the retention
+  purge. It needs an additive migration, so it waits for the owner's approval; counts are labelled «aperturas», not
+  «personas», because deduplication would need visitor identifiers.

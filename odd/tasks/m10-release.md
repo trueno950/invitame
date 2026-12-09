@@ -9,8 +9,11 @@ media bucket, or payment credential.
 - S1 — Order: «Primero el repositorio (recomendado)» — «Lo que no necesita tus cuentas: matriz de variables y
   secretos, archivos de Railway, health/readiness, CI más estricto, respaldos, runbooks y checks de rendimiento.
   Después creamos Railway, dominio, correo, R2 y Mercado Pago contigo.»
-- S2 — Payments at the first release: «Gratis (recomendado)» — «PAYMENTS_MODE=free: se publica sin cobrar hasta que
-  hagamos la prueba en sandbox de Mercado Pago con tus credenciales de prueba.»
+- S2 — Payments at the first release: superseded on 2026-12-08 by «no vamos a dar nada gratos no conviene»: the first
+  release charges (`PAYMENTS_MODE=mercadopago`), after the Mercado Pago sandbox test with the owner's test
+  credentials. Prices at the first release: «Basic $299 · Premium $549 · Deluxe $899» (MXN, set in `/admin`). History:
+  the original answer was «Gratis (recomendado)» — «PAYMENTS_MODE=free: se publica sin cobrar hasta que hagamos la
+  prueba en sandbox de Mercado Pago con tus credenciales de prueba.»
 - S3 — Backups: «Solo Railway» — «Los respaldos que ofrece Railway según el plan; menos piezas, pero dependes de él
   para restaurar.» The repository documents how to use, verify, and restore them; it adds no backup script.
 - S4 — Branch protection: «Sí, lo configuro yo (recomendado)» — «master exige los tres checks (calidad, base de
@@ -73,3 +76,7 @@ media bucket, or payment credential.
   an emptied or incomplete required-checks table, and a removed `--self-test` or seed-count step (self-test 7 → 12
   cases, RED observed per gap). Evidence: guard, self-test, API 1973, web 1877, typecheck, lint, format, docs:check,
   scripts lint, diff-check; the seed-count step proved on a disposable database (pass, and fail on an extra row).
+- L8 — Owner, 2026-12-08 (`odd/tasks/launch-readiness.md`, L2): «no vamos a dar nada gratos no conviene» and prices
+  «Basic $299 · Premium $549 · Deluxe $899». S2 rewritten: T8 now includes the Mercado Pago sandbox test, the
+  production Mercado Pago credentials and webhook, and setting the three prices in `/admin` before opening. Railway still
+  has no InvitaMe project (read-only check), so T8 has not started.
