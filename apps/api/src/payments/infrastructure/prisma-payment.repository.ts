@@ -24,12 +24,13 @@ import {
 } from "../application/payment.errors";
 import type { PaymentEventOutcome, PaymentEventType, PaymentStatus } from "../domain/payment";
 
-// The payments repository on PostgreSQL (M7 S1, S4). Two statements are the whole concurrency story of this
-// milestone, and both are the database's: the partial unique index `Payment_one_pending_key` makes the second of two
-// simultaneous checkouts lose its insert, and the unique index on `(provider, providerEventId)` makes the second of
-// two identical deliveries insert nothing (`createMany({ skipDuplicates: true })` is `ON CONFLICT DO NOTHING`). The
-// status transition is guarded by the status it was decided from, so a concurrent event cannot overwrite another
-// one's decision. The raw provider payload is never written: the intake passes its digest.
+// The payments repository on PostgreSQL (M7 S1, S4). Three statements are the whole concurrency story of this
+// milestone, and all are the database's: the partial unique index `Payment_one_pending_key` makes the second of two
+// simultaneous checkouts lose its insert, the unique index on `(provider, providerEventId)` makes the second of
+// two identical deliveries insert nothing (`createMany({ skipDuplicates: true })` is `ON CONFLICT DO NOTHING`), and
+// one row lock per payment decides its events one at a time (launch-readiness S13). The status transition is still
+// guarded by the status it was decided from, so no event can overwrite another one's decision. The raw provider
+// payload is never written: the intake passes its digest.
 
 const PAYMENT_SELECT = {
   id: true,
@@ -79,6 +80,14 @@ class PrismaPaymentEventTransaction implements PaymentEventTransaction {
     provider: string,
     providerReference: string,
   ): Promise<PaymentRecord | null> {
+    // The lock comes before the read, so the row below is what the previous event committed. Without it, an approval
+    // that arrives together with the rejection of an earlier card is decided from a stale row, recorded as ignored,
+    // and lost for good, because its event id is then already stored (S13).
+    await this.tx.$queryRaw`
+      SELECT "id" FROM "Payment"
+      WHERE "provider" = ${provider} AND "providerReference" = ${providerReference}
+      FOR UPDATE
+    `;
     const row = await this.tx.payment.findFirst({
       where: { provider, providerReference },
       select: PAYMENT_SELECT,

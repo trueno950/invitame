@@ -185,7 +185,11 @@ export class GetInvitationPaymentUseCase {
       this.payments.listForInvitation(invitation.id),
     ]);
 
-    const current = payments.find((payment) => payment.packageId === invitation.packageId) ?? null;
+    const ofPackage = payments.filter((payment) => payment.packageId === invitation.packageId);
+    // The paid payment is the one to show, even when a newer checkout was opened and never paid (S13); otherwise
+    // the newest one is.
+    const current =
+      ofPackage.find((payment) => payment.status === PAYMENT_STATUS.PAID) ?? ofPackage[0] ?? null;
     const decision = paymentEntitlement({
       price,
       packageId: invitation.packageId,

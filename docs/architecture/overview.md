@@ -1046,11 +1046,12 @@ guest map. An invitation that never confirmed a point keeps exactly the text-sea
 ## Checkout and payments (current)
 
 - Feature module `apps/api/src/payments/`: `domain` owns the pure rules (the state machine
-  `pending -> paid | failed | expired`, `paid -> refunded`, the event decision against the snapshot, and the
-  entitlement rule); `application` owns the use cases and the ports (`PaymentProvider`, `PaymentRepository`,
-  `PaymentCatalog`); `infrastructure` owns the Prisma adapter, the simulated provider, the catalog price read, and the
-  publication gate. The module imports only the catalog's public contract and implements the invitations module's
-  `INVITATION_PAYMENT_GATE`, so no module reads another module's tables through its internals.
+  `pending -> paid | failed | expired`, `failed -> paid` for a later approved attempt, `paid -> refunded`, the event
+  decision against the snapshot, and the entitlement rule); `application` owns the use cases and the ports
+  (`PaymentProvider`, `PaymentRepository`, `PaymentCatalog`); `infrastructure` owns the Prisma adapter, the simulated
+  provider, the catalog price read, and the publication gate. The module imports only the catalog's public contract
+  and implements the invitations module's `INVITATION_PAYMENT_GATE`, so no module reads another module's tables
+  through its internals.
 - `PAYMENTS_MODE` selects the mode and binds the adapter: `free` keeps Milestone 5's behavior (publication needs no
   payment), `simulated` runs the development provider, and `mercadopago` charges through Checkout Pro. Production must
   name the mode and refuses `simulated`; development and test default to `free`, so nothing new is required locally.

@@ -771,10 +771,13 @@ scheme are documented in [`../development/payments.md`](../development/payments.
   the same rules `PackagePrice` carries. Retiring the catalog price and publishing another leaves every stored
   payment's amount and currency untouched (S1 exit criterion).
 - `Payment.status` is the `PaymentStatus` enum with the stored labels `pending`, `paid`, `failed`, `expired`, and
-  `refunded`. The domain state machine allows only `pending -> paid | failed | expired` and `paid -> refunded`; every
-  other pair is ignored and recorded, so an out-of-order or replayed event can never move a payment backwards
-  (S1, S4). The transition statement is guarded by the status it was decided from, so two concurrent deliveries
-  cannot both apply theirs.
+  `refunded`. The domain state machine allows only `pending -> paid | failed | expired`, `failed -> paid`, and
+  `paid -> refunded`; every other pair is ignored and recorded, so an out-of-order or replayed event can never move a
+  payment backwards (S1, S4). `failed` is a rejected attempt and not the end of the checkout: the provider lets the
+  customer try another card under the same reference, so a later approval pays that payment. The intake locks the
+  payment row before it reads it, so concurrent events of one payment are decided one at a time and an approval is
+  never lost to the rejection of an earlier card; the transition statement is still guarded by the status it was
+  decided from.
 - `Payment_paidAt_matches_status` keeps `paidAt` set exactly while the payment is `paid` or `refunded`: it is the
   API's own receipt instant of the verified `paid` event, never a provider-supplied time in a money-relevant column.
   A refund keeps it, because the payment was paid.

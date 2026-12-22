@@ -307,6 +307,19 @@ describe("payment use cases (M7 S1, S3, S4)", () => {
       assert.equal(status?.paymentRequired, true);
     });
 
+    it("reports the paid payment even when a newer checkout was opened and never paid (S13)", async () => {
+      const repository = newRepository();
+      repository.seedPayment({ status: PAYMENT_STATUS.PAID, paidAt: NOW });
+      repository.seedPayment({ status: PAYMENT_STATUS.PENDING });
+      const { read } = composition({ repository });
+
+      const status = await read.execute({ ownerId: OWNER, invitationId: INVITATION });
+
+      assert.equal(status?.paymentRequired, false);
+      assert.equal(status?.status, "paid");
+      assert.deepEqual(status?.paidAt, NOW);
+    });
+
     it("reports a paid payment as not requiring another one", async () => {
       const repository = newRepository();
       repository.seedPayment({ status: PAYMENT_STATUS.PAID, paidAt: NOW });
@@ -430,6 +443,33 @@ describe("payment use cases (M7 S1, S3, S4)", () => {
       assert.deepEqual(
         repository.events.map((event) => event.outcome),
         ["applied", "ignored_transition"],
+      );
+    });
+
+    it("pays a payment whose first card was rejected when the second one is approved (S13)", async () => {
+      const { repository, provider, useCase } = intake();
+      repository.seedPayment();
+      const deliver = async (event: NormalizedPaymentEvent) => {
+        provider.verification = { ok: true, event };
+        return useCase.execute({
+          provider: "simulated",
+          rawBody: "{}",
+          headers: {},
+          receivedAt: NOW,
+        });
+      };
+
+      await deliver(eventOf({ eventId: "evt-card-1-rejected", type: "failed" }));
+      assert.equal(repository.payments[0]?.status, "failed");
+      assert.deepEqual(await deliver(eventOf({ eventId: "evt-card-2-approved" })), {
+        outcome: "processed",
+      });
+
+      assert.equal(repository.payments[0]?.status, "paid");
+      assert.deepEqual(repository.payments[0]?.paidAt, NOW);
+      assert.deepEqual(
+        repository.events.map((event) => event.outcome),
+        ["applied", "applied"],
       );
     });
 

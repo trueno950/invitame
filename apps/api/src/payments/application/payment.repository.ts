@@ -69,7 +69,10 @@ export type InsertEventResult =
  * completes the event row; either all of that is stored or none of it is, so a retried delivery is safe.
  */
 export interface PaymentEventTransaction {
-  /** The payment this provider reference names, or null when the API does not know it. */
+  /**
+   * The payment this provider reference names, or null when the API does not know it. The row stays locked until the
+   * transaction ends, so two events of one payment are decided one after the other (launch-readiness S13).
+   */
   findPaymentByProviderReference(
     provider: string,
     providerReference: string,

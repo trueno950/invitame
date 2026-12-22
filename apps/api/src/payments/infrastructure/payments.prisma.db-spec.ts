@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
 import { after, describe, it } from "node:test";
+import { setTimeout } from "node:timers/promises";
 
 import { PrismaClient } from "@prisma/client";
 
@@ -18,7 +19,11 @@ import {
   PaymentNotFoundError,
   PaymentNotRefundableError,
 } from "../application/payment.errors";
-import { ADMIN_PAYMENT_EVENT_LIMIT } from "../application/payment.repository";
+import {
+  ADMIN_PAYMENT_EVENT_LIMIT,
+  type PaymentEventTransaction,
+  type PaymentRepository,
+} from "../application/payment.repository";
 import {
   GetInvitationPaymentUseCase,
   StartCheckoutUseCase,
@@ -199,6 +204,19 @@ describe("payments on real PostgreSQL (M7 S1, S4)", () => {
 
   function eventId(): string {
     return `${runId}-${randomUUID()}`;
+  }
+
+  /** One invitation whose owner opened the checkout, and its stored pending payment. */
+  async function newCheckout() {
+    const invitation = await newInvitation();
+    const opened = await checkout.execute({
+      ownerId: invitation.ownerId,
+      invitationId: invitation.id,
+    });
+    assert.ok(opened);
+    const payment = await prisma.payment.findUniqueOrThrow({ where: { id: opened.paymentId } });
+
+    return { invitation, payment };
   }
 
   /** A signed delivery built by the simulated adapter, then verified by the real intake. */
@@ -700,6 +718,69 @@ describe("payments on real PostgreSQL (M7 S1, S4)", () => {
         events.map((event) => event.outcome),
         ["applied", "ignored_transition"],
       );
+    });
+
+    it("pays a payment whose first card was rejected when the second one is approved (S13)", async () => {
+      const { payment } = await newCheckout();
+
+      await webhook.execute({
+        provider: "simulated",
+        ...provider.buildEvent({ payment, type: "failed", at: new Date() }),
+        receivedAt: new Date(),
+      });
+      await webhook.execute({
+        provider: "simulated",
+        ...signedDelivery(payment),
+        receivedAt: new Date(),
+      });
+
+      const stored = await prisma.payment.findUniqueOrThrow({ where: { id: payment.id } });
+      assert.equal(stored.status, "paid");
+      assert.ok(stored.paidAt);
+    });
+
+    it("never loses an approval to the rejection of an earlier card that lands at the same time (S13)", async () => {
+      const { payment } = await newCheckout();
+      const reject = () =>
+        webhook.execute({
+          provider: "simulated",
+          ...provider.buildEvent({ payment, type: "failed", at: new Date() }),
+          receivedAt: new Date(),
+        });
+      let rejection: ReturnType<typeof reject> | undefined;
+      // The approval stops right after reading the payment and gives the rejection the time to commit. Half a second
+      // is far more than one intake needs, so a rejection still running then is waiting for the row lock.
+      const interrupted: PaymentRepository = Object.assign(Object.create(repository), {
+        transaction: <T>(work: (transaction: PaymentEventTransaction) => Promise<T>) =>
+          repository.transaction((transaction) =>
+            work({
+              findPaymentByProviderReference: async (...reference) => {
+                const read = await transaction.findPaymentByProviderReference(...reference);
+                rejection = reject();
+                await Promise.race([rejection, setTimeout(500)]);
+                return read;
+              },
+              insertEvent: (event) => transaction.insertEvent(event),
+              transition: (input) => transaction.transition(input),
+              completeEvent: (input) => transaction.completeEvent(input),
+            }),
+          ),
+      });
+
+      await new HandlePaymentWebhookUseCase(interrupted, provider).execute({
+        provider: "simulated",
+        ...signedDelivery(payment),
+        receivedAt: new Date(),
+      });
+      await rejection;
+
+      const stored = await prisma.payment.findUniqueOrThrow({ where: { id: payment.id } });
+      assert.equal(stored.status, "paid");
+      const events = await prisma.paymentEvent.findMany({ where: { paymentId: payment.id } });
+      assert.deepEqual(Object.fromEntries(events.map((event) => [event.type, event.outcome])), {
+        paid: "applied",
+        failed: "ignored_transition",
+      });
     });
 
     it("refuses an amount that differs from the snapshot and records the refusal", async () => {

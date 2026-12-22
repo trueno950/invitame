@@ -1,7 +1,8 @@
 # Launch readiness — what the repository can do before the first paid release
 
-Status: in progress on `feat/production-readiness`. Complements `odd/tasks/m10-release.md` (infrastructure, CI,
-backups, runbooks are already there); this document covers the product-side gaps found on 2026-12-08.
+Status: T1-T10 are merged to `master`; T11-T14 (payment confirmation) are in progress on `feat/payment-confirmation`.
+Complements `odd/tasks/m10-release.md` (infrastructure, CI, backups, runbooks are already there); this document covers
+the product-side gaps found on 2026-12-08. Delivery: `ask-on-risk`. Runners: `node --test` specs, `test:db`, `test:e2e`.
 
 ## Specs
 
@@ -27,6 +28,18 @@ backups, runbooks are already there); this document covers the product-side gaps
 - S9 — Invoices: «11 no facturamos». No page promises an invoice (CFDI).
 - S10 — Testimonials: «12 crealo». A testimonials section on the landing fed only by real testimonials given with
   permission; it renders nothing while the list is empty, so no testimonial is ever invented.
+- S11 — Paid journey in the browser: «una prueba de navegador con el pago simulado. Si se aprueba, publica; si se
+  rechaza, no publica.» The journey runs the production adapter (`PAYMENTS_MODE=mercadopago`) against a harness-only
+  provider: `PAYMENTS_MODE=simulated` is refused in production, so it would prove code that never charges.
+- S12 — Confirmation without the notification: «que la API consulte el pago a Mercado Pago cuando el cliente regresa,
+  para no depender solo del aviso.» What the provider answers passes through the same transaction as a notification
+  (event id, amount and currency against the snapshot, guarded transition), so either one may arrive first. A provider
+  that does not answer changes nothing. Pressing «Pagar y publicar» again is also a return: the checkout asks first,
+  so a payment that was already approved is never charged twice.
+- S13 — Required by S12 and not stated by the owner: an approval pays its checkout even after a rejected card. Mercado
+  Pago documents `rejected` as «El pago fue rechazado (el usuario puede intentar pagar nuevamente)», and both attempts
+  carry our payment id. The m7 S4 rule made `failed` terminal, so that approval was ignored: a charged customer read
+  «No se cobró tu paquete». `failed -> paid` becomes legal; every other ignored pair stays ignored.
 
 ## Tasks
 
@@ -42,6 +55,10 @@ backups, runbooks are already there); this document covers the product-side gaps
 | T8 | Landing and chooser opening counters | S8 | worker | (this commit) |
 | T9 | Check that no page promises an invoice | S9 | inline | none found |
 | T10 | Testimonials section that hides while empty | S10 | inline | (this commit) |
+| T11 | `failed -> paid`, and the events of one payment decided one at a time | S13 | inline | (this commit) |
+| T12 | Provider lookup behind the port, shared intake, `POST /invitations/:id/payment/confirm`, and the check before a repeated checkout | S12 | inline | |
+| T13 | The return page confirms through that route | S12 | inline | |
+| T14 | Paid journey in the browser against a harness-only provider | S11, S12, S13 | inline | |
 
 ## Log
 
@@ -83,3 +100,15 @@ backups, runbooks are already there); this document covers the product-side gaps
 - L10 — Owner: «9 que recomiendas», then «continua». The recommendation (Railway email notifications, a free external
   uptime monitor on both `/health` routes, a daily manual check of the P1 events) is recorded in
   `docs/development/runbooks.md` §10 as a proposal; no row is filled until the owner names the responsible person.
+- L11 — Owner, 2026-12-21: «Si tuvieras que validar algo para asegurarnos que realmente funciona que seria?». Proposed:
+  «1. **Ahora, sin tus cuentas:** una prueba de navegador con el pago simulado. Si se aprueba, publica; si se rechaza, no
+  publica. 2. **También ahora:** que la API consulte el pago a Mercado Pago cuando el cliente regresa, para no depender
+  solo del aviso. Esto cambia cómo se confirman los cobros, así que necesito tu aprobación. 3. **Antes de abrir:** una
+  compra real con tarjeta en producción, y el reembolso de otra sin publicar. […] ¿Apruebas que haga el 1 y el 2?».
+  Owner: «si». S11 and S12 added; item 3 stays with the owner (m10 T8).
+- L12 — Evidence behind S12 and S13. No browser spec paid before this work: 15 spec files, no payment word. The signed
+  notification was the only confirmation, and Mercado Pago does not say whether a retry renews its timestamp, which the
+  API accepts for five minutes. Provider documentation read on 2026-12-21: the payment search answers by
+  `external_reference` (`/reference/payments/_payments_search/get`), its Node SDK types the answer as
+  `{ paging, results }` with a numeric `transaction_amount`, and a merchant order holds several payments, `rejected`
+  being «Payment was rejected. The user may retry payment.».

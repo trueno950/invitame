@@ -12,9 +12,10 @@ import {
   targetStatusOf,
 } from "./payment";
 
-// The payment state machine (M7 S1, S3, S4): `pending` becomes `paid`, `failed`, or `expired`, and only `paid`
-// becomes `refunded`. Every other pair is ignored, never an error, so an out-of-order or duplicated provider
-// event can never move a payment backwards or resurrect a terminal one. Amount and currency are compared with
+// The payment state machine (M7 S1, S3, S4; launch-readiness S13): `pending` becomes `paid`, `failed`, or `expired`,
+// `failed` becomes `paid` when a later attempt is approved, and only `paid` becomes `refunded`. Every other pair is
+// ignored, never an error, so an out-of-order or duplicated provider event can never move a payment backwards or
+// resurrect a terminal one. Amount and currency are compared with
 // the snapshot taken at checkout: a provider event that claims another amount or currency is refused and
 // recorded instead of applied.
 
@@ -33,15 +34,16 @@ describe("payment state machine (S4)", () => {
     PAYMENT_EVENT_TYPE.REFUNDED,
   ] as const;
 
-  /** The table S4 states: the only six pairs that move a payment. */
+  /** The only five pairs that move a payment (S4, S13). */
   const allowed: ReadonlyArray<readonly [PaymentStatus, PaymentTransition, PaymentStatus]> = [
     [PAYMENT_STATUS.PENDING, PAYMENT_EVENT_TYPE.PAID, PAYMENT_STATUS.PAID],
     [PAYMENT_STATUS.PENDING, PAYMENT_EVENT_TYPE.FAILED, PAYMENT_STATUS.FAILED],
     [PAYMENT_STATUS.PENDING, PAYMENT_EVENT_TYPE.EXPIRED, PAYMENT_STATUS.EXPIRED],
+    [PAYMENT_STATUS.FAILED, PAYMENT_EVENT_TYPE.PAID, PAYMENT_STATUS.PAID],
     [PAYMENT_STATUS.PAID, PAYMENT_EVENT_TYPE.REFUNDED, PAYMENT_STATUS.REFUNDED],
   ];
 
-  it("applies exactly the four allowed transitions", () => {
+  it("applies exactly the five allowed transitions", () => {
     for (const [from, type, to] of allowed) {
       assert.deepEqual(
         decideTransition(from, type),
@@ -70,7 +72,7 @@ describe("payment state machine (S4)", () => {
       }
     }
 
-    assert.equal(ignored, 16);
+    assert.equal(ignored, 15);
   });
 
   it("keeps a paid payment paid when a late failure arrives (out-of-order safe)", () => {
@@ -84,8 +86,16 @@ describe("payment state machine (S4)", () => {
     });
   });
 
+  it("pays a failed payment when a later attempt of the same checkout is approved (S13)", () => {
+    assert.deepEqual(decideTransition(PAYMENT_STATUS.FAILED, PAYMENT_EVENT_TYPE.PAID), {
+      kind: "applied",
+      from: PAYMENT_STATUS.FAILED,
+      to: PAYMENT_STATUS.PAID,
+    });
+  });
+
   it("never resurrects a terminal payment", () => {
-    for (const from of [PAYMENT_STATUS.FAILED, PAYMENT_STATUS.EXPIRED, PAYMENT_STATUS.REFUNDED]) {
+    for (const from of [PAYMENT_STATUS.EXPIRED, PAYMENT_STATUS.REFUNDED]) {
       for (const type of eventTypes) {
         assert.deepEqual(
           decideTransition(from, type),
