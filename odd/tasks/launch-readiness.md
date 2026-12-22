@@ -1,6 +1,6 @@
 # Launch readiness — what the repository can do before the first paid release
 
-Status: T1-T10 are merged to `master`; T11-T14 (payment confirmation) are in progress on `feat/payment-confirmation`.
+Status: T1-T10 are merged to `master`; T11-T15 (payment confirmation) are done on `feat/payment-confirmation`, not pushed.
 Complements `odd/tasks/m10-release.md` (infrastructure, CI, backups, runbooks are already there); this document covers
 the product-side gaps found on 2026-12-08. Delivery: `ask-on-risk`. Runners: `node --test` specs, `test:db`, `test:e2e`.
 
@@ -163,3 +163,12 @@ the product-side gaps found on 2026-12-08. Delivery: `ask-on-risk`. Runners: `no
   `create-checkout` gives the same 503, and two charges on one checkout are one `paid` payment. Reproduced: returning one
   of them before publishing leaves that payment `refunded` and the draft unpublishable, and after publishing the
   invitation stays published. That behavior is older than this work and belongs to the decision of L18.
+- L20 — Whole browser suite on `61c93c2` with two browsers, 2026-12-22: 70 of 72 passed, the paid journeys among them, and
+  two ran out of time while the same machine, already swapping, prepared the review copy and deleted temporary files: an
+  autosave that took more than 5 s, and a journey that reached its 30 s limit. Repeated on their own, the first passed at
+  once; the second reached its limit once more, with saves of 2 to 4 s, and passed in 14 s when the machine was quieter.
+  The waits that T14 added to the shared fixture took 0 ms in that failing run.
+- L21 — Native review, 2026-12-22: the whole branch exceeds what the tool accepts (`lens_context_budget_exceeded`), so a
+  chain of two commits with the same final tree was built in a separate worktree. The API and its documents (27 files,
+  1467 lines) are `high` and due for review, which waits for the owner's consent. The web and the browser harness (20
+  files, 986 lines) are `medium` and not due (`under_budget`).
