@@ -72,7 +72,7 @@ export function PaymentPanel({
 
 /**
  * The return page's own content (S4). The provider sends the browser here after the checkout, and the state comes from
- * `GET /invitations/:id/payment`, never from the query: a reload after the provider's webhook shows the new state.
+ * `POST /invitations/:id/payment/confirm`, never from the query: «Actualizar» asks the provider again.
  */
 export function PaymentReturnBody({
   action,

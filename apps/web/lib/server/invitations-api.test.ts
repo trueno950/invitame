@@ -361,6 +361,13 @@ describe("requests", () => {
       [() => api.checkout(ID), "POST", `/invitations/${ID}/checkout`, undefined, CHECKOUT],
       [() => api.payment(ID), "GET", `/invitations/${ID}/payment`, undefined, INVITATION_PAYMENT],
       [
+        () => api.confirmPayment(ID),
+        "POST",
+        `/invitations/${ID}/payment/confirm`,
+        undefined,
+        INVITATION_PAYMENT,
+      ],
+      [
         () => api.emitSimulatedPayment(PAYMENT_ID, "paid"),
         "POST",
         `/payments/simulated/${PAYMENT_ID}/emit`,
@@ -667,6 +674,7 @@ describe("payment routes of the owner (M7 S4)", () => {
     for (const id of ["", "1", "not-a-uuid", `${ID}/../x`]) {
       assert.deepEqual(await api.checkout(id), { ok: false, failure: "not-found" }, id);
       assert.deepEqual(await api.payment(id), { ok: false, failure: "not-found" }, id);
+      assert.deepEqual(await api.confirmPayment(id), { ok: false, failure: "not-found" }, id);
       assert.deepEqual(
         await api.emitSimulatedPayment(id, "paid"),
         { ok: false, failure: "payment-not-found" },

@@ -2421,10 +2421,19 @@ export function createInvitationsClient(
       onDraft(id, "/checkout", (path) => call("POST", path, undefined, parseCheckout)),
     /**
      * `GET /invitations/:id/payment`: whether the gate still asks for a payment, its state, its snapshot, and when it
-     * was paid (M7 S4). The panel and the return page render this answer and never a query parameter.
+     * was paid (M7 S4). The panel renders this answer and never a query parameter.
      */
     payment: (id: string): Promise<InvitationResult<InvitationPayment>> =>
       onDraft(id, "/payment", (path) => call("GET", path, undefined, parseInvitationPayment)),
+    /**
+     * `POST /invitations/:id/payment/confirm`: the same answer after the API asked the provider about a payment that is
+     * not confirmed yet (launch-readiness S12). The return page renders it, because the browser can come back before the
+     * provider's notification does, or without it.
+     */
+    confirmPayment: (id: string): Promise<InvitationResult<InvitationPayment>> =>
+      onDraft(id, "/payment/confirm", (path) =>
+        call("POST", path, undefined, parseInvitationPayment),
+      ),
     /**
      * `POST /payments/simulated/:paymentId/emit`: the development-only shortcut that signs an event and posts it
      * through the same verified intake (M7 S4). The owner comes from the session, so a foreign or unknown payment is

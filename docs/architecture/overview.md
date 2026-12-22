@@ -1134,10 +1134,11 @@ guest map. An invitation that never confirmed a point keeps exactly the text-sea
 - Web routes (M7 T2; S1, S4): `/cuenta/invitaciones/<id>` carries the «Pagar y publicar» panel in its side column and
   disables its publish button while the API says a payment is due; `/cuenta/invitaciones/<id>/pago` is the return page
   the provider sends the browser back to; `/cuenta/invitaciones/<id>/pago/simulado/<paymentId>` is the development-only
-  simulated page. All three read `GET /invitations/:id/payment` and never a query parameter, and `/cuenta/*` is under
+  simulated page. The return page renders the confirm route and the other two `GET /invitations/:id/payment`, never a
+  query parameter, and `/cuenta/*` is under
   the session proxy, so a signed-out visitor is sent to `/ingresar` like everywhere else under the account.
-- Web client and rules: `apps/web/lib/server/invitations-api.ts` owns the three calls (`checkout`, `payment`,
-  `emitSimulatedPayment`) and their strict parsers; `apps/web/lib/customer/invitation-payment.ts` owns the panel, the
+- Web client and rules: `apps/web/lib/server/invitations-api.ts` owns the four calls (`checkout`, `payment`,
+  `confirmPayment`, `emitSimulatedPayment`) and their strict parsers; `apps/web/lib/customer/invitation-payment.ts` owns the panel, the
   return, and the simulated views, the two commands, and the `checkoutRedirectPath` allow-list — a checkout redirect is
   followed only when it is this invitation's own simulated page on the request's own origin, with no credentials,
   query, fragment, or trailing slash, and anything else becomes the page's `payment-redirect-refused` notice. A real

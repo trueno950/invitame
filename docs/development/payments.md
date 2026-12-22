@@ -242,11 +242,11 @@ refuses that state today, and the gate never grants publication from a paid paym
 
 ## Web flow
 
-The web is a server-first client of the three owner routes (M7 T2; S1, S4). Nothing on a page decides whether an
-invitation is paid: the state always comes from `GET /invitations/:id/payment`, so a query parameter, a cookie, or a
-client value can never make a page say "paid", and the API's publication gate stays the only guard.
+The web is a server-first client of the owner routes (M7 T2; S1, S4). Nothing on a page decides whether an
+invitation is paid: the state always comes from the API, so a query parameter, a cookie, or a client value can never
+make a page say "paid", and the API's publication gate stays the only guard.
 
-- **Client** (`apps/web/lib/server/invitations-api.ts`): `checkout(id)`, `payment(id)`, and
+- **Client** (`apps/web/lib/server/invitations-api.ts`): `checkout(id)`, `payment(id)`, `confirmPayment(id)`, and
   `emitSimulatedPayment(paymentId, outcome)`. Each answer is parsed strictly — a redirect URL is kept as text and
   allow-listed by its caller, an amount is a non-negative whole number of minor units, a status is one of the five
   stored ones — and every documented refusal becomes its own typed failure (`payments-disabled`,
@@ -275,12 +275,13 @@ client value can never make a page say "paid", and the API's publication gate st
   refused, which is the fail-closed answer and not a bug. An address that passes is followed exactly as it was answered:
   the editor's tab parameter (`seccion`) is added to this site's own pages only.
 - **Return page** (`/cuenta/invitaciones/<id>/pago`): the provider sends the browser here, and the page renders
-  `GET /invitations/:id/payment` — «Estamos confirmando tu pago» with an «Actualizar» link while it is pending or
+  `POST /invitations/:id/payment/confirm`, so an approved payment is confirmed on arrival even when its notification is
+  late or lost — «Estamos confirmando tu pago» with an «Actualizar» link while it is pending or
   absent, «Pago confirmado» with the amount and the date plus the way back to publish, «El pago no se completó» with a
   retry button that starts the checkout again, and a package that needs no payment goes straight back to the
   invitation, and a `refunded` payment says so with its own message. Mercado Pago's return query (`status`,
   `collection_status`, `payment_id`, and the rest) is dropped before the page reads its own notices: it is never
-  payment state. A reload after the provider's notification shows the new state because the read is never cached.
+  payment state. A reload asks again, because the answer is never cached.
 - **Admin refunds** (`/admin/pagos`, «Operación → Pagos»): an enrolled administrator sees the newest paid payments
   (`GET /admin/payments?status=paid&limit=50`) with the invitation slug, and a «Reembolsar» form only on a row the
   API marks `refundable`. The server action calls `POST /admin/payments/:paymentId/refund`, says the refund was

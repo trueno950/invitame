@@ -1065,6 +1065,10 @@ function stub(answers: Answers = {}): Stub {
       calls.push(`payment:${id}`);
       return unexpected("payment");
     },
+    confirmPayment: (id) => {
+      calls.push(`confirmPayment:${id}`);
+      return unexpected("confirmPayment");
+    },
     emitSimulatedPayment: () => {
       calls.push("emitSimulatedPayment");
       return unexpected("emitSimulatedPayment");

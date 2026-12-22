@@ -56,8 +56,8 @@ the product-side gaps found on 2026-12-08. Delivery: `ask-on-risk`. Runners: `no
 | T9 | Check that no page promises an invoice | S9 | inline | none found |
 | T10 | Testimonials section that hides while empty | S10 | inline | (this commit) |
 | T11 | `failed -> paid`, and the events of one payment decided one at a time | S13 | inline | 3fca3d3 |
-| T12 | Provider lookup behind the port, shared intake, `POST /invitations/:id/payment/confirm`, and the check before a repeated checkout | S12 | inline | (this commit) |
-| T13 | The return page confirms through that route | S12 | inline | |
+| T12 | Provider lookup behind the port, shared intake, `POST /invitations/:id/payment/confirm`, and the check before a repeated checkout | S12 | inline | 4103ee6 |
+| T13 | The return page confirms through that route, and the provider's address is followed untouched | S11, S12 | inline | (this commit) |
 | T14 | Paid journey in the browser against a harness-only provider | S11, S12, S13 | inline | |
 
 ## Log
