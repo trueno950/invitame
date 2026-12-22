@@ -67,11 +67,12 @@ export function sectionFromForm(form: FormData): EditorSection | undefined {
 }
 
 /**
- * A redirect target with the tab the form came from appended. The sign-in page reads no tab, and a target that came
- * without one (a form outside the editor) is returned untouched, so no unrelated URL grows a parameter.
+ * A redirect target with the tab the form came from appended. The sign-in page reads no tab, the payment provider's page
+ * is another site's address, and a target that came without a tab (a form outside the editor) is returned untouched, so
+ * no unrelated URL grows a parameter.
  */
 export function editorSectionTarget(path: string, section: EditorSection | undefined): string {
-  if (section === undefined || path === SIGN_IN_PATH) {
+  if (section === undefined || path === SIGN_IN_PATH || !path.startsWith("/")) {
     return path;
   }
 

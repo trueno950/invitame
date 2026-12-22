@@ -272,7 +272,8 @@ client value can never make a page say "paid", and the API's publication gate st
   invitation's id — fails closed with the page's own error notice (`payment-redirect-refused`) instead of being
   followed, and a simulated redirect whose request origin cannot be determined is refused. `PAYMENTS_RETURN_BASE_URL`
   must therefore name the web origin the owner actually browses: a different host or port than the request's own is
-  refused, which is the fail-closed answer and not a bug.
+  refused, which is the fail-closed answer and not a bug. An address that passes is followed exactly as it was answered:
+  the editor's tab parameter (`seccion`) is added to this site's own pages only.
 - **Return page** (`/cuenta/invitaciones/<id>/pago`): the provider sends the browser here, and the page renders
   `GET /invitations/:id/payment` — «Estamos confirmando tu pago» with an «Actualizar» link while it is pending or
   absent, «Pago confirmado» with the amount and the date plus the way back to publish, «El pago no se completó» with a
