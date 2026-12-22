@@ -16,10 +16,10 @@ import {
 /**
  * The creator's side of a payment (M7 T2, T3; S1, S4): the «Pagar y publicar» panel of a draft, the checkout redirect
  * allow-list of both providers, the return page Mercado Pago sends the browser back to, and the development-only
- * simulated page. Every state here is the API's answer (`GET /invitations/:id/payment`); nothing reads a query
- * parameter, a cookie, or a client value to decide whether an invitation is paid — the provider's own `status` hint on
- * the return URL included — and the publish button is only a convenience: the API's own payment gate remains the guard
- * (S1).
+ * simulated page. Every state here is the API's answer (`GET /invitations/:id/payment`, or its confirmation on the
+ * return page); nothing reads a query parameter, a cookie, or a client value to decide whether an invitation is paid —
+ * the provider's own `status` hint on the return URL included — and the publish button is only a convenience: the API's
+ * own payment gate remains the guard (S1).
  */
 
 /** The payment pages of one invitation, next to the draft they belong to. */
@@ -270,9 +270,9 @@ export function paymentPanelView(payment: InvitationPayment): PaymentPanelView {
 }
 
 /**
- * What `GET /invitations/:id/payment` means on the return page (S1, S4): the state is the API's, so a reload after the
- * provider's verified notification shows the new one, and a query parameter can never make a page say "paid". A
- * refunded payment gets its own message, because the money was charged and returned, not never charged.
+ * What `POST /invitations/:id/payment/confirm` means on the return page (S1, S4): the state is the API's, which asked
+ * the provider before answering, so a reload shows the new one and a query parameter can never make a page say "paid".
+ * A refunded payment gets its own message, because the money was charged and returned, not never charged.
  */
 export type PaymentReturnView =
   | {

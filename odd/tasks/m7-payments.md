@@ -33,9 +33,9 @@ publication is granted only from a verified backend payment state.
     status `pending` | `paid` | `failed` | `expired` | `refunded`, provider, providerReference unique nullable,
     idempotencyKey unique, createdAt, paidAt, updatedAt) and `PaymentEvent` (provider, providerEventId, unique
     together, type, receivedAt, processedAt, outcome, payloadSha256 — never the raw payload with personal data).
-    Transitions are a pure domain state machine: pending→paid|failed|expired, paid→refunded; any other transition is
-    recorded and ignored (out-of-order safe); amounts or currencies that differ from the snapshot are refused and
-    recorded.
+    Transitions are a pure domain state machine: pending→paid|failed|expired, paid→refunded (and failed→paid since
+    `launch-readiness.md` S13); any other transition is recorded and ignored (out-of-order safe); amounts or
+    currencies that differ from the snapshot are refused and recorded.
   - **Webhook intake.** `POST /payments/webhooks/:provider` (public, raw body): verify the signature with the
     provider's documented scheme through the adapter (for `simulated`, HMAC-SHA256 over the raw body with a
     development secret, timestamped, 5-minute tolerance, constant-time compare from `crypto.timingSafeEqual`);

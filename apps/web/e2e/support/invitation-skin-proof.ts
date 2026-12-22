@@ -408,6 +408,12 @@ export function registerInvitationSkinProof(skin: InvitationSkin): void {
       await owner.page
         .getByRole("button", { name: new RegExp(`^${GUEST_ALBUM_OWNER_COPY.publishAction}`) })
         .click();
+      // The page offers to hide the photo only once it is published; a guest who reads the album earlier finds none.
+      await expect(
+        owner.page.getByRole("button", {
+          name: new RegExp(`^${GUEST_ALBUM_OWNER_COPY.hideAction}`),
+        }),
+      ).toBeVisible();
 
       // A guest who was not the uploader reads it on the album, named after the person who left it (L11.5).
       const reader = await newGuestContext(browser, randomClientIp());

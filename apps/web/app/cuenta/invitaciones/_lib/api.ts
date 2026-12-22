@@ -132,6 +132,7 @@ export const invitations = {
   unpublish: (id: string) => logged((api) => api.unpublish(id)),
   checkout: (id: string) => logged((api) => api.checkout(id)),
   payment: (id: string) => logged((api) => api.payment(id)),
+  confirmPayment: (id: string) => logged((api) => api.confirmPayment(id)),
   emitSimulatedPayment: (paymentId: string, outcome: "paid" | "failed") =>
     logged((api) => api.emitSimulatedPayment(paymentId, outcome)),
   templates: () => logged((api) => api.templates()),

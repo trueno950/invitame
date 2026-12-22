@@ -85,7 +85,19 @@ export async function readBackupCodes(page: Page): Promise<string[]> {
   return (await list.getByRole("listitem").allInnerTexts()).map((code) => code.trim());
 }
 
-/** The whole enrollment in its own browser context, ending on the panel. */
+/** The whole enrollment on one page, which ends signed in on the panel. */
+export async function enrollOn(page: Page, admin: Administrator): Promise<EnrolledAdministrator> {
+  const setupKey = await startEnrollment(page, admin);
+  await page.getByLabel(ENROLLMENT_COPY.codeLabel).fill(totpCode(setupKey));
+  await page.getByRole("button", { name: ENROLLMENT_COPY.confirm }).click();
+  const backupCodes = await readBackupCodes(page);
+  await page.getByLabel(ENROLLMENT_COPY.savedCheck).check();
+  await page.getByRole("button", { name: ENROLLMENT_COPY.savedCodes }).click();
+  await expect(page).toHaveURL("/admin");
+  return { ...admin, setupKey, backupCodes };
+}
+
+/** The whole enrollment in its own browser context, which this closes. */
 export async function enroll(browser: Browser, admin: Administrator) {
   const context = await browser.newContext({
     baseURL: WEB_ORIGIN,
@@ -94,15 +106,7 @@ export async function enroll(browser: Browser, admin: Administrator) {
     extraHTTPHeaders: { [EDGE_CLIENT_IP_HEADER]: randomClientIp() },
   });
   try {
-    const page = await context.newPage();
-    const setupKey = await startEnrollment(page, admin);
-    await page.getByLabel(ENROLLMENT_COPY.codeLabel).fill(totpCode(setupKey));
-    await page.getByRole("button", { name: ENROLLMENT_COPY.confirm }).click();
-    const backupCodes = await readBackupCodes(page);
-    await page.getByLabel(ENROLLMENT_COPY.savedCheck).check();
-    await page.getByRole("button", { name: ENROLLMENT_COPY.savedCodes }).click();
-    await expect(page).toHaveURL("/admin");
-    return { ...admin, setupKey, backupCodes };
+    return await enrollOn(await context.newPage(), admin);
   } finally {
     await context.close();
   }

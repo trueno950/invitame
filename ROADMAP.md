@@ -251,7 +251,7 @@ No broad CRM, open guest directory, marketing automation, or guaranteed WhatsApp
 **Status:** Implemented (`odd/tasks/m7-payments.md`, `odd/tasks/mercadopago-payments.md`): the provider-neutral
 payment core, price snapshots, the verified webhook intake, the publication gate, a development-only simulated
 provider, and the Mercado Pago Checkout Pro adapter (MXN, `PAYMENTS_MODE=mercadopago`) with signed, re-read
-notifications. Refunds follow «Sin reembolso tras publicar»: an administrator may request a full refund only for a
+notifications and a lookup when the customer returns (`odd/tasks/launch-readiness.md` S12). Refunds follow «Sin reembolso tras publicar»: an administrator may request a full refund only for a
 paid invitation that was never published. Production keeps `PAYMENTS_MODE=free` until the owner configures Mercado
 Pago credentials and completes one sandbox pass (`docs/development/payments.md`).
 

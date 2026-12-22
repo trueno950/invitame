@@ -80,7 +80,7 @@ export function targetStatusOf(type: PaymentTransition): PaymentStatus {
   }
 }
 
-/** Whether the pair (current status, event type) is one of the four legal transitions (S4). */
+/** Whether the pair (current status, event type) is one of the five legal transitions (S4, launch-readiness S13). */
 function isAllowedTransition(from: PaymentStatus, to: PaymentStatus): boolean {
   if (from === PAYMENT_STATUS.PENDING) {
     return (
@@ -88,12 +88,19 @@ function isAllowedTransition(from: PaymentStatus, to: PaymentStatus): boolean {
     );
   }
 
-  // Only a paid payment is refunded; every terminal status stays where it is.
+  // `failed` is a rejected attempt, not the end of the checkout: the provider lets the customer try another card
+  // under the same reference, so an approval that follows pays this payment.
+  if (from === PAYMENT_STATUS.FAILED) {
+    return to === PAYMENT_STATUS.PAID;
+  }
+
+  // Only a paid payment is refunded; an expired or refunded one stays where it is.
   return from === PAYMENT_STATUS.PAID && to === PAYMENT_STATUS.REFUNDED;
 }
 
 /**
- * The pure transition rule: `pending` becomes `paid`, `failed`, or `expired`, and `paid` becomes `refunded`.
+ * The pure transition rule: `pending` becomes `paid`, `failed`, or `expired`, `failed` becomes `paid` when a later
+ * attempt of the same checkout is approved, and `paid` becomes `refunded`.
  * Every other pair is `ignored`, which is an ordinary outcome and never an error: a late, duplicated, or
  * out-of-order provider event must not move a payment backwards or resurrect a terminal one (S1, S4).
  */

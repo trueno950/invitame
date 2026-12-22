@@ -89,6 +89,13 @@ describe("editorSectionTarget", () => {
     // A session that ended has one destination; a tab would be a query the sign-in page does not read.
     assert.equal(editorSectionTarget("/ingresar", "funciones"), "/ingresar");
   });
+
+  it("leaves another site's address exactly as it was answered (launch-readiness S11)", () => {
+    // The checkout form is an editor form, and where it goes is the provider's page: a tab is not its parameter.
+    const checkout = "https://www.mercadopago.com.mx/checkout/v1/redirect?pref_id=123-abc";
+
+    assert.equal(editorSectionTarget(checkout, "publicar"), checkout);
+  });
 });
 
 describe("attendanceTab", () => {

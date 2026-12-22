@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
 import { after, describe, it } from "node:test";
+import { setTimeout } from "node:timers/promises";
 
 import { PrismaClient } from "@prisma/client";
 
@@ -18,11 +19,19 @@ import {
   PaymentNotFoundError,
   PaymentNotRefundableError,
 } from "../application/payment.errors";
-import { ADMIN_PAYMENT_EVENT_LIMIT } from "../application/payment.repository";
+import {
+  ADMIN_PAYMENT_EVENT_LIMIT,
+  type PaymentEventTransaction,
+  type PaymentRepository,
+} from "../application/payment.repository";
 import {
   GetInvitationPaymentUseCase,
   StartCheckoutUseCase,
 } from "../application/payment.use-cases";
+import {
+  ConfirmInvitationPaymentUseCase,
+  LookUpPaymentUseCase,
+} from "../application/payment-lookup.use-cases";
 import type { NormalizedPaymentEvent, PaymentProvider } from "../application/payment-provider.port";
 import { HandlePaymentWebhookUseCase } from "../application/payment-webhook.use-case";
 import { ListAdminPaymentsUseCase, RefundPaymentUseCase } from "../application/refund.use-cases";
@@ -52,7 +61,14 @@ describe("payments on real PostgreSQL (M7 S1, S4)", () => {
     returnBaseUrl: "http://localhost:3000",
   });
   const webhook = new HandlePaymentWebhookUseCase(repository, provider);
-  const checkout = new StartCheckoutUseCase(repository, catalog, provider, PAYMENTS_MODE.SIMULATED);
+  const lookUp = new LookUpPaymentUseCase(repository, provider, () => {});
+  const checkout = new StartCheckoutUseCase(
+    repository,
+    catalog,
+    provider,
+    PAYMENTS_MODE.SIMULATED,
+    lookUp,
+  );
   const read = new GetInvitationPaymentUseCase(repository, catalog, PAYMENTS_MODE.SIMULATED);
   const runId = randomUUID().replaceAll("-", "").slice(0, 12);
   const userIds: string[] = [];
@@ -199,6 +215,19 @@ describe("payments on real PostgreSQL (M7 S1, S4)", () => {
 
   function eventId(): string {
     return `${runId}-${randomUUID()}`;
+  }
+
+  /** One invitation whose owner opened the checkout, and its stored pending payment. */
+  async function newCheckout() {
+    const invitation = await newInvitation();
+    const opened = await checkout.execute({
+      ownerId: invitation.ownerId,
+      invitationId: invitation.id,
+    });
+    assert.ok(opened);
+    const payment = await prisma.payment.findUniqueOrThrow({ where: { id: opened.paymentId } });
+
+    return { invitation, payment };
   }
 
   /** A signed delivery built by the simulated adapter, then verified by the real intake. */
@@ -702,6 +731,183 @@ describe("payments on real PostgreSQL (M7 S1, S4)", () => {
       );
     });
 
+    it("pays a payment whose first card was rejected when the second one is approved (S13)", async () => {
+      const { payment } = await newCheckout();
+
+      await webhook.execute({
+        provider: "simulated",
+        ...provider.buildEvent({ payment, type: "failed", at: new Date() }),
+        receivedAt: new Date(),
+      });
+      await webhook.execute({
+        provider: "simulated",
+        ...signedDelivery(payment),
+        receivedAt: new Date(),
+      });
+
+      const stored = await prisma.payment.findUniqueOrThrow({ where: { id: payment.id } });
+      assert.equal(stored.status, "paid");
+      assert.ok(stored.paidAt);
+    });
+
+    it("confirms a returning payment once when its notification lands at the same time (S12)", async () => {
+      const { invitation, payment } = await newCheckout();
+      const approval: NormalizedPaymentEvent = {
+        eventId: eventId(),
+        type: "paid",
+        providerReference: payment.providerReference ?? "",
+        amountMinor: payment.amountMinor,
+        currency: payment.currency,
+        occurredAt: new Date(),
+      };
+      // The provider tells both paths the same fact, which is what makes them one event.
+      const answering: PaymentProvider = Object.assign(Object.create(provider), {
+        verifyWebhook: async () => ({ ok: true, event: approval }),
+        findPayment: async () => ({ ok: true, event: approval }),
+      });
+      const reports: unknown[] = [];
+      const confirm = new ConfirmInvitationPaymentUseCase(
+        repository,
+        new LookUpPaymentUseCase(repository, answering, (report) => reports.push(report)),
+        read,
+      );
+
+      const [confirmed, delivery] = await Promise.all([
+        confirm.execute({ ownerId: invitation.ownerId, invitationId: invitation.id }),
+        new HandlePaymentWebhookUseCase(repository, answering).execute({
+          provider: "simulated",
+          rawBody: "{}",
+          headers: {},
+          receivedAt: new Date(),
+        }),
+      ]);
+
+      assert.equal(confirmed?.status, "paid");
+      assert.equal(confirmed?.paymentRequired, false);
+      const events = await prisma.paymentEvent.findMany({ where: { paymentId: payment.id } });
+      assert.deepEqual(
+        events.map((event) => event.outcome),
+        ["applied"],
+      );
+      // Exactly one of the two paths wrote it.
+      assert.equal(reports.length, delivery.outcome === "processed" ? 0 : 1);
+    });
+
+    it("never loses an approval to the rejection of an earlier card that lands at the same time (S13)", async () => {
+      const { payment } = await newCheckout();
+      const reject = () =>
+        webhook.execute({
+          provider: "simulated",
+          ...provider.buildEvent({ payment, type: "failed", at: new Date() }),
+          receivedAt: new Date(),
+        });
+      let rejection: ReturnType<typeof reject> | undefined;
+      // The approval stops right after reading the payment and gives the rejection the time to commit. Half a second
+      // is far more than one intake needs, so a rejection still running then is waiting for the row lock.
+      const interrupted: PaymentRepository = Object.assign(Object.create(repository), {
+        transaction: <T>(work: (transaction: PaymentEventTransaction) => Promise<T>) =>
+          repository.transaction((transaction) =>
+            work({
+              findPaymentByProviderReference: async (...reference) => {
+                const read = await transaction.findPaymentByProviderReference(...reference);
+                rejection = reject();
+                await Promise.race([rejection, setTimeout(500)]);
+                return read;
+              },
+              insertEvent: (event) => transaction.insertEvent(event),
+              transition: (input) => transaction.transition(input),
+              completeEvent: (input) => transaction.completeEvent(input),
+            }),
+          ),
+      });
+
+      await new HandlePaymentWebhookUseCase(interrupted, provider).execute({
+        provider: "simulated",
+        ...signedDelivery(payment),
+        receivedAt: new Date(),
+      });
+      await rejection;
+
+      const stored = await prisma.payment.findUniqueOrThrow({ where: { id: payment.id } });
+      assert.equal(stored.status, "paid");
+      const events = await prisma.paymentEvent.findMany({ where: { paymentId: payment.id } });
+      assert.deepEqual(Object.fromEntries(events.map((event) => [event.type, event.outcome])), {
+        paid: "applied",
+        failed: "ignored_transition",
+      });
+    });
+
+    it("pays when an approval lands while a lookup that only saw the rejection is recorded (S12, S13)", async () => {
+      const { invitation, payment } = await newCheckout();
+      const attempt = (type: "paid" | "failed"): NormalizedPaymentEvent => ({
+        eventId: eventId(),
+        type,
+        providerReference: payment.providerReference ?? "",
+        amountMinor: payment.amountMinor,
+        currency: payment.currency,
+        occurredAt: new Date(),
+      });
+      const answering: PaymentProvider = Object.assign(Object.create(provider), {
+        findPayment: async () => ({ ok: true, event: attempt("failed") }),
+        verifyWebhook: async () => ({ ok: true, event: attempt("paid") }),
+      });
+
+      await Promise.all([
+        new ConfirmInvitationPaymentUseCase(
+          repository,
+          new LookUpPaymentUseCase(repository, answering, () => {}),
+          read,
+        ).execute({ ownerId: invitation.ownerId, invitationId: invitation.id }),
+        new HandlePaymentWebhookUseCase(repository, answering).execute({
+          provider: "simulated",
+          rawBody: "{}",
+          headers: {},
+          receivedAt: new Date(),
+        }),
+      ]);
+
+      const stored = await prisma.payment.findUniqueOrThrow({ where: { id: payment.id } });
+      assert.equal(stored.status, "paid");
+    });
+
+    it("opens no second checkout while the customer's return is confirming the first one (S12)", async () => {
+      const { invitation, payment } = await newCheckout();
+      const approval: NormalizedPaymentEvent = {
+        eventId: eventId(),
+        type: "paid",
+        providerReference: payment.providerReference ?? "",
+        amountMinor: payment.amountMinor,
+        currency: payment.currency,
+        occurredAt: new Date(),
+      };
+      let opened = 0;
+      const answering: PaymentProvider = Object.assign(Object.create(provider), {
+        findPayment: async () => ({ ok: true, event: approval }),
+        createCheckout: async () => {
+          opened += 1;
+          throw new Error("no checkout may be opened");
+        },
+      });
+      const returning = new LookUpPaymentUseCase(repository, answering, () => {});
+      const owned = { ownerId: invitation.ownerId, invitationId: invitation.id };
+
+      const [confirmed, pressed] = await Promise.allSettled([
+        new ConfirmInvitationPaymentUseCase(repository, returning, read).execute(owned),
+        new StartCheckoutUseCase(
+          repository,
+          catalog,
+          answering,
+          PAYMENTS_MODE.SIMULATED,
+          returning,
+        ).execute(owned),
+      ]);
+
+      assert.equal(confirmed.status, "fulfilled");
+      assert.ok(pressed.status === "rejected" && pressed.reason instanceof PaymentAlreadyPaidError);
+      assert.equal(opened, 0);
+      assert.equal(await prisma.payment.count({ where: { invitationId: invitation.id } }), 1);
+    });
+
     it("refuses an amount that differs from the snapshot and records the refusal", async () => {
       const invitation = await newInvitation();
       const checkoutResult = await checkout.execute({
@@ -972,6 +1178,7 @@ describe("payments on real PostgreSQL (M7 S1, S4)", () => {
           throw new Error("createCheckout is not this suite's boundary");
         },
         verifyWebhook: async () => ({ ok: true, event: notification }),
+        findPayment: async () => ({ ok: false }),
         refund: async () => ({ ok: true }),
       };
       notification = {
@@ -995,6 +1202,50 @@ describe("payments on real PostgreSQL (M7 S1, S4)", () => {
       await assert.rejects(refund.execute({ paymentId: payment.id }), {
         name: PaymentNotRefundableError.name,
       });
+    });
+
+    it("lets a customer who paid twice publish once the provider returned one of the two (launch-readiness S13)", async () => {
+      const invitation = await newInvitation();
+      const duplicate = await newPayment(invitation);
+      await newPayment(invitation);
+      // Returned from the provider's panel: nothing claimed the invitation, and the notification is the same.
+      const notifier: PaymentProvider = Object.assign(Object.create(provider), {
+        verifyWebhook: async () => ({
+          ok: true,
+          event: {
+            eventId: eventId(),
+            type: "refunded",
+            providerReference: duplicate.providerReference,
+            amountMinor: duplicate.amountMinor,
+            currency: duplicate.currency,
+            occurredAt: new Date(),
+          },
+        }),
+      });
+
+      await new HandlePaymentWebhookUseCase(repository, notifier).execute({
+        provider: "simulated",
+        rawBody: "{}",
+        headers: {},
+        receivedAt: new Date(),
+      });
+
+      const stored = await prisma.payment.findUniqueOrThrow({ where: { id: duplicate.id } });
+      assert.equal(stored.status, "refunded");
+      assert.deepEqual(
+        await new PaymentGate(
+          PAYMENTS_MODE.SIMULATED,
+          catalog,
+          repository,
+        ).publicationPaymentRequired(invitationRecordOf(invitation)),
+        { required: false },
+      );
+      const published = await invitations.publish(
+        invitation.ownerId,
+        invitation.id,
+        FIRST_PUBLISHED_AT,
+      );
+      assert.equal(published?.status, "PUBLISHED");
     });
 
     it("lists the newest paid payments with the invitation slug and no payer data", async () => {

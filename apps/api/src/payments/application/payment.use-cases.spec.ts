@@ -13,19 +13,27 @@ import {
   PaymentNotRequiredError,
   PaymentPriceUnavailableError,
   PaymentProviderNotFoundError,
+  PaymentProviderUnavailableError,
+  PaymentWebhookRejectedError,
   PaymentsDisabledError,
   PaymentsSimulationDisabledError,
-  PaymentWebhookRejectedError,
 } from "./payment.errors";
+import type { PaymentRecord } from "./payment.repository";
 import {
   EmitSimulatedPaymentUseCase,
   GetInvitationPaymentUseCase,
   StartCheckoutUseCase,
 } from "./payment.use-cases";
+import {
+  ConfirmInvitationPaymentUseCase,
+  LookUpPaymentUseCase,
+  type PaymentLookupReport,
+} from "./payment-lookup.use-cases";
 import type {
   CheckoutIntent,
   CheckoutSession,
   NormalizedPaymentEvent,
+  PaymentLookup,
   PaymentProvider,
   WebhookVerification,
 } from "./payment-provider.port";
@@ -74,6 +82,11 @@ class FakePaymentProvider implements PaymentProvider {
   readonly key = "simulated";
   readonly checkouts: CheckoutIntent[] = [];
   verification: WebhookVerification = { ok: false };
+  /** What the provider answers when the API asks, and every reference it was asked about (S12). */
+  lookup: PaymentLookup = { ok: true, event: null };
+  /** What it answers about one reference instead, when a test needs two checkouts to differ. */
+  readonly lookupOf = new Map<string, PaymentLookup>();
+  readonly lookups: string[] = [];
   checkoutError: Error | null = null;
 
   async createCheckout(intent: CheckoutIntent): Promise<CheckoutSession> {
@@ -90,6 +103,11 @@ class FakePaymentProvider implements PaymentProvider {
 
   async verifyWebhook(): Promise<WebhookVerification> {
     return this.verification;
+  }
+
+  async findPayment(providerReference: string): Promise<PaymentLookup> {
+    this.lookups.push(providerReference);
+    return this.lookupOf.get(providerReference) ?? this.lookup;
   }
 
   /** The intake never refunds here; the use cases that do are the refund rule's own suite (T1). */
@@ -125,18 +143,28 @@ describe("payment use cases (M7 S1, S3, S4)", () => {
     const mode = options.mode ?? "simulated";
     let counter = 0;
 
+    const reports: PaymentLookupReport[] = [];
     const webhook = new HandlePaymentWebhookUseCase(repository, provider);
+    const lookUp = new LookUpPaymentUseCase(
+      repository,
+      provider,
+      (report) => reports.push(report),
+      () => NOW,
+    );
     const checkout = new StartCheckoutUseCase(
       repository,
       catalog,
       provider,
       mode,
+      lookUp,
       () => `idem-${++counter}`,
     );
     const read = new GetInvitationPaymentUseCase(repository, catalog, mode);
     const emit = new EmitSimulatedPaymentUseCase(repository, provider, mode, webhook, () => NOW);
 
-    return { repository, catalog, provider, checkout, read, emit, webhook };
+    const confirm = new ConfirmInvitationPaymentUseCase(repository, lookUp, read);
+
+    return { repository, catalog, provider, checkout, read, emit, webhook, confirm, reports };
   }
 
   describe("checkout", () => {
@@ -307,6 +335,19 @@ describe("payment use cases (M7 S1, S3, S4)", () => {
       assert.equal(status?.paymentRequired, true);
     });
 
+    it("reports the paid payment even when a newer checkout was opened and never paid (S13)", async () => {
+      const repository = newRepository();
+      repository.seedPayment({ status: PAYMENT_STATUS.PAID, paidAt: NOW });
+      repository.seedPayment({ status: PAYMENT_STATUS.PENDING });
+      const { read } = composition({ repository });
+
+      const status = await read.execute({ ownerId: OWNER, invitationId: INVITATION });
+
+      assert.equal(status?.paymentRequired, false);
+      assert.equal(status?.status, "paid");
+      assert.deepEqual(status?.paidAt, NOW);
+    });
+
     it("reports a paid payment as not requiring another one", async () => {
       const repository = newRepository();
       repository.seedPayment({ status: PAYMENT_STATUS.PAID, paidAt: NOW });
@@ -319,6 +360,247 @@ describe("payment use cases (M7 S1, S3, S4)", () => {
         currency: PRICE.currency,
         paidAt: NOW,
       });
+    });
+  });
+
+  describe("provider lookup (launch-readiness S12)", () => {
+    const owned = { ownerId: OWNER, invitationId: INVITATION };
+    /** The approval of the first seeded payment, exactly as the provider's notification would name it. */
+    const approved = eventOf({ eventId: "evt-approved", providerReference: "ref-0" });
+
+    /** One invitation whose checkout is open, and a provider that answers `lookup` about it. */
+    function returning(lookup: PaymentLookup, payment: Partial<PaymentRecord> = {}) {
+      const setup = composition();
+      setup.repository.seedPayment(payment);
+      setup.provider.lookup = lookup;
+      return setup;
+    }
+
+    it("confirms an approved payment whose notification never arrived", async () => {
+      const { repository, provider, confirm, reports } = returning({ ok: true, event: approved });
+
+      assert.deepEqual(await confirm.execute(owned), {
+        paymentRequired: false,
+        status: "paid",
+        amountMinor: PRICE.amountMinor,
+        currency: PRICE.currency,
+        paidAt: NOW,
+      });
+      assert.deepEqual(provider.lookups, ["ref-0"]);
+      const [event, ...others] = repository.events;
+      assert.equal(others.length, 0);
+      assert.equal(event?.providerEventId, "evt-approved");
+      assert.equal(event?.outcome, "applied");
+      // No delivery exists to digest, so the stored digest is the normalized event's own.
+      assert.equal(
+        event?.payloadSha256,
+        createHash("sha256").update(JSON.stringify(approved), "utf8").digest("hex"),
+      );
+      assert.deepEqual(reports, [{ event: "payment-recorded-by-lookup", type: "paid" }]);
+    });
+
+    it("answers the late notification of a payment it already confirmed as a duplicate", async () => {
+      const { repository, provider, confirm, webhook } = returning({ ok: true, event: approved });
+      await confirm.execute(owned);
+      provider.verification = { ok: true, event: approved };
+
+      const late = await webhook.execute({
+        provider: "simulated",
+        rawBody: "{}",
+        headers: {},
+        receivedAt: NOW,
+      });
+
+      assert.deepEqual(late, { outcome: "duplicate" });
+      assert.equal(repository.events.length, 1);
+      assert.equal(repository.payments[0]?.status, "paid");
+    });
+
+    it("keeps the stored state while the provider decided nothing or does not answer", async () => {
+      for (const lookup of [{ ok: true, event: null }, { ok: false }] as const) {
+        const { repository, confirm, reports } = returning(lookup);
+
+        const status = await confirm.execute(owned);
+
+        assert.equal(status?.status, "pending");
+        assert.equal(status?.paymentRequired, true);
+        assert.equal(repository.events.length, 0);
+        assert.deepEqual(reports, []);
+      }
+    });
+
+    it("records a rejection, and later the approval of another card", async () => {
+      const { provider, confirm, reports } = returning({
+        ok: true,
+        event: { ...approved, eventId: "evt-rejected", type: "failed" },
+      });
+
+      assert.equal((await confirm.execute(owned))?.status, "failed");
+      // The same answer again was already recorded, so it changes and reports nothing.
+      assert.equal((await confirm.execute(owned))?.status, "failed");
+      provider.lookup = { ok: true, event: approved };
+      assert.equal((await confirm.execute(owned))?.status, "paid");
+      assert.deepEqual(
+        reports.map((report) => report.type),
+        ["failed", "paid"],
+      );
+    });
+
+    it("refuses an approval for another amount, records it, and reports no confirmation", async () => {
+      const { repository, confirm, reports } = returning({
+        ok: true,
+        event: { ...approved, amountMinor: PRICE.amountMinor - 1 },
+      });
+
+      assert.equal((await confirm.execute(owned))?.status, "pending");
+      assert.equal(repository.events[0]?.outcome, "refused_amount");
+      assert.deepEqual(reports, []);
+    });
+
+    it("asks the provider nothing about a payment no approval can change, or that is not its own", async () => {
+      const settled: ReadonlyArray<Partial<PaymentRecord>> = [
+        { status: PAYMENT_STATUS.PAID, paidAt: NOW },
+        { status: PAYMENT_STATUS.REFUNDED, paidAt: NOW },
+        { status: PAYMENT_STATUS.EXPIRED },
+        { providerReference: null },
+        { provider: "mercadopago" },
+        { packageId: OTHER_PACKAGE },
+      ];
+
+      for (const payment of settled) {
+        const { provider, confirm } = returning({ ok: true, event: approved }, payment);
+
+        await confirm.execute(owned);
+        assert.deepEqual(provider.lookups, [], JSON.stringify(payment));
+      }
+    });
+
+    it("asks the provider nothing about a newer checkout once another one is paid", async () => {
+      const { repository, provider, confirm } = returning(
+        { ok: true, event: approved },
+        { status: PAYMENT_STATUS.PAID, paidAt: NOW },
+      );
+      repository.seedPayment();
+
+      assert.equal((await confirm.execute(owned))?.status, "paid");
+      assert.deepEqual(provider.lookups, []);
+    });
+
+    it("finds the approval of an earlier checkout the customer went back to", async () => {
+      // The retry opened a second checkout, and the customer paid the first one in the tab that was still open. Neither
+      // an undecided second checkout nor a failed lookup about it may hide that.
+      for (const newer of [{ ok: true, event: null }, { ok: false }] as const) {
+        const { repository, provider, checkout } = returning(newer, {
+          status: PAYMENT_STATUS.FAILED,
+        });
+        repository.seedPayment();
+        provider.lookupOf.set("ref-0", { ok: true, event: approved });
+
+        await assert.rejects(checkout.execute(owned), { name: PaymentAlreadyPaidError.name });
+        assert.deepEqual(provider.checkouts, []);
+        assert.deepEqual(provider.lookups, ["ref-1", "ref-0"]);
+        assert.equal(repository.payments[0]?.status, "paid");
+      }
+    });
+
+    it("asks about the newest ten open checkouts at most", async () => {
+      const { repository, provider, confirm } = returning(
+        { ok: true, event: null },
+        { status: PAYMENT_STATUS.FAILED },
+      );
+      for (let retry = 1; retry <= 11; retry += 1) {
+        repository.seedPayment({ status: PAYMENT_STATUS.FAILED });
+      }
+
+      await confirm.execute(owned);
+
+      assert.equal(provider.lookups.length, 10);
+      assert.equal(provider.lookups[0], "ref-11");
+      assert.equal(provider.lookups.at(-1), "ref-2");
+    });
+
+    it("answers null for an invitation this owner does not have, without asking the provider", async () => {
+      const { provider, confirm } = returning({ ok: true, event: approved });
+
+      assert.equal(await confirm.execute({ ...owned, ownerId: OTHER_OWNER }), null);
+      assert.deepEqual(provider.lookups, []);
+    });
+
+    it("refuses to charge again a customer who paid and never came back", async () => {
+      for (const status of [PAYMENT_STATUS.PENDING, PAYMENT_STATUS.FAILED]) {
+        const { repository, provider, checkout } = returning(
+          { ok: true, event: approved },
+          { status },
+        );
+
+        await assert.rejects(checkout.execute(owned), { name: PaymentAlreadyPaidError.name });
+        assert.deepEqual(provider.checkouts, []);
+        assert.equal(repository.payments[0]?.status, "paid");
+      }
+    });
+
+    it("still resumes the pending checkout while the provider decided nothing", async () => {
+      const { repository, checkout } = returning({ ok: true, event: null });
+
+      const resumed = await checkout.execute(owned);
+
+      assert.equal(resumed?.paymentId, repository.payments[0]?.id);
+      assert.equal(repository.payments.length, 1);
+    });
+
+    it("opens no second checkout while the provider cannot say whether an earlier one was paid", async () => {
+      for (const status of [PAYMENT_STATUS.PENDING, PAYMENT_STATUS.FAILED]) {
+        // The newest checkout is answered and undecided, and the earlier one is the one nobody can tell about.
+        const { repository, provider, checkout } = returning({ ok: true, event: null }, { status });
+        repository.seedPayment({ status: PAYMENT_STATUS.FAILED });
+        provider.lookupOf.set("ref-0", { ok: false });
+
+        await assert.rejects(checkout.execute(owned), {
+          name: PaymentProviderUnavailableError.name,
+        });
+        assert.deepEqual(provider.checkouts, []);
+        assert.equal(repository.payments.length, 2);
+        assert.equal(repository.payments[0]?.status, status);
+      }
+    });
+
+    it("opens no second checkout after an approval whose amount or currency it refused", async () => {
+      for (const charged of [{ amountMinor: PRICE.amountMinor - 1 }, { currency: "USD" }]) {
+        const { repository, provider, checkout } = returning({
+          ok: true,
+          event: { ...approved, ...charged },
+        });
+
+        // Pressed twice, because the second time the refused approval is an event already stored.
+        for (let press = 0; press < 2; press += 1) {
+          await assert.rejects(checkout.execute(owned), {
+            name: PaymentProviderUnavailableError.name,
+          });
+        }
+        assert.deepEqual(provider.checkouts, []);
+        assert.equal(repository.payments[0]?.status, "pending");
+      }
+    });
+
+    it("opens another checkout once the provider says the earlier one was refused", async () => {
+      const { repository, provider, checkout } = returning({
+        ok: true,
+        event: { ...approved, eventId: "evt-rejected", type: "failed" },
+      });
+
+      const retried = await checkout.execute(owned);
+
+      assert.equal(repository.payments[0]?.status, "failed");
+      assert.equal(retried?.paymentId, repository.payments[1]?.id);
+      assert.equal(provider.checkouts.length, 1);
+    });
+
+    it("asks the provider nothing before the first checkout of an invitation", async () => {
+      const { provider, checkout } = composition();
+
+      await checkout.execute(owned);
+
+      assert.deepEqual(provider.lookups, []);
     });
   });
 
@@ -430,6 +712,33 @@ describe("payment use cases (M7 S1, S3, S4)", () => {
       assert.deepEqual(
         repository.events.map((event) => event.outcome),
         ["applied", "ignored_transition"],
+      );
+    });
+
+    it("pays a payment whose first card was rejected when the second one is approved (S13)", async () => {
+      const { repository, provider, useCase } = intake();
+      repository.seedPayment();
+      const deliver = async (event: NormalizedPaymentEvent) => {
+        provider.verification = { ok: true, event };
+        return useCase.execute({
+          provider: "simulated",
+          rawBody: "{}",
+          headers: {},
+          receivedAt: NOW,
+        });
+      };
+
+      await deliver(eventOf({ eventId: "evt-card-1-rejected", type: "failed" }));
+      assert.equal(repository.payments[0]?.status, "failed");
+      assert.deepEqual(await deliver(eventOf({ eventId: "evt-card-2-approved" })), {
+        outcome: "processed",
+      });
+
+      assert.equal(repository.payments[0]?.status, "paid");
+      assert.deepEqual(repository.payments[0]?.paidAt, NOW);
+      assert.deepEqual(
+        repository.events.map((event) => event.outcome),
+        ["applied", "applied"],
       );
     });
 

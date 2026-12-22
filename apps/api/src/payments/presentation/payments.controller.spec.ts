@@ -27,6 +27,10 @@ import { PAYMENT_CATALOG } from "../application/payment-catalog";
 import { PAYMENT_PROVIDER } from "../application/payment-provider.port";
 import { HandlePaymentWebhookUseCase } from "../application/payment-webhook.use-case";
 import { PAYMENTS_MODE_TOKEN } from "../application/payments-mode";
+import {
+  ConfirmInvitationPaymentUseCase,
+  LookUpPaymentUseCase,
+} from "../application/payment-lookup.use-cases";
 import { PAYMENT_STATUS, type PaymentEventOutcome } from "../domain/payment";
 import { DisabledPaymentProvider } from "../infrastructure/disabled-payment-provider";
 import { SimulatedPaymentProvider } from "../infrastructure/simulated-payment-provider";
@@ -145,6 +149,8 @@ async function startHarness(paymentsEnvironment: Record<string, unknown>): Promi
       ? new DisabledPaymentProvider()
       : new SimulatedPaymentProvider({ secret: SECRET, returnBaseUrl: TRUSTED_ORIGIN });
   const webhook = new HandlePaymentWebhookUseCase(repository, provider);
+  const lookUp = new LookUpPaymentUseCase(repository, provider, () => {});
+  const read = new GetInvitationPaymentUseCase(repository, catalog, mode);
 
   @Module({
     imports: [
@@ -188,11 +194,15 @@ async function startHarness(paymentsEnvironment: Record<string, unknown>): Promi
       { provide: HandlePaymentWebhookUseCase, useValue: webhook },
       {
         provide: StartCheckoutUseCase,
-        useValue: new StartCheckoutUseCase(repository, catalog, provider, mode, () => randomUUID()),
+        useValue: new StartCheckoutUseCase(repository, catalog, provider, mode, lookUp),
       },
       {
         provide: GetInvitationPaymentUseCase,
-        useValue: new GetInvitationPaymentUseCase(repository, catalog, mode),
+        useValue: read,
+      },
+      {
+        provide: ConfirmInvitationPaymentUseCase,
+        useValue: new ConfirmInvitationPaymentUseCase(repository, lookUp, read),
       },
       {
         provide: EmitSimulatedPaymentUseCase,
@@ -328,6 +338,7 @@ describe("payments routes with a simulated deployment (M7 S1, S4)", () => {
       for (const [method, path] of [
         ["POST", `/invitations/${INVITATION}/checkout`],
         ["GET", `/invitations/${INVITATION}/payment`],
+        ["POST", `/invitations/${INVITATION}/payment/confirm`],
         ["POST", `/payments/simulated/${UNKNOWN_ID}/emit`],
       ] as const) {
         const response = await harness.send(method, path, {
@@ -374,13 +385,21 @@ describe("payments routes with a simulated deployment (M7 S1, S4)", () => {
         cookie: ownerCookie,
       });
       assert.equal(read.status, 200);
-      assert.deepEqual(await read.json(), {
+      const pending = {
         paymentRequired: true,
         status: "pending",
         amountMinor: PRICE.amountMinor,
         currency: PRICE.currency,
         paidAt: null,
+      };
+      assert.deepEqual(await read.json(), pending);
+
+      // The confirmation answers the same shape, and 200 because it creates nothing (launch-readiness S12).
+      const confirmed = await harness.send("POST", `/invitations/${INVITATION}/payment/confirm`, {
+        cookie: ownerCookie,
       });
+      assert.equal(confirmed.status, 200);
+      assert.deepEqual(await confirmed.json(), pending);
     });
 
     it("resumes the same pending payment and keeps its snapshot after the catalog price changes", async () => {
@@ -406,6 +425,7 @@ describe("payments routes with a simulated deployment (M7 S1, S4)", () => {
       for (const [method, path] of [
         ["POST", `/invitations/${INVITATION}/checkout`],
         ["GET", `/invitations/${INVITATION}/payment`],
+        ["POST", `/invitations/${INVITATION}/payment/confirm`],
       ] as const) {
         const response = await harness.send(method, path, { cookie: strangerCookie });
         assert.equal(response.status, 404, `${method} ${path}`);

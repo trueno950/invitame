@@ -32,10 +32,13 @@ type SearchParameters = Promise<Record<string, string | string[] | undefined>>;
  * `/cuenta/invitaciones/[id]/pago` (M7 T2, T3; S1, S4; T2: S2.3): where the provider sends the browser back after a
  * checkout, with whatever query it appends (`status`, `collection_status`, `payment_id`, …). Those parameters are
  * untrusted hints and are dropped before the page reads its own notice codes, so the page renders the API's own payment
- * state — never a query parameter, a cookie, or a client value — and a webhook the API received while the browser was
- * away decides what the owner sees. A package that needs no payment goes straight back to the invitation; a failed,
- * expired, or refunded payment offers the retry, which starts the checkout again. The shared «← Mis invitaciones» pill
- * opens the header in every state, the paid one included, so the way back to the list never depends on the outcome.
+ * state — never a query parameter, a cookie, or a client value. The browser can come back before the provider's
+ * notification does, or without it, so this page is the one that has the API ask the provider (launch-readiness S12).
+ * Asking while rendering is safe: the provider decides the answer and the API records it once, so a reload or a forged
+ * link can only confirm what was really paid, and it needs no JavaScript. A package that needs no payment goes straight
+ * back to the invitation; a failed, expired, or refunded payment offers the retry, which starts the checkout again. The
+ * shared «← Mis invitaciones» pill opens the header in every state, the paid one included, so the way back to the list
+ * never depends on the outcome.
  */
 export default async function InvitationPaymentPage({
   params,
@@ -61,7 +64,7 @@ export default async function InvitationPaymentPage({
     );
   }
 
-  const loaded = resolveRead(await attempt(() => invitations.payment(id)));
+  const loaded = resolveRead(await attempt(() => invitations.confirmPayment(id)));
 
   if (loaded.status === "not-found") {
     return (

@@ -1,7 +1,8 @@
 # Launch readiness — what the repository can do before the first paid release
 
-Status: in progress on `feat/production-readiness`. Complements `odd/tasks/m10-release.md` (infrastructure, CI,
-backups, runbooks are already there); this document covers the product-side gaps found on 2026-12-08.
+Status: T1-T10 are merged to `master`; T11-T15 (payment confirmation) are in pull request #132, not merged.
+Complements `odd/tasks/m10-release.md` (infrastructure, CI, backups, runbooks are already there); this document covers
+the product-side gaps found on 2026-12-08. Delivery: `ask-on-risk`. Runners: `node --test` specs, `test:db`, `test:e2e`.
 
 ## Specs
 
@@ -27,6 +28,19 @@ backups, runbooks are already there); this document covers the product-side gaps
 - S9 — Invoices: «11 no facturamos». No page promises an invoice (CFDI).
 - S10 — Testimonials: «12 crealo». A testimonials section on the landing fed only by real testimonials given with
   permission; it renders nothing while the list is empty, so no testimonial is ever invented.
+- S11 — Paid journey in the browser: «una prueba de navegador con el pago simulado. Si se aprueba, publica; si se
+  rechaza, no publica.» The journey runs the production adapter (`PAYMENTS_MODE=mercadopago`) against a harness-only
+  provider: `PAYMENTS_MODE=simulated` is refused in production, so it would prove code that never charges.
+- S12 — Confirmation without the notification: «que la API consulte el pago a Mercado Pago cuando el cliente regresa,
+  para no depender solo del aviso.» What the provider answers passes through the same transaction as a notification
+  (event id, amount and currency against the snapshot, guarded transition), so either one may arrive first. A provider
+  that does not answer changes no payment. Pressing «Pagar y publicar» again is also a return: the checkout asks first,
+  so a payment that was already approved is never charged twice, and no other checkout opens while the provider cannot
+  say that the earlier ones (the newest ten) were not paid.
+- S13 — Required by S12 and not stated by the owner: an approval pays its checkout even after a rejected card. Mercado
+  Pago documents `rejected` as «El pago fue rechazado (el usuario puede intentar pagar nuevamente)», and both attempts
+  carry our payment id. The m7 S4 rule made `failed` terminal, so that approval was ignored: a charged customer read
+  «No se cobró tu paquete». `failed -> paid` becomes legal; every other ignored pair stays ignored.
 
 ## Tasks
 
@@ -42,6 +56,11 @@ backups, runbooks are already there); this document covers the product-side gaps
 | T8 | Landing and chooser opening counters | S8 | worker | (this commit) |
 | T9 | Check that no page promises an invoice | S9 | inline | none found |
 | T10 | Testimonials section that hides while empty | S10 | inline | (this commit) |
+| T11 | `failed -> paid`, and the events of one payment decided one at a time | S13 | inline | 3fca3d3 |
+| T12 | Provider lookup behind the port, shared intake, `POST /invitations/:id/payment/confirm`, and the check before a repeated checkout | S12 | inline | 4103ee6 |
+| T13 | The return page confirms through that route, and the provider's address is followed untouched | S11, S12 | inline | 51d8d8c, d2065e0 |
+| T14 | Paid journey in the browser against a harness-only provider | S11, S12, S13 | inline | 141d214 |
+| T15 | No other checkout while an earlier one may have been paid | S12 | inline | 61c93c2 |
 
 ## Log
 
@@ -83,3 +102,97 @@ backups, runbooks are already there); this document covers the product-side gaps
 - L10 — Owner: «9 que recomiendas», then «continua». The recommendation (Railway email notifications, a free external
   uptime monitor on both `/health` routes, a daily manual check of the P1 events) is recorded in
   `docs/development/runbooks.md` §10 as a proposal; no row is filled until the owner names the responsible person.
+- L11 — Owner, 2026-12-21: «Si tuvieras que validar algo para asegurarnos que realmente funciona que seria?». Proposed:
+  «1. **Ahora, sin tus cuentas:** una prueba de navegador con el pago simulado. Si se aprueba, publica; si se rechaza, no
+  publica. 2. **También ahora:** que la API consulte el pago a Mercado Pago cuando el cliente regresa, para no depender
+  solo del aviso. Esto cambia cómo se confirman los cobros, así que necesito tu aprobación. 3. **Antes de abrir:** una
+  compra real con tarjeta en producción, y el reembolso de otra sin publicar. […] ¿Apruebas que haga el 1 y el 2?».
+  Owner: «si». S11 and S12 added; item 3 stays with the owner (m10 T8).
+- L12 — Evidence behind S12 and S13. No browser spec paid before this work: 15 spec files, no payment word. The signed
+  notification was the only confirmation, and Mercado Pago does not say whether a retry renews its timestamp, which the
+  API accepts for five minutes. Provider documentation read on 2026-12-21: the payment search answers by
+  `external_reference` (`/reference/payments/_payments_search/get`), its Node SDK types the answer as
+  `{ paging, results }` with a numeric `transaction_amount`, and a merchant order holds several payments, `rejected`
+  being «Payment was rejected. The user may retry payment.».
+- L13 — T11 and T12 evidence. T11: 4 of 45 use-case tests failed before the change for the expected reason; the database
+  race test failed (39/40) with the domain rule alone, because an approval that landed together with the rejection of an
+  earlier card was lost, and passes (40/40) with the payment row locked. T12: the lookup asks about the newest three open
+  checkouts and not only the last one, because a customer can go back to the page of a refused checkout and pay it there;
+  that rule was seen failing first. The other lookup tests were first run after the code, so twelve one-line faults were
+  injected into it and each one fails a test. API 2665/2665, payments database spec 41/41. Known limit, unchanged by this
+  work: the provider's search answers payments of the last three months, so neither the lookup nor the administrator's
+  refund finds an older one.
+- L14 — T13 and T14 evidence. T13: the client test failed before the change (`api.confirmPayment is not a function`) and
+  the redirect test failed showing `&seccion=publicar` appended to Mercado Pago's own address, a defect found while
+  designing T14 and older than this work. T14: four journeys on a second deployment that charges. Each was seen failing
+  with the compiled app broken on purpose: without the check before charging again, the customer who had paid was sent to
+  a second checkout; with a failed payment kept final, the second card never paid; without the payment gate, the refused
+  payment published; with a return page that only reads, the approved payment stayed unconfirmed. The shared chooser
+  fixture had a race of its own (it pressed a control before the stylesheet hid the other width's), reproduced with
+  stylesheets delayed two seconds and fixed by waiting for each step to load.
+- L15 — Browser suite with this code, on a loaded 8 GB machine: one run with three browsers passed 64 of 72, failed two,
+  and skipped the six that depend on one of them; the two files passed 12 of 12 with two browsers, which is what CI uses.
+  One failure was a write that took 5.18 s against Prisma's 5 s transaction limit. The other is older than this work:
+  «accepts a guest's photo…» (`invitation-skin-proof.ts`) reads the guest page without waiting for the owner's
+  publication to finish. Not changed here.
+- L16 — Independent verifier over `2dfaf9b..141d214`, 2026-12-22: S11 and S13 met, S1 to S10 not altered, S12 met except
+  one blocker. It ran the production adapter and the repository on PostgreSQL: 25 rounds of a notification and a lookup
+  of the same approval at once gave one `applied` event each, and no unreadable answer changed a row. Blocker: when the
+  payment search failed, «Pagar y publicar» opened another checkout although the earlier one was approved, which a test
+  of T12 had pinned on purpose. T15 answers `503 PAYMENT_PROVIDER_UNAVAILABLE` instead, also after an approval whose
+  amount or currency was refused, and asks about ten checkouts and not three, because the oldest of four was never asked
+  about. The cost: while the provider's search is down, a customer who already opened a checkout has to wait; a first
+  checkout asks nothing. Each rule was seen failing first. API 2668/2668, payments database spec 44/44 (three new races
+  and refunds), paid journeys 5/5, the first one now going back without paying and resuming the same checkout.
+- L17 — A refused search would now stop every retry, so its request was checked again (provider documentation read on
+  2026-12-22). The reference labels `range`, `begin_date`, and even the payer and collector ids as required, while the
+  provider's own guide searches by `external_reference` alone, as this API does, and answers up to 30 results. Only the
+  real provider can confirm it, and that costs nothing: the release steps go back without paying and press the button
+  again (`docs/development/runbooks.md` §1, `docs/development/payments.md`).
+- L18 — Not changed, owner decision: a refund claim closes the invitation and not the payment (m7 T2). Reproduced on
+  `2dfaf9b` and on this branch: a customer who was refunded can pay the same invitation again, is charged, and publishing
+  answers `PAYMENT_REQUIRED`. S13 adds a second way in: a customer who paid two open checkouts now has two `paid` rows,
+  and «Reembolsar» on the duplicate would keep them from publishing with the other one. The runbook (§2) returns the
+  duplicate from the provider's panel instead, which a database test covers. The fix is a claim that belongs to the
+  payment: an additive migration and a change of the refund rule.
+- L19 — Recheck of that one blocker by the same verifier over `61c93c2`, 2026-12-22: fixed. With the search answering
+  500, HTML, an oversized body, a network error, or a timeout, two presses opened nothing and changed no row; once it
+  recovered, the next press answered already paid and the invitation published. The legitimate paths still reach the
+  provider: a first checkout with the search down, an abandoned one, a refused card, an attempt still in review, and a
+  payment that never got its reference. It found two wrong statements in the runbook, now corrected: a failed
+  `create-checkout` gives the same 503, and two charges on one checkout are one `paid` payment. Reproduced: returning one
+  of them before publishing leaves that payment `refunded` and the draft unpublishable, and after publishing the
+  invitation stays published. That behavior is older than this work and belongs to the decision of L18.
+- L20 — Whole browser suite on `61c93c2` with two browsers, 2026-12-22: 70 of 72 passed, the paid journeys among them, and
+  two ran out of time while the same machine, already swapping, prepared the review copy and deleted temporary files: an
+  autosave that took more than 5 s, and a journey that reached its 30 s limit. Repeated on their own, the first passed at
+  once; the second reached its limit once more, with saves of 2 to 4 s, and passed in 14 s when the machine was quieter.
+  The waits that T14 added to the shared fixture took 0 ms in that failing run.
+- L21 — Native review, 2026-12-22: the whole branch exceeds what the tool accepts (`lens_context_budget_exceeded`), so a
+  chain of two commits with the same final tree was built in a separate worktree. The API and its documents (27 files,
+  1467 lines) are `high` and due for review, which waits for the owner's consent. The web and the browser harness (20
+  files, 986 lines) are `medium` and not due (`under_budget`).
+- L22 — The rest of the database specs, 2026-12-22: 606 of 607. The one that failed is older than this work and fails on
+  any branch since 2026-12-11, so the CI job that runs it would have been red: the guest album spec pins the use case's
+  clock to 2026-12-10 and dated its expired invitation from the real clock. The product was right; the untouched spec
+  passes with the clock at that date. Its invitation now expires before both clocks: 607/607 on an empty database. The
+  184 payment unit tests pass with the clock moved to 2026-12-10 and to 2028.
+- L23 — Owner, 2026-12-22, to the consent question for the API part: «granted». Native review
+  `review-9051e2ab368f54ea` (high tier; risk, resilience, and reliability) approved it with no correction and was
+  acknowledged. Its ten notes do not block, and each was checked against the code. Eight change nothing: two assume that
+  a customer can change the package of an invitation, which a trigger refuses and a database test proves; two ask for
+  the web part, which is on this same branch and must ship with it; two are about payments that an earlier version left
+  `failed` with an ignored approval, and no production database exists to hold one; the last two are the documented
+  limit of ten checkouts and a cancelled attempt, whose status the adapter tests already cover. Two are real and wait
+  for the owner, because both touch payments again and fit in the same change as L18: an attempt still in review lets
+  the customer open another checkout, so both could be charged (older than this work; it needs a new state and copy),
+  and an approval refused for its amount or currency stops the next checkout but leaves only its `PaymentEvent`, with
+  no log line to notice it by.
+- L24 — Delivery, 2026-12-22. The owner answered «si» to pushing `feat/payment-confirmation` and opening one pull request
+  to `master`, above the 400-line budget because the API and the web must ship together: #132, opened at `866f9f6`. In
+  CI, Quality gates and Database tests passed, and Browser tests failed: 70 passed, one failed, and the one after it did
+  not run. It is the race that L15 had noted and left alone, in the guest album test. The CI trace shows the publication
+  saved from 957 to 1273 ms and the guest's page read from 1029 to 1268 ms, and the owner's page with the photo
+  published, so the product was right. With the publication delayed 1.5 s on purpose, the old test failed in the four
+  designs with the same error and the corrected one passed in all four; it also passed in all four without the delay
+  (`3713105`). A search for another press followed by a page load with nothing awaited in between found no other case.

@@ -88,6 +88,7 @@ import {
   GetInvitationPaymentUseCase,
   StartCheckoutUseCase,
 } from "../../payments/application/payment.use-cases";
+import { ConfirmInvitationPaymentUseCase } from "../../payments/application/payment-lookup.use-cases";
 import { InvitationPaymentsController } from "../../payments/presentation/invitation-payments.controller";
 import type {
   InvitationCollaboratorRecord,
@@ -235,6 +236,7 @@ const FIXTURES: Record<string, RouteFixture> = {
   "PATCH /invitations/:id/guest-photos/:photoId": { success: 200, body: { status: "PUBLISHED" } },
   "POST /invitations/:id/checkout": { success: 200 },
   "GET /invitations/:id/payment": { success: 200 },
+  "POST /invitations/:id/payment/confirm": { success: 200 },
   "GET /invitations/:id/collaborators": { success: 200 },
   "POST /invitations/:id/collaborators": {
     success: 201,
@@ -509,6 +511,7 @@ const USE_CASE_STUBS: Provider[] = [
     currency: "MXN",
   }),
   stub(GetInvitationPaymentUseCase, PAYMENT),
+  stub(ConfirmInvitationPaymentUseCase, PAYMENT),
   stub(ListInvitationCollaboratorsUseCase, {
     maxCollaborators: 5,
     collaborators: [COLLABORATOR],

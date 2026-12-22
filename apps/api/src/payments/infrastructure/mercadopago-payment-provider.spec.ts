@@ -494,6 +494,117 @@ describe("Mercado Pago payment re-read (T1, S2, S4)", () => {
   });
 });
 
+describe("Mercado Pago payment lookup (launch-readiness S12)", () => {
+  /** What the lookup of our payment answers while the provider lists these attempts, newest first. */
+  async function lookUp(results: unknown): Promise<{
+    lookup: Awaited<ReturnType<MercadoPagoPaymentProvider["findPayment"]>>;
+    failures: MercadoPagoFailure[];
+    requests: CapturedRequest[];
+  }> {
+    let answered: Awaited<ReturnType<MercadoPagoPaymentProvider["findPayment"]>> = { ok: false };
+    let reported: MercadoPagoFailure[] = [];
+    let captured: CapturedRequest[] = [];
+
+    await withServer(
+      () => ({ body: JSON.stringify({ paging: { total: 1, limit: 30, offset: 0 }, results }) }),
+      async (server) => {
+        const { provider, failures } = providerFor(server.baseUrl);
+        answered = await provider.findPayment(PAYMENT_ID);
+        reported = failures;
+        captured = server.requests;
+      },
+    );
+
+    return { lookup: answered, failures: reported, requests: captured };
+  }
+
+  it("asks for the payments of our reference, newest first, with the access token", async () => {
+    const { requests } = await lookUp([]);
+
+    assert.equal(requests.length, 1);
+    assert.equal(requests[0]?.method, "GET");
+    assert.equal(
+      requests[0]?.url,
+      `/v1/payments/search?external_reference=${PAYMENT_ID}&sort=date_created&criteria=desc`,
+    );
+    assert.equal(requests[0]?.headers.authorization, `Bearer ${ACCESS_TOKEN}`);
+  });
+
+  it("answers the approved attempt as the very event its notification carries", async () => {
+    const { lookup } = await lookUp([
+      paymentOf({ id: 333, status: "rejected" }),
+      paymentOf(),
+      paymentOf({ id: 111, status: "cancelled" }),
+    ]);
+
+    await withServer(
+      () => ({ body: JSON.stringify(paymentOf()) }),
+      async (server) => {
+        const { provider } = providerFor(server.baseUrl);
+
+        assert.equal(lookup.ok && lookup.event?.type, "paid");
+        assert.deepEqual(lookup, await provider.verifyWebhook(signedDelivery()));
+      },
+    );
+  });
+
+  it("answers a failure only when every attempt was refused, naming the newest one", async () => {
+    const { lookup } = await lookUp([
+      paymentOf({ id: 333, status: "rejected" }),
+      paymentOf({ id: 111, status: "cancelled" }),
+    ]);
+
+    assert.ok(lookup.ok && lookup.event);
+    assert.equal(lookup.event.type, "failed");
+    assert.equal(lookup.event.eventId, "mercadopago-333-rejected");
+  });
+
+  it("decides nothing without an attempt, or while one is in review or was refunded", async () => {
+    const rejected = paymentOf({ id: 111, status: "rejected" });
+
+    for (const results of [
+      [],
+      ...["pending", "in_process", "authorized", "in_mediation", "refunded", "charged_back"].map(
+        (status) => [paymentOf({ status }), rejected],
+      ),
+      // An attempt of another reference is not this payment's.
+      [paymentOf({ external_reference: "another-payment" })],
+    ]) {
+      const { lookup, failures } = await lookUp(results);
+
+      assert.deepEqual(lookup, { ok: true, event: null }, JSON.stringify(results));
+      assert.deepEqual(failures, []);
+    }
+  });
+
+  it("reports an answer it cannot read and decides nothing from it", async () => {
+    for (const results of [undefined, "none", [paymentOf({ transaction_amount: 250.001 })]]) {
+      const { lookup, failures } = await lookUp(results);
+
+      assert.deepEqual(lookup, { ok: false });
+      assert.deepEqual(failures, [
+        {
+          event: "mercadopago-request-failed",
+          operation: "find-payment",
+          category: "invalid-response",
+        },
+      ]);
+    }
+  });
+
+  it("answers a failure, and throws nothing, when the provider does not answer", async () => {
+    for (const respond of [() => ({ status: 500 }), () => ({ hang: true })] as Responder[]) {
+      await withServer(respond, async (server) => {
+        const { provider, failures } = providerFor(server.baseUrl, { timeoutMs: 100 });
+
+        assert.deepEqual(await provider.findPayment(PAYMENT_ID), { ok: false });
+        assert.equal(failures.length, 1);
+        assert.equal(failures[0]?.operation, "find-payment");
+      });
+    }
+  });
+});
+
 describe("Mercado Pago refund (T1, S3)", () => {
   it("finds the approved payment of our reference and asks for a full refund", async () => {
     await withServer(

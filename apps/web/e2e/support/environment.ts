@@ -13,6 +13,9 @@ const LOCAL_HOSTS: ReadonlySet<string> = new Set(["localhost", "127.0.0.1", "[::
 const DEFAULT_WEB_PORT = 3410;
 const DEFAULT_API_PORT = 3411;
 const DEFAULT_GATE_PORT = 3412;
+const DEFAULT_PAID_WEB_PORT = 3413;
+const DEFAULT_PAID_API_PORT = 3414;
+const DEFAULT_PAYMENT_PROVIDER_PORT = 3415;
 
 /**
  * The header the test browser sends in place of a platform edge: the web in production mode only
@@ -68,9 +71,21 @@ export const WEB_PORT = readPort("E2E_WEB_PORT", DEFAULT_WEB_PORT);
 export const API_PORT = readPort("E2E_API_PORT", DEFAULT_API_PORT);
 /** The harness-only API gate between the web and the API (`api-gate.ts`). */
 export const GATE_PORT = readPort("E2E_GATE_PORT", DEFAULT_GATE_PORT);
+/**
+ * The second deployment, which charges (launch-readiness S11): the same two builds with `PAYMENTS_MODE=mercadopago`,
+ * next to the free one every other journey uses, and the harness-only provider they call instead of Mercado Pago.
+ */
+export const PAID_WEB_PORT = readPort("E2E_PAID_WEB_PORT", DEFAULT_PAID_WEB_PORT);
+export const PAID_API_PORT = readPort("E2E_PAID_API_PORT", DEFAULT_PAID_API_PORT);
+export const PAYMENT_PROVIDER_PORT = readPort(
+  "E2E_PAYMENT_PROVIDER_PORT",
+  DEFAULT_PAYMENT_PROVIDER_PORT,
+);
 
-if (new Set([WEB_PORT, API_PORT, GATE_PORT]).size !== 3) {
-  throw new Error("E2E_WEB_PORT, E2E_API_PORT, and E2E_GATE_PORT must differ.");
+const PORTS = [WEB_PORT, API_PORT, GATE_PORT, PAID_WEB_PORT, PAID_API_PORT, PAYMENT_PROVIDER_PORT];
+
+if (new Set(PORTS).size !== PORTS.length) {
+  throw new Error("The browser harness needs a different port for each of its servers.");
 }
 
 /**
@@ -83,3 +98,9 @@ export const WEB_ORIGIN = `http://127.0.0.1:${WEB_PORT}`;
 export const API_ORIGIN = `http://127.0.0.1:${API_PORT}`;
 /** The web server's `API_ORIGIN`: the gate, which forwards every request to the API. */
 export const GATE_ORIGIN = `http://127.0.0.1:${GATE_PORT}`;
+/** The web of the deployment that charges; the paid journeys' browser talks to this origin. */
+export const PAID_WEB_ORIGIN = `http://127.0.0.1:${PAID_WEB_PORT}`;
+/** Its API, which the harness-only provider notifies. */
+export const PAID_API_ORIGIN = `http://127.0.0.1:${PAID_API_PORT}`;
+/** The harness-only provider (`payment-provider-server.ts`): that API's `MERCADOPAGO_API_BASE_URL`. */
+export const PAYMENT_PROVIDER_ORIGIN = `http://127.0.0.1:${PAYMENT_PROVIDER_PORT}`;

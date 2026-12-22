@@ -1046,11 +1046,12 @@ guest map. An invitation that never confirmed a point keeps exactly the text-sea
 ## Checkout and payments (current)
 
 - Feature module `apps/api/src/payments/`: `domain` owns the pure rules (the state machine
-  `pending -> paid | failed | expired`, `paid -> refunded`, the event decision against the snapshot, and the
-  entitlement rule); `application` owns the use cases and the ports (`PaymentProvider`, `PaymentRepository`,
-  `PaymentCatalog`); `infrastructure` owns the Prisma adapter, the simulated provider, the catalog price read, and the
-  publication gate. The module imports only the catalog's public contract and implements the invitations module's
-  `INVITATION_PAYMENT_GATE`, so no module reads another module's tables through its internals.
+  `pending -> paid | failed | expired`, `failed -> paid` for a later approved attempt, `paid -> refunded`, the event
+  decision against the snapshot, and the entitlement rule); `application` owns the use cases and the ports
+  (`PaymentProvider`, `PaymentRepository`, `PaymentCatalog`); `infrastructure` owns the Prisma adapter, the simulated
+  provider, the catalog price read, and the publication gate. The module imports only the catalog's public contract
+  and implements the invitations module's `INVITATION_PAYMENT_GATE`, so no module reads another module's tables
+  through its internals.
 - `PAYMENTS_MODE` selects the mode and binds the adapter: `free` keeps Milestone 5's behavior (publication needs no
   payment), `simulated` runs the development provider, and `mercadopago` charges through Checkout Pro. Production must
   name the mode and refuses `simulated`; development and test default to `free`, so nothing new is required locally.
@@ -1063,6 +1064,14 @@ guest map. An invitation that never confirmed a point keeps exactly the text-sea
 - Owner read: `GET /invitations/:id/payment` answers `{ paymentRequired, status, amountMinor, currency, paidAt }`,
   where `paymentRequired` comes from the same entitlement rule the publication gate asks, so the web panel cannot say
   "paid" while the gate still refuses.
+- Lookup (launch-readiness S12): a notification can be lost, so the API also asks the provider when the customer comes
+  back. `POST /invitations/:id/payment/confirm` (owner) asks and answers the owner read's shape, and a checkout asks
+  before it opens anything, so an approved payment answers `PAYMENT_ALREADY_PAID` instead of being charged twice, and
+  `PAYMENT_PROVIDER_UNAVAILABLE` while the provider cannot say that the earlier ones were not paid.
+  `PaymentProvider.findPayment(providerReference)` answers the normalized event the notification of the same fact
+  carries, and both go through `recordPaymentEvent`, the one writer of a payment's status. It asks only about the newest
+  ten `pending` or `failed` payments of the current package, a provider that does not answer changes no payment, and each
+  applied transition logs `payment-recorded-by-lookup` with its type only.
 - Webhook intake: `POST /payments/webhooks/:provider` is `@Public()` and reads the raw body and the parsed query
   (`createApp` keeps the raw body on the request). The adapter verifies the signature, the payload becomes a normalized
   event (`eventId`, `type`, `providerReference`, `amountMinor`, `currency`, `occurredAt`), and one transaction inserts
@@ -1126,10 +1135,11 @@ guest map. An invitation that never confirmed a point keeps exactly the text-sea
 - Web routes (M7 T2; S1, S4): `/cuenta/invitaciones/<id>` carries the «Pagar y publicar» panel in its side column and
   disables its publish button while the API says a payment is due; `/cuenta/invitaciones/<id>/pago` is the return page
   the provider sends the browser back to; `/cuenta/invitaciones/<id>/pago/simulado/<paymentId>` is the development-only
-  simulated page. All three read `GET /invitations/:id/payment` and never a query parameter, and `/cuenta/*` is under
+  simulated page. The return page renders the confirm route and the other two `GET /invitations/:id/payment`, never a
+  query parameter, and `/cuenta/*` is under
   the session proxy, so a signed-out visitor is sent to `/ingresar` like everywhere else under the account.
-- Web client and rules: `apps/web/lib/server/invitations-api.ts` owns the three calls (`checkout`, `payment`,
-  `emitSimulatedPayment`) and their strict parsers; `apps/web/lib/customer/invitation-payment.ts` owns the panel, the
+- Web client and rules: `apps/web/lib/server/invitations-api.ts` owns the four calls (`checkout`, `payment`,
+  `confirmPayment`, `emitSimulatedPayment`) and their strict parsers; `apps/web/lib/customer/invitation-payment.ts` owns the panel, the
   return, and the simulated views, the two commands, and the `checkoutRedirectPath` allow-list — a checkout redirect is
   followed only when it is this invitation's own simulated page on the request's own origin, with no credentials,
   query, fragment, or trailing slash, and anything else becomes the page's `payment-redirect-refused` notice. A real
@@ -1874,8 +1884,8 @@ dynamic code. New renderer behavior is shipped as reviewed application code and 
 Publication is a backend state transition. The browser can request it, but the API verifies ownership,
 authorization, completeness, and any required payment state before changing the public state.
 
-Payment status is provider input until the API verifies the provider signature, maps the event to an internal
-payment state, and applies an idempotent transition. The frontend may display status, but it cannot grant access,
+Payment status is provider input until the API verifies the provider signature, or reads the payment from the
+provider itself, maps the event to an internal payment state, and applies an idempotent transition. The frontend may display status, but it cannot grant access,
 mark an invitation paid, or publish an invitation. Provider payloads remain adapter input and are not the domain
 model. See [`future-model.md`](../database/future-model.md) for design-only data decisions.
 
