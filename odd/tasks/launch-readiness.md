@@ -172,3 +172,8 @@ the product-side gaps found on 2026-12-08. Delivery: `ask-on-risk`. Runners: `no
   chain of two commits with the same final tree was built in a separate worktree. The API and its documents (27 files,
   1467 lines) are `high` and due for review, which waits for the owner's consent. The web and the browser harness (20
   files, 986 lines) are `medium` and not due (`under_budget`).
+- L22 — The rest of the database specs, 2026-12-22: 606 of 607. The one that failed is older than this work and fails on
+  any branch since 2026-12-11, so the CI job that runs it would have been red: the guest album spec pins the use case's
+  clock to 2026-12-10 and dated its expired invitation from the real clock. The product was right; the untouched spec
+  passes with the clock at that date. Its invitation now expires before both clocks: 607/607 on an empty database. The
+  184 payment unit tests pass with the clock moved to 2026-12-10 and to 2028.

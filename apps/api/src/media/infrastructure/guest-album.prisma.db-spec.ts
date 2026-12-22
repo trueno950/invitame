@@ -994,8 +994,9 @@ describe("the guests' album on real PostgreSQL (F8; S2.8)", () => {
   it("refuses the upload of an expired invitation as a closed album, leaving nothing stored (L26)", async () => {
     const storage = new MemoryStorage();
     const upload = guestUpload(storage);
+    // Past for the use case's pinned clock and for the database's own, so the date this suite runs on never matters.
     const expired = await newPublished(undefined, {
-      expiresAt: new Date(Date.now() - 86_400_000),
+      expiresAt: new Date("2026-12-09T10:00:00.000Z"),
     });
 
     // The slug read answers the expired published row (the port's contract), so the refusal is the guest-facing closed
