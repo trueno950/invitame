@@ -1,6 +1,6 @@
 # Launch readiness — what the repository can do before the first paid release
 
-Status: T1-T10 are merged to `master`; T11-T15 (payment confirmation) are done on `feat/payment-confirmation`, not pushed.
+Status: T1-T10 are merged to `master`; T11-T15 (payment confirmation) are in pull request #132, not merged.
 Complements `odd/tasks/m10-release.md` (infrastructure, CI, backups, runbooks are already there); this document covers
 the product-side gaps found on 2026-12-08. Delivery: `ask-on-risk`. Runners: `node --test` specs, `test:db`, `test:e2e`.
 
@@ -188,3 +188,11 @@ the product-side gaps found on 2026-12-08. Delivery: `ask-on-risk`. Runners: `no
   the customer open another checkout, so both could be charged (older than this work; it needs a new state and copy),
   and an approval refused for its amount or currency stops the next checkout but leaves only its `PaymentEvent`, with
   no log line to notice it by.
+- L24 — Delivery, 2026-12-22. The owner answered «si» to pushing `feat/payment-confirmation` and opening one pull request
+  to `master`, above the 400-line budget because the API and the web must ship together: #132, opened at `866f9f6`. In
+  CI, Quality gates and Database tests passed, and Browser tests failed: 70 passed, one failed, and the one after it did
+  not run. It is the race that L15 had noted and left alone, in the guest album test. The CI trace shows the publication
+  saved from 957 to 1273 ms and the guest's page read from 1029 to 1268 ms, and the owner's page with the photo
+  published, so the product was right. With the publication delayed 1.5 s on purpose, the old test failed in the four
+  designs with the same error and the corrected one passed in all four; it also passed in all four without the delay
+  (`3713105`). A search for another press followed by a page load with nothing awaited in between found no other case.
