@@ -206,8 +206,12 @@ export async function chooseFirstTheme(page: Page): Promise<void> {
  * «Continuar» in its fixed bottom bar; the desktop workspace ends its summary column in the create action as soon as a
  * plan is in force (the catalog's default one counts), so there the plan step's own «Cambiar» is the visible way on.
  * Both are server URLs that keep the whole selection, so a journey takes whichever one its width shows.
+ *
+ * Each step is a new document that carries the controls of both widths, and its stylesheet is what hides the other
+ * one's. A slow machine shows both until it arrives, so the page is loaded before and after a control is chosen.
  */
 export async function continueToPackageStep(page: Page): Promise<void> {
+  await page.waitForLoadState();
   const forward = page.getByRole("link", { name: INVITATION_COPY.continueStep });
   const planStep = page
     .locator('section[data-step="4"]')
@@ -219,6 +223,7 @@ export async function continueToPackageStep(page: Page): Promise<void> {
     await planStep.click();
   }
   await expect(page).toHaveURL(/[?&]paso=4/);
+  await page.waitForLoadState();
 }
 
 /**
@@ -243,19 +248,22 @@ export async function choosePlan(page: Page, packageName: string): Promise<void>
 
   await chosen.click();
   await expect(chosen).toHaveAttribute("aria-current", "true");
+  await page.waitForLoadState();
+}
+
+/** The invitation a journey asks for: the plan by the name the seed gives it, and the design it fills. */
+interface InvitationInput {
+  readonly packageName: string;
+  readonly design?: InvitationDesign;
 }
 
 /**
- * Creates one invitation of the named package («Basic», «Premium», or «Deluxe», the names the seed gives them) from the
- * named design and its first theme, fills every required field the editor autosaves, and publishes it. The seed's
- * catalog is the fixture, so a database without it fails the test naming the seed instead of passing it. A caller that
- * names no design gets `BIRTHDAY_MAP_DESIGN`, which is the invitation these journeys created before the parameter
- * existed.
+ * Creates one empty draft of the named package («Basic», «Premium», or «Deluxe», the names the seed gives them) from the
+ * named design and its first theme, and answers its id with its editor open. The seed's catalog is the fixture, so a
+ * database without it fails the test naming the seed instead of passing it. A caller that names no design gets
+ * `BIRTHDAY_MAP_DESIGN`, which is the invitation these journeys created before the parameter existed.
  */
-export async function createPublishedInvitation(
-  page: Page,
-  input: { readonly packageName: string; readonly design?: InvitationDesign },
-): Promise<PublishedInvitation> {
+export async function createDraft(page: Page, input: InvitationInput): Promise<string> {
   const design = input.design ?? BIRTHDAY_MAP_DESIGN;
 
   await page.goto("/crear");
@@ -279,13 +287,25 @@ export async function createPublishedInvitation(
     throw new Error("The editor did not address the draft it created.");
   }
 
-  // Every property the pinned schema requires, so the API's completeness rule lets the draft publish (A1). The fields
-  // are named by the schema's own property, which is what both the form and the API call them, so a card title, a
-  // switch, and a label that share a word on screen can never pick two controls here.
+  return id;
+}
+
+/**
+ * Fills every property the pinned schema of the open draft requires, so the API's completeness rule lets it publish
+ * (A1). The fields are named by the schema's own property, which is what both the form and the API call them, so a card
+ * title, a switch, and a label that share a word on screen can never pick two controls here.
+ */
+export async function completeDraft(
+  page: Page,
+  design: InvitationDesign = BIRTHDAY_MAP_DESIGN,
+): Promise<void> {
   for (const [property, value] of design.content) {
     await fillContentField(page, property, value);
   }
+}
 
+/** Publishes the complete draft whose editor is open, and answers where its guests find it. */
+export async function publishDraft(page: Page, id: string): Promise<PublishedInvitation> {
   // Publishing navigates, and it navigates only after the last edit is stored (S2). The success panel is what the
   // published state shows for good: the confirmation line itself is transient and drops its query once interactive.
   await openEditorSection(page, "Publicar");
@@ -299,6 +319,17 @@ export async function createPublishedInvitation(
   const path = new URL(url).pathname;
 
   return { id, path, slug: path.replace(/^\/i\//u, ""), url };
+}
+
+/** Creates one complete draft and publishes it, which is where every guest journey starts. */
+export async function createPublishedInvitation(
+  page: Page,
+  input: InvitationInput,
+): Promise<PublishedInvitation> {
+  const id = await createDraft(page, input);
+  await completeDraft(page, input.design);
+
+  return publishDraft(page, id);
 }
 
 /**

@@ -33,7 +33,7 @@ Those actions remain human-owned as described in `AGENTS.md` and `docs/developme
 | Type safety | `pnpm typecheck` | Runs strict TypeScript checks in `apps/api` (including the test harness in `apps/api/test`, which the build excludes) and `apps/web`. | Every TypeScript/config change. |
 | Unit tests | `pnpm test` | Runs package test scripts exposed to Turborepo. Today `apps/api` runs the Node test runner over `src/**/*.spec.ts` (health, configuration, email, auth, and users suites) through `@swc-node/register`, which emits decorator metadata like the `tsc` build; `apps/web` runs the Node test runner over `lib/**/*.test.ts`, the browser harness's `e2e/**/*.test.ts`, and `proxy.test.ts` with Node's built-in TypeScript type stripping (erasable syntax only, no extra dependency). | Every behavior change; documentation-only changes may record `N/A`. |
 | Database integration tests | `DATABASE_URL=<local URL> pnpm --filter @invitame/api test:db` | Runs `apps/api/src/**/*.db-spec.ts` through the same SWC runner against a real, already migrated PostgreSQL. The script refuses to start without an explicit `DATABASE_URL`, and the suite refuses non-local hosts. It writes and then deletes its own rows; use a disposable database. CI runs it in the `database-tests` job against a PostgreSQL 17 service. | Schema, migration, and auth persistence changes. |
-| Browser end-to-end tests | `pnpm --filter @invitame/web test:e2e` | Runs `apps/web/e2e/**/*.spec.ts` with `@playwright/test` in Chromium only, against the built API (`apps/api/dist`) and the production build of the web (`next start`), which the harness starts on the dedicated ports 3410 (web) and 3411 (API), with its API gate on 3412, or `E2E_WEB_PORT`, `E2E_API_PORT`, and `E2E_GATE_PORT`. It needs `pnpm build`, Chromium from `pnpm --filter @invitame/web test:e2e:install`, and an explicit `E2E_DATABASE_URL` (migrated and seeded with `pnpm db:seed`, so the catalog has published templates) and `E2E_MAILPIT_URL`; it refuses missing or non-local values and never attaches to a server that is already listening. It is not part of `pnpm test`. CI runs it in the `browser-tests` job. See [Browser end-to-end tests](#browser-end-to-end-tests). | Changes to the web pages, their forms, the web's `/api/auth` proxy, `proxy.ts`, the server-side API client, or the auth flows they drive. |
+| Browser end-to-end tests | `pnpm --filter @invitame/web test:e2e` | Runs `apps/web/e2e/**/*.spec.ts` with `@playwright/test` in Chromium only, against the built API (`apps/api/dist`) and the production build of the web (`next start`), which the harness starts on the dedicated ports 3410 (web) and 3411 (API), with its API gate on 3412, or `E2E_WEB_PORT`, `E2E_API_PORT`, and `E2E_GATE_PORT`. A second pair of the same builds that charges for its packages runs on 3413 (web) and 3414 (API), with the harness-only payment provider on 3415, or `E2E_PAID_WEB_PORT`, `E2E_PAID_API_PORT`, and `E2E_PAYMENT_PROVIDER_PORT`. It needs `pnpm build`, Chromium from `pnpm --filter @invitame/web test:e2e:install`, and an explicit `E2E_DATABASE_URL` (migrated and seeded with `pnpm db:seed`, so the catalog has published templates) and `E2E_MAILPIT_URL`; it refuses missing or non-local values and never attaches to a server that is already listening. It is not part of `pnpm test`. CI runs it in the `browser-tests` job. See [Browser end-to-end tests](#browser-end-to-end-tests). | Changes to the web pages, their forms, the web's `/api/auth` proxy, `proxy.ts`, the server-side API client, or the auth flows they drive. |
 | Build | `pnpm build` | Builds the API with `tsc` and the web app with Next.js. Outputs are ignored build artifacts. | Runtime, dependency, configuration, or build changes; recommended for broad docs/process changes. |
 | Diff hygiene | `git diff --check` | Finds whitespace errors in the working diff. | Every change before review. |
 | CI gate coverage | `node scripts/check-ci-gates.mjs` | Reads this matrix and `.github/workflows/ci.yml` and fails when a documented gate has no declared CI step in the documented job, when a declared gate is no longer documented, when a gate declared local only (`pnpm db:up`, `pnpm db:down`, `pnpm format`) appears in any workflow `run:` step, when a required check's job `name:` changed, or when the required-check table below is emptied or loses one of its three rows; `--self-test` proves the guard fails on a fixture for each of those, and the declaration requires both the guard and its `--self-test` step, so deleting the self-test fails CI. It checks the workflow definition, not that a past run passed. | Every CI or quality-gate change. |
@@ -51,8 +51,8 @@ separate `database-tests` job that applies the migrations to an empty disposable
 seed writes, and a `browser-tests` job that runs the browser end-to-end suite against PostgreSQL 17 and Mailpit
 services. This is a limited quality workflow,
 not CD or hosted deployment. The repository still has no coverage threshold, and the browser suite covers only
-the customer, administrator, invitation, and guest-feature flows listed below; payment has no browser journey yet.
-Do not report those gaps as passing. Add the capability only as part of an approved work unit that defines its scope
+the customer, administrator, invitation, guest-feature, and payment flows listed below; no suite reaches the real
+Mercado Pago. Do not report those gaps as passing. Add the capability only as part of an approved work unit that defines its scope
 and ownership.
 
 ## Recommended local sequences
@@ -147,6 +147,20 @@ feature, and then drives a separate guest browser whose cookies and client IP be
   dietary note, the owner's responses page with the names, the child and the note, its adult and child totals, and a
   signature that the wall then shows.
 
+Paying has its own journeys (`e2e/paid-invitation.spec.ts`; launch-readiness S11 to S13), on the deployment that
+charges. An administrator first sets the price in `/admin` (`e2e/paid-price.setup.ts`), because the seed prices
+nothing. Then:
+
+- an approved payment is confirmed when the customer returns, with no notification sent, and the invitation publishes
+  and opens for a guest; the notification that arrives later answers `duplicate`;
+- a refused payment says so and does not publish, also when the disabled button is enabled with the browser's tools,
+  and a second card on the same checkout then pays and publishes;
+- a customer who paid and closed the browser is told the invitation is already paid instead of being charged again;
+- the signed notification alone confirms a payment whose customer never came back.
+
+They prove InvitaMe's side with the production adapter. They do not prove the provider's: that takes a purchase with a
+real card in production.
+
 How the harness is composed (`apps/web/playwright.config.ts`, `apps/web/e2e/support/`):
 
 - Playwright starts the API with `node dist/main.js` in development mode and the web with `next start` in
@@ -171,6 +185,13 @@ How the harness is composed (`apps/web/playwright.config.ts`, `apps/web/e2e/supp
   own account when two customers browse at once" proves that the shared API client keeps each request's cookie
   while both renders overlap; the hold reports `timeout` and the test fails when they do not. The gate never
   sees a browser request, and production code knows nothing of it (S38).
+- The deployment that charges is the same two builds with `PAYMENTS_MODE=mercadopago`, against the same database. Its
+  API calls a harness-only provider (`e2e/support/payment-provider-server.ts`) through `MERCADOPAGO_API_BASE_URL`, with
+  an access token and a webhook secret that are random per run. The provider implements only the requests the adapter
+  makes, refuses one without the token, and notifies nobody until a test asks it to. The browser is sent to Mercado
+  Pago's real address, which the web's allow-list requires, and the test answers that page itself, so no run reaches
+  Mercado Pago. `simulated` mode is not used, because production refuses it. The Playwright projects are `chromium` for
+  every other journey, `paid-setup`, and `paid`; `--project=paid` runs the payment journeys alone.
 - The browser sends a per-test client IP in `x-e2e-edge-client-ip`, standing in for the platform edge header
   the web requires in production; each test also uses its own email address, so rate limits never couple two
   tests. No test sleeps for a fixed time, and failed tests are not retried.
@@ -225,8 +246,8 @@ it:
    customer and administrator sign-in, account, enrollment, and sign-out journeys (see
    [Browser end-to-end tests](#browser-end-to-end-tests)), the invitation editor, the publication journey
    (publish, guest view, unpublish, unknown slug), and the guest features of the v2 scope: the password-protected
-   invitation, the co-host acceptance, the invitation language, and RSVP with companions plus the guestbook. A
-   browser journey for payment is not written yet.
+   invitation, the co-host acceptance, the invitation language, and RSVP with companions plus the guestbook. The
+   payment journeys run the production adapter against a harness-only provider.
 
 There is no 100% coverage goal. Coverage is a diagnostic and, once a future suite exists, a guard against obvious
 gaps; it is not a substitute for meaningful behavior tests. A test that always passes, asserts implementation
@@ -236,7 +257,7 @@ details, or cannot fail when the behavior breaks is not evidence.
 
 | Behavior | Current status | Evidence required when implemented |
 | --- | --- | --- |
-| Payments | Implemented (Milestone 7): provider-neutral payments with a Mercado Pago adapter, signed webhooks, and the refund rule; unit, application, controller, and adapter specs under `apps/api/src/payments`. No browser journey yet; the sandbox pass waits on owner credentials. | Unit tests for state transitions, integration tests for persistence/idempotency, and provider webhook tests with signature failure and replay cases. |
+| Payments | Implemented (Milestone 7): provider-neutral payments with a Mercado Pago adapter, signed webhooks, and the refund rule; unit, application, controller, and adapter specs under `apps/api/src/payments`, and the `apps/web/e2e/paid-invitation.spec.ts` journeys against a harness-only provider. The pass against the real provider waits on owner credentials. | Unit tests for state transitions, integration tests for persistence/idempotency, and provider webhook tests with signature failure and replay cases. |
 | Publication | Implemented (Milestone 5): publish and unpublish with readiness checks and the public `/i/<slug>` runtime; domain specs and the `apps/web/e2e/public-invitation.spec.ts` journey. | Application authorization tests, integration tests for state and `TemplateVersion`, and public-route E2E coverage for unpublished and published states. |
 | Permissions | Identity and own-profile authorization implemented (Milestone 2); see [ADR 0004 test traceability](adr-0004-test-traceability.md). Browser E2E covers the customer session and the administrator enrollment, sign-in, panel, and sign-out. | Deny-by-default unit/application cases, API integration tests for ownership/roles, and E2E coverage for direct unauthorized requests. |
 | RSVP | Implemented (Milestone 6): open RSVP for packages with `RSVP`, the guest list, and CSV export; domain and application specs under `apps/api/src/invitations`. The expiration rule is implemented (S2): an expired invitation stays visible read-only and both submission paths answer `409 RSVP_NOT_OPEN`, refused before the rate limit and re-stated in the write. The browser journey covers a guest's open answer with two companions, one child, and a dietary note, and the owner's responses page with its adult and child totals; no browser journey is written yet for an expired invitation or a duplicate answer. | Domain/application behavior tests for an expired invitation on both paths, controller tests for the read-only flag and the `409`, database tests for the write guard, and public journey tests for valid, duplicate, and expired responses. |

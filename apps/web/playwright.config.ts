@@ -10,10 +10,16 @@ import {
   CLIENT_IP_HEADER,
   EDGE_CLIENT_IP_HEADER,
   GATE_ORIGIN,
+  PAID_API_ORIGIN,
+  PAID_API_PORT,
+  PAID_WEB_ORIGIN,
+  PAID_WEB_PORT,
+  PAYMENT_PROVIDER_ORIGIN,
   requireLocalUrl,
   WEB_ORIGIN,
   WEB_PORT,
 } from "./e2e/support/environment.ts";
+import { PROVIDER_READY_PATH } from "./e2e/support/payment-provider-server.ts";
 
 /**
  * Browser end-to-end tests (M2 T9b; S38): `pnpm --filter @invitame/web test:e2e`. Playwright starts
@@ -25,14 +31,24 @@ import {
  *
  * Every server setting is passed explicitly, so neither server depends on a developer's env files:
  * process variables take precedence over `apps/api/.env` and `apps/web/.env*`, and each variable an
- * env file could add is set here, empty when unused. The two secrets are random per run and exist
+ * env file could add is set here, empty when unused. The secrets are random per run and exist
  * only in the server processes' environment.
+ *
+ * A second deployment of the same two builds charges for its packages (launch-readiness S11). It
+ * runs the production payment adapter against the harness-only provider of
+ * `e2e/support/payment-provider-server.ts`, and only the `paid` projects drive it; every other
+ * journey stays on the free one.
  */
 
 const databaseUrl = requireLocalUrl("E2E_DATABASE_URL");
 const mailpitUrl = requireLocalUrl("E2E_MAILPIT_URL");
 const runSecret = () => randomBytes(32).toString("base64url");
 const proxySecret = runSecret();
+/** What the provider and the API that charges share, exactly as an account at Mercado Pago does. */
+const providerCredentials = {
+  MERCADOPAGO_ACCESS_TOKEN: runSecret(),
+  MERCADOPAGO_WEBHOOK_SECRET: runSecret(),
+};
 
 const apiEnvironment = {
   // The API refuses Mailpit and plain http in production; development keeps every auth rule on.
@@ -56,6 +72,21 @@ const apiEnvironment = {
   EMAIL_FROM: "InvitaMe E2E <no-reply@invitame.localhost>",
   MAILPIT_URL: mailpitUrl,
   RESEND_API_KEY: "",
+  // Nothing is charged here, whatever a developer's `apps/api/.env` says.
+  PAYMENTS_MODE: "free",
+};
+
+const paidApiEnvironment = {
+  ...apiEnvironment,
+  PORT: String(PAID_API_PORT),
+  MEDIA_PUBLIC_BASE_URL: PAID_API_ORIGIN,
+  CORS_ORIGIN: PAID_WEB_ORIGIN,
+  AUTH_BASE_URL: PAID_WEB_ORIGIN,
+  PAYMENTS_MODE: "mercadopago",
+  ...providerCredentials,
+  MERCADOPAGO_API_BASE_URL: PAYMENT_PROVIDER_ORIGIN,
+  PAYMENTS_WEBHOOK_BASE_URL: PAID_API_ORIGIN,
+  PAYMENTS_RETURN_BASE_URL: PAID_WEB_ORIGIN,
 };
 
 const webEnvironment = {
@@ -70,6 +101,17 @@ const webEnvironment = {
   AUTH_EDGE_CLIENT_IP_HEADER: EDGE_CLIENT_IP_HEADER,
   NEXT_TELEMETRY_DISABLED: "1",
 };
+
+const paidWebEnvironment = {
+  ...webEnvironment,
+  // No paid journey holds an API answer, so this web calls its API without a gate.
+  API_ORIGIN: PAID_API_ORIGIN,
+  MEDIA_PUBLIC_BASE_URL: PAID_API_ORIGIN,
+};
+
+/** The journeys of the deployment that charges, and the step that puts a price on what they buy. */
+const PAID_JOURNEYS = "**/paid-*.spec.ts";
+const PAID_SETUP = "**/paid-*.setup.ts";
 
 export default defineConfig({
   testDir: "./e2e",
@@ -90,7 +132,24 @@ export default defineConfig({
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  projects: [
+    {
+      name: "chromium",
+      testIgnore: ["**/*.test.ts", PAID_JOURNEYS],
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      name: "paid-setup",
+      testMatch: PAID_SETUP,
+      use: { ...devices["Desktop Chrome"], baseURL: PAID_WEB_ORIGIN },
+    },
+    {
+      name: "paid",
+      testMatch: PAID_JOURNEYS,
+      dependencies: ["paid-setup"],
+      use: { ...devices["Desktop Chrome"], baseURL: PAID_WEB_ORIGIN },
+    },
+  ],
   webServer: [
     {
       name: "api",
@@ -120,6 +179,40 @@ export default defineConfig({
       cwd: __dirname,
       url: `${WEB_ORIGIN}/`,
       env: webEnvironment,
+      reuseExistingServer: false,
+      timeout: 60_000,
+      stdout: "pipe",
+      stderr: "pipe",
+    },
+    {
+      name: "payment-provider",
+      command:
+        "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON e2e/support/payment-provider-main.ts",
+      cwd: __dirname,
+      url: `${PAYMENT_PROVIDER_ORIGIN}${PROVIDER_READY_PATH}`,
+      env: providerCredentials,
+      reuseExistingServer: false,
+      timeout: 30_000,
+      stdout: "pipe",
+      stderr: "pipe",
+    },
+    {
+      name: "paid-api",
+      command: "node dist/main.js",
+      cwd: resolve(__dirname, "../api"),
+      url: `${PAID_API_ORIGIN}/health`,
+      env: paidApiEnvironment,
+      reuseExistingServer: false,
+      timeout: 60_000,
+      stdout: "pipe",
+      stderr: "pipe",
+    },
+    {
+      name: "paid-web",
+      command: `next start --hostname 127.0.0.1 --port ${PAID_WEB_PORT}`,
+      cwd: __dirname,
+      url: `${PAID_WEB_ORIGIN}/`,
+      env: paidWebEnvironment,
       reuseExistingServer: false,
       timeout: 60_000,
       stdout: "pipe",

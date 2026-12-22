@@ -57,8 +57,8 @@ the product-side gaps found on 2026-12-08. Delivery: `ask-on-risk`. Runners: `no
 | T10 | Testimonials section that hides while empty | S10 | inline | (this commit) |
 | T11 | `failed -> paid`, and the events of one payment decided one at a time | S13 | inline | 3fca3d3 |
 | T12 | Provider lookup behind the port, shared intake, `POST /invitations/:id/payment/confirm`, and the check before a repeated checkout | S12 | inline | 4103ee6 |
-| T13 | The return page confirms through that route, and the provider's address is followed untouched | S11, S12 | inline | (this commit) |
-| T14 | Paid journey in the browser against a harness-only provider | S11, S12, S13 | inline | |
+| T13 | The return page confirms through that route, and the provider's address is followed untouched | S11, S12 | inline | 51d8d8c, d2065e0 |
+| T14 | Paid journey in the browser against a harness-only provider | S11, S12, S13 | inline | (this commit) |
 
 ## Log
 
@@ -120,3 +120,16 @@ the product-side gaps found on 2026-12-08. Delivery: `ask-on-risk`. Runners: `no
   injected into it and each one fails a test. API 2665/2665, payments database spec 41/41. Known limit, unchanged by this
   work: the provider's search answers payments of the last three months, so neither the lookup nor the administrator's
   refund finds an older one.
+- L14 — T13 and T14 evidence. T13: the client test failed before the change (`api.confirmPayment is not a function`) and
+  the redirect test failed showing `&seccion=publicar` appended to Mercado Pago's own address, a defect found while
+  designing T14 and older than this work. T14: four journeys on a second deployment that charges. Each was seen failing
+  with the compiled app broken on purpose: without the check before charging again, the customer who had paid was sent to
+  a second checkout; with a failed payment kept final, the second card never paid; without the payment gate, the refused
+  payment published; with a return page that only reads, the approved payment stayed unconfirmed. The shared chooser
+  fixture had a race of its own (it pressed a control before the stylesheet hid the other width's), reproduced with
+  stylesheets delayed two seconds and fixed by waiting for each step to load.
+- L15 — Browser suite with this code, on a loaded 8 GB machine: one run with three browsers passed 64 of 72, failed two,
+  and skipped the six that depend on one of them; the two files passed 12 of 12 with two browsers, which is what CI uses.
+  One failure was a write that took 5.18 s against Prisma's 5 s transaction limit. The other is older than this work:
+  «accepts a guest's photo…» (`invitation-skin-proof.ts`) reads the guest page without waiting for the owner's
+  publication to finish. Not changed here.
