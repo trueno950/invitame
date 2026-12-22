@@ -177,3 +177,14 @@ the product-side gaps found on 2026-12-08. Delivery: `ask-on-risk`. Runners: `no
   clock to 2026-12-10 and dated its expired invitation from the real clock. The product was right; the untouched spec
   passes with the clock at that date. Its invitation now expires before both clocks: 607/607 on an empty database. The
   184 payment unit tests pass with the clock moved to 2026-12-10 and to 2028.
+- L23 — Owner, 2026-12-22, to the consent question for the API part: «granted». Native review
+  `review-9051e2ab368f54ea` (high tier; risk, resilience, and reliability) approved it with no correction and was
+  acknowledged. Its ten notes do not block, and each was checked against the code. Eight change nothing: two assume that
+  a customer can change the package of an invitation, which a trigger refuses and a database test proves; two ask for
+  the web part, which is on this same branch and must ship with it; two are about payments that an earlier version left
+  `failed` with an ignored approval, and no production database exists to hold one; the last two are the documented
+  limit of ten checkouts and a cancelled attempt, whose status the adapter tests already cover. Two are real and wait
+  for the owner, because both touch payments again and fit in the same change as L18: an attempt still in review lets
+  the customer open another checkout, so both could be charged (older than this work; it needs a new state and copy),
+  and an approval refused for its amount or currency stops the next checkout but leaves only its `PaymentEvent`, with
+  no log line to notice it by.
