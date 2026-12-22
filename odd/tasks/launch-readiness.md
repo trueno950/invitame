@@ -36,7 +36,7 @@ the product-side gaps found on 2026-12-08. Delivery: `ask-on-risk`. Runners: `no
   (event id, amount and currency against the snapshot, guarded transition), so either one may arrive first. A provider
   that does not answer changes no payment. Pressing «Pagar y publicar» again is also a return: the checkout asks first,
   so a payment that was already approved is never charged twice, and no other checkout opens while the provider cannot
-  say that the earlier ones were not paid.
+  say that the earlier ones (the newest ten) were not paid.
 - S13 — Required by S12 and not stated by the owner: an approval pays its checkout even after a rejected card. Mercado
   Pago documents `rejected` as «El pago fue rechazado (el usuario puede intentar pagar nuevamente)», and both attempts
   carry our payment id. The m7 S4 rule made `failed` terminal, so that approval was ignored: a charged customer read
@@ -60,7 +60,7 @@ the product-side gaps found on 2026-12-08. Delivery: `ask-on-risk`. Runners: `no
 | T12 | Provider lookup behind the port, shared intake, `POST /invitations/:id/payment/confirm`, and the check before a repeated checkout | S12 | inline | 4103ee6 |
 | T13 | The return page confirms through that route, and the provider's address is followed untouched | S11, S12 | inline | 51d8d8c, d2065e0 |
 | T14 | Paid journey in the browser against a harness-only provider | S11, S12, S13 | inline | 141d214 |
-| T15 | No other checkout while an earlier one may have been paid | S12 | inline | (this commit) |
+| T15 | No other checkout while an earlier one may have been paid | S12 | inline | 61c93c2 |
 
 ## Log
 
@@ -155,3 +155,11 @@ the product-side gaps found on 2026-12-08. Delivery: `ask-on-risk`. Runners: `no
   and «Reembolsar» on the duplicate would keep them from publishing with the other one. The runbook (§2) returns the
   duplicate from the provider's panel instead, which a database test covers. The fix is a claim that belongs to the
   payment: an additive migration and a change of the refund rule.
+- L19 — Recheck of that one blocker by the same verifier over `61c93c2`, 2026-12-22: fixed. With the search answering
+  500, HTML, an oversized body, a network error, or a timeout, two presses opened nothing and changed no row; once it
+  recovered, the next press answered already paid and the invitation published. The legitimate paths still reach the
+  provider: a first checkout with the search down, an abandoned one, a refused card, an attempt still in review, and a
+  payment that never got its reference. It found two wrong statements in the runbook, now corrected: a failed
+  `create-checkout` gives the same 503, and two charges on one checkout are one `paid` payment. Reproduced: returning one
+  of them before publishing leaves that payment `refunded` and the draft unpublishable, and after publishing the
+  invitation stays published. That behavior is older than this work and belongs to the decision of L18.

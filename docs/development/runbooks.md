@@ -279,10 +279,16 @@ A publish racing a refund is settled in the database, not by code order: the ref
 `Invitation.refundRequestedAt` with a conditional single-row update, and the publish requires that column to stay
 NULL (`apps/api/src/payments/application/refund.use-cases.ts:17-21`). Exactly one of the two lands.
 
-**A customer who paid twice** has two `paid` rows for one invitation: they paid one checkout and then another one that
-was still open in a tab. Return the duplicate from Mercado Pago's panel, not with «Reembolsar»: the claim would close the
-whole invitation, and the customer could not publish with the payment that stays. The notification of that refund moves
-the duplicate to `refunded` like any other.
+**A customer who paid twice** was charged in one of two ways, and `/admin/pagos/<id>` tells them apart:
+
+- Two `paid` payments for one invitation: they paid one checkout and then another one that was still open in a tab.
+  Return the duplicate from Mercado Pago's panel, not with «Reembolsar»: the claim would close the whole invitation, and
+  the customer could not publish with the payment that stays. The notification of that refund moves the duplicate to
+  `refunded` like any other.
+- One `paid` payment with a second `paid` event recorded as `ignored_transition`: both charges are on the same checkout,
+  such as a card still in review and another one that paid meanwhile. Returning either of them moves that only payment
+  to `refunded`, and a draft can no longer be published although the other charge stands. Let the customer publish
+  first, because a refund never unpublishes, and then return the duplicate from the panel.
 
 **A customer who was refunded and wants the same invitation back** must create another one. The claim never reopens the
 first: the site would let them pay it again, and then refuse to publish it. If they already did, return that second
@@ -290,13 +296,15 @@ payment from Mercado Pago's panel, because the administrator list offers no «Re
 
 ### A customer who cannot pay again
 
-«El servicio de pagos no está disponible en este momento», on an invitation that already opened a checkout, is the
-`503 PAYMENT_PROVIDER_UNAVAILABLE` of `POST /invitations/:id/checkout`. Another checkout opens only when the provider
-says that no earlier one was paid, so one of these is true:
+«El servicio de pagos no está disponible en este momento» is the `503 PAYMENT_PROVIDER_UNAVAILABLE` of
+`POST /invitations/:id/checkout`. An invitation that already opened a checkout gets another one only when the provider
+says that no earlier one was paid. The log and the events of the payment say what happened:
 
-- `mercadopago-request-failed` with the operation `find-payment` (§9): Mercado Pago is not answering the payment search.
-  Nobody is charged meanwhile, and an approval that did happen still arrives by its notification. A `status` of 400, 401,
-  or 403 for every customer is our request or our access token, not an outage.
+- `mercadopago-request-failed` with the operation `create-checkout` (§9): Mercado Pago did not open the checkout. It can
+  happen to a first payment too, and nobody was charged.
+- The same event with the operation `find-payment`: Mercado Pago is not answering the payment search. Nobody is charged
+  meanwhile, and an approval that did happen still arrives by its notification. A `status` of 400, 401, or 403 for every
+  customer is our request or our access token, not an outage.
 - A `PaymentEvent` of that payment with the outcome `refused_amount` or `refused_currency`: the customer was charged
   something other than the price. Do not ask them to try again; record and escalate.
 
@@ -309,7 +317,8 @@ of these is true:
   provider reports as approved but ours still shows `pending` or `failed` after the provider's own retries and after
   the customer reloaded `/cuenta/invitaciones/<id>/pago`, a refund the
   provider reports as landed while our payment is still `paid`, or a chargeback / `in_mediation` status;
-- a `paid` event's `PaymentEvent` row exists but the payment did not move, or the reverse;
+- a `paid` event's `PaymentEvent` row exists but the payment did not move, or the reverse; the second charge of a
+  customer who paid twice, above, is the one known case;
 - the fix you are considering is an `UPDATE` or `DELETE` on `Payment`, `PaymentEvent`, or `Invitation.publishedAt`
   — those are money truth, and the intake is the only writer;
 - `PAYMENTS_MODE` on the running deployment is not the value the release record says, or a credential
