@@ -137,8 +137,11 @@ Six actions, in order, on the deployed system. Every one of them is a real user 
    press «Crear mi invitación». A visitor without a session does the same and is asked for an email code in the save
    dialog instead. (The API route behind it is `POST /invitations`,
    `apps/api/src/invitations/presentation/invitations.controller.ts:138`.)
-2. **Publish a paid invitation.** On the draft page, press «Publicar», pay the smallest package with a real card, and
-   check that the approved payment opens the publication gate; then refund it from the Mercado Pago panel (with
+2. **Publish a paid invitation.** On the draft page, press «Pagar y publicar», go back from Mercado Pago without paying,
+   and press it again: Mercado Pago must open a second time, which proves for free that it answers our payment search
+   (if it does not, see [A customer who cannot pay again](#a-customer-who-cannot-pay-again)). Then pay the smallest
+   package with a real card and check that the approved payment opens the publication gate; then refund it from the
+   Mercado Pago panel (with
    `PAYMENTS_MODE=free` the gate would grant without a charge: `apps/api/src/invitations/application/invitation.use-cases.ts:590`,
    `apps/api/src/payments/infrastructure/payment-gate.ts:26`). The web form calls
    `POST /invitations/:id/publish` through `apps/web/app/cuenta/invitaciones/actions.ts:103`.
@@ -275,6 +278,27 @@ notification for the refund arrives, and a `refunded` payment no longer opens th
 A publish racing a refund is settled in the database, not by code order: the refund claims
 `Invitation.refundRequestedAt` with a conditional single-row update, and the publish requires that column to stay
 NULL (`apps/api/src/payments/application/refund.use-cases.ts:17-21`). Exactly one of the two lands.
+
+**A customer who paid twice** has two `paid` rows for one invitation: they paid one checkout and then another one that
+was still open in a tab. Return the duplicate from Mercado Pago's panel, not with «Reembolsar»: the claim would close the
+whole invitation, and the customer could not publish with the payment that stays. The notification of that refund moves
+the duplicate to `refunded` like any other.
+
+**A customer who was refunded and wants the same invitation back** must create another one. The claim never reopens the
+first: the site would let them pay it again, and then refuse to publish it. If they already did, return that second
+payment from Mercado Pago's panel, because the administrator list offers no «Reembolsar» for it.
+
+### A customer who cannot pay again
+
+«El servicio de pagos no está disponible en este momento», on an invitation that already opened a checkout, is the
+`503 PAYMENT_PROVIDER_UNAVAILABLE` of `POST /invitations/:id/checkout`. Another checkout opens only when the provider
+says that no earlier one was paid, so one of these is true:
+
+- `mercadopago-request-failed` with the operation `find-payment` (§9): Mercado Pago is not answering the payment search.
+  Nobody is charged meanwhile, and an approval that did happen still arrives by its notification. A `status` of 400, 401,
+  or 403 for every customer is our request or our access token, not an outage.
+- A `PaymentEvent` of that payment with the outcome `refused_amount` or `refused_currency`: the customer was charged
+  something other than the price. Do not ask them to try again; record and escalate.
 
 ### When the answer is «do not touch money; record and escalate»
 
@@ -665,7 +689,7 @@ you what to do.
 | `session_refused`, `session_ended`, `session_update_refused`, `administrator_sibling_sessions_delete_failed`, `administrator_enrollment_superseded`, `administrator_enrollment_compensation_failed`, `administrator_enrollment_revert_result`, `administrator_session_created_at_invalid` | `apps/api/src/auth/auth-request-guard.ts:11-31`, `apps/api/src/auth/session-access-hook.ts:91` | Session-lifecycle decisions, including every path that ends an administrator session. |
 | `invitation_view_count_failed` | `apps/api/src/invitations/presentation/public-invitations.controller.ts:204` | One opening was not counted. The guest's page was already served and is unaffected. |
 | `public-invitation-not-renderable` | `apps/api/src/invitations/presentation/public-invitations.controller.ts:213` | A public slug has no renderer for its pinned version; the guest gets a 404. Carries the slug and the component key. |
-| `payment-recorded-by-lookup` | `apps/api/src/payments/application/payment-lookup.use-cases.ts:87` | The API asked the provider and moved a payment before its notification did. Names only the event type (`paid` or `failed`). Normal now and then; one for every sale means the notifications are not arriving. |
+| `payment-recorded-by-lookup` | `apps/api/src/payments/application/payment-lookup.use-cases.ts:94` | The API asked the provider and moved a payment before its notification did. Names only the event type (`paid` or `failed`). Normal now and then; one for every sale means the notifications are not arriving. |
 | `mercadopago-request-failed` | `apps/api/src/payments/infrastructure/mercadopago-payment-provider.ts:587`, `:630`, `:692`, `:719`, `:747`, `:803`, `:814`, `:823`, `:834` | One provider request failed, naming only a category (status, timeout, network, unreadable answer). Never a token, a body, or a payer datum. |
 | `media_delete_recovery` | `apps/api/src/media/application/media.use-cases.ts:425` | A delete could not remove the object; the row is marked and kept for the next cleanup run. |
 | `media_session_read_failed` | `apps/api/src/media/presentation/optional-session.ts:53` | The session read for an unpublished image failed; the request is answered as unauthenticated. |
@@ -724,7 +748,7 @@ and it is deliberately not filled with an invented name or channel.
 | `web_config_invalid` (web exit 1) | P1 | Destination not decided yet (T8 owner decision). Responsible person: ______________________ | `apps/web/lib/server/startup.ts:37` |
 | `PAYMENT_WEBHOOK_REJECTED` (400 on `POST /payments/webhooks/:provider`) | P1 while `PAYMENTS_MODE=mercadopago`; **expected traffic and not an alert** while `free` | Destination not decided yet (T8 owner decision). Responsible person: ______________________ | `apps/api/src/payments/presentation/payment.response.ts:166` |
 | `mercadopago-request-failed` | P2 | Destination not decided yet (T8 owner decision). Responsible person: ______________________ | `apps/api/src/payments/infrastructure/mercadopago-payment-provider.ts:587` (and `:630`, `:692`, `:719`, `:747`, `:803`, `:814`, `:823`, `:834`) |
-| `payment-recorded-by-lookup` for every sale (the notifications are not arriving) | P2 | Destination not decided yet (T8 owner decision). Responsible person: ______________________ | `apps/api/src/payments/application/payment-lookup.use-cases.ts:87` |
+| `payment-recorded-by-lookup` for every sale (the notifications are not arriving) | P2 | Destination not decided yet (T8 owner decision). Responsible person: ______________________ | `apps/api/src/payments/application/payment-lookup.use-cases.ts:94` |
 | `email_delivery_failed` (single, below the degraded threshold) | P2 | Destination not decided yet (T8 owner decision). Responsible person: ______________________ | `apps/api/src/email/application/email-delivery.service.ts:125` |
 | `background_task_failed` with `task: "sign_in_code_delivery"` | P2 | Destination not decided yet (T8 owner decision). Responsible person: ______________________ | `apps/api/src/auth/sign-in-code/background-tasks.ts:123`, `:128` |
 | `background_task_rejected` / `background_task_rejected_after_shutdown` (a refused code request never reaches the customer) | P2 | Destination not decided yet (T8 owner decision). Responsible person: ______________________ | `apps/api/src/auth/sign-in-code/background-tasks.ts:77`, `:82` |

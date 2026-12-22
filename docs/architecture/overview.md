@@ -1066,10 +1066,11 @@ guest map. An invitation that never confirmed a point keeps exactly the text-sea
   "paid" while the gate still refuses.
 - Lookup (launch-readiness S12): a notification can be lost, so the API also asks the provider when the customer comes
   back. `POST /invitations/:id/payment/confirm` (owner) asks and answers the owner read's shape, and a checkout asks
-  before it opens anything, so an approved payment answers `PAYMENT_ALREADY_PAID` instead of being charged twice.
+  before it opens anything, so an approved payment answers `PAYMENT_ALREADY_PAID` instead of being charged twice, and
+  `PAYMENT_PROVIDER_UNAVAILABLE` while the provider cannot say that the earlier ones were not paid.
   `PaymentProvider.findPayment(providerReference)` answers the normalized event the notification of the same fact
   carries, and both go through `recordPaymentEvent`, the one writer of a payment's status. It asks only about the newest
-  three `pending` or `failed` payments of the current package, a provider that does not answer changes nothing, and each
+  ten `pending` or `failed` payments of the current package, a provider that does not answer changes no payment, and each
   applied transition logs `payment-recorded-by-lookup` with its type only.
 - Webhook intake: `POST /payments/webhooks/:provider` is `@Public()` and reads the raw body and the parsed query
   (`createApp` keeps the raw body on the request). The adapter verifies the signature, the payload becomes a normalized

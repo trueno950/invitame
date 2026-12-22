@@ -13,9 +13,10 @@ import {
   PaymentNotRequiredError,
   PaymentPriceUnavailableError,
   PaymentProviderNotFoundError,
+  PaymentProviderUnavailableError,
+  PaymentWebhookRejectedError,
   PaymentsDisabledError,
   PaymentsSimulationDisabledError,
-  PaymentWebhookRejectedError,
 } from "./payment.errors";
 import type { PaymentRecord } from "./payment.repository";
 import {
@@ -502,18 +503,20 @@ describe("payment use cases (M7 S1, S3, S4)", () => {
       }
     });
 
-    it("asks about the newest three open checkouts at most", async () => {
+    it("asks about the newest ten open checkouts at most", async () => {
       const { repository, provider, confirm } = returning(
         { ok: true, event: null },
         { status: PAYMENT_STATUS.FAILED },
       );
-      for (let retry = 1; retry <= 4; retry += 1) {
+      for (let retry = 1; retry <= 11; retry += 1) {
         repository.seedPayment({ status: PAYMENT_STATUS.FAILED });
       }
 
       await confirm.execute(owned);
 
-      assert.deepEqual(provider.lookups, ["ref-4", "ref-3", "ref-2"]);
+      assert.equal(provider.lookups.length, 10);
+      assert.equal(provider.lookups[0], "ref-11");
+      assert.equal(provider.lookups.at(-1), "ref-2");
     });
 
     it("answers null for an invitation this owner does not have, without asking the provider", async () => {
@@ -536,15 +539,60 @@ describe("payment use cases (M7 S1, S3, S4)", () => {
       }
     });
 
-    it("still resumes the pending checkout while the provider decided nothing or does not answer", async () => {
-      for (const lookup of [{ ok: true, event: null }, { ok: false }] as const) {
-        const { repository, checkout } = returning(lookup);
+    it("still resumes the pending checkout while the provider decided nothing", async () => {
+      const { repository, checkout } = returning({ ok: true, event: null });
 
-        const resumed = await checkout.execute(owned);
+      const resumed = await checkout.execute(owned);
 
-        assert.equal(resumed?.paymentId, repository.payments[0]?.id);
-        assert.equal(repository.payments.length, 1);
+      assert.equal(resumed?.paymentId, repository.payments[0]?.id);
+      assert.equal(repository.payments.length, 1);
+    });
+
+    it("opens no second checkout while the provider cannot say whether an earlier one was paid", async () => {
+      for (const status of [PAYMENT_STATUS.PENDING, PAYMENT_STATUS.FAILED]) {
+        // The newest checkout is answered and undecided, and the earlier one is the one nobody can tell about.
+        const { repository, provider, checkout } = returning({ ok: true, event: null }, { status });
+        repository.seedPayment({ status: PAYMENT_STATUS.FAILED });
+        provider.lookupOf.set("ref-0", { ok: false });
+
+        await assert.rejects(checkout.execute(owned), {
+          name: PaymentProviderUnavailableError.name,
+        });
+        assert.deepEqual(provider.checkouts, []);
+        assert.equal(repository.payments.length, 2);
+        assert.equal(repository.payments[0]?.status, status);
       }
+    });
+
+    it("opens no second checkout after an approval whose amount or currency it refused", async () => {
+      for (const charged of [{ amountMinor: PRICE.amountMinor - 1 }, { currency: "USD" }]) {
+        const { repository, provider, checkout } = returning({
+          ok: true,
+          event: { ...approved, ...charged },
+        });
+
+        // Pressed twice, because the second time the refused approval is an event already stored.
+        for (let press = 0; press < 2; press += 1) {
+          await assert.rejects(checkout.execute(owned), {
+            name: PaymentProviderUnavailableError.name,
+          });
+        }
+        assert.deepEqual(provider.checkouts, []);
+        assert.equal(repository.payments[0]?.status, "pending");
+      }
+    });
+
+    it("opens another checkout once the provider says the earlier one was refused", async () => {
+      const { repository, provider, checkout } = returning({
+        ok: true,
+        event: { ...approved, eventId: "evt-rejected", type: "failed" },
+      });
+
+      const retried = await checkout.execute(owned);
+
+      assert.equal(repository.payments[0]?.status, "failed");
+      assert.equal(retried?.paymentId, repository.payments[1]?.id);
+      assert.equal(provider.checkouts.length, 1);
     });
 
     it("asks the provider nothing before the first checkout of an invitation", async () => {

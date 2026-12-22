@@ -144,16 +144,19 @@ S12), in two places:
 - `POST /invitations/:id/payment/confirm`, which the return page calls: it asks, and then answers exactly what
   `GET /invitations/:id/payment` answers.
 - `POST /invitations/:id/checkout`, before it opens anything: a customer who paid and closed the browser is answered
-  `409 PAYMENT_ALREADY_PAID` instead of being sent to pay again.
+  `409 PAYMENT_ALREADY_PAID` instead of being sent to pay again. Another checkout opens only when the provider answered
+  about every earlier one and approved none; otherwise the answer is `503 PAYMENT_PROVIDER_UNAVAILABLE`, because a
+  second charge costs the customer more than a few minutes of waiting. An approval the intake refused, for another
+  amount or currency, counts as a charge too. The first checkout of an invitation has nothing to ask about.
 
 What a lookup may do is narrow on purpose:
 
 - It asks only about payments an approval can still change (`pending` or `failed`), of the invitation's current
-  package, opened by the configured provider, and only while none is `paid`. It asks about the newest three at most,
-  because a customer can go back to the page of a refused checkout and pay it there.
+  package, opened by the configured provider, and only while none is `paid`. A customer can go back to the page of a
+  refused checkout and pay it there, so it asks about all of them, up to the newest ten.
 - What the provider answers passes through the intake like any notification: the event id, the amount and currency
   against the snapshot, and the guarded transition. A lookup never marks a payment `refunded`.
-- A provider that does not answer changes nothing and is not an error of the route: the customer sees the stored
+- On the return page, a provider that does not answer changes nothing and is not an error: the customer sees the stored
   state, the notification may still arrive, and the next return asks again. The lookups of one request run together,
   so the customer waits for one 5 second timeout at most.
 - `PaymentEvent.payloadSha256` of an event a lookup recorded is the digest of the normalized event, because no
@@ -162,8 +165,8 @@ What a lookup may do is narrow on purpose:
   normal, because the browser can return first; one for every sale means the notifications are not arriving
   ([runbooks §2](runbooks.md#2-payment-webhook-or-refund-incident)).
 
-There is no separate rate limit: a request makes three bounded reads at most, only for the owner's own unresolved
-payment, which is less than the checkout route already asks of the provider.
+There is no separate rate limit: a request makes one bounded read per unresolved payment of the owner's own invitation,
+and a second one exists only after the provider refused or cancelled an attempt.
 
 ## Refunds: «Sin reembolso tras publicar»
 
@@ -173,6 +176,11 @@ which the first publish sets and nothing clears, because `publishedAt` is cleare
 admin click only asks the provider: the payment becomes `refunded` from the verified notification that follows, and a
 `refunded` payment no longer opens the publication gate. A publish that races a refund is refused by the gate once the
 refund lands; the stable refund idempotency key keeps a double click to one refund.
+
+The claim of a refund closes the whole invitation to publishing, and nothing opens it again. Two consequences follow
+until the rule changes, and [runbooks §2](runbooks.md#2-payment-webhook-or-refund-incident) says what to do about each:
+a customer who paid twice could not publish with the payment that stays, and a customer who was refunded can pay the
+same invitation again but not publish it.
 
 ## Adding a real provider adapter
 
@@ -210,7 +218,9 @@ The provider is Mercado Pago (owner decision, `odd/tasks/owner-followups.md` L2)
 7. Verify the provider's sandbox events end to end: forged, unsigned, stale, duplicate, out-of-order, and failed
    events, plus a price change after checkout (the payment must keep its amount). Then confirm the notifications
    really arrive: a paid checkout whose `PaymentEvent` came with a `payment-recorded-by-lookup` log line and no later
-   delivery was confirmed by the lookup alone, which hides a wrong webhook URL or secret.
+   delivery was confirmed by the lookup alone, which hides a wrong webhook URL or secret. Confirm the lookup too, which
+   costs nothing: open a checkout, go back without paying, and press «Pagar y publicar» again. The provider's page must
+   open a second time; a `503` there means the provider refuses the payment search, and no customer could retry.
 8. Run one sandbox pass with test credentials: a refund of a never-published paid invitation, and the refusal of a
    published one.
 

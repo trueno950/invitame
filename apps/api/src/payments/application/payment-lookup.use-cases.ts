@@ -28,15 +28,19 @@ export interface PaymentLookupReport {
 export type PaymentLookupReporter = (report: PaymentLookupReport) => void;
 
 /**
- * How many checkouts one return asks about: the open one and the refused ones right before it, whose pages the customer
- * can still go back to and pay. A bound, because every retry after a refusal stores another payment.
+ * How many checkouts one return asks about: the open one and the refused ones before it, whose pages the customer can
+ * still go back to and pay. Every retry after a refusal stores another payment, so this is only a bound on the requests
+ * one customer causes, well above the retries anyone makes.
  */
-const MAX_LOOKUPS = 3;
+const MAX_LOOKUPS = 10;
 
 /**
  * Asks the provider about the checkouts of an invitation's package that an approval could still pay, and records what it
  * answers. Nothing is asked once one is paid, nor about a checkout this provider did not open. An undecided payment and a
  * provider that does not answer leave everything as it was: the notification remains, and the next return asks again.
+ *
+ * It answers whether it is certain that nobody paid them: the provider answered about every one and approved none. Only
+ * then may another checkout open.
  */
 export class LookUpPaymentUseCase {
   constructor(
@@ -46,12 +50,12 @@ export class LookUpPaymentUseCase {
     private readonly now: () => Date = () => new Date(),
   ) {}
 
-  async execute(invitation: Pick<PaymentTarget, "id" | "packageId">): Promise<void> {
+  async execute(invitation: Pick<PaymentTarget, "id" | "packageId">): Promise<boolean> {
     const payments = (await this.payments.listForInvitation(invitation.id)).filter(
       (payment) => payment.packageId === invitation.packageId,
     );
     if (payments.some((payment) => payment.status === PAYMENT_STATUS.PAID)) {
-      return;
+      return false;
     }
 
     const references = payments
@@ -72,6 +76,9 @@ export class LookUpPaymentUseCase {
         await this.record(lookup.event);
       }
     }
+
+    // An approval the intake refused, because it was for another amount, still charged the customer.
+    return lookups.every((lookup) => lookup.ok && lookup.event?.type !== PAYMENT_EVENT_TYPE.PAID);
   }
 
   private async record(event: NormalizedPaymentEvent): Promise<void> {

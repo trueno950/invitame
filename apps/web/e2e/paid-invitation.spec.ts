@@ -79,7 +79,12 @@ test.describe("paid invitation", () => {
     const id = await createDraft(page, { packageName: PAID_PACKAGE.name });
     await completeDraft(page);
 
+    // The customer first goes back without paying. Pressing the button again asks the provider about that checkout, and
+    // resumes it because nobody paid it.
+    const abandoned = await startCheckout(page);
+    await page.goto(`/cuenta/invitaciones/${id}`);
     const checkout = await startCheckout(page);
+    expect(checkout).toBe(abandoned);
     expect(await readCheckout(checkout)).toEqual({
       amount: PAID_PACKAGE.pesos,
       currency: "MXN",

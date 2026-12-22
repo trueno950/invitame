@@ -34,8 +34,9 @@ the product-side gaps found on 2026-12-08. Delivery: `ask-on-risk`. Runners: `no
 - S12 — Confirmation without the notification: «que la API consulte el pago a Mercado Pago cuando el cliente regresa,
   para no depender solo del aviso.» What the provider answers passes through the same transaction as a notification
   (event id, amount and currency against the snapshot, guarded transition), so either one may arrive first. A provider
-  that does not answer changes nothing. Pressing «Pagar y publicar» again is also a return: the checkout asks first,
-  so a payment that was already approved is never charged twice.
+  that does not answer changes no payment. Pressing «Pagar y publicar» again is also a return: the checkout asks first,
+  so a payment that was already approved is never charged twice, and no other checkout opens while the provider cannot
+  say that the earlier ones were not paid.
 - S13 — Required by S12 and not stated by the owner: an approval pays its checkout even after a rejected card. Mercado
   Pago documents `rejected` as «El pago fue rechazado (el usuario puede intentar pagar nuevamente)», and both attempts
   carry our payment id. The m7 S4 rule made `failed` terminal, so that approval was ignored: a charged customer read
@@ -58,7 +59,8 @@ the product-side gaps found on 2026-12-08. Delivery: `ask-on-risk`. Runners: `no
 | T11 | `failed -> paid`, and the events of one payment decided one at a time | S13 | inline | 3fca3d3 |
 | T12 | Provider lookup behind the port, shared intake, `POST /invitations/:id/payment/confirm`, and the check before a repeated checkout | S12 | inline | 4103ee6 |
 | T13 | The return page confirms through that route, and the provider's address is followed untouched | S11, S12 | inline | 51d8d8c, d2065e0 |
-| T14 | Paid journey in the browser against a harness-only provider | S11, S12, S13 | inline | (this commit) |
+| T14 | Paid journey in the browser against a harness-only provider | S11, S12, S13 | inline | 141d214 |
+| T15 | No other checkout while an earlier one may have been paid | S12 | inline | (this commit) |
 
 ## Log
 
@@ -133,3 +135,23 @@ the product-side gaps found on 2026-12-08. Delivery: `ask-on-risk`. Runners: `no
   One failure was a write that took 5.18 s against Prisma's 5 s transaction limit. The other is older than this work:
   «accepts a guest's photo…» (`invitation-skin-proof.ts`) reads the guest page without waiting for the owner's
   publication to finish. Not changed here.
+- L16 — Independent verifier over `2dfaf9b..141d214`, 2026-12-22: S11 and S13 met, S1 to S10 not altered, S12 met except
+  one blocker. It ran the production adapter and the repository on PostgreSQL: 25 rounds of a notification and a lookup
+  of the same approval at once gave one `applied` event each, and no unreadable answer changed a row. Blocker: when the
+  payment search failed, «Pagar y publicar» opened another checkout although the earlier one was approved, which a test
+  of T12 had pinned on purpose. T15 answers `503 PAYMENT_PROVIDER_UNAVAILABLE` instead, also after an approval whose
+  amount or currency was refused, and asks about ten checkouts and not three, because the oldest of four was never asked
+  about. The cost: while the provider's search is down, a customer who already opened a checkout has to wait; a first
+  checkout asks nothing. Each rule was seen failing first. API 2668/2668, payments database spec 44/44 (three new races
+  and refunds), paid journeys 5/5, the first one now going back without paying and resuming the same checkout.
+- L17 — A refused search would now stop every retry, so its request was checked again (provider documentation read on
+  2026-12-22). The reference labels `range`, `begin_date`, and even the payer and collector ids as required, while the
+  provider's own guide searches by `external_reference` alone, as this API does, and answers up to 30 results. Only the
+  real provider can confirm it, and that costs nothing: the release steps go back without paying and press the button
+  again (`docs/development/runbooks.md` §1, `docs/development/payments.md`).
+- L18 — Not changed, owner decision: a refund claim closes the invitation and not the payment (m7 T2). Reproduced on
+  `2dfaf9b` and on this branch: a customer who was refunded can pay the same invitation again, is charged, and publishing
+  answers `PAYMENT_REQUIRED`. S13 adds a second way in: a customer who paid two open checkouts now has two `paid` rows,
+  and «Reembolsar» on the duplicate would keep them from publishing with the other one. The runbook (§2) returns the
+  duplicate from the provider's panel instead, which a database test covers. The fix is a claim that belongs to the
+  payment: an additive migration and a change of the refund rule.

@@ -151,8 +151,9 @@ Paying has its own journeys (`e2e/paid-invitation.spec.ts`; launch-readiness S11
 charges. An administrator first sets the price in `/admin` (`e2e/paid-price.setup.ts`), because the seed prices
 nothing. Then:
 
-- an approved payment is confirmed when the customer returns, with no notification sent, and the invitation publishes
-  and opens for a guest; the notification that arrives later answers `duplicate`;
+- a customer who goes back without paying resumes the same checkout; its approved payment is confirmed when they return,
+  with no notification sent, and the invitation publishes and opens for a guest; the notification that arrives later
+  answers `duplicate`;
 - a refused payment says so and does not publish, also when the disabled button is enabled with the browser's tools,
   and a second card on the same checkout then pays and publishes;
 - a customer who paid and closed the browser is told the invitation is already paid instead of being charged again;
