@@ -1064,6 +1064,13 @@ guest map. An invitation that never confirmed a point keeps exactly the text-sea
 - Owner read: `GET /invitations/:id/payment` answers `{ paymentRequired, status, amountMinor, currency, paidAt }`,
   where `paymentRequired` comes from the same entitlement rule the publication gate asks, so the web panel cannot say
   "paid" while the gate still refuses.
+- Lookup (launch-readiness S12): a notification can be lost, so the API also asks the provider when the customer comes
+  back. `POST /invitations/:id/payment/confirm` (owner) asks and answers the owner read's shape, and a checkout asks
+  before it opens anything, so an approved payment answers `PAYMENT_ALREADY_PAID` instead of being charged twice.
+  `PaymentProvider.findPayment(providerReference)` answers the normalized event the notification of the same fact
+  carries, and both go through `recordPaymentEvent`, the one writer of a payment's status. It asks only about the newest
+  three `pending` or `failed` payments of the current package, a provider that does not answer changes nothing, and each
+  applied transition logs `payment-recorded-by-lookup` with its type only.
 - Webhook intake: `POST /payments/webhooks/:provider` is `@Public()` and reads the raw body and the parsed query
   (`createApp` keeps the raw body on the request). The adapter verifies the signature, the payload becomes a normalized
   event (`eventId`, `type`, `providerReference`, `amountMinor`, `currency`, `occurredAt`), and one transaction inserts
@@ -1875,8 +1882,8 @@ dynamic code. New renderer behavior is shipped as reviewed application code and 
 Publication is a backend state transition. The browser can request it, but the API verifies ownership,
 authorization, completeness, and any required payment state before changing the public state.
 
-Payment status is provider input until the API verifies the provider signature, maps the event to an internal
-payment state, and applies an idempotent transition. The frontend may display status, but it cannot grant access,
+Payment status is provider input until the API verifies the provider signature, or reads the payment from the
+provider itself, maps the event to an internal payment state, and applies an idempotent transition. The frontend may display status, but it cannot grant access,
 mark an invitation paid, or publish an invitation. Provider payloads remain adapter input and are not the domain
 model. See [`future-model.md`](../database/future-model.md) for design-only data decisions.
 

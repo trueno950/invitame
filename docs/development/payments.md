@@ -10,9 +10,12 @@ The tables and their invariants are in [`../database/model.md`](../database/mode
 ## Shape
 
 - `PaymentProvider` (`apps/api/src/payments/application/payment-provider.port.ts`) is the port: `createCheckout`
-  answers the provider's reference and the browser redirect, and `verifyWebhook` verifies one delivery from the raw
-  body plus headers and answers either a normalized event or a refusal. The application never sees a provider's
-  status names, payload shape, signature scheme, or ids as anything but an opaque reference.
+  answers the provider's reference and the browser redirect, `verifyWebhook` verifies one delivery from the raw
+  body plus headers and answers either a normalized event or a refusal, and `findPayment` asks the provider what became
+  of one checkout and answers the same normalized event. The application never sees a provider's status names, payload
+  shape, signature scheme, or ids as anything but an opaque reference.
+- One function writes a payment's status: `recordPaymentEvent` (`application/payment-event-intake.ts`). A verified
+  notification and a lookup both end there, so the same fact is applied once whichever arrives first.
 - A normalized event is exactly `{ eventId, type, providerReference, amountMinor, currency, occurredAt }` with
   `type` in `paid`, `failed`, `expired`, `refunded`. It is validated field by field
   (`application/normalized-payment-event.ts`) and is the only form a provider payload takes in the domain.
@@ -120,11 +123,47 @@ names only a category (status, timeout, network, unreadable answer) — never a 
   delivery that names no topic at all is malformed rather than undecided, so it is refused with the same
   `400 PAYMENT_WEBHOOK_REJECTED` and is retried instead of being dropped silently.
   The existing intake still checks the snapshot amount and currency and the guarded transitions.
+- **Lookup.** `findPayment` reads `GET /v1/payments/search?external_reference=<paymentId>`, newest attempt first, and
+  keeps only the attempts whose `external_reference` is exactly ours. One approved attempt is a `paid` event, whatever
+  happened to the others; the checkout is `failed` only when every attempt was refused; no attempt, one still in review,
+  or one whose money went back decides nothing. The event is normalized by the same code as the notification's re-read,
+  so both carry the event id `mercadopago-<id>-<status>`. The provider answers payments of the last three months, so an
+  older one is not found here nor by the refund below.
 - **Refund.** `refund` posts `POST /v1/payments/<id>/refunds` with no amount (a full refund) and an
   `X-Idempotency-Key` derived from our payment, after finding the Mercado Pago payment through
   `GET /v1/payments/search?external_reference=<paymentId>`. A search that answers the payment as `refunded` or
   `charged_back` is the same success without a second refund request, so a retried administrator action confirms the
   refund that already landed instead of failing.
+
+## Confirming without the notification
+
+A notification can be late, lost, or refused, and the customer has already been charged. So the API also asks the
+provider when the customer comes back (`application/payment-lookup.use-cases.ts`, `odd/tasks/launch-readiness.md`
+S12), in two places:
+
+- `POST /invitations/:id/payment/confirm`, which the return page calls: it asks, and then answers exactly what
+  `GET /invitations/:id/payment` answers.
+- `POST /invitations/:id/checkout`, before it opens anything: a customer who paid and closed the browser is answered
+  `409 PAYMENT_ALREADY_PAID` instead of being sent to pay again.
+
+What a lookup may do is narrow on purpose:
+
+- It asks only about payments an approval can still change (`pending` or `failed`), of the invitation's current
+  package, opened by the configured provider, and only while none is `paid`. It asks about the newest three at most,
+  because a customer can go back to the page of a refused checkout and pay it there.
+- What the provider answers passes through the intake like any notification: the event id, the amount and currency
+  against the snapshot, and the guarded transition. A lookup never marks a payment `refunded`.
+- A provider that does not answer changes nothing and is not an error of the route: the customer sees the stored
+  state, the notification may still arrive, and the next return asks again. The lookups of one request run together,
+  so the customer waits for one 5 second timeout at most.
+- `PaymentEvent.payloadSha256` of an event a lookup recorded is the digest of the normalized event, because no
+  delivery exists to digest.
+- Each transition a lookup applies logs `payment-recorded-by-lookup` with the event type and nothing else. A few are
+  normal, because the browser can return first; one for every sale means the notifications are not arriving
+  ([runbooks §2](runbooks.md#2-payment-webhook-or-refund-incident)).
+
+There is no separate rate limit: a request makes three bounded reads at most, only for the owner's own unresolved
+payment, which is less than the checkout route already asks of the provider.
 
 ## Refunds: «Sin reembolso tras publicar»
 
@@ -146,6 +185,8 @@ refund lands; the stable refund idempotency key keeps a double click to one refu
    - `verifyWebhook` implements the provider's documented signature scheme over the raw body and the documented
      headers, refuses a stale delivery, then maps the payload to `NormalizedPaymentEvent` and validates it with
      `parseNormalizedPaymentEvent`. No provider status name, payload key, or customer datum may escape this file.
+   - `findPayment` answers the event that decides one checkout with the very event id its notification carries, or
+     `event: null` while nothing is decided. It answers `{ ok: false }` instead of throwing when the provider fails.
    - Anything that is not one of the four normalized types is a refusal, not a new domain status.
 3. Add the case to `createPaymentProvider` in `apps/api/src/payments/payments.module.ts`. Nothing else changes: the
    checkout use case, the intake, the gate, the routes, and the tables are provider-neutral.
@@ -167,7 +208,9 @@ The provider is Mercado Pago (owner decision, `odd/tasks/owner-followups.md` L2)
 6. Register the webhook URL (`https://<api origin>/payments/webhooks/<provider>`) with the provider and confirm that
    the provider's own retries are enabled: a duplicate delivery is a no-op by design.
 7. Verify the provider's sandbox events end to end: forged, unsigned, stale, duplicate, out-of-order, and failed
-   events, plus a price change after checkout (the payment must keep its amount).
+   events, plus a price change after checkout (the payment must keep its amount). Then confirm the notifications
+   really arrive: a paid checkout whose `PaymentEvent` came with a `payment-recorded-by-lookup` log line and no later
+   delivery was confirmed by the lookup alone, which hides a wrong webhook URL or secret.
 8. Run one sandbox pass with test credentials: a refund of a never-published paid invitation, and the refusal of a
    published one.
 
@@ -180,6 +223,7 @@ answers the same 404 as an unknown one.
 | --- | --- | --- |
 | `POST /invitations/:id/checkout` | `200 { paymentId, redirectUrl, amountMinor, currency }` | `409 PAYMENTS_DISABLED`, `409 PAYMENT_NOT_REQUIRED`, `409 PAYMENT_PRICE_UNAVAILABLE`, `409 PAYMENT_ALREADY_PAID`, `409 INVITATION_PACKAGE_LOCKED_BY_PAYMENT`, `409 INVITATION_NOT_EDITABLE`, `404 INVITATION_NOT_FOUND`, `503 PAYMENT_PROVIDER_UNAVAILABLE` |
 | `GET /invitations/:id/payment` | `200 { paymentRequired, status, amountMinor, currency, paidAt }` | `404 INVITATION_NOT_FOUND` |
+| `POST /invitations/:id/payment/confirm` | The same `200` body, after asking the provider about a payment that is not confirmed yet | `404 INVITATION_NOT_FOUND` |
 | `POST /payments/webhooks/:provider` (public) | `200 { outcome: "processed" }`, `200 { outcome: "duplicate" }`, `200 { outcome: "ignored" }` | `400 PAYMENT_WEBHOOK_REJECTED` (no detail), `404 PAYMENT_PROVIDER_NOT_FOUND` |
 | `GET /admin/payments?status=paid&limit=<1..50>` (admin) | `200` newest paid payments with the invitation slug and `refundable` | `401`, `403`, `400` for another status or limit |
 | `GET /admin/payments/:paymentId` (admin) | `200 { paymentId, invitationId, invitationSlug, status, amountMinor, currency, provider, createdAt, paidAt, events: [{ type, outcome, receivedAt, processedAt }] }`, newest 50 events first; read-only and not audited | `401`, `403`, `400` for an id that is not a UUID, `404 PAYMENT_NOT_FOUND` |

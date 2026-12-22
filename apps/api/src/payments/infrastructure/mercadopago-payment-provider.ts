@@ -6,6 +6,7 @@ import { isIsoInstant, parseNormalizedPaymentEvent } from "../application/normal
 import type {
   CheckoutIntent,
   CheckoutSession,
+  PaymentLookup,
   PaymentProvider,
   RefundResult,
   WebhookRequest,
@@ -15,8 +16,10 @@ import type { PaymentEventType } from "../domain/payment";
 
 // The Mercado Pago adapter (T1; S1, S2, S4). Checkout Pro opens the payment, and the notification the provider sends
 // is only a pointer: the adapter verifies its signature over the notification id, the request id, and the timestamp,
-// and then re-reads the payment from Mercado Pago's own API. Only `external_reference`, `status`, `transaction_amount`,
-// `currency_id`, and the event instant cross this boundary — no provider status name, no payload key, no payer datum.
+// and then re-reads the payment from Mercado Pago's own API. A lookup reads the same payments by our reference, for a
+// customer who came back before the notification did (launch-readiness S12). Only `external_reference`, `status`,
+// `transaction_amount`, `currency_id`, and the event instant cross this boundary — no provider status name, no payload
+// key, no payer datum.
 //
 // Like the place-search adapter, it is deliberately strict, because it reads a third party's answer:
 //
@@ -87,10 +90,11 @@ export const MERCADOPAGO_FAILURE = {
 export type MercadoPagoFailureCategory =
   (typeof MERCADOPAGO_FAILURE)[keyof typeof MERCADOPAGO_FAILURE];
 
-/** The steps that can fail: a checkout, a payment re-read, and a refund. */
+/** The steps that can fail: a checkout, a payment re-read, a payment lookup, and a refund. */
 export const MERCADOPAGO_OPERATION = {
   CREATE_CHECKOUT: "create-checkout",
   FETCH_PAYMENT: "fetch-payment",
+  FIND_PAYMENT: "find-payment",
   REFUND: "refund",
 } as const;
 
@@ -517,6 +521,35 @@ function normalizePayment(payment: unknown, dataId: string): WebhookVerification
   return event === null ? null : { ok: true, event };
 }
 
+/** The provider statuses of an attempt that charged nothing; the customer may still try again. */
+const REFUSED_STATUSES: ReadonlySet<unknown> = new Set(["rejected", "cancelled"]);
+
+/**
+ * What the attempts on one checkout decide, newest first, or null when the answer is not a list this API can read
+ * (launch-readiness S12). One approved attempt pays the checkout, whatever happened to the others. The checkout failed
+ * only when every attempt was refused; one still in review, or one whose money went back, decides nothing here.
+ */
+function lookupOf(answer: unknown, providerReference: string): PaymentLookup | null {
+  if (!isRecord(answer) || !Array.isArray(answer.results)) {
+    return null;
+  }
+
+  const attempts = answer.results.filter(
+    (result: unknown): result is Record<string, unknown> =>
+      isRecord(result) && result.external_reference === providerReference,
+  );
+  const deciding =
+    attempts.find((attempt) => attempt.status === "approved") ??
+    (attempts.every((attempt) => REFUSED_STATUSES.has(attempt.status)) ? attempts[0] : undefined);
+  if (deciding === undefined) {
+    return { ok: true, event: null };
+  }
+
+  const paymentId = paymentIdOf(deciding.id);
+
+  return paymentId === null ? null : normalizePayment(deciding, paymentId);
+}
+
 /** The Mercado Pago adapter (S1, S2, S4): Checkout Pro, the signed notification, its re-read, and the refund. */
 export class MercadoPagoPaymentProvider implements PaymentProvider {
   readonly key = MERCADOPAGO_PROVIDER_KEY;
@@ -665,6 +698,33 @@ export class MercadoPagoPaymentProvider implements PaymentProvider {
     }
 
     return verification;
+  }
+
+  /**
+   * Reads the attempts on one checkout by our own reference (launch-readiness S12). The provider answers them newest
+   * first, and the one that decides is normalized exactly like its notification, so both carry the same event id.
+   */
+  async findPayment(providerReference: string): Promise<PaymentLookup> {
+    const search = await this.#request(
+      `/v1/payments/search?external_reference=${encodeURIComponent(providerReference)}&sort=date_created&criteria=desc`,
+      { method: "GET", headers: this.#authorizationHeaders() },
+      MERCADOPAGO_OPERATION.FIND_PAYMENT,
+    );
+    if (!search.ok) {
+      return { ok: false };
+    }
+
+    const lookup = lookupOf(search.body, providerReference);
+    if (lookup === null) {
+      this.#report({
+        event: "mercadopago-request-failed",
+        operation: MERCADOPAGO_OPERATION.FIND_PAYMENT,
+        category: MERCADOPAGO_FAILURE.INVALID_RESPONSE,
+      });
+      return { ok: false };
+    }
+
+    return lookup;
   }
 
   /**

@@ -28,6 +28,10 @@ import {
   GetInvitationPaymentUseCase,
   StartCheckoutUseCase,
 } from "../application/payment.use-cases";
+import {
+  ConfirmInvitationPaymentUseCase,
+  LookUpPaymentUseCase,
+} from "../application/payment-lookup.use-cases";
 import type { NormalizedPaymentEvent, PaymentProvider } from "../application/payment-provider.port";
 import { HandlePaymentWebhookUseCase } from "../application/payment-webhook.use-case";
 import { ListAdminPaymentsUseCase, RefundPaymentUseCase } from "../application/refund.use-cases";
@@ -57,7 +61,14 @@ describe("payments on real PostgreSQL (M7 S1, S4)", () => {
     returnBaseUrl: "http://localhost:3000",
   });
   const webhook = new HandlePaymentWebhookUseCase(repository, provider);
-  const checkout = new StartCheckoutUseCase(repository, catalog, provider, PAYMENTS_MODE.SIMULATED);
+  const lookUp = new LookUpPaymentUseCase(repository, provider, () => {});
+  const checkout = new StartCheckoutUseCase(
+    repository,
+    catalog,
+    provider,
+    PAYMENTS_MODE.SIMULATED,
+    lookUp,
+  );
   const read = new GetInvitationPaymentUseCase(repository, catalog, PAYMENTS_MODE.SIMULATED);
   const runId = randomUUID().replaceAll("-", "").slice(0, 12);
   const userIds: string[] = [];
@@ -739,6 +750,49 @@ describe("payments on real PostgreSQL (M7 S1, S4)", () => {
       assert.ok(stored.paidAt);
     });
 
+    it("confirms a returning payment once when its notification lands at the same time (S12)", async () => {
+      const { invitation, payment } = await newCheckout();
+      const approval: NormalizedPaymentEvent = {
+        eventId: eventId(),
+        type: "paid",
+        providerReference: payment.providerReference ?? "",
+        amountMinor: payment.amountMinor,
+        currency: payment.currency,
+        occurredAt: new Date(),
+      };
+      // The provider tells both paths the same fact, which is what makes them one event.
+      const answering: PaymentProvider = Object.assign(Object.create(provider), {
+        verifyWebhook: async () => ({ ok: true, event: approval }),
+        findPayment: async () => ({ ok: true, event: approval }),
+      });
+      const reports: unknown[] = [];
+      const confirm = new ConfirmInvitationPaymentUseCase(
+        repository,
+        new LookUpPaymentUseCase(repository, answering, (report) => reports.push(report)),
+        read,
+      );
+
+      const [confirmed, delivery] = await Promise.all([
+        confirm.execute({ ownerId: invitation.ownerId, invitationId: invitation.id }),
+        new HandlePaymentWebhookUseCase(repository, answering).execute({
+          provider: "simulated",
+          rawBody: "{}",
+          headers: {},
+          receivedAt: new Date(),
+        }),
+      ]);
+
+      assert.equal(confirmed?.status, "paid");
+      assert.equal(confirmed?.paymentRequired, false);
+      const events = await prisma.paymentEvent.findMany({ where: { paymentId: payment.id } });
+      assert.deepEqual(
+        events.map((event) => event.outcome),
+        ["applied"],
+      );
+      // Exactly one of the two paths wrote it.
+      assert.equal(reports.length, delivery.outcome === "processed" ? 0 : 1);
+    });
+
     it("never loses an approval to the rejection of an earlier card that lands at the same time (S13)", async () => {
       const { payment } = await newCheckout();
       const reject = () =>
@@ -1053,6 +1107,7 @@ describe("payments on real PostgreSQL (M7 S1, S4)", () => {
           throw new Error("createCheckout is not this suite's boundary");
         },
         verifyWebhook: async () => ({ ok: true, event: notification }),
+        findPayment: async () => ({ ok: false }),
         refund: async () => ({ ok: true }),
       };
       notification = {

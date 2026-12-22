@@ -2,6 +2,7 @@ import { PaymentsDisabledError } from "../application/payment.errors";
 import type {
   CheckoutIntent,
   CheckoutSession,
+  PaymentLookup,
   PaymentProvider,
   RefundResult,
   WebhookVerification,
@@ -23,6 +24,11 @@ export class DisabledPaymentProvider implements PaymentProvider {
   }
 
   async verifyWebhook(): Promise<WebhookVerification> {
+    return { ok: false };
+  }
+
+  /** There is no provider to ask, and no payment this key opened (launch-readiness S12). */
+  async findPayment(_providerReference: string): Promise<PaymentLookup> {
     return { ok: false };
   }
 

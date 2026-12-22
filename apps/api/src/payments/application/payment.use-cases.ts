@@ -16,6 +16,7 @@ import {
 } from "./payment.errors";
 import type { PaymentRecord, PaymentRepository } from "./payment.repository";
 import type { PaymentCatalog } from "./payment-catalog";
+import type { LookUpPaymentUseCase } from "./payment-lookup.use-cases";
 import {
   type CheckoutIntent,
   type CheckoutSession,
@@ -25,9 +26,9 @@ import {
 import type { HandlePaymentWebhookUseCase, PaymentWebhookResult } from "./payment-webhook.use-case";
 
 // The payment use cases (M7 S1, S3, S4). Checkout copies the package's price into the payment row and never reads it
-// again, so a later catalog change cannot move what the owner was quoted. The webhook intake is the only path that
-// changes a payment's status, and every delivery passes the provider's signature first. The simulated emit exists so
-// the development flow exercises that same intake instead of writing a status directly.
+// again, so a later catalog change cannot move what the owner was quoted. Only the event intake changes a payment's
+// status, from a delivery that passed the provider's signature or from the provider's own answer to a lookup. The
+// simulated emit exists so the development flow exercises that same intake instead of writing a status directly.
 
 /** What a checkout answers: the payment, the provider's redirect, and the snapshot the owner will pay. */
 export interface CheckoutResult {
@@ -52,8 +53,10 @@ export interface InvitationPaymentStatus {
  * and refuses. An archived invitation is read-only and refuses like every other write. A package whose price is 0
  * needs no payment, and a package the catalog cannot price refuses instead of inventing an amount. An invitation
  * that already has a verified paid payment refuses a second one, and a paid payment made for another package
- * refuses too: the money is never silently reused or lost (S4). One pending payment is created or reused, so a
- * repeated checkout, a doubled click, and two simultaneous requests all answer the same row and the same snapshot.
+ * refuses too: the money is never silently reused or lost (S4). A checkout that was already opened is looked up at the
+ * provider first, so a customer who paid and closed the browser is not charged twice (launch-readiness S12). One
+ * pending payment is created or reused, so a repeated checkout, a doubled click, and two simultaneous requests all
+ * answer the same row and the same snapshot.
  */
 export class StartCheckoutUseCase {
   constructor(
@@ -61,6 +64,7 @@ export class StartCheckoutUseCase {
     private readonly catalog: PaymentCatalog,
     private readonly provider: PaymentProvider,
     private readonly mode: PaymentsMode,
+    private readonly lookUp: LookUpPaymentUseCase,
     /**
      * The server-generated idempotency key of one intent (S4). Injected so a test can observe the key the provider
      * receives; production draws it from the platform's cryptographic random source.
@@ -86,6 +90,9 @@ export class StartCheckoutUseCase {
     if (price.amountMinor === 0) {
       throw new PaymentNotRequiredError();
     }
+
+    // Before the payments are read, so a payment this confirms is refused below like any other paid one.
+    await this.lookUp.execute(invitation);
 
     const existing = await this.payments.listForInvitation(invitation.id);
     assertNoForeignPackagePayment(existing, invitation.packageId);

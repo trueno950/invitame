@@ -66,6 +66,15 @@ export type WebhookVerification =
   | { readonly ok: true; readonly event: null }
   | { readonly ok: false };
 
+/**
+ * What the provider answers when the API asks about one checkout (launch-readiness S12): the event that decides it,
+ * or `event: null` while nothing is decided, because no attempt exists or one is still in review. `{ ok: false }`
+ * means the provider did not answer, which decides nothing either.
+ */
+export type PaymentLookup =
+  | { readonly ok: true; readonly event: NormalizedPaymentEvent | null }
+  | { readonly ok: false };
+
 /** What a refund answers: the provider accepted a full refund, or it did not (T1, S3). */
 export type RefundResult =
   | { readonly ok: true }
@@ -73,8 +82,8 @@ export type RefundResult =
   | { readonly ok: false };
 
 /**
- * The provider port. One adapter per mode that charges; `free` binds an adapter that refuses to charge. Neither
- * method ever reports a provider payload: the adapter maps its own vocabulary to these answers.
+ * The provider port. One adapter per mode that charges; `free` binds an adapter that refuses to charge. No method
+ * ever reports a provider payload: the adapter maps its own vocabulary to these answers.
  */
 export interface PaymentProvider {
   /** The stable adapter key, stored in `Payment.provider` and compared with the webhook route's `:provider`. */
@@ -90,6 +99,13 @@ export interface PaymentProvider {
    * event itself, against the provider's own API (T1, S2, S4).
    */
   verifyWebhook(request: WebhookRequest): Promise<WebhookVerification>;
+
+  /**
+   * Asks the provider what became of one checkout of ours, so a confirmation does not depend on a notification that
+   * may never arrive (launch-readiness S12). The event is the one the notification of the same fact carries, id
+   * included, so the intake applies it once whichever comes first. It never throws for a provider that fails.
+   */
+  findPayment(providerReference: string): Promise<PaymentLookup>;
 
   /**
    * Asks the provider for a full refund of one payment of ours (T1, S3). `providerReference` is the reference stored at

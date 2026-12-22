@@ -13,6 +13,7 @@ import type { AdminPaymentRow, PaymentRefundRepository, RefundTarget } from "./p
 import type {
   CheckoutIntent,
   CheckoutSession,
+  PaymentLookup,
   PaymentProvider,
   RefundResult,
   WebhookVerification,
@@ -114,6 +115,10 @@ class FakeRefundProvider implements PaymentProvider {
 
   async verifyWebhook(): Promise<WebhookVerification> {
     return { ok: false };
+  }
+
+  async findPayment(): Promise<PaymentLookup> {
+    throw new Error("findPayment is not this suite's boundary");
   }
 
   async refund(providerReference: string, idempotencyKey: string): Promise<RefundResult> {

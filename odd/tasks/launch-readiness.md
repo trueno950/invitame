@@ -55,8 +55,8 @@ the product-side gaps found on 2026-12-08. Delivery: `ask-on-risk`. Runners: `no
 | T8 | Landing and chooser opening counters | S8 | worker | (this commit) |
 | T9 | Check that no page promises an invoice | S9 | inline | none found |
 | T10 | Testimonials section that hides while empty | S10 | inline | (this commit) |
-| T11 | `failed -> paid`, and the events of one payment decided one at a time | S13 | inline | (this commit) |
-| T12 | Provider lookup behind the port, shared intake, `POST /invitations/:id/payment/confirm`, and the check before a repeated checkout | S12 | inline | |
+| T11 | `failed -> paid`, and the events of one payment decided one at a time | S13 | inline | 3fca3d3 |
+| T12 | Provider lookup behind the port, shared intake, `POST /invitations/:id/payment/confirm`, and the check before a repeated checkout | S12 | inline | (this commit) |
 | T13 | The return page confirms through that route | S12 | inline | |
 | T14 | Paid journey in the browser against a harness-only provider | S11, S12, S13 | inline | |
 
@@ -112,3 +112,11 @@ the product-side gaps found on 2026-12-08. Delivery: `ask-on-risk`. Runners: `no
   `external_reference` (`/reference/payments/_payments_search/get`), its Node SDK types the answer as
   `{ paging, results }` with a numeric `transaction_amount`, and a merchant order holds several payments, `rejected`
   being «Payment was rejected. The user may retry payment.».
+- L13 — T11 and T12 evidence. T11: 4 of 45 use-case tests failed before the change for the expected reason; the database
+  race test failed (39/40) with the domain rule alone, because an approval that landed together with the rejection of an
+  earlier card was lost, and passes (40/40) with the payment row locked. T12: the lookup asks about the newest three open
+  checkouts and not only the last one, because a customer can go back to the page of a refused checkout and pay it there;
+  that rule was seen failing first. The other lookup tests were first run after the code, so twelve one-line faults were
+  injected into it and each one fails a test. API 2665/2665, payments database spec 41/41. Known limit, unchanged by this
+  work: the provider's search answers payments of the last three months, so neither the lookup nor the administrator's
+  refund finds an older one.

@@ -1,4 +1,4 @@
-import { Module } from "@nestjs/common";
+import { Logger, Module } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 
 import {
@@ -28,6 +28,10 @@ import {
   StartCheckoutUseCase,
 } from "./application/payment.use-cases";
 import { PAYMENT_CATALOG } from "./application/payment-catalog";
+import {
+  ConfirmInvitationPaymentUseCase,
+  LookUpPaymentUseCase,
+} from "./application/payment-lookup.use-cases";
 import { PAYMENT_PROVIDER, type PaymentProvider } from "./application/payment-provider.port";
 import { HandlePaymentWebhookUseCase } from "./application/payment-webhook.use-case";
 import { PAYMENTS_MODE_TOKEN, type PaymentsModeSetting } from "./application/payments-mode";
@@ -74,7 +78,7 @@ function createPaymentProvider(payments: PaymentsEnvironment): PaymentProvider {
  * Checkout and payments (M7 S1, S3, S4): the `Payment`/`PaymentEvent` persistence port and its Prisma adapter, the
  * provider port and the adapters the mode selects, the catalog price read through the catalog's public contract, the
  * publication gate the invitations module asks (it exports `INVITATION_PAYMENT_GATE`), the owner routes at
- * `/invitations/:id/checkout` and `/invitations/:id/payment`, the public webhook plus the development emit under
+ * `/invitations/:id/checkout`, `/payment`, and `/payment/confirm`, the public webhook plus the development emit under
  * `/payments`, and the administrator refund routes under `/admin/payments` (T2, S3). The module owns no invitation
  * table logic of its own beyond the owner-scoped reads its adapter runs, which is the same rule the media module
  * follows: the owner travels in the query (A4, S9).
@@ -84,7 +88,7 @@ function createPaymentProvider(payments: PaymentsEnvironment): PaymentProvider {
  */
 @Module({
   // `CollaboratorsModule` provides the guard the owner's payment routes declare and the one resolver it consults (F12;
-  // L17.4). Paying is owner-only and never grantable, so both of those routes declare `@InvitationOwnerOnly()`.
+  // L17.4). Paying is owner-only and never grantable, so each of those routes declares `@InvitationOwnerOnly()`.
   imports: [CatalogModule, CollaboratorsModule],
   controllers: [InvitationPaymentsController, PaymentsController, AdminPaymentsController],
   providers: [
@@ -146,14 +150,39 @@ function createPaymentProvider(payments: PaymentsEnvironment): PaymentProvider {
         new HandlePaymentWebhookUseCase(payments, provider),
     },
     {
+      provide: LookUpPaymentUseCase,
+      inject: [PAYMENT_REPOSITORY, PAYMENT_PROVIDER],
+      useFactory: (payments: PrismaPaymentRepository, provider: PaymentProvider) => {
+        const logger = new Logger("Payments");
+
+        return new LookUpPaymentUseCase(payments, provider, (report) => logger.log(report));
+      },
+    },
+    {
+      provide: ConfirmInvitationPaymentUseCase,
+      inject: [PAYMENT_REPOSITORY, LookUpPaymentUseCase, GetInvitationPaymentUseCase],
+      useFactory: (
+        payments: PrismaPaymentRepository,
+        lookUp: LookUpPaymentUseCase,
+        read: GetInvitationPaymentUseCase,
+      ) => new ConfirmInvitationPaymentUseCase(payments, lookUp, read),
+    },
+    {
       provide: StartCheckoutUseCase,
-      inject: [PAYMENT_REPOSITORY, PAYMENT_CATALOG, PAYMENT_PROVIDER, PAYMENTS_MODE_TOKEN],
+      inject: [
+        PAYMENT_REPOSITORY,
+        PAYMENT_CATALOG,
+        PAYMENT_PROVIDER,
+        PAYMENTS_MODE_TOKEN,
+        LookUpPaymentUseCase,
+      ],
       useFactory: (
         payments: PrismaPaymentRepository,
         catalog: CatalogPaymentPrices,
         provider: PaymentProvider,
         mode: PaymentsModeSetting,
-      ) => new StartCheckoutUseCase(payments, catalog, provider, mode),
+        lookUp: LookUpPaymentUseCase,
+      ) => new StartCheckoutUseCase(payments, catalog, provider, mode, lookUp),
     },
     {
       provide: GetInvitationPaymentUseCase,

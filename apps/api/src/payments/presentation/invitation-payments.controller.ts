@@ -19,6 +19,7 @@ import {
   GetInvitationPaymentUseCase,
   StartCheckoutUseCase,
 } from "../application/payment.use-cases";
+import { ConfirmInvitationPaymentUseCase } from "../application/payment-lookup.use-cases";
 import {
   type CheckoutResponse,
   type InvitationPaymentResponse,
@@ -41,6 +42,8 @@ const INVITATION_ID = new ParseUUIDPipe();
  *   catalog cannot price the package, `PAYMENT_ALREADY_PAID`, `INVITATION_PACKAGE_LOCKED_BY_PAYMENT`, or
  *   `INVITATION_NOT_EDITABLE` for an archived invitation; 503 `PAYMENT_PROVIDER_UNAVAILABLE`.
  * - `GET /invitations/:id/payment`: 200 `{ paymentRequired, status, amountMinor, currency, paidAt }`.
+ * - `POST /invitations/:id/payment/confirm`: the same answer after asking the provider about a payment that is not
+ *   confirmed yet (launch-readiness S12). A provider that does not answer changes nothing, so this never fails for it.
  */
 @Controller("invitations")
 @UseGuards(InvitationAccessGuard)
@@ -50,6 +53,8 @@ export class InvitationPaymentsController {
     @Inject(StartCheckoutUseCase) private readonly checkout: StartCheckoutUseCase,
     @Inject(GetInvitationPaymentUseCase)
     private readonly readPayment: GetInvitationPaymentUseCase,
+    @Inject(ConfirmInvitationPaymentUseCase)
+    private readonly confirmPayment: ConfirmInvitationPaymentUseCase,
   ) {}
 
   @Post(":id/checkout")
@@ -75,6 +80,18 @@ export class InvitationPaymentsController {
     @Param("id", INVITATION_ID) id: string,
   ): Promise<InvitationPaymentResponse> {
     const status = await this.readPayment.execute({ ownerId: ownerId, invitationId: id });
+
+    return toInvitationPaymentResponse(status ?? paymentInvitationNotFound());
+  }
+
+  @Post(":id/payment/confirm")
+  @HttpCode(200)
+  @InvitationOwnerOnly()
+  async confirm(
+    @InvitationOwnerId() ownerId: string,
+    @Param("id", INVITATION_ID) id: string,
+  ): Promise<InvitationPaymentResponse> {
+    const status = await this.confirmPayment.execute({ ownerId, invitationId: id });
 
     return toInvitationPaymentResponse(status ?? paymentInvitationNotFound());
   }
