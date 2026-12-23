@@ -68,11 +68,19 @@ export type WebhookVerification =
 
 /**
  * What the provider answers when the API asks about one checkout (launch-readiness S12): the event that decides it,
- * or `event: null` while nothing is decided, because no attempt exists or one is still in review. `{ ok: false }`
- * means the provider did not answer, which decides nothing either.
+ * or `event: null` while nothing is decided. `{ ok: false }` means the provider did not answer, which decides nothing
+ * either.
  */
 export type PaymentLookup =
-  | { readonly ok: true; readonly event: NormalizedPaymentEvent | null }
+  | {
+      readonly ok: true;
+      readonly event: NormalizedPaymentEvent | null;
+      /**
+       * Whether an attempt on this checkout can still charge the customer without them doing anything, whatever the
+       * other attempts decided (S15). A payment that only waits for the customer is not in review.
+       */
+      readonly inReview: boolean;
+    }
   | { readonly ok: false };
 
 /** What a refund answers: the provider accepted a full refund, or it did not (T1, S3). */

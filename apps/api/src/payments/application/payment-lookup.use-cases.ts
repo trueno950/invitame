@@ -4,6 +4,7 @@ import {
   decideTransition,
   PAYMENT_EVENT_OUTCOME,
   PAYMENT_EVENT_TYPE,
+  PAYMENT_STATUS,
   type PaymentEventType,
 } from "../domain/payment";
 import { paymentStands, refundIsPending } from "../domain/payment-entitlement";
@@ -37,6 +38,13 @@ export type PaymentReporter = (report: PaymentReport) => void;
  */
 const MAX_LOOKUPS = 10;
 
+/**
+ * What is known about the checkouts an invitation already opened, for whoever wants to open another one: the provider
+ * answered that nobody paid them and that it is reviewing nothing, it is still reviewing an attempt (S15), or nobody can
+ * tell. Another checkout may open only after the first answer.
+ */
+export type EarlierCheckouts = "unpaid" | "in-review" | "unknown";
+
 /** Whether the provider can still move this payment: an approval pays it, or the refund we asked for lands (S14). */
 function isUnsettled(payment: PaymentRecord): boolean {
   return (
@@ -50,9 +58,6 @@ function isUnsettled(payment: PaymentRecord): boolean {
  * that is being returned, and records what it answers. Nothing is asked once a payment stands, nor about a checkout this
  * provider did not open. An undecided payment and a provider that does not answer leave everything as it was: the
  * notification remains, and the next return asks again.
- *
- * It answers whether it is certain that nobody paid them: the provider answered about every one and approved none. Only
- * then may another checkout open.
  */
 export class LookUpPaymentUseCase {
   constructor(
@@ -62,12 +67,12 @@ export class LookUpPaymentUseCase {
     private readonly now: () => Date = () => new Date(),
   ) {}
 
-  async execute(invitation: Pick<PaymentTarget, "id" | "packageId">): Promise<boolean> {
+  async execute(invitation: Pick<PaymentTarget, "id" | "packageId">): Promise<EarlierCheckouts> {
     const payments = (await this.payments.listForInvitation(invitation.id)).filter(
       (payment) => payment.packageId === invitation.packageId,
     );
     if (payments.some(paymentStands)) {
-      return false;
+      return "unknown";
     }
 
     const references = payments
@@ -85,8 +90,14 @@ export class LookUpPaymentUseCase {
       }
     }
 
+    if (lookups.some((lookup) => lookup.ok && lookup.inReview)) {
+      return "in-review";
+    }
+
     // An approval the intake refused, because it was for another amount, still charged the customer.
-    return lookups.every((lookup) => lookup.ok && lookup.event?.type !== PAYMENT_EVENT_TYPE.PAID);
+    return lookups.every((lookup) => lookup.ok && lookup.event?.type !== PAYMENT_EVENT_TYPE.PAID)
+      ? "unpaid"
+      : "unknown";
   }
 
   private async record(event: NormalizedPaymentEvent): Promise<void> {
@@ -110,7 +121,9 @@ export class LookUpPaymentUseCase {
 
 /**
  * The owner's payment read after asking the provider: what the return page renders. The owner is in the query, so a
- * foreign invitation answers null like an unknown one (A4) and asks the provider nothing.
+ * foreign invitation answers null like an unknown one (A4) and asks the provider nothing. A refused payment reads
+ * `pending` while another attempt on its checkout is in review, because the customer may still be charged for it (S15);
+ * nothing is stored for that.
  */
 export class ConfirmInvitationPaymentUseCase {
   constructor(
@@ -128,8 +141,11 @@ export class ConfirmInvitationPaymentUseCase {
       return null;
     }
 
-    await this.lookUp.execute(invitation);
+    const earlier = await this.lookUp.execute(invitation);
+    const payment = await this.read.execute(input);
 
-    return this.read.execute(input);
+    return payment?.status === PAYMENT_STATUS.FAILED && earlier === "in-review"
+      ? { ...payment, status: PAYMENT_STATUS.PENDING }
+      : payment;
   }
 }

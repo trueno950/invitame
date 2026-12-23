@@ -644,6 +644,7 @@ describe("payment routes of the owner (M7 S4)", () => {
       [409, "PAYMENT_NOT_REQUIRED", "payment-not-required"],
       [409, "PAYMENT_PRICE_UNAVAILABLE", "payment-price-unavailable"],
       [409, "PAYMENT_ALREADY_PAID", "payment-already-paid"],
+      [409, "PAYMENT_IN_REVIEW", "payment-in-review"],
       [409, "PAYMENT_REFUND_PENDING", "payment-refund-pending"],
       [409, "INVITATION_PACKAGE_LOCKED_BY_PAYMENT", "payment-package-locked"],
       [409, "INVITATION_NOT_EDITABLE", "not-editable"],

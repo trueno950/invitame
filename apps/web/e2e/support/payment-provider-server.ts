@@ -8,9 +8,9 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
  * makes: a Checkout Pro preference, the payment search by our reference, one payment, a full refund, and the signed
  * notification.
  *
- * The `/__e2e` paths are what a person does at the provider: paying a checkout with a card that is approved or refused,
- * and the notification the provider sends afterwards. Nothing notifies on its own, because a journey must be able to
- * prove that a payment is confirmed without it.
+ * The `/__e2e` paths are what a person does at the provider: paying a checkout with a card that is approved, refused, or
+ * left in review, the end of that review, and the notification the provider sends afterwards. Nothing notifies on its
+ * own, because a journey must be able to prove that a payment is confirmed without it.
  */
 
 export const PROVIDER_READY_PATH = "/__e2e/ready";
@@ -18,7 +18,8 @@ export const CHECKOUTS_PATH = "/__e2e/checkouts";
 /** The address the provider sends a browser to: a host the API and the web both allow-list. */
 export const PROVIDER_CHECKOUT_PAGE = "https://www.mercadopago.com.mx/checkout/v1/redirect";
 
-export type AttemptStatus = "approved" | "rejected";
+/** What the provider answers to a card: `in_process` is a review, which it ends on its own as one of the other two. */
+export type AttemptStatus = "approved" | "rejected" | "in_process";
 
 /** What one checkout charges, as the API opened it. */
 export interface CheckoutAnswer {
@@ -57,6 +58,7 @@ interface Attempt {
   readonly checkout: Checkout;
   readonly createdAt: string;
   updatedAt: string;
+  approvedAt: string | null;
 }
 
 interface Provider {
@@ -108,7 +110,7 @@ function paymentOf(attempt: Attempt): Record<string, unknown> {
     currency_id: attempt.checkout.currency,
     date_created: attempt.createdAt,
     date_last_updated: attempt.updatedAt,
-    date_approved: attempt.status === "rejected" ? null : attempt.createdAt,
+    date_approved: attempt.approvedAt,
   };
 }
 
@@ -164,7 +166,7 @@ function searchPayments(provider: Provider, query: URLSearchParams): unknown {
 
 /** A customer paid one checkout. The return address carries the query the provider appends to a `back_url`. */
 function pay(provider: Provider, checkout: Checkout, status: unknown): AttemptAnswer {
-  if (status !== "approved" && status !== "rejected") {
+  if (status !== "approved" && status !== "rejected" && status !== "in_process") {
     throw new Refusal(400);
   }
 
@@ -175,6 +177,7 @@ function pay(provider: Provider, checkout: Checkout, status: unknown): AttemptAn
     checkout,
     createdAt: now,
     updatedAt: now,
+    approvedAt: status === "approved" ? now : null,
   };
   provider.attempts.push(attempt);
 
@@ -196,6 +199,18 @@ function pay(provider: Provider, checkout: Checkout, status: unknown): AttemptAn
   }
 
   return { paymentId: attempt.id, returnUrl: returnUrl.href };
+}
+
+/** The provider ends the review of one attempt, with nobody asking for it. */
+function endReview(attempt: Attempt, status: unknown): AttemptAnswer {
+  if (attempt.status !== "in_process" || (status !== "approved" && status !== "rejected")) {
+    throw new Refusal(400);
+  }
+  attempt.status = status;
+  attempt.updatedAt = new Date().toISOString();
+  attempt.approvedAt = status === "approved" ? attempt.updatedAt : null;
+
+  return { paymentId: attempt.id, returnUrl: attempt.checkout.returnUrl };
 }
 
 /** `POST /v1/payments/:id/refunds`: the whole amount of an approved payment goes back at once. */
@@ -255,6 +270,9 @@ async function control(provider: Provider, request: IncomingMessage, url: URL): 
     return pay(provider, checkout, (await jsonOf(request)).status);
   }
   const attempt = provider.attempts.find((stored) => String(stored.id) === attemptId);
+  if (request.method === "POST" && notification === undefined && attempt !== undefined) {
+    return endReview(attempt, (await jsonOf(request)).status);
+  }
   if (request.method === "POST" && notification === "notification" && attempt !== undefined) {
     return notify(provider, attempt);
   }

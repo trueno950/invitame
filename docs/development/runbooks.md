@@ -202,7 +202,7 @@ telling the four possible webhook answers apart, reading state, and knowing when
 The refusals are implemented at `apps/api/src/payments/application/payment-webhook.use-case.ts:50` (one refusal for
 every check, no detail, so a caller cannot tell a missing signature from a forged one), `:55` (`ignored`), and `:70`
 (`processed` or `duplicate`), with the response shape at
-`apps/api/src/payments/presentation/payment.response.ts:171` and the public route at
+`apps/api/src/payments/presentation/payment.response.ts:172` and the public route at
 `apps/api/src/payments/presentation/payments.controller.ts:83`.
 
 **`rejected` is not the same problem as `ignored`.** A rejected delivery means the two sides disagree about
@@ -333,8 +333,13 @@ says that no earlier one was paid. The log and the events of the payment say wha
   something other than the price ([above](#an-approval-that-paid-nothing)). Do not ask them to try again; record and
   escalate.
 
-A `409 PAYMENT_REFUND_PENDING` from the same route is not an outage: a refund was asked for and is not confirmed
-([above](#the-administrator-refund-path-and-its-refusals)).
+Two other refusals of the same route are not an outage:
+
+- `409 PAYMENT_REFUND_PENDING`: a refund was asked for and is not confirmed
+  ([above](#the-administrator-refund-path-and-its-refusals)).
+- `409 PAYMENT_IN_REVIEW`: Mercado Pago is still reviewing an earlier payment of that invitation, which its own text
+  gives less than two business days. Its panel shows that payment. If it is approved the invitation is paid, and if it
+  is refused the customer can pay again; both arrive on their own.
 
 ### When the answer is «do not touch money; record and escalate»
 
@@ -728,8 +733,8 @@ you what to do.
 | `invitation_view_count_failed` | `apps/api/src/invitations/presentation/public-invitations.controller.ts:204` | One opening was not counted. The guest's page was already served and is unaffected. |
 | `public-invitation-not-renderable` | `apps/api/src/invitations/presentation/public-invitations.controller.ts:213` | A public slug has no renderer for its pinned version; the guest gets a 404. Carries the slug and the component key. |
 | `payment-approval-not-applied` | `apps/api/src/payments/application/payment-event-intake.ts:51` | The provider approved a charge that pays nothing here, and only a person can return it ([§2](#an-approval-that-paid-nothing)). Names only the `outcome`; one line per charge. |
-| `payment-recorded-by-lookup` | `apps/api/src/payments/application/payment-lookup.use-cases.ts:106` | The API asked the provider and moved a payment before its notification did. Names only the event type (`paid`, `failed`, or `refunded`). Normal now and then; one for every sale means the notifications are not arriving. |
-| `mercadopago-request-failed` | `apps/api/src/payments/infrastructure/mercadopago-payment-provider.ts:589`, `:632`, `:694`, `:721`, `:749`, `:805`, `:816`, `:825`, `:836` | One provider request failed, naming only a category (status, timeout, network, unreadable answer). Never a token, a body, or a payer datum. |
+| `payment-recorded-by-lookup` | `apps/api/src/payments/application/payment-lookup.use-cases.ts:117` | The API asked the provider and moved a payment before its notification did. Names only the event type (`paid`, `failed`, or `refunded`). Normal now and then; one for every sale means the notifications are not arriving. |
+| `mercadopago-request-failed` | `apps/api/src/payments/infrastructure/mercadopago-payment-provider.ts:604`, `:647`, `:709`, `:736`, `:764`, `:820`, `:831`, `:840`, `:851` | One provider request failed, naming only a category (status, timeout, network, unreadable answer). Never a token, a body, or a payer datum. |
 | `media_delete_recovery` | `apps/api/src/media/application/media.use-cases.ts:425` | A delete could not remove the object; the row is marked and kept for the next cleanup run. |
 | `media_session_read_failed` | `apps/api/src/media/presentation/optional-session.ts:53` | The session read for an unpublished image failed; the request is answered as unauthenticated. |
 | `media_cleanup`, `media_cleanup_refused`, `media_cleanup_failed` | `apps/api/src/media/application/media.use-cases.ts:582`, `apps/api/scripts/media-cleanup.ts:19`, `:46` | The cleanup run's counts, a refused argument, and a failed run. |
@@ -785,10 +790,10 @@ and it is deliberately not filled with an invented name or channel.
 | `auth_proxy_rejected` | P1 | Destination not decided yet (T8 owner decision). Responsible person: ______________________ | `apps/api/src/auth/auth-request-guard.ts:235` |
 | `auth_request_unavailable` | P1 | Destination not decided yet (T8 owner decision). Responsible person: ______________________ | `apps/api/src/auth/auth-request-guard.ts:251` |
 | `web_config_invalid` (web exit 1) | P1 | Destination not decided yet (T8 owner decision). Responsible person: ______________________ | `apps/web/lib/server/startup.ts:37` |
-| `PAYMENT_WEBHOOK_REJECTED` (400 on `POST /payments/webhooks/:provider`) | P1 while `PAYMENTS_MODE=mercadopago`; **expected traffic and not an alert** while `free` | Destination not decided yet (T8 owner decision). Responsible person: ______________________ | `apps/api/src/payments/presentation/payment.response.ts:171` |
+| `PAYMENT_WEBHOOK_REJECTED` (400 on `POST /payments/webhooks/:provider`) | P1 while `PAYMENTS_MODE=mercadopago`; **expected traffic and not an alert** while `free` | Destination not decided yet (T8 owner decision). Responsible person: ______________________ | `apps/api/src/payments/presentation/payment.response.ts:172` |
 | `payment-approval-not-applied` (a customer was charged and got nothing) | P1 | Destination not decided yet (T8 owner decision). Responsible person: ______________________ | `apps/api/src/payments/application/payment-event-intake.ts:51` |
-| `mercadopago-request-failed` | P2 | Destination not decided yet (T8 owner decision). Responsible person: ______________________ | `apps/api/src/payments/infrastructure/mercadopago-payment-provider.ts:589` (and `:632`, `:694`, `:721`, `:749`, `:805`, `:816`, `:825`, `:836`) |
-| `payment-recorded-by-lookup` for every sale (the notifications are not arriving) | P2 | Destination not decided yet (T8 owner decision). Responsible person: ______________________ | `apps/api/src/payments/application/payment-lookup.use-cases.ts:106` |
+| `mercadopago-request-failed` | P2 | Destination not decided yet (T8 owner decision). Responsible person: ______________________ | `apps/api/src/payments/infrastructure/mercadopago-payment-provider.ts:604` (and `:647`, `:709`, `:736`, `:764`, `:820`, `:831`, `:840`, `:851`) |
+| `payment-recorded-by-lookup` for every sale (the notifications are not arriving) | P2 | Destination not decided yet (T8 owner decision). Responsible person: ______________________ | `apps/api/src/payments/application/payment-lookup.use-cases.ts:117` |
 | `email_delivery_failed` (single, below the degraded threshold) | P2 | Destination not decided yet (T8 owner decision). Responsible person: ______________________ | `apps/api/src/email/application/email-delivery.service.ts:125` |
 | `background_task_failed` with `task: "sign_in_code_delivery"` | P2 | Destination not decided yet (T8 owner decision). Responsible person: ______________________ | `apps/api/src/auth/sign-in-code/background-tasks.ts:123`, `:128` |
 | `background_task_rejected` / `background_task_rejected_after_shutdown` (a refused code request never reaches the customer) | P2 | Destination not decided yet (T8 owner decision). Responsible person: ______________________ | `apps/api/src/auth/sign-in-code/background-tasks.ts:77`, `:82` |

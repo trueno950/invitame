@@ -7,6 +7,7 @@ import { paymentEntitlement, paymentStands, refundIsPending } from "../domain/pa
 import {
   InvitationPackageLockedByPaymentError,
   PaymentAlreadyPaidError,
+  PaymentInReviewError,
   PaymentNotFoundError,
   PaymentNotRequiredError,
   PaymentPriceUnavailableError,
@@ -58,9 +59,10 @@ export interface InvitationPaymentStatus {
  * that already has a verified paid payment refuses a second one, and a paid payment made for another package
  * refuses too: the money is never silently reused or lost (S4). A checkout that was already opened is looked up at the
  * provider first, so a customer who paid and closed the browser is not charged twice (launch-readiness S12); while the
- * provider cannot answer, nothing else is opened. A payment that is being returned refuses until the provider confirms
- * the refund, and then the invitation is paid again with a new one (S14). One pending payment is created or reused, so a
- * repeated checkout, a doubled click, and two simultaneous requests all answer the same row and the same snapshot.
+ * provider cannot answer, or is still reviewing one of them (S15), nothing else is opened. A payment that is being
+ * returned refuses until the provider confirms the refund, and then the invitation is paid again with a new one (S14).
+ * One pending payment is created or reused, so a repeated checkout, a doubled click, and two simultaneous requests all
+ * answer the same row and the same snapshot.
  */
 export class StartCheckoutUseCase {
   constructor(
@@ -96,7 +98,7 @@ export class StartCheckoutUseCase {
     }
 
     // Before the payments are read, so a payment this confirms is refused below like any other paid one.
-    const unpaid = await this.lookUp.execute(invitation);
+    const earlier = await this.lookUp.execute(invitation);
 
     const existing = await this.payments.listForInvitation(invitation.id);
     assertNoForeignPackagePayment(existing, invitation.packageId);
@@ -106,7 +108,10 @@ export class StartCheckoutUseCase {
     if (existing.some(refundIsPending)) {
       throw new PaymentRefundPendingError();
     }
-    if (!unpaid) {
+    if (earlier === "in-review") {
+      throw new PaymentInReviewError();
+    }
+    if (earlier !== "unpaid") {
       // Nobody can say that the earlier checkouts were not paid. Waiting costs the customer a few minutes, and another
       // checkout could cost them a second charge.
       throw new PaymentProviderUnavailableError();

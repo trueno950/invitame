@@ -130,10 +130,12 @@ names only a category (status, timeout, network, unreadable answer) — never a 
 - **Lookup.** `findPayment` reads `GET /v1/payments/search?external_reference=<paymentId>`, newest attempt first, and
   keeps only the attempts whose `external_reference` is exactly ours. One approved attempt is a `paid` event, whatever
   happened to the others. With none approved, one whose money went back is a `refunded` event, and the checkout is
-  `failed` only when every attempt was refused. No attempt, or one still in review, decides nothing. The event is
-  normalized by the same code as the notification's re-read,
-  so both carry the event id `mercadopago-<id>-<status>`. The provider answers payments of the last three months, so an
-  older one is not found here nor by the refund below.
+  `failed` only when every attempt was refused. No attempt, or one that is not decided yet, decides nothing. The answer
+  also says whether an attempt is in review, whatever the others decided: `in_process`, `authorized`, `in_mediation`, or
+  a status that Mercado Pago does not document. `pending` is not one of them, because it waits for the customer. The
+  event is normalized by the same code as the notification's re-read, so both carry the event id
+  `mercadopago-<id>-<status>`. The provider answers payments of the last three months, so an older one is not found here
+  nor by the refund below.
 - **Refund.** `refund` posts `POST /v1/payments/<id>/refunds` with no amount (a full refund) and an
   `X-Idempotency-Key` derived from our payment, after finding the Mercado Pago payment through
   `GET /v1/payments/search?external_reference=<paymentId>`. A search that answers the payment as `refunded` or
@@ -147,14 +149,17 @@ provider when the customer comes back (`application/payment-lookup.use-cases.ts`
 S12), in two places:
 
 - `POST /invitations/:id/payment/confirm`, which the return page calls: it asks, and then answers exactly what
-  `GET /invitations/:id/payment` answers.
+  `GET /invitations/:id/payment` answers. The one difference is a refused payment with another attempt in review: it
+  reads `pending`, because the customer may still be charged, and nothing is stored for that.
 - `POST /invitations/:id/checkout`, before it opens anything: a customer who paid and closed the browser is answered
   `409 PAYMENT_ALREADY_PAID` instead of being sent to pay again. Another checkout opens only when the provider answered
   about every earlier one and approved none; otherwise the answer is `503 PAYMENT_PROVIDER_UNAVAILABLE`, because a
   second charge costs the customer more than a few minutes of waiting. An approval the intake refused, for another
-  amount or currency, counts as a charge too. A payment that is being returned answers `409 PAYMENT_REFUND_PENDING`
-  until the provider confirms the refund ([below](#refunds-sin-reembolso-tras-publicar)). The first checkout of an
-  invitation has nothing to ask about.
+  amount or currency, counts as a charge too. An attempt that is still in review answers `409 PAYMENT_IN_REVIEW`
+  (`odd/tasks/launch-readiness.md` S15): the provider can approve it later on its own, so the customer is not sent back
+  to that checkout either. Mercado Pago's own text gives the review less than two business days. A payment that is being
+  returned answers `409 PAYMENT_REFUND_PENDING` until the provider confirms the refund
+  ([below](#refunds-sin-reembolso-tras-publicar)). The first checkout of an invitation has nothing to ask about.
 
 What a lookup may do is narrow on purpose:
 
@@ -255,9 +260,9 @@ answers the same 404 as an unknown one.
 
 | Route | Success | Refusals |
 | --- | --- | --- |
-| `POST /invitations/:id/checkout` | `200 { paymentId, redirectUrl, amountMinor, currency }` | `409 PAYMENTS_DISABLED`, `409 PAYMENT_NOT_REQUIRED`, `409 PAYMENT_PRICE_UNAVAILABLE`, `409 PAYMENT_ALREADY_PAID`, `409 PAYMENT_REFUND_PENDING`, `409 INVITATION_PACKAGE_LOCKED_BY_PAYMENT`, `409 INVITATION_NOT_EDITABLE`, `404 INVITATION_NOT_FOUND`, `503 PAYMENT_PROVIDER_UNAVAILABLE` |
+| `POST /invitations/:id/checkout` | `200 { paymentId, redirectUrl, amountMinor, currency }` | `409 PAYMENTS_DISABLED`, `409 PAYMENT_NOT_REQUIRED`, `409 PAYMENT_PRICE_UNAVAILABLE`, `409 PAYMENT_ALREADY_PAID`, `409 PAYMENT_IN_REVIEW`, `409 PAYMENT_REFUND_PENDING`, `409 INVITATION_PACKAGE_LOCKED_BY_PAYMENT`, `409 INVITATION_NOT_EDITABLE`, `404 INVITATION_NOT_FOUND`, `503 PAYMENT_PROVIDER_UNAVAILABLE` |
 | `GET /invitations/:id/payment` | `200 { paymentRequired, status, amountMinor, currency, paidAt, refundRequestedAt }` | `404 INVITATION_NOT_FOUND` |
-| `POST /invitations/:id/payment/confirm` | The same `200` body, after asking the provider about a payment that is not confirmed yet | `404 INVITATION_NOT_FOUND` |
+| `POST /invitations/:id/payment/confirm` | The same `200` body, after asking the provider about a payment that is not confirmed yet; a refused one reads `pending` while another attempt is in review | `404 INVITATION_NOT_FOUND` |
 | `POST /payments/webhooks/:provider` (public) | `200 { outcome: "processed" }`, `200 { outcome: "duplicate" }`, `200 { outcome: "ignored" }` | `400 PAYMENT_WEBHOOK_REJECTED` (no detail), `404 PAYMENT_PROVIDER_NOT_FOUND` |
 | `GET /admin/payments?status=paid&limit=<1..50>` (admin) | `200` newest paid payments with the invitation slug, `refundRequestedAt`, and `refundable` | `401`, `403`, `400` for another status or limit |
 | `GET /admin/payments/:paymentId` (admin) | `200 { paymentId, invitationId, invitationSlug, status, amountMinor, currency, provider, createdAt, paidAt, events: [{ type, outcome, receivedAt, processedAt }] }`, newest 50 events first; read-only and not audited | `401`, `403`, `400` for an id that is not a UUID, `404 PAYMENT_NOT_FOUND` |
@@ -284,10 +289,10 @@ make a page say "paid", and the API's publication gate stays the only guard.
   `emitSimulatedPayment(paymentId, outcome)`. Each answer is parsed strictly — a redirect URL is kept as text and
   allow-listed by its caller, an amount is a non-negative whole number of minor units, a status is one of the five
   stored ones — and every documented refusal becomes its own typed failure (`payments-disabled`,
-  `payment-not-required`, `payment-price-unavailable`, `payment-already-paid`, `payment-refund-pending`,
-  `payment-package-locked`, `payment-provider-unavailable`, `simulated-payment-disabled`, `payment-not-found`). An id
-  that is not a UUID sends no request at all: an unreadable invitation is `not-found` and an unreadable payment is
-  `payment-not-found`.
+  `payment-not-required`, `payment-price-unavailable`, `payment-already-paid`, `payment-in-review`,
+  `payment-refund-pending`, `payment-package-locked`, `payment-provider-unavailable`, `simulated-payment-disabled`,
+  `payment-not-found`). An id that is not a UUID sends no request at all: an unreadable invitation is `not-found` and an
+  unreadable payment is `payment-not-found`.
 - **Draft page** (`/cuenta/invitaciones/<id>`): the side column shows the panel above the publish form, and its states
   are the API's — hidden when the deployment sells nothing (so a free draft renders exactly as it did before M7),
   «Pagar y publicar» with the amount while the gate asks for a payment, «Pago confirmado» with the date once it is

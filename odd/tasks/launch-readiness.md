@@ -77,7 +77,7 @@ the product-side gaps found on 2026-12-08. Delivery: `ask-on-risk`. Runners: `no
 | T13 | The return page confirms through that route, and the provider's address is followed untouched | S11, S12 | inline | 51d8d8c, d2065e0 |
 | T14 | Paid journey in the browser against a harness-only provider | S11, S12, S13 | inline | 141d214 |
 | T15 | No other checkout while an earlier one may have been paid | S12 | inline | 61c93c2 |
-| T16 | Refund claim per payment, paying again after a refund, and sending a refund again | S14 | inline | API 23c414f; web (this commit) |
+| T16 | Refund claim per payment, paying again after a refund, and sending a refund again | S14 | inline | API 23c414f; web c098641 |
 | T17 | No other checkout while an attempt is in review | S15 | inline | pending |
 | T18 | One error line for an approval that pays nothing | S16 | inline | 5d0134d |
 
@@ -248,3 +248,13 @@ the product-side gaps found on 2026-12-08. Delivery: `ask-on-risk`. Runners: `no
   the owner, because it is older and nobody asked for it: after a rejected or returned payment the pages state the amount
   of that payment, and the next checkout charges the price in force. They differ only when the price changed in between,
   and the provider's page states the real one before charging.
+- L30 — T17 evidence, 2026-12-22. RED first: nine API tests, one web test, and the new journey on the builds that
+  predate the change, where pressing «Pagar y publicar» with a payment in review sent the customer back to the provider's page.
+  GREEN: API 2689/2689, web 3214/3214, payments database spec 53/53, and the seven tests of the paid journeys. Ten faults
+  injected afterwards were each noticed. The provider's answer says separately whether an attempt is in review, because
+  one attempt can be refused, or returned, while another one waits. The same checkout is not resumed either: it is still
+  open at the provider, and a second card there could be charged too. Three choices nobody asked for, so they are marked
+  as such. A status that Mercado Pago does not document counts as a review, because the cost of guessing wrong is a
+  second charge. A paid invitation still answers that it is paid, and one that is being returned still answers that,
+  whatever another attempt does. The return page keeps saying «Estamos confirmando tu pago», instead of «No se cobró tu
+  paquete», to a customer whose first card was refused while the second is in review.

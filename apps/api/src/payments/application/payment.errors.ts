@@ -63,6 +63,17 @@ export class PaymentAlreadyPaidError extends Error {
 }
 
 /**
+ * The provider is still reviewing an earlier payment of this invitation (launch-readiness S15). It may be approved later
+ * without the customer doing anything, so another one now could charge them twice.
+ */
+export class PaymentInReviewError extends Error {
+  constructor() {
+    super("An earlier payment of this invitation is still in review.");
+    this.name = "PaymentInReviewError";
+  }
+}
+
+/**
  * The payment of this invitation is being returned and the provider has not confirmed it yet (launch-readiness S14).
  * The first charge still stands, so nothing else is charged until the money went back.
  */

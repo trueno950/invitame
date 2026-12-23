@@ -13,6 +13,7 @@ import { InvitationNotEditableError } from "../../invitations/domain/invitation.
 import {
   InvitationPackageLockedByPaymentError,
   PaymentAlreadyPaidError,
+  PaymentInReviewError,
   PaymentInvitationAlreadyPublishedError,
   PaymentNotFoundError,
   PaymentNotRefundableError,
@@ -190,6 +191,9 @@ export function mapPaymentError(error: unknown): never {
   }
   if (error instanceof PaymentAlreadyPaidError) {
     throw new ConflictException({ code: "PAYMENT_ALREADY_PAID" });
+  }
+  if (error instanceof PaymentInReviewError) {
+    throw new ConflictException({ code: "PAYMENT_IN_REVIEW" });
   }
   if (error instanceof PaymentRefundPendingError) {
     throw new ConflictException({ code: "PAYMENT_REFUND_PENDING" });

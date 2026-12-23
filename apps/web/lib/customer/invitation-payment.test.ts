@@ -501,6 +501,7 @@ describe("startCheckout", () => {
       "payment-not-required",
       "payment-price-unavailable",
       "payment-already-paid",
+      "payment-in-review",
       "payment-refund-pending",
       "payment-package-locked",
       "payment-provider-unavailable",

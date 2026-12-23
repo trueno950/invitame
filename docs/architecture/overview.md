@@ -1067,8 +1067,9 @@ guest map. An invitation that never confirmed a point keeps exactly the text-sea
   payment that is being returned reads `paid` with its `refundRequestedAt`, and a payment is required.
 - Lookup (launch-readiness S12): a notification can be lost, so the API also asks the provider when the customer comes
   back. `POST /invitations/:id/payment/confirm` (owner) asks and answers the owner read's shape, and a checkout asks
-  before it opens anything, so an approved payment answers `PAYMENT_ALREADY_PAID` instead of being charged twice, and
-  `PAYMENT_PROVIDER_UNAVAILABLE` while the provider cannot say that the earlier ones were not paid.
+  before it opens anything, so an approved payment answers `PAYMENT_ALREADY_PAID` instead of being charged twice,
+  `PAYMENT_IN_REVIEW` while the provider is still reviewing an earlier one (launch-readiness S15), and
+  `PAYMENT_PROVIDER_UNAVAILABLE` while it cannot say that the earlier ones were not paid.
   `PaymentProvider.findPayment(providerReference)` answers the normalized event the notification of the same fact
   carries, and both go through `recordPaymentEvent`, the one writer of a payment's status. It asks only about the newest
   ten payments of the current package that are `pending`, `failed`, or being returned, a provider that does not answer

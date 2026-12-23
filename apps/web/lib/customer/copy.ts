@@ -712,6 +712,8 @@ export const INVITATION_ERROR_COPY: Record<InvitationErrorCode, string> = {
   "payment-price-unavailable":
     "No pudimos calcular el precio de tu paquete. Inténtalo de nuevo en unos minutos.",
   "payment-already-paid": "Esta invitación ya está pagada: puedes publicarla.",
+  "payment-in-review":
+    "Tu pago sigue en revisión y, para no cobrarte dos veces, no abrimos otro mientras tanto. Suele resolverse en menos de 2 días hábiles: si no se aprueba, podrás pagar de nuevo.",
   "payment-refund-pending":
     "Tu reembolso todavía está en proceso. Podrás pagar de nuevo en cuanto se confirme.",
   "payment-package-locked":

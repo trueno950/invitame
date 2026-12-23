@@ -224,6 +224,7 @@ describe("PaymentsModule log lines (launch-readiness S12, S16)", () => {
           currency: stored.currency,
           occurredAt: at,
         },
+        inReview: false,
       });
       await app
         .get(LookUpPaymentUseCase, { strict: false })

@@ -437,6 +437,8 @@ export interface CreatorPackage {
  * - `payment-not-required`: 409 `PAYMENT_NOT_REQUIRED`, the package's current price is 0;
  * - `payment-price-unavailable`: 409 `PAYMENT_PRICE_UNAVAILABLE`, the catalog cannot price the package;
  * - `payment-already-paid`: 409 `PAYMENT_ALREADY_PAID`, this invitation already has a verified payment;
+ * - `payment-in-review`: 409 `PAYMENT_IN_REVIEW`, the provider is still reviewing an earlier payment, which could be
+ *   approved after another one was charged (launch-readiness S15);
  * - `payment-refund-pending`: 409 `PAYMENT_REFUND_PENDING`, its payment is being returned and the provider has not
  *   confirmed it, so nothing else is charged yet (launch-readiness S14);
  * - `payment-package-locked`: 409 `INVITATION_PACKAGE_LOCKED_BY_PAYMENT`, a paid payment belongs to another
@@ -485,6 +487,7 @@ export type InvitationFailure =
   | "payment-not-required"
   | "payment-price-unavailable"
   | "payment-already-paid"
+  | "payment-in-review"
   | "payment-refund-pending"
   | "payment-package-locked"
   | "payment-provider-unavailable"
@@ -1982,6 +1985,7 @@ const CODE_FAILURES: Record<string, InvitationFailure> = {
   PAYMENT_NOT_REQUIRED: "payment-not-required",
   PAYMENT_PRICE_UNAVAILABLE: "payment-price-unavailable",
   PAYMENT_ALREADY_PAID: "payment-already-paid",
+  PAYMENT_IN_REVIEW: "payment-in-review",
   PAYMENT_REFUND_PENDING: "payment-refund-pending",
   INVITATION_PACKAGE_LOCKED_BY_PAYMENT: "payment-package-locked",
   PAYMENT_PROVIDER_UNAVAILABLE: "payment-provider-unavailable",

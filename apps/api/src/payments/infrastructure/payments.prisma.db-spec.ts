@@ -763,7 +763,7 @@ describe("payments on real PostgreSQL (M7 S1, S4)", () => {
       // The provider tells both paths the same fact, which is what makes them one event.
       const answering: PaymentProvider = Object.assign(Object.create(provider), {
         verifyWebhook: async () => ({ ok: true, event: approval }),
-        findPayment: async () => ({ ok: true, event: approval }),
+        findPayment: async () => ({ ok: true, event: approval, inReview: false }),
       });
       const reports: unknown[] = [];
       const confirm = new ConfirmInvitationPaymentUseCase(
@@ -849,7 +849,7 @@ describe("payments on real PostgreSQL (M7 S1, S4)", () => {
         occurredAt: new Date(),
       });
       const answering: PaymentProvider = Object.assign(Object.create(provider), {
-        findPayment: async () => ({ ok: true, event: attempt("failed") }),
+        findPayment: async () => ({ ok: true, event: attempt("failed"), inReview: false }),
         verifyWebhook: async () => ({ ok: true, event: attempt("paid") }),
       });
 
@@ -883,7 +883,7 @@ describe("payments on real PostgreSQL (M7 S1, S4)", () => {
       };
       let opened = 0;
       const answering: PaymentProvider = Object.assign(Object.create(provider), {
-        findPayment: async () => ({ ok: true, event: approval }),
+        findPayment: async () => ({ ok: true, event: approval, inReview: false }),
         createCheckout: async () => {
           opened += 1;
           throw new Error("no checkout may be opened");
