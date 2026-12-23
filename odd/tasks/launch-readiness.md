@@ -286,3 +286,14 @@ the product-side gaps found on 2026-12-08. Delivery: `ask-on-risk`. Runners: `no
   the whole browser suite with two workers 74/74. The native review refuses the whole branch for its size, so a separate
   copy holds it as two candidates with the same final tree: the API (31 files, 1733 lines) and the web with the documents
   (23 files). Both are `high`, and each one waits for the owner's consent.
+- L34 — Owner, 2026-12-23, to the consent question for the API part: «granted». Native review
+  `review-cc8a9f57f941d5ec` (high tier; risk, resilience, and reliability) approved it with no correction and was
+  acknowledged. Its five notes do not block, and each was checked against the code. Two are the same case, older than
+  this work: with two approved charges on one checkout, the notification that one of them went back moves the whole
+  payment to `refunded`, although the other charge stands. This branch changes what follows, because the customer cannot
+  pay a third time until that charge goes back too. The second charge leaves its error line when it arrives, and the
+  runbook (§2) says to let the customer publish before returning it. Deciding that notification from every attempt on
+  the checkout, as the lookup does, would remove the case; it waits for the owner. Two were already known: no test runs
+  the copy of the migration, which was checked by hand twice (L28, L32) and will first run on an empty database, and a
+  duplicate whose refund notification is lost keeps saying that it waits. The last one asks for an identifier in the
+  error line, which names none on purpose; the query of the runbook finds the charge.
