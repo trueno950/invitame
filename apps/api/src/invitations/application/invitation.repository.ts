@@ -317,8 +317,8 @@ export interface InvitationRepository {
    * the rule states none, leaving the invitation without an expiry instead of inventing one. Throws
    * `InvitationAlreadyPublishedError` when the row is owned and already published and
    * `InvitationAlreadyArchivedError` when it is archived, so each wrong status has its own signal and a repeated
-   * publish never looks like a change; null, changing nothing, for an id that is missing or belongs to another owner
-   * (A4).
+   * publish never looks like a change, and `InvitationPaymentRequiredError` when a claimed refund kept a DRAFT from
+   * being published (T2, S3); null, changing nothing, for an id that is missing or belongs to another owner (A4).
    */
   publish(
     ownerId: string,

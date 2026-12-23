@@ -357,13 +357,16 @@ describe("the return page of one payment", () => {
   });
 
   it("explains a refund instead of a charge that never happened", () => {
-    const view = paymentReturnView({ ...UNPAID, status: "refunded" });
+    // A refund made in the provider's panel was never asked for here; one that was keeps the instant it was (S14).
+    for (const payment of [UNPAID, BEING_RETURNED]) {
+      const view = paymentReturnView({ ...payment, status: "refunded" });
 
-    assert.equal(view.kind, "refunded");
-    assert.equal(view.kind === "refunded" && view.heading, PAYMENT_COPY.refundedHeading);
-    assert.equal(view.kind === "refunded" && view.body, PAYMENT_COPY.refundedBody);
-    assert.equal(view.kind === "refunded" && view.amount, "$1,500.00 MXN");
-    assert.equal(view.kind === "refunded" && view.retry, PAYMENT_COPY.payAgain);
+      assert.equal(view.kind, "refunded");
+      assert.equal(view.kind === "refunded" && view.heading, PAYMENT_COPY.refundedHeading);
+      assert.equal(view.kind === "refunded" && view.body, PAYMENT_COPY.refundedBody);
+      assert.equal(view.kind === "refunded" && view.amount, "$1,500.00 MXN");
+      assert.equal(view.kind === "refunded" && view.retry, PAYMENT_COPY.payAgain);
+    }
   });
 
   it("waits for the refund the provider has not confirmed instead of sending the owner to publish (S14)", () => {

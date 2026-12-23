@@ -596,12 +596,14 @@ export class PrismaInvitationRepository implements InvitationRepository {
         },
       });
       if (changed.count !== 1) {
-        // A claimed refund is what refused this publication, so it answers the payment gate's own refusal (T2, S3).
-        const claimed = await tx.invitation.findFirst({
-          where: { id, refundRequestedAt: { not: null } },
-          select: { id: true },
+        // A claimed refund is what refused this publication, so it answers the payment gate's own refusal (T2, S3). A
+        // row that is still a draft was refused by one too: the approval of another payment can lift that hold before
+        // this read (launch-readiness S14).
+        const refused = await tx.invitation.findUniqueOrThrow({
+          where: { id },
+          select: { status: true, refundRequestedAt: true },
         });
-        if (claimed !== null) {
+        if (refused.refundRequestedAt !== null || refused.status === "DRAFT") {
           throw new InvitationPaymentRequiredError("PAYMENT_REQUIRED");
         }
         // A concurrent publish or archive won; nothing was published by this request.

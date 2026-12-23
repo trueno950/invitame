@@ -5,9 +5,10 @@
 -- AlterTable
 ALTER TABLE "Payment" ADD COLUMN "refundRequestedAt" TIMESTAMPTZ(6);
 
--- Until now a claim closed the whole invitation: none of its payments could publish it, and each one that is still
--- `paid` was waiting for its refund. The copy keeps that true. Without it, such a payment would read as one that
--- stands while publishing still refuses the invitation.
+-- Until now a claim closed the whole invitation: none of its payments could publish it. The copy keeps that true for
+-- each one that is still `paid`; without it, such a payment would read as one that stands while publishing still refuses
+-- the invitation. That includes a payment made after a confirmed refund, which nobody asked to return: the list of the
+-- administrator offers to send its refund, and once that is confirmed the customer can pay again and publish.
 UPDATE "Payment" AS p
 SET "refundRequestedAt" = i."refundRequestedAt"
 FROM "Invitation" AS i

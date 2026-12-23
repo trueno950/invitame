@@ -1543,6 +1543,45 @@ describe("payments on real PostgreSQL (M7 S1, S4)", () => {
       }
     });
 
+    it("never says that a draft is published when an approval lifts the hold that refused it", async () => {
+      const { invitation, payment } = await newPaid();
+      const other = await openInAnotherTab(payment);
+      await repository.claimRefund(payment.id, CLAIMED_AT);
+      // The approval of the other payment lands right after the guarded write found the hold.
+      const approvedMeanwhile = (tx: Prisma.TransactionClient) =>
+        new Proxy(tx.invitation, {
+          get: (invitation, key) =>
+            key === "updateMany"
+              ? async (args: Prisma.InvitationUpdateManyArgs) => {
+                  const changed = await invitation.updateMany(args);
+                  await deliver(other, "paid");
+                  return changed;
+                }
+              : Reflect.get(invitation, key, invitation),
+        });
+      const transaction = (work: (tx: Prisma.TransactionClient) => Promise<unknown>) =>
+        prisma.$transaction((tx) =>
+          work(
+            new Proxy(tx, {
+              get: (client, key) =>
+                key === "invitation" ? approvedMeanwhile(client) : Reflect.get(client, key, client),
+            }),
+          ),
+        );
+      const publishing = new PrismaInvitationRepository(
+        new Proxy(prisma, {
+          get: (client, key) =>
+            key === "$transaction" ? transaction : Reflect.get(client, key, client),
+        }),
+      );
+
+      await assert.rejects(publishing.publish(invitation.ownerId, invitation.id, new Date()), {
+        name: InvitationPaymentRequiredError.name,
+      });
+      assert.equal(await holdOf(invitation.id), null);
+      assert.equal(await publishes(invitation), true);
+    });
+
     it("opens no other checkout while a card is in review, after another one was returned (S15)", async () => {
       // The refund is known because the customer asked, or because its notification arrived first.
       for (const notified of [false, true]) {
