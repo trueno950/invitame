@@ -391,6 +391,7 @@ describe("payments routes with a simulated deployment (M7 S1, S4)", () => {
         amountMinor: PRICE.amountMinor,
         currency: PRICE.currency,
         paidAt: null,
+        refundRequestedAt: null,
       };
       assert.deepEqual(await read.json(), pending);
 
@@ -538,6 +539,26 @@ describe("payments routes with a simulated deployment (M7 S1, S4)", () => {
 
       assert.equal(response.status, 409);
       assert.deepEqual(await response.json(), { code: "PAYMENT_ALREADY_PAID" });
+    });
+
+    it("says that the payment is being returned and refuses another checkout meanwhile (launch-readiness S14)", async () => {
+      const [payment] = harness.repository.payments;
+      assert.equal(payment?.status, "paid");
+      payment.refundRequestedAt = new Date("2026-11-22T10:00:00.000Z");
+
+      const read = await harness.send("GET", `/invitations/${INVITATION}/payment`, {
+        cookie: ownerCookie,
+      });
+      const body = (await read.json()) as Row;
+      assert.equal(body.paymentRequired, true);
+      assert.equal(body.status, "paid");
+      assert.equal(body.refundRequestedAt, "2026-11-22T10:00:00.000Z");
+
+      const response = await harness.send("POST", `/invitations/${INVITATION}/checkout`, {
+        cookie: ownerCookie,
+      });
+      assert.equal(response.status, 409);
+      assert.deepEqual(await response.json(), { code: "PAYMENT_REFUND_PENDING" });
     });
   });
 
@@ -713,6 +734,7 @@ describe("payments routes with a free deployment (M7 S4)", () => {
       amountMinor: null,
       currency: null,
       paidAt: null,
+      refundRequestedAt: null,
     });
   });
 

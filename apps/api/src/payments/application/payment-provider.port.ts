@@ -111,8 +111,8 @@ export interface PaymentProvider {
    * Asks the provider for a full refund of one payment of ours (T1, S3). `providerReference` is the reference stored at
    * checkout and `idempotencyKey` makes a retried request the same refund. A provider that already refunded that
    * payment answers the same success without a second refund request, so a retried action confirms the refund instead
-   * of failing. Accepting a refund changes nothing by itself: the payment moves only from the verified notification
-   * that follows, so no admin click is a payment state.
+   * of failing. Accepting a refund changes nothing by itself: the payment moves only when the provider says that it was
+   * refunded, in a notification or in the answer to `findPayment`, so no admin click is a payment state.
    */
   refund(providerReference: string, idempotencyKey: string): Promise<RefundResult>;
 }

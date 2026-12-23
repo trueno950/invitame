@@ -20,6 +20,7 @@ import {
   PaymentPriceUnavailableError,
   PaymentProviderNotFoundError,
   PaymentProviderUnavailableError,
+  PaymentRefundPendingError,
   PaymentsDisabledError,
   PaymentsSimulationDisabledError,
   PaymentWebhookRejectedError,
@@ -45,6 +46,7 @@ export interface InvitationPaymentResponse {
   amountMinor: number | null;
   currency: string | null;
   paidAt: string | null;
+  refundRequestedAt: string | null;
 }
 
 /** `POST /payments/webhooks/:provider` and the simulated emit: `processed` or `duplicate` (S4). */
@@ -66,6 +68,7 @@ export interface AdminPaymentResponse {
   amountMinor: number;
   currency: string;
   paidAt: string | null;
+  refundRequestedAt: string | null;
   refundable: boolean;
 }
 
@@ -87,6 +90,7 @@ export function toInvitationPaymentResponse(
     amountMinor: status.amountMinor,
     currency: status.currency,
     paidAt: status.paidAt?.toISOString() ?? null,
+    refundRequestedAt: status.refundRequestedAt?.toISOString() ?? null,
   };
 }
 
@@ -103,6 +107,7 @@ export function toAdminPaymentResponse(payment: AdminPaymentSummary): AdminPayme
     amountMinor: payment.amountMinor,
     currency: payment.currency,
     paidAt: payment.paidAt?.toISOString() ?? null,
+    refundRequestedAt: payment.refundRequestedAt?.toISOString() ?? null,
     refundable: payment.refundable,
   };
 }
@@ -185,6 +190,9 @@ export function mapPaymentError(error: unknown): never {
   }
   if (error instanceof PaymentAlreadyPaidError) {
     throw new ConflictException({ code: "PAYMENT_ALREADY_PAID" });
+  }
+  if (error instanceof PaymentRefundPendingError) {
+    throw new ConflictException({ code: "PAYMENT_REFUND_PENDING" });
   }
   if (error instanceof PaymentNotRefundableError) {
     throw new ConflictException({ code: "PAYMENT_NOT_REFUNDABLE" });

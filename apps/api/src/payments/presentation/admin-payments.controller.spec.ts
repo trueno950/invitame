@@ -68,7 +68,6 @@ class RefundRepository
 {
   private readonly firstPublishedAt = new Map<string, Date>();
   private readonly slugs = new Map<string, string>();
-  readonly requestedAt = new Map<string, Date>();
   private readonly detailEvents = new Map<string, AdminPaymentEventRecord[]>();
 
   setSlug(invitationId: string, slug: string): void {
@@ -126,7 +125,7 @@ class RefundRepository
     if (this.firstPublishedAt.has(payment.invitationId)) {
       throw new PaymentInvitationAlreadyPublishedError();
     }
-    this.requestedAt.set(payment.invitationId, at);
+    payment.refundRequestedAt ??= at;
   }
 
   async listPaidForAdmin(limit: number): Promise<AdminPaymentRow[]> {
@@ -143,7 +142,7 @@ class RefundRepository
         currency: payment.currency,
         paidAt: payment.paidAt,
         firstPublishedAt: this.firstPublishedAt.get(payment.invitationId) ?? null,
-        refundRequestedAt: this.requestedAt.get(payment.invitationId) ?? null,
+        refundRequestedAt: payment.refundRequestedAt,
       }));
   }
 
@@ -469,6 +468,7 @@ describe("admin payment routes (T2, S3, S4)", () => {
         "invitationSlug",
         "paidAt",
         "paymentId",
+        "refundRequestedAt",
         "refundable",
         "status",
       ]);
@@ -481,9 +481,24 @@ describe("admin payment routes (T2, S3, S4)", () => {
         amountMinor: first.payment.amountMinor,
         currency: "MXN",
         paidAt: PAID_AT.toISOString(),
+        refundRequestedAt: null,
         refundable: true,
       });
       assert.equal(byPayment.get(second.payment.id)?.refundable, false);
+    });
+
+    it("says when a refund was asked for, and keeps offering it (launch-readiness S14)", async () => {
+      const { payment } = harness.repository.seed();
+      payment.refundRequestedAt = new Date("2026-11-24T12:00:00.000Z");
+
+      const response = await harness.send("GET", `${PATH}?status=paid&limit=50`, {
+        cookie: adminCookie,
+      });
+
+      const rows = (await response.json()) as Row[];
+      const claimed = rows.find((row) => row.paymentId === payment.id);
+      assert.equal(claimed?.refundRequestedAt, "2026-11-24T12:00:00.000Z");
+      assert.equal(claimed?.refundable, true);
     });
 
     it("answers at most the requested bound", async () => {

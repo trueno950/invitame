@@ -77,9 +77,9 @@ the product-side gaps found on 2026-12-08. Delivery: `ask-on-risk`. Runners: `no
 | T13 | The return page confirms through that route, and the provider's address is followed untouched | S11, S12 | inline | 51d8d8c, d2065e0 |
 | T14 | Paid journey in the browser against a harness-only provider | S11, S12, S13 | inline | 141d214 |
 | T15 | No other checkout while an earlier one may have been paid | S12 | inline | 61c93c2 |
-| T16 | Refund claim per payment, paying again after a refund, and sending a refund again | S14 | inline | pending |
+| T16 | Refund claim per payment, paying again after a refund, and sending a refund again | S14 | inline | API (this commit); web pending |
 | T17 | No other checkout while an attempt is in review | S15 | inline | pending |
-| T18 | One error line for an approval that pays nothing | S16 | inline | pending |
+| T18 | One error line for an approval that pays nothing | S16 | inline | 5d0134d |
 
 ## Log
 
@@ -230,3 +230,11 @@ the product-side gaps found on 2026-12-08. Delivery: `ask-on-risk`. Runners: `no
   same refused approval at once leave one event and one line. The line is an error, the one of a lookup stays
   information, and the wiring test compares whole lines, so an identifier cannot be added unnoticed. API 2671/2671,
   payments database spec 44/44.
+- L28 — T16 evidence, API part, 2026-12-22. RED first: 19 unit tests and 7 database tests, one of them the failure as the
+  owner read it (paid again after the refund, and the publication refused). GREEN: API 2683/2683, payments database spec
+  53/53, and the other database specs unchanged (563). Nine faults injected one at a time — each lock, the condition of
+  the hold, the refusal, the question to the provider — were each noticed by a test. The migration ran over rows stored
+  with the previous schema: it copied the claim only to payments still `paid`, left every other column of `Payment` and
+  all of `Invitation` with the same digest, and dropping the column drops its check too. The approval lifts the hold by
+  id alone on purpose: with a condition on the column, PostgreSQL would not wait for a claim that is being stored, and a
+  paid invitation would stay unpublishable.

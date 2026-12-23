@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { PAYMENTS_MODE, type PaymentsMode } from "../../config/environment";
 import { assertEditable } from "../../invitations/domain/invitation-lifecycle";
 import { PAYMENT_STATUS, type PaymentStatus } from "../domain/payment";
-import { paymentEntitlement } from "../domain/payment-entitlement";
+import { paymentEntitlement, paymentStands, refundIsPending } from "../domain/payment-entitlement";
 import {
   InvitationPackageLockedByPaymentError,
   PaymentAlreadyPaidError,
@@ -11,6 +11,7 @@ import {
   PaymentNotRequiredError,
   PaymentPriceUnavailableError,
   PaymentProviderUnavailableError,
+  PaymentRefundPendingError,
   PaymentsDisabledError,
   PaymentsSimulationDisabledError,
 } from "./payment.errors";
@@ -45,6 +46,8 @@ export interface InvitationPaymentStatus {
   amountMinor: number | null;
   currency: string | null;
   paidAt: Date | null;
+  /** When an administrator asked to return this payment; until the status is `refunded`, the money has not gone back. */
+  refundRequestedAt: Date | null;
 }
 
 /**
@@ -55,8 +58,9 @@ export interface InvitationPaymentStatus {
  * that already has a verified paid payment refuses a second one, and a paid payment made for another package
  * refuses too: the money is never silently reused or lost (S4). A checkout that was already opened is looked up at the
  * provider first, so a customer who paid and closed the browser is not charged twice (launch-readiness S12); while the
- * provider cannot answer, nothing else is opened. One pending payment is created or reused, so a repeated checkout, a
- * doubled click, and two simultaneous requests all answer the same row and the same snapshot.
+ * provider cannot answer, nothing else is opened. A payment that is being returned refuses until the provider confirms
+ * the refund, and then the invitation is paid again with a new one (S14). One pending payment is created or reused, so a
+ * repeated checkout, a doubled click, and two simultaneous requests all answer the same row and the same snapshot.
  */
 export class StartCheckoutUseCase {
   constructor(
@@ -96,13 +100,11 @@ export class StartCheckoutUseCase {
 
     const existing = await this.payments.listForInvitation(invitation.id);
     assertNoForeignPackagePayment(existing, invitation.packageId);
-    if (
-      existing.some(
-        (payment) =>
-          payment.status === PAYMENT_STATUS.PAID && payment.packageId === invitation.packageId,
-      )
-    ) {
+    if (existing.some(paymentStands)) {
       throw new PaymentAlreadyPaidError();
+    }
+    if (existing.some(refundIsPending)) {
+      throw new PaymentRefundPendingError();
     }
     if (!unpaid) {
       // Nobody can say that the earlier checkouts were not paid. Waiting costs the customer a few minutes, and another
@@ -189,6 +191,7 @@ export class GetInvitationPaymentUseCase {
         amountMinor: null,
         currency: null,
         paidAt: null,
+        refundRequestedAt: null,
       };
     }
 
@@ -198,10 +201,10 @@ export class GetInvitationPaymentUseCase {
     ]);
 
     const ofPackage = payments.filter((payment) => payment.packageId === invitation.packageId);
-    // The paid payment is the one to show, even when a newer checkout was opened and never paid (S13); otherwise
-    // the newest one is.
+    // The payment that pays for the invitation is the one to show, even when a newer checkout was opened and never paid
+    // (S13); then the one that is being returned, because nothing else can be paid meanwhile (S14); then the newest one.
     const current =
-      ofPackage.find((payment) => payment.status === PAYMENT_STATUS.PAID) ?? ofPackage[0] ?? null;
+      ofPackage.find(paymentStands) ?? ofPackage.find(refundIsPending) ?? ofPackage[0] ?? null;
     const decision = paymentEntitlement({
       price,
       packageId: invitation.packageId,
@@ -215,6 +218,7 @@ export class GetInvitationPaymentUseCase {
       amountMinor: current?.amountMinor ?? price?.amountMinor ?? null,
       currency: current?.currency ?? price?.currency ?? null,
       paidAt: current?.paidAt ?? null,
+      refundRequestedAt: current?.refundRequestedAt ?? null,
     };
   }
 }

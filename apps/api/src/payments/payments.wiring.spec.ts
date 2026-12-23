@@ -149,11 +149,13 @@ describe("PaymentsModule log lines (launch-readiness S12, S16)", () => {
       idempotencyKey: "key-1",
       createdAt: at,
       paidAt: null,
+      refundRequestedAt: null,
       updatedAt: at,
     };
     // The statements of one intake over that single payment; the SQL itself is the database suite's.
     const transaction = {
       $queryRaw: async () => [],
+      $executeRaw: async () => 1,
       payment: {
         findFirst: async ({ where }: { where: { providerReference: string } }) =>
           where.providerReference === stored.providerReference ? stored : null,

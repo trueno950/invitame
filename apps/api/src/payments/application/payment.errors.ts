@@ -63,6 +63,17 @@ export class PaymentAlreadyPaidError extends Error {
 }
 
 /**
+ * The payment of this invitation is being returned and the provider has not confirmed it yet (launch-readiness S14).
+ * The first charge still stands, so nothing else is charged until the money went back.
+ */
+export class PaymentRefundPendingError extends Error {
+  constructor() {
+    super("The payment of this invitation is being refunded.");
+    this.name = "PaymentRefundPendingError";
+  }
+}
+
+/**
  * The invitation carries a payment for another package than the one it uses now (S4). The database forbids changing
  * a pinned package at all, so this state can only come from an out-of-band repair; refusing here is what keeps a
  * paid payment from being silently lost or reused for something it did not buy.

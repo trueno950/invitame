@@ -559,14 +559,42 @@ describe("Mercado Pago payment lookup (launch-readiness S12)", () => {
     assert.equal(lookup.event.eventId, "mercadopago-333-rejected");
   });
 
-  it("decides nothing without an attempt, or while one is in review or was refunded", async () => {
+  it("answers the refund of a charge that went back, unless another attempt is approved (S14)", async () => {
+    const rejected = paymentOf({ id: 333, status: "rejected" });
+    const unfinished = paymentOf({ id: 444, status: "pending" });
+
+    for (const status of ["refunded", "charged_back"]) {
+      const returned = paymentOf({ status });
+      const { lookup } = await lookUp([unfinished, rejected, returned]);
+
+      await withServer(
+        () => ({ body: JSON.stringify(returned) }),
+        async (server) => {
+          const { provider } = providerFor(server.baseUrl);
+
+          assert.equal(lookup.ok && lookup.event?.type, "refunded");
+          assert.deepEqual(lookup, await provider.verifyWebhook(signedDelivery()));
+        },
+      );
+
+      const { lookup: paidAgain } = await lookUp([returned, paymentOf({ id: 555 })]);
+      assert.equal(
+        paidAgain.ok && paidAgain.event?.eventId,
+        "mercadopago-555-approved",
+        "the charge that stays decides",
+      );
+    }
+  });
+
+  it("decides nothing without an attempt, or while one is in review", async () => {
     const rejected = paymentOf({ id: 111, status: "rejected" });
 
     for (const results of [
       [],
-      ...["pending", "in_process", "authorized", "in_mediation", "refunded", "charged_back"].map(
-        (status) => [paymentOf({ status }), rejected],
-      ),
+      ...["pending", "in_process", "authorized", "in_mediation"].map((status) => [
+        paymentOf({ status }),
+        rejected,
+      ]),
       // An attempt of another reference is not this payment's.
       [paymentOf({ external_reference: "another-payment" })],
     ]) {

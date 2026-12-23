@@ -24,6 +24,8 @@ import { PAYMENT_STATUS } from "../src/payments/domain/payment";
 /** The invitation table the repository reads, owner-scoped, exactly like the Prisma adapter. */
 export interface StoredInvitation extends PaymentTarget {
   ownerId: string;
+  /** What holds the invitation back from publishing after a refund claim (launch-readiness S14); absent is none. */
+  refundRequestedAt?: Date | null;
 }
 
 /** One stored event, with the decision the intake wrote on it. */
@@ -65,6 +67,7 @@ export class MemoryPaymentRepository implements PaymentRepository {
       idempotencyKey: `key-${this.payments.length}`,
       createdAt: created,
       paidAt: null,
+      refundRequestedAt: null,
       updatedAt: created,
       ...overrides,
     };
@@ -118,6 +121,7 @@ export class MemoryPaymentRepository implements PaymentRepository {
       idempotencyKey: input.idempotencyKey,
       createdAt: new Date(Date.UTC(2026, 10, 21, 10, this.payments.length)),
       paidAt: null,
+      refundRequestedAt: null,
       updatedAt: new Date(Date.UTC(2026, 10, 21, 10, this.payments.length)),
     };
     this.payments.push(created);
@@ -174,6 +178,13 @@ export class MemoryPaymentRepository implements PaymentRepository {
           payment.paidAt = at;
         }
         return true;
+      },
+      liftRefundHold: async (invitationId) => {
+        for (const invitation of this.invitations) {
+          if (invitation.id === invitationId) {
+            invitation.refundRequestedAt = null;
+          }
+        }
       },
       completeEvent: async ({ eventId, paymentId, outcome, processedAt }) => {
         const event = this.events.find((stored) => stored.id === eventId);

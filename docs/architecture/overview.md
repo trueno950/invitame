@@ -1061,17 +1061,18 @@ guest map. An invitation that never confirmed a point keeps exactly the text-sea
   and answers `{ paymentId, redirectUrl, amountMinor, currency }`. One `pending` payment per invitation exists by
   database rule (the partial unique index `Payment_one_pending_key`), so two simultaneous checkouts converge on one
   row, and a repeated checkout resumes it with the same key and the same snapshot.
-- Owner read: `GET /invitations/:id/payment` answers `{ paymentRequired, status, amountMinor, currency, paidAt }`,
-  where `paymentRequired` comes from the same entitlement rule the publication gate asks, so the web panel cannot say
-  "paid" while the gate still refuses.
+- Owner read: `GET /invitations/:id/payment` answers
+  `{ paymentRequired, status, amountMinor, currency, paidAt, refundRequestedAt }`, where `paymentRequired` comes from the
+  same entitlement rule the publication gate asks, so the web panel cannot say "paid" while the gate still refuses. A
+  payment that is being returned reads `paid` with its `refundRequestedAt`, and a payment is required.
 - Lookup (launch-readiness S12): a notification can be lost, so the API also asks the provider when the customer comes
   back. `POST /invitations/:id/payment/confirm` (owner) asks and answers the owner read's shape, and a checkout asks
   before it opens anything, so an approved payment answers `PAYMENT_ALREADY_PAID` instead of being charged twice, and
   `PAYMENT_PROVIDER_UNAVAILABLE` while the provider cannot say that the earlier ones were not paid.
   `PaymentProvider.findPayment(providerReference)` answers the normalized event the notification of the same fact
   carries, and both go through `recordPaymentEvent`, the one writer of a payment's status. It asks only about the newest
-  ten `pending` or `failed` payments of the current package, a provider that does not answer changes no payment, and each
-  applied transition logs `payment-recorded-by-lookup` with its type only.
+  ten payments of the current package that are `pending`, `failed`, or being returned, a provider that does not answer
+  changes no payment, and each applied transition logs `payment-recorded-by-lookup` with its type only.
 - Webhook intake: `POST /payments/webhooks/:provider` is `@Public()` and reads the raw body and the parsed query
   (`createApp` keeps the raw body on the request). The adapter verifies the signature, the payload becomes a normalized
   event (`eventId`, `type`, `providerReference`, `amountMinor`, `currency`, `occurredAt`), and one transaction inserts
@@ -1110,22 +1111,27 @@ guest map. An invitation that never confirmed a point keeps exactly the text-sea
 - Refund rule (T2, S3, S4): «Sin reembolso tras publicar». `POST /admin/payments/:paymentId/refund` is
   `@AdminOnly()` and refuses unless the payment exists (`PAYMENT_NOT_FOUND`, 404), its status is `paid`
   (`PAYMENT_NOT_REFUNDABLE`, 409), and its invitation's `firstPublishedAt` is null (`INVITATION_ALREADY_PUBLISHED`, 409).
-  On success it calls `PaymentProvider.refund(providerReference, "refund-<paymentId>")` — a key derived from the payment,
-  so a double click cannot refund twice — and answers 200 `{ outcome: "requested" }`; a provider that refuses or cannot
-  be reached answers 503 `PAYMENT_PROVIDER_UNAVAILABLE`, like a checkout. It never writes a payment: `refunded` arrives
-  only from the verified provider notification, so no admin click is a payment state. A publish racing a refund needs
-  no lock: publishing asks the gate, which counts `refunded` as unpaid, and the refund reads the first-publication
-  history, so a publish that won is refused by the never-published rule. The administrator's read is
+  Then it stores the claim, `Payment.refundRequestedAt` (launch-readiness S14), and calls
+  `PaymentProvider.refund(providerReference, "refund-<paymentId>")` — a key derived from the payment, so a double click
+  cannot refund twice — and answers 200 `{ outcome: "requested" }`; a provider that refuses or cannot be reached answers
+  503 `PAYMENT_PROVIDER_UNAVAILABLE`, like a checkout, and the same command sends the refund again. It never writes a
+  payment's status: `refunded` arrives only from the provider, in its notification or in the answer to a lookup, so no
+  admin click is a payment state. A claimed payment pays for nothing: another approved one publishes the invitation, and
+  while there is none, checkout answers 409 `PAYMENT_REFUND_PENDING` until the refund is confirmed, and then sells the
+  invitation again. A publish racing a claim is settled on the invitation row: a claim that leaves nobody paying writes
+  `Invitation.refundRequestedAt` in its own transaction, publishing is a guarded update that requires that column to be
+  null, and the approval of another payment clears it. The administrator's read is
   `GET /admin/payments?status=paid&limit=<1..50>`: the newest `paid` payments with `paymentId`, `invitationId`, the
-  invitation slug, `status`, `amountMinor`, `currency`, `paidAt`, and a `refundable` flag (paid and never published).
+  invitation slug, `status`, `amountMinor`, `currency`, `paidAt`, `refundRequestedAt`, and a `refundable` flag (never
+  published, or already claimed and not confirmed).
   `status` is the closed set `paid` and `limit` defaults to 20, so the read is bounded; no payer datum travels. The
   port is `PaymentProvider.refund(providerReference, idempotencyKey)`: the Mercado Pago adapter searches
   `/v1/payments/search?external_reference=<our paymentId>` for the approved payment and posts
   `/v1/payments/<id>/refunds` with `X-Idempotency-Key` and no amount, so it is a full refund.
 - Publication gate: `PaymentGate` answers for `free` exactly what Milestone 5 answered. In every mode that charges it
-  requires a `paid` payment for this invitation and its current package, or a package whose current price is 0, and
-  fails closed (`PAYMENT_PRICE_UNAVAILABLE`) when the catalog cannot answer the price. The publish use case and the
-  domain lifecycle are unchanged: the port, not the caller, changed (S3).
+  requires a `paid` payment for this invitation and its current package that is not being returned, or a package whose
+  current price is 0, and fails closed (`PAYMENT_PRICE_UNAVAILABLE`) when the catalog cannot answer the price. The
+  publish use case and the domain lifecycle are unchanged: the port, not the caller, changed (S3).
 - Package change: an invitation pins its package and the `Invitation_pinned_fields_immutable` trigger refuses any
   later change, so there is no package-change route; checkout and the gate both refuse a `paid` payment for another
   package (`INVITATION_PACKAGE_LOCKED_BY_PAYMENT`), so a payment can never be silently lost or reused.
@@ -1501,9 +1507,10 @@ with no personal data beyond the owner's email, and may unpublish one invitation
 - Privacy (S1, L3): a summary is `{ invitationId, slug, status, ownerEmail, createdAt, publishedAt,
   firstPublishedAt, archivedAt, refundRequestedAt, latestPayment: { status, amountMinor, currency, paidAt } | null,
   media: { mainPhoto, galleryCount } }`; a detail adds `ownerId`, the pinned references, and `payments: { paymentId,
-  status, amountMinor, currency, createdAt, paidAt }[]`. No invitation `content`, no owner display name, no guests or
-  RSVP answer, and no provider payload or payer datum is read, mapped, or logged — the adapter's `SELECT` is the
-  rule, and the mappers project only the contract's fields.
+  status, amountMinor, currency, createdAt, paidAt }[]`. `refundRequestedAt` here is what holds the invitation back from
+  publishing, so it is null again once another payment is approved; each payment's own claim is in `/admin/payments`. No
+  invitation `content`, no owner display name, no guests or RSVP answer, and no provider payload or payer datum is read,
+  mapped, or logged — the adapter's `SELECT` is the rule, and the mappers project only the contract's fields.
 - Migration `20261125120000_add_invitation_status_created_at_index` adds `Invitation(status, createdAt)` additively
   (no rewrite, no default, no data change) for the status-filtered page, and
   `20261126120000_add_invitation_created_at_id_index` adds `Invitation(createdAt, id)` the same way for the unfiltered

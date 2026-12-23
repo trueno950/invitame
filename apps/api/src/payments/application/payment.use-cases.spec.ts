@@ -14,6 +14,7 @@ import {
   PaymentPriceUnavailableError,
   PaymentProviderNotFoundError,
   PaymentProviderUnavailableError,
+  PaymentRefundPendingError,
   PaymentWebhookRejectedError,
   PaymentsDisabledError,
   PaymentsSimulationDisabledError,
@@ -305,6 +306,7 @@ describe("payment use cases (M7 S1, S3, S4)", () => {
         amountMinor: null,
         currency: null,
         paidAt: null,
+        refundRequestedAt: null,
       });
     });
 
@@ -317,6 +319,7 @@ describe("payment use cases (M7 S1, S3, S4)", () => {
         amountMinor: PRICE.amountMinor,
         currency: PRICE.currency,
         paidAt: null,
+        refundRequestedAt: null,
       });
     });
 
@@ -356,6 +359,7 @@ describe("payment use cases (M7 S1, S3, S4)", () => {
         amountMinor: PRICE.amountMinor,
         currency: PRICE.currency,
         paidAt: NOW,
+        refundRequestedAt: null,
       });
     });
   });
@@ -382,6 +386,7 @@ describe("payment use cases (M7 S1, S3, S4)", () => {
         amountMinor: PRICE.amountMinor,
         currency: PRICE.currency,
         paidAt: NOW,
+        refundRequestedAt: null,
       });
       assert.deepEqual(provider.lookups, ["ref-0"]);
       const [event, ...others] = repository.events;
@@ -603,6 +608,123 @@ describe("payment use cases (M7 S1, S3, S4)", () => {
       await checkout.execute(owned);
 
       assert.deepEqual(provider.lookups, []);
+    });
+  });
+
+  describe("paying again after a refund (launch-readiness S14)", () => {
+    const owned = { ownerId: OWNER, invitationId: INVITATION };
+    const CLAIMED_AT = new Date("2026-11-21T11:00:00.000Z");
+    const refunded = eventOf({ eventId: "evt-refunded", type: "refunded" });
+
+    /** One invitation whose paid checkout an administrator asked to return, and what the provider says about it. */
+    function returned(lookup: PaymentLookup = { ok: true, event: null }) {
+      const setup = composition();
+      setup.repository.seedPayment({
+        status: PAYMENT_STATUS.PAID,
+        paidAt: NOW,
+        refundRequestedAt: CLAIMED_AT,
+      });
+      setup.provider.lookup = lookup;
+      return setup;
+    }
+
+    it("opens no other checkout until the provider confirms the refund", async () => {
+      // Still approved, nothing decided, or no answer: in the three the customer has not got the money back.
+      for (const lookup of [
+        { ok: true, event: eventOf({ eventId: "evt-approved" }) },
+        { ok: true, event: null },
+        { ok: false },
+      ] as const) {
+        const { repository, provider, checkout } = returned(lookup);
+
+        await assert.rejects(checkout.execute(owned), { name: PaymentRefundPendingError.name });
+        assert.deepEqual(provider.lookups, ["ref-0"]);
+        assert.deepEqual(provider.checkouts, []);
+        assert.equal(repository.payments.length, 1);
+        assert.equal(repository.payments[0]?.status, "paid");
+      }
+    });
+
+    it("opens another checkout once the provider confirms it, even when its notification was lost", async () => {
+      const { repository, provider, checkout, reports } = returned({ ok: true, event: refunded });
+
+      const opened = await checkout.execute(owned);
+
+      const [first, second, ...others] = repository.payments;
+      assert.equal(first?.status, "refunded");
+      assert.deepEqual(first?.refundRequestedAt, CLAIMED_AT);
+      assert.equal(second?.status, "pending");
+      assert.equal(opened?.paymentId, second?.id);
+      assert.equal(others.length, 0);
+      assert.equal(provider.checkouts.length, 1);
+      assert.deepEqual(reports, [{ event: "payment-recorded-by-lookup", type: "refunded" }]);
+    });
+
+    it("tells the owner that the payment is being returned and that a payment is due", async () => {
+      const { read, confirm } = returned();
+      const expected = {
+        paymentRequired: true,
+        status: "paid",
+        amountMinor: PRICE.amountMinor,
+        currency: PRICE.currency,
+        paidAt: NOW,
+        refundRequestedAt: CLAIMED_AT,
+      };
+
+      assert.deepEqual(await read.execute(owned), expected);
+      assert.deepEqual(await confirm.execute(owned), expected);
+    });
+
+    it("shows the refund as done when the customer returns after the provider confirmed it", async () => {
+      const { confirm } = returned({ ok: true, event: refunded });
+
+      const status = await confirm.execute(owned);
+
+      assert.equal(status?.status, "refunded");
+      assert.equal(status?.paymentRequired, true);
+    });
+
+    it("counts the payment that stays when only one of two is being returned", async () => {
+      const { repository, provider, checkout, read } = returned();
+      repository.seedPayment({ status: PAYMENT_STATUS.PAID, paidAt: NOW });
+
+      assert.deepEqual(await read.execute(owned), {
+        paymentRequired: false,
+        status: "paid",
+        amountMinor: PRICE.amountMinor,
+        currency: PRICE.currency,
+        paidAt: NOW,
+        refundRequestedAt: null,
+      });
+      await assert.rejects(checkout.execute(owned), { name: PaymentAlreadyPaidError.name });
+      assert.deepEqual(provider.lookups, []);
+    });
+
+    it("lets go of the invitation only when another payment is approved", async () => {
+      const { repository, webhook, provider } = returned();
+      const [invitation] = repository.invitations;
+      assert.ok(invitation);
+      invitation.refundRequestedAt = CLAIMED_AT;
+      repository.seedPayment();
+      const deliver = (event: Partial<NormalizedPaymentEvent>) => {
+        provider.verification = { ok: true, event: eventOf(event) };
+        return webhook.execute({
+          provider: "simulated",
+          rawBody: "{}",
+          headers: {},
+          receivedAt: NOW,
+        });
+      };
+
+      // The refund itself, a refused card, and an approval that pays nothing leave nobody paying for the invitation.
+      await deliver({ eventId: "evt-refunded", type: "refunded" });
+      await deliver({ eventId: "evt-rejected", type: "failed", providerReference: "ref-1" });
+      await deliver({ eventId: "evt-other", providerReference: "ref-1", amountMinor: 1 });
+      assert.deepEqual(invitation.refundRequestedAt, CLAIMED_AT);
+
+      await deliver({ eventId: "evt-paid", providerReference: "ref-1" });
+      assert.equal(repository.payments[1]?.status, "paid");
+      assert.equal(invitation.refundRequestedAt, null);
     });
   });
 

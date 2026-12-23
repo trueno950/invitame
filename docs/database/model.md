@@ -44,7 +44,10 @@ reference, and its non-negative-count check, and `20261128130000_add_analytics_i
 and nothing is deleted. The launch-readiness slice adds the additive `20261219120000_add_site_activity` migration: the
 `SiteActivitySource` enum and the `SiteActivityDay` table (one counted opening per anonymous page and calendar day) with
 its composite primary key and its non-negative-count check. It has no foreign key and no visitor column, and every object
-is new, so no row is rewritten and nothing is deleted. The configuration-panel slice adds three additive migrations:
+is new, so no row is rewritten and nothing is deleted. The same slice adds the additive
+`20261222120000_add_payment_refund_requested_at` migration: one nullable `Payment.refundRequestedAt` column, a one-time
+copy of the claims stored on `Invitation.refundRequestedAt`, and the `Payment_refundRequestedAt_when_paid` check. The
+copy writes only that new column, and nothing is deleted. The configuration-panel slice adds three additive migrations:
 `20261129120000_add_operational_settings` creates the single-row `OperationalSettings` table with its per-column bound
 checks, its two cross-field checks, and the one seeded row (the limits the code used up to that slice, so nothing
 changes on deploy); `20261129120050_add_settings_admin_action_type` appends the `SETTINGS_UPDATED` label to the
@@ -120,7 +123,7 @@ design is documented separately in [`future-model.md`](future-model.md); that do
 | `Guest` | One person on an invitation's guest list: the invitation reference, `name` (1-80), `seats` (1-10), the optional `tableLabel` the owner assigned (1-12 characters, printed on that guest's access pass), an optional E.164 `phone`, an optional `note` (up to 200), the unique SHA-256 `tokenHash` of the personal link and when it was issued, the first `checkedInAt`, and timestamps |
 | `InvitationFeatureSettings` | Optional one-to-one feature data of one invitation, keyed by the invitation id: the E.164 `whatsappPhone` (or `NULL`), the `https` `playlistUrl` (or `NULL`), the playlist `playlistTitle` and `playlistCoverUrl` the provider's oEmbed answer named (or `NULL`), the bounded presentation payloads `itinerary`, `giftRegistry`, `lodging`, and `livestream` (or `NULL`), the opening animation switch `openingAnimation` (`NOT NULL`, default `true`), the WhatsApp reminder switches `reminders` (or `NULL`), the invitation's language `language` (`VARCHAR(5)`, `NOT NULL`, default `es`), and timestamps |
 | `ReminderDelivery` | One attempt to deliver one WhatsApp reminder: the invitation and guest references, the `kind` (`PENDING_RSVP_7D`, `PENDING_RSVP_2D`, `EVENT_EVE`), the calendar `dueDate` of the invitation's own zone, the `status` (`pending`, `sent`, `skipped`, `failed`), a stable `reason` (up to 40 characters, `not_configured` while no provider exists), `attemptedAt`, and timestamps. The unique key `(invitationId, guestId, kind, dueDate)` is what makes a second run of the same day send nothing twice. No phone, name, or message body is stored |
-| `Payment` | One checkout intent of one invitation: the `packageId` whose price it buys, the `amountMinor` and `currency` snapshot taken at checkout, the `status` (`pending`, `paid`, `failed`, `expired`, `refunded`), the provider adapter key, the provider's own `providerReference` (unique per provider, `NULL` until created), the unique server-generated `idempotencyKey`, `paidAt`, and timestamps |
+| `Payment` | One checkout intent of one invitation: the `packageId` whose price it buys, the `amountMinor` and `currency` snapshot taken at checkout, the `status` (`pending`, `paid`, `failed`, `expired`, `refunded`), the provider adapter key, the provider's own `providerReference` (unique per provider, `NULL` until created), the unique server-generated `idempotencyKey`, `paidAt`, the `refundRequestedAt` of its refund claim (or `NULL`), and timestamps |
 | `InvitationSlugAlias` | One previous public address of one invitation: the `slug` (primary key, so a previous address is unique), the `invitationId`, and `createdAt`. At most five per invitation, recorded by the rename; every one keeps resolving through a permanent redirect |
 | `InvitationPlace` | The point one invitation's address field refers to: the invitation reference, the content `field` name (`address`, `ceremonyAddress`), the geocoder `label` the owner chose, the `lat`/`lng` of the point, and `updatedAt`; the pair `(invitationId, field)` is the primary key, so one address field has at most one point |
 | `PaymentEvent` | One received provider event: the nullable `paymentId` it was matched to, the `provider` and its unique `providerEventId`, the normalized `type` (`paid`, `failed`, `expired`, `refunded`), `receivedAt`, `processedAt`, the decision `outcome`, and the SHA-256 `payloadSha256` of the raw body (or of the normalized event, when the API asked the provider) |
@@ -199,9 +202,11 @@ design is documented separately in [`future-model.md`](future-model.md); that do
   unable to have `publishedAt` without a `firstPublishedAt` (`publishedAt IS NULL OR firstPublishedAt IS NOT NULL`),
   and a `DRAFT` that was published before may carry one. The migration backfilled `firstPublishedAt = publishedAt`
   for the rows published at that moment, the only publication history the schema kept before this column.
-- `Invitation.refundRequestedAt` is a nullable `TIMESTAMPTZ(6)` that the refund claim writes before the provider is
-  called and nothing else writes, and publishing requires it `NULL`, so a publish that races a refund is refused
-  instead of overtaking it (T2, S3).
+- `Invitation.refundRequestedAt` is a nullable `TIMESTAMPTZ(6)` that holds the invitation back from publishing: a
+  refund claim writes it, before the provider is called, when no other payment covers the invitation, and publishing
+  requires it `NULL`, so a publish that races a refund is refused instead of overtaking it (T2, S3). The approval of
+  another payment clears it (launch-readiness S14). The claim itself is `Payment.refundRequestedAt`. Both writers leave
+  `updatedAt` alone, because it is the revision the owner's editor saves against.
 - `Invitation_archivedAt_matches_status` from `20261111214752` is unchanged and still correct for three statuses:
   `("status" = 'ARCHIVED') = ("archivedAt" IS NOT NULL)` holds for a `DRAFT` (both false), a `PUBLISHED` (both
   false), and an `ARCHIVED` row (both true), so `archivedAt` still marks exactly the archived state.
@@ -781,6 +786,12 @@ scheme are documented in [`../development/payments.md`](../development/payments.
 - `Payment_paidAt_matches_status` keeps `paidAt` set exactly while the payment is `paid` or `refunded`: it is the
   API's own receipt instant of the verified `paid` event, never a provider-supplied time in a money-relevant column.
   A refund keeps it, because the payment was paid.
+- `Payment.refundRequestedAt` is a nullable `TIMESTAMPTZ(6)`: the instant an administrator first asked the provider to
+  return this payment (launch-readiness S14). `Payment_refundRequestedAt_when_paid` allows it only on a payment that is
+  `paid` or `refunded`, and nothing clears it. A payment that carries it pays for nothing, although it stays `paid` until
+  the provider confirms the refund, so what covers an invitation is a `paid` payment without a claim. The claim takes the
+  payment row and then the invitation row, and an approval takes its own payment row and then the same invitation row, so
+  the two are ordered and never wait for each other in a circle.
 - `Payment_idempotencyKey_key` is unique: the key is generated by the server for each checkout intent and passed to
   the provider, so a retried request asks for the same session. `Payment_one_pending_key` is a partial unique index on
   `("invitationId")` where `"status" = 'pending'`: at most one pending payment per invitation, which is what makes
@@ -807,6 +818,11 @@ scheme are documented in [`../development/payments.md`](../development/payments.
   their content, feature data, guests, RSVP answers, and media rows are untouched. Paid invitations lose the verified
   state publication was granted from, so a rollback must also restore `PAYMENTS_MODE=free` or stop publishing.
   Never edit the applied migration file.
+- Rollback / recovery of `20261222120000_add_payment_refund_requested_at`: additive, so recovery is redeploying the
+  previous API, which ignores the column, or `ALTER TABLE "Payment" DROP COLUMN "refundRequestedAt";`, which drops its
+  check too. Only the instant of each claim is lost. The previous API does not know the claim of a payment, only what
+  holds the invitation back, so let the provider confirm the refunds that are pending first. Never edit the applied
+  migration file.
 
 ## Support-action audit
 

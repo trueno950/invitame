@@ -25,7 +25,7 @@ export interface AdminInvitationRow {
   /** The first instant this invitation was ever published, or null while it never was (T2, S3). */
   firstPublishedAt: Date | null;
   archivedAt: Date | null;
-  /** The instant a refund claim asked the provider, or null while none did (T2, S3). */
+  /** Since when a refund claim holds the invitation back from publishing, or null (T2, S3; launch-readiness S14). */
   refundRequestedAt: Date | null;
 }
 

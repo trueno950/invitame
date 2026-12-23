@@ -2,6 +2,7 @@ import {
   decidePaymentEvent,
   PAYMENT_EVENT_OUTCOME,
   PAYMENT_EVENT_TYPE,
+  PAYMENT_STATUS,
   type PaymentEventOutcome,
 } from "../domain/payment";
 import type { PaymentEventTransaction, PaymentRepository } from "./payment.repository";
@@ -105,7 +106,7 @@ async function storePaymentEvent(
  */
 async function applyDecision(
   transaction: PaymentEventTransaction,
-  payment: { id: string } | null,
+  payment: { id: string; invitationId: string } | null,
   decision: ReturnType<typeof decidePaymentEvent>,
   receivedAt: Date,
 ): Promise<PaymentEventOutcome> {
@@ -119,6 +120,13 @@ async function applyDecision(
     to: decision.to,
     at: receivedAt,
   });
+  if (!applied) {
+    return "ignored_transition";
+  }
 
-  return applied ? decision.outcome : "ignored_transition";
+  if (decision.to === PAYMENT_STATUS.PAID) {
+    await transaction.liftRefundHold(payment.invitationId);
+  }
+
+  return decision.outcome;
 }

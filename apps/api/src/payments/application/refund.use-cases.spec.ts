@@ -39,8 +39,7 @@ const PAID_AT = new Date("2026-11-23T09:00:00.000Z");
 class RefundRepository extends MemoryPaymentRepository implements PaymentRefundRepository {
   private readonly firstPublishedAt = new Map<string, Date>();
   private readonly slugs = new Map<string, string>();
-  /** The instant each invitation's refund claim wrote, and the order the command's steps ran in. */
-  readonly requestedAt = new Map<string, Date>();
+  /** The order the command's steps ran in. */
   readonly steps: string[] = [];
 
   setSlug(invitationId: string, slug: string): void {
@@ -73,12 +72,14 @@ class RefundRepository extends MemoryPaymentRepository implements PaymentRefundR
     if (payment === undefined || payment.status !== "paid" || payment.providerReference === null) {
       throw new PaymentNotRefundableError();
     }
+    // A claim that is already stored stays, whatever happened to the invitation since (launch-readiness S14).
+    if (payment.refundRequestedAt !== null) {
+      return;
+    }
     if (this.firstPublishedAt.has(payment.invitationId)) {
       throw new PaymentInvitationAlreadyPublishedError();
     }
-    if (!this.requestedAt.has(payment.invitationId)) {
-      this.requestedAt.set(payment.invitationId, at);
-    }
+    payment.refundRequestedAt = at;
   }
 
   async listPaidForAdmin(limit: number): Promise<AdminPaymentRow[]> {
@@ -95,7 +96,7 @@ class RefundRepository extends MemoryPaymentRepository implements PaymentRefundR
         currency: payment.currency,
         paidAt: payment.paidAt,
         firstPublishedAt: this.firstPublishedAt.get(payment.invitationId) ?? null,
-        refundRequestedAt: this.requestedAt.get(payment.invitationId) ?? null,
+        refundRequestedAt: payment.refundRequestedAt,
       }));
   }
 }
@@ -210,17 +211,26 @@ describe("refund use cases (T2, S3, S4)", () => {
     });
 
     it("claims before it calls the provider and keeps a failed claim, so a retry re-sends it", async () => {
-      const { repository, paymentId, invitationId, provider } = seed();
+      const { repository, paymentId, provider } = seed();
       provider.failure = new Error("the provider is down");
       const useCase = new RefundPaymentUseCase(repository, provider);
 
       await assert.rejects(useCase.execute({ paymentId }), {
         name: PaymentProviderUnavailableError.name,
       });
-      // Fail closed (S3): the claim stays, so the invitation stays unpublishable and the retry re-sends it.
+      // Fail closed (S3): the claim stays, so the payment publishes nothing and the retry re-sends it.
       assert.deepEqual(repository.steps, ["claim", "refund"]);
-      assert.ok(repository.requestedAt.get(invitationId) instanceof Date);
+      const claimedAt = repository.payments[0]?.refundRequestedAt;
+      assert.ok(claimedAt instanceof Date);
       assert.equal(repository.payments[0]?.status, "paid");
+
+      provider.failure = null;
+      assert.deepEqual(await useCase.execute({ paymentId }), { outcome: "requested" });
+      assert.deepEqual(
+        provider.refunds.map((refund) => refund.idempotencyKey),
+        [refundIdempotencyKey(paymentId), refundIdempotencyKey(paymentId)],
+      );
+      assert.equal(repository.payments[0]?.refundRequestedAt, claimedAt);
     });
 
     it("asks the provider for a full refund with the payment's stable key and changes no state", async () => {
@@ -334,13 +344,36 @@ describe("refund use cases (T2, S3, S4)", () => {
         amountMinor: newer.amountMinor,
         currency: "MXN",
         paidAt: new Date("2026-11-23T09:00:00.000Z"),
+        refundRequestedAt: null,
         refundable: false,
       });
+      assert.equal(rows[1]?.refundRequestedAt, null);
       assert.equal(rows[1]?.refundable, true);
+    });
 
-      repository.requestedAt.set(refundable.id, FIRST_PUBLISHED);
-      const claimed = await new ListAdminPaymentsUseCase(repository).execute({ limit: 50 });
-      assert.equal(claimed[1]?.refundable, false);
+    it("says when a refund was asked for and lets it be sent again, published or not (launch-readiness S14)", async () => {
+      const repository = new RefundRepository();
+      const draft = repository.seedInvitation();
+      const published = repository.seedInvitation();
+      // Another payment published this one after the refund of the first was asked for.
+      repository.markPublished(published.id);
+      for (const invitation of [draft, published]) {
+        repository.seedPayment({
+          invitationId: invitation.id,
+          packageId: invitation.packageId,
+          status: "paid",
+          paidAt: PAID_AT,
+          refundRequestedAt: FIRST_PUBLISHED,
+        });
+      }
+
+      const rows = await new ListAdminPaymentsUseCase(repository).execute({ limit: 50 });
+
+      assert.equal(rows.length, 2);
+      for (const row of rows) {
+        assert.deepEqual(row.refundRequestedAt, FIRST_PUBLISHED);
+        assert.equal(row.refundable, true);
+      }
     });
 
     it("answers at most the requested bound", async () => {

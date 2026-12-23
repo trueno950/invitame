@@ -23,6 +23,8 @@ export interface PaymentRecord {
   createdAt: Date;
   /** The API's own receipt instant of the verified `paid` event; set while paid and kept when refunded. */
   paidAt: Date | null;
+  /** When an administrator first asked to return it; kept when refunded (launch-readiness S14). */
+  refundRequestedAt: Date | null;
   updatedAt: Date;
 }
 
@@ -92,6 +94,13 @@ export interface PaymentEventTransaction {
     at: Date;
   }): Promise<boolean>;
 
+  /**
+   * Lets the invitation be published again after an approval: a refund that left it without a payment held it back, and
+   * now another payment covers it (launch-readiness S14). A claim that is being stored at the same time is waited for,
+   * so the approval always has the last word.
+   */
+  liftRefundHold(invitationId: string): Promise<void>;
+
   /** What one event decided, written on the event row after the transition attempt (S4). */
   completeEvent(input: {
     eventId: string;
@@ -160,24 +169,26 @@ export interface AdminPaymentRow {
   currency: string;
   paidAt: Date | null;
   firstPublishedAt: Date | null;
-  /** The instant a refund claim asked the provider; a row that carries one offers no second click (T2, S3). */
+  /** The instant the refund of this payment was first asked for, or null (launch-readiness S14). */
   refundRequestedAt: Date | null;
 }
 
 /**
  * The administrator refund port (T2, S3, S4). It is separate from `PaymentRepository` on purpose: the refund rule is
- * the only writer of `Invitation.refundRequestedAt` and the only global payment read in the product, and keeping it
- * apart means no owner-scoped use case can reach it by accident. Nothing here writes a payment: a refund is a
- * provider command, and `refunded` arrives only from the verified notification.
+ * the only writer of a refund claim and the only global payment read in the product, and keeping it apart means no
+ * owner-scoped use case can reach it by accident. Nothing here moves a payment's status: a refund is a provider command,
+ * and `refunded` arrives only from what the provider says afterwards.
  */
 export interface PaymentRefundRepository {
   /** The payment and its invitation's first publication, or null when no payment has this id. */
   findRefundTarget(paymentId: string): Promise<RefundTarget | null>;
 
   /**
-   * Claims the refund of a paid, never-published payment: a conditional `Invitation.refundRequestedAt` write, the
-   * same row publishing guards (T2, S3). A stored claim stays and a published invitation answers
-   * `PaymentInvitationAlreadyPublishedError`, so a retry re-sends the same refund.
+   * Claims the refund of one paid payment of a never-published invitation (T2, S3; launch-readiness S14). The claim is
+   * the payment's, so from then on it pays for nothing; when no other payment covers the invitation, publishing it is
+   * held back in the same transaction. A claim that is already stored stays, whatever happened to the invitation since,
+   * so a retry re-sends the same refund. Otherwise a published invitation answers
+   * `PaymentInvitationAlreadyPublishedError`.
    */
   claimRefund(paymentId: string, at: Date): Promise<void>;
 

@@ -4,10 +4,10 @@ import {
   decideTransition,
   PAYMENT_EVENT_OUTCOME,
   PAYMENT_EVENT_TYPE,
-  PAYMENT_STATUS,
   type PaymentEventType,
 } from "../domain/payment";
-import type { PaymentRepository, PaymentTarget } from "./payment.repository";
+import { paymentStands, refundIsPending } from "../domain/payment-entitlement";
+import type { PaymentRecord, PaymentRepository, PaymentTarget } from "./payment.repository";
 import type { GetInvitationPaymentUseCase, InvitationPaymentStatus } from "./payment.use-cases";
 import { recordPaymentEvent, type UnappliedApprovalReport } from "./payment-event-intake";
 import type { NormalizedPaymentEvent, PaymentProvider } from "./payment-provider.port";
@@ -37,10 +37,19 @@ export type PaymentReporter = (report: PaymentReport) => void;
  */
 const MAX_LOOKUPS = 10;
 
+/** Whether the provider can still move this payment: an approval pays it, or the refund we asked for lands (S14). */
+function isUnsettled(payment: PaymentRecord): boolean {
+  return (
+    refundIsPending(payment) ||
+    decideTransition(payment.status, PAYMENT_EVENT_TYPE.PAID).kind !== "ignored"
+  );
+}
+
 /**
- * Asks the provider about the checkouts of an invitation's package that an approval could still pay, and records what it
- * answers. Nothing is asked once one is paid, nor about a checkout this provider did not open. An undecided payment and a
- * provider that does not answer leave everything as it was: the notification remains, and the next return asks again.
+ * Asks the provider about the checkouts of an invitation's package that an approval could still pay, and about a payment
+ * that is being returned, and records what it answers. Nothing is asked once a payment stands, nor about a checkout this
+ * provider did not open. An undecided payment and a provider that does not answer leave everything as it was: the
+ * notification remains, and the next return asks again.
  *
  * It answers whether it is certain that nobody paid them: the provider answered about every one and approved none. Only
  * then may another checkout open.
@@ -57,16 +66,12 @@ export class LookUpPaymentUseCase {
     const payments = (await this.payments.listForInvitation(invitation.id)).filter(
       (payment) => payment.packageId === invitation.packageId,
     );
-    if (payments.some((payment) => payment.status === PAYMENT_STATUS.PAID)) {
+    if (payments.some(paymentStands)) {
       return false;
     }
 
     const references = payments
-      .filter(
-        (payment) =>
-          payment.provider === this.provider.key &&
-          decideTransition(payment.status, PAYMENT_EVENT_TYPE.PAID).kind !== "ignored",
-      )
+      .filter((payment) => payment.provider === this.provider.key && isUnsettled(payment))
       .flatMap((payment) => payment.providerReference ?? [])
       .slice(0, MAX_LOOKUPS);
 

@@ -1,4 +1,4 @@
-import type { PaymentSnapshot, PaymentStatus } from "./payment";
+import { PAYMENT_STATUS, type PaymentSnapshot, type PaymentStatus } from "./payment";
 
 // The publication entitlement rule (M7 S1, S3, S4). Milestone 5's gate answered "no payment required" for every
 // publication; this rule replaces that answer in every mode that charges. It is pure, so the publication gate, the
@@ -15,10 +15,26 @@ export const PAYMENT_REQUIRED_REASON = {
 export type PaymentRequiredReason =
   (typeof PAYMENT_REQUIRED_REASON)[keyof typeof PAYMENT_REQUIRED_REASON];
 
-/** The paid statuses a payment list is read from; only the status and the package matter to the rule. */
+/** What the rule reads of a stored payment: the package it bought, its status, and whether it is being returned. */
 export interface EntitlementPayment {
   packageId: string;
   status: PaymentStatus;
+  /** The instant an administrator asked the provider to return it, or null (launch-readiness S14). */
+  refundRequestedAt: Date | null;
+}
+
+/** Whether a payment pays for something: it was approved, and nobody asked to return it (launch-readiness S14). */
+export function paymentStands(
+  payment: Pick<EntitlementPayment, "status" | "refundRequestedAt">,
+): boolean {
+  return payment.status === PAYMENT_STATUS.PAID && payment.refundRequestedAt === null;
+}
+
+/** Whether the refund of a payment was asked for and the provider has not confirmed it: the charge still exists. */
+export function refundIsPending(
+  payment: Pick<EntitlementPayment, "status" | "refundRequestedAt">,
+): boolean {
+  return payment.status === PAYMENT_STATUS.PAID && payment.refundRequestedAt !== null;
 }
 
 export type PaymentEntitlement =
@@ -29,8 +45,9 @@ export type PaymentEntitlement =
  * Whether the verified backend state already covers this invitation's publication. A package whose current price
  * is zero is free, so no payment is due (S4). Otherwise the invitation needs a `paid` payment for itself *and the
  * same package*: a payment made for a package the invitation no longer uses never grants publication, so a package
- * change cannot silently keep a payment it did not buy (S4). A missing price fails closed, because "the catalog
- * cannot tell me" is not "free" (S1).
+ * change cannot silently keep a payment it did not buy (S4). A payment that is being returned does not count, and
+ * another one that stands does (launch-readiness S14). A missing price fails closed, because "the catalog cannot tell
+ * me" is not "free" (S1).
  */
 export function paymentEntitlement(input: {
   price: PaymentSnapshot | null;
@@ -46,7 +63,7 @@ export function paymentEntitlement(input: {
   }
 
   const covered = input.payments.some(
-    (payment) => payment.status === "paid" && payment.packageId === input.packageId,
+    (payment) => payment.packageId === input.packageId && paymentStands(payment),
   );
 
   return covered

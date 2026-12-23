@@ -10,14 +10,15 @@ import type { PaymentProvider } from "./payment-provider.port";
 // The refund rule (T2, S3, S4). «Sin reembolso tras publicar»: an administrator may ask for a full refund only while
 // the payment is `paid` and its invitation was never published. The rule reads history the lifecycle keeps apart:
 // `publishedAt` is cleared on unpublish and archive, so the never-published test reads `firstPublishedAt`, which the
-// first publish sets and nothing clears. The command only asks the provider: the payment becomes `refunded` from the
-// verified notification that follows, never from the administrator's click, so no request can invent a payment state.
+// first publish sets and nothing clears. The command only asks the provider: the payment becomes `refunded` from what
+// the provider says afterwards, never from the administrator's click, so no request can invent a payment state.
 //
-// A publish racing a refund is settled by the database (R3-001), not by an ordering the code hopes for: a refund
-// claims `Invitation.refundRequestedAt` with a conditional single-row update, and publishing is a guarded update of
-// the same row that requires that column to stay NULL, so exactly one of the two lands. A provider failure keeps the
-// claim (fail closed): the invitation stays unpublishable and the retry re-sends the same idempotent refund, instead
-// of a published invitation whose payment was refunded.
+// The claim is the payment's own (`Payment.refundRequestedAt`, launch-readiness S14): from then on that payment pays for
+// nothing, and another one can. A publish racing a refund is settled by the database (R3-001), not by an ordering the
+// code hopes for: a claim that leaves nobody paying for the invitation also writes `Invitation.refundRequestedAt`, and
+// publishing is a guarded update of the same row that requires that column to stay NULL, so exactly one of the two
+// lands. A provider failure keeps the claim (fail closed): the payment stays claimed and the retry re-sends the same
+// idempotent refund, instead of a published invitation whose payment was refunded.
 
 /** What an accepted refund command answers: it asked the provider and changed no payment state (S3). */
 export interface RefundRequested {
@@ -37,7 +38,8 @@ export function refundIdempotencyKey(paymentId: string): string {
  * stable: an unknown payment is `PaymentNotFoundError` (404), a payment that is not `paid` or has no provider
  * reference is `PaymentNotRefundableError` (409), and a claim the database refuses because the invitation was ever
  * published is `PaymentInvitationAlreadyPublishedError` (409). A provider that refuses or cannot be reached is
- * `PaymentProviderUnavailableError` (503), the same answer a checkout gives, and nothing is written either way.
+ * `PaymentProviderUnavailableError` (503), the same answer a checkout gives: the claim stays, and the same command sends
+ * the refund again (launch-readiness S14).
  */
 export class RefundPaymentUseCase {
   constructor(
@@ -56,7 +58,7 @@ export class RefundPaymentUseCase {
       throw new PaymentNotRefundableError();
     }
 
-    // The claim is the decision (T2, S3): a conditional write of the invitation row that a racing publish re-checks.
+    // The claim is the decision (T2, S3): from here on this payment publishes nothing, whatever the provider answers.
     await this.payments.claimRefund(target.paymentId, new Date());
 
     let result: Awaited<ReturnType<PaymentProvider["refund"]>>;
@@ -86,7 +88,9 @@ export interface AdminPaymentSummary {
   amountMinor: number;
   currency: string;
   paidAt: Date | null;
-  /** Whether the refund rule would accept a refund now: paid and never published. */
+  /** When the refund was first asked for, or null; the payment leaves this list once the provider confirms it. */
+  refundRequestedAt: Date | null;
+  /** Whether the refund rule would accept a refund now: never published, or already asked for and not confirmed. */
   refundable: boolean;
 }
 
@@ -109,10 +113,10 @@ export class ListAdminPaymentsUseCase {
       amountMinor: row.amountMinor,
       currency: row.currency,
       paidAt: row.paidAt,
+      refundRequestedAt: row.refundRequestedAt,
       refundable:
         row.status === PAYMENT_STATUS.PAID &&
-        row.firstPublishedAt === null &&
-        row.refundRequestedAt === null,
+        (row.firstPublishedAt === null || row.refundRequestedAt !== null),
     }));
   }
 }

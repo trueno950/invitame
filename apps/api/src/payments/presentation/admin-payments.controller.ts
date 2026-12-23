@@ -32,17 +32,18 @@ const PAYMENT_ID = new ParseUUIDPipe();
  * session and 403 to a user whose stored role is not `ADMIN`, before any input is validated. Nothing here reads a
  * payer: the read carries the invitation slug and the payment's own snapshot, and the refusals carry only a code.
  *
- * - `GET /admin/payments?status=paid&limit=<1..50>`: 200 with the newest paid payments, each with its invitation slug
- *   and a `refundable` flag (paid and never published). `status` is a closed set of one and `limit` is bounded, so
- *   the read is bounded even when the query omits them; a malformed value answers 400.
+ * - `GET /admin/payments?status=paid&limit=<1..50>`: 200 with the newest paid payments, each with its invitation slug,
+ *   the instant its refund was asked for, and a `refundable` flag (never published, or already asked for and not
+ *   confirmed). `status` is a closed set of one and `limit` is bounded, so the read is bounded even when the query omits
+ *   them; a malformed value answers 400.
  * - `GET /admin/payments/:paymentId`: 200 with one payment, its invitation slug, and its newest fifty events (newest
  *   first), or 404 `PAYMENT_NOT_FOUND`. It is read-only and not audited (S4, S6, L9), and it carries no payer datum,
  *   provider reference, idempotency key, or payload digest. An id that is not a UUID answers 400.
  * - `POST /admin/payments/:paymentId/refund`: 200 `{ outcome: "requested" }` after the provider accepted the command;
  *   404 `PAYMENT_NOT_FOUND`, 409 `PAYMENT_NOT_REFUNDABLE` unless the payment is `paid`, 409
  *   `INVITATION_ALREADY_PUBLISHED` when the invitation was ever published, and 503 `PAYMENT_PROVIDER_UNAVAILABLE`
- *   when the provider refuses or cannot be reached. It never changes the payment: `refunded` arrives from the
- *   verified provider notification (S3, S4).
+ *   when the provider refuses or cannot be reached; the same request sends the refund again. It never changes the
+ *   payment's status: `refunded` arrives from what the provider says afterwards (S3, S4).
  */
 @AdminOnly()
 @Controller("admin/payments")

@@ -3,7 +3,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { after, describe, it } from "node:test";
 import { setTimeout } from "node:timers/promises";
 
-import { PrismaClient } from "@prisma/client";
+import { type Prisma, PrismaClient } from "@prisma/client";
 
 import { requireLocalDatabaseUrl } from "../../../test/database";
 import { PrismaCatalogPublicReader } from "../../catalog/infrastructure/prisma-catalog-public-reader";
@@ -816,6 +816,7 @@ describe("payments on real PostgreSQL (M7 S1, S4)", () => {
               },
               insertEvent: (event) => transaction.insertEvent(event),
               transition: (input) => transaction.transition(input),
+              liftRefundHold: (invitationId) => transaction.liftRefundHold(invitationId),
               completeEvent: (input) => transaction.completeEvent(input),
             }),
           ),
@@ -1088,6 +1089,7 @@ describe("payments on real PostgreSQL (M7 S1, S4)", () => {
       assert.equal(row.refundRequestedAt, null);
       const stored = await prisma.payment.findUniqueOrThrow({ where: { id: payment.id } });
       assert.equal(stored.status, "paid");
+      assert.equal(stored.refundRequestedAt, null);
     });
 
     it("sets firstPublishedAt on the first publish and keeps it through unpublish and archive", async () => {
@@ -1293,11 +1295,263 @@ describe("payments on real PostgreSQL (M7 S1, S4)", () => {
         "invitationSlug",
         "paidAt",
         "paymentId",
+        "refundRequestedAt",
         "refundable",
         "status",
       ]);
       assert.ok(rows.every((row) => row.status === "paid"));
       assert.equal((await adminList.execute({ limit: 1 })).length, 1);
+    });
+  });
+
+  describe("paying again after a refund (launch-readiness S14)", () => {
+    const invitations = new PrismaInvitationRepository(prisma);
+    const refund = new RefundPaymentUseCase(repository, provider);
+    const gate = new PaymentGate(PAYMENTS_MODE.SIMULATED, catalog, repository);
+    const CLAIMED_AT = new Date("2026-12-22T10:00:00.123Z");
+    /** Far more than one statement needs, so what is still running then is waiting for a row lock. */
+    const PAUSE_MS = 500;
+
+    type Checkout = Awaited<ReturnType<typeof newCheckout>>["payment"];
+
+    /** One notification of this payment, through the intake the public route uses. */
+    function deliver(
+      payment: Checkout,
+      type: "paid" | "refunded",
+      payments: PaymentRepository = repository,
+    ) {
+      const notifier: PaymentProvider = Object.assign(Object.create(provider), {
+        verifyWebhook: async () => ({
+          ok: true,
+          event: {
+            eventId: eventId(),
+            type,
+            providerReference: payment.providerReference,
+            amountMinor: payment.amountMinor,
+            currency: payment.currency,
+            occurredAt: new Date(),
+          },
+        }),
+      });
+
+      return new HandlePaymentWebhookUseCase(payments, notifier, () => {}).execute({
+        provider: "simulated",
+        rawBody: "{}",
+        headers: {},
+        receivedAt: new Date(),
+      });
+    }
+
+    /** One invitation whose checkout was paid. */
+    async function newPaid() {
+      const { invitation, payment } = await newCheckout();
+      await deliver(payment, "paid");
+
+      return { invitation, payment };
+    }
+
+    /** Another checkout of the same invitation, still open in a tab when the first one was paid. */
+    async function openInAnotherTab(first: Checkout): Promise<Checkout> {
+      return prisma.payment.create({
+        data: {
+          invitationId: first.invitationId,
+          packageId: first.packageId,
+          amountMinor: first.amountMinor,
+          currency: first.currency,
+          status: "pending",
+          provider: "simulated",
+          providerReference: `simulated-${randomUUID()}`,
+          idempotencyKey: `${runId}-${randomUUID()}`,
+        },
+      });
+    }
+
+    /** What a customer finds when they press «Publicar»: the gate, and then the guarded write. */
+    async function publishes(invitation: { id: string; ownerId: string; packageId: string }) {
+      const decision = await gate.publicationPaymentRequired(invitationRecordOf(invitation));
+      if (decision.required) {
+        return false;
+      }
+      try {
+        await invitations.publish(invitation.ownerId, invitation.id, new Date());
+        return true;
+      } catch (error) {
+        assert.ok(error instanceof InvitationPaymentRequiredError, String(error));
+        return false;
+      }
+    }
+
+    const holdOf = async (id: string) =>
+      (await prisma.invitation.findUniqueOrThrow({ where: { id } })).refundRequestedAt;
+    const paymentRow = (id: string) => prisma.payment.findUniqueOrThrow({ where: { id } });
+
+    /** The same repository, with every transaction held open after its last statement until `meanwhile` had its time. */
+    function pausingBeforeCommit(meanwhile: () => Promise<unknown>): PrismaPaymentRepository {
+      const transaction = (work: (tx: Prisma.TransactionClient) => Promise<unknown>) =>
+        prisma.$transaction(async (tx) => {
+          const result = await work(tx);
+          await Promise.race([meanwhile(), setTimeout(PAUSE_MS)]);
+          return result;
+        });
+
+      return new PrismaPaymentRepository(
+        new Proxy(prisma, {
+          get: (client, key) =>
+            key === "$transaction" ? transaction : Reflect.get(client, key, client),
+        }),
+      );
+    }
+
+    it("charges the invitation again after the refund and publishes it", async () => {
+      const { invitation, payment } = await newPaid();
+
+      await refund.execute({ paymentId: payment.id });
+      assert.equal(await publishes(invitation), false, "the payment is being returned");
+      await deliver(payment, "refunded");
+      assert.equal(await publishes(invitation), false, "nobody pays for it");
+
+      const opened = await checkout.execute({
+        ownerId: invitation.ownerId,
+        invitationId: invitation.id,
+      });
+      assert.ok(opened);
+      assert.notEqual(opened.paymentId, payment.id);
+      const second = await paymentRow(opened.paymentId);
+      await deliver(second, "paid");
+
+      assert.equal(await publishes(invitation), true);
+      const first = await paymentRow(payment.id);
+      assert.equal(first.status, "refunded");
+      assert.ok(first.refundRequestedAt, "the claim stays on the payment that was returned");
+      assert.equal((await paymentRow(second.id)).refundRequestedAt, null);
+    });
+
+    it("stores the claim on the payment, once, and never touches the revision the editor saves against", async () => {
+      const { invitation, payment } = await newPaid();
+      const before = await prisma.invitation.findUniqueOrThrow({ where: { id: invitation.id } });
+
+      await repository.claimRefund(payment.id, CLAIMED_AT);
+      assert.deepEqual((await paymentRow(payment.id)).refundRequestedAt, CLAIMED_AT);
+      assert.deepEqual(await holdOf(invitation.id), CLAIMED_AT);
+
+      // The refund is sent again, and then another payment is approved.
+      await repository.claimRefund(payment.id, new Date());
+      assert.deepEqual((await paymentRow(payment.id)).refundRequestedAt, CLAIMED_AT);
+      await deliver(await openInAnotherTab(payment), "paid");
+      assert.equal(await holdOf(invitation.id), null);
+
+      const after = await prisma.invitation.findUniqueOrThrow({ where: { id: invitation.id } });
+      assert.deepEqual(after.updatedAt, before.updatedAt);
+    });
+
+    it("keeps the first instant when the same refund is asked for twice at once", async () => {
+      const { payment } = await newPaid();
+      let second: Promise<unknown> | undefined;
+      const first = pausingBeforeCommit(() => {
+        second = repository.claimRefund(payment.id, new Date());
+        return second;
+      });
+
+      await first.claimRefund(payment.id, CLAIMED_AT);
+      await second;
+
+      assert.deepEqual((await paymentRow(payment.id)).refundRequestedAt, CLAIMED_AT);
+    });
+
+    it("returns one of two payments and still publishes with the other one", async () => {
+      const { invitation, payment } = await newPaid();
+      const kept = await openInAnotherTab(payment);
+      await deliver(kept, "paid");
+
+      await refund.execute({ paymentId: payment.id });
+
+      assert.equal(await holdOf(invitation.id), null);
+      assert.equal(await publishes(invitation), true);
+      // The refund the provider did not accept can be sent again, and the payment that published cannot be returned.
+      assert.deepEqual(await refund.execute({ paymentId: payment.id }), { outcome: "requested" });
+      await assert.rejects(refund.execute({ paymentId: kept.id }), {
+        name: PaymentInvitationAlreadyPublishedError.name,
+      });
+      assert.equal((await paymentRow(kept.id)).refundRequestedAt, null);
+    });
+
+    it("closes the invitation when both payments are being returned, even when both are asked at once", async () => {
+      for (let round = 0; round < 5; round += 1) {
+        const { invitation, payment } = await newPaid();
+        const other = await openInAnotherTab(payment);
+        await deliver(other, "paid");
+
+        await Promise.all([
+          refund.execute({ paymentId: payment.id }),
+          refund.execute({ paymentId: other.id }),
+        ]);
+
+        assert.ok(await holdOf(invitation.id));
+        assert.equal(await publishes(invitation), false);
+      }
+    });
+
+    it("lets the invitation go when another payment is approved while the claim is being stored", async () => {
+      const { invitation, payment } = await newPaid();
+      const other = await openInAnotherTab(payment);
+      let approval: Promise<unknown> | undefined;
+      const claiming = pausingBeforeCommit(() => {
+        approval = deliver(other, "paid");
+        return approval;
+      });
+
+      await claiming.claimRefund(payment.id, CLAIMED_AT);
+      await approval;
+
+      assert.equal((await paymentRow(other.id)).status, "paid");
+      assert.equal(await holdOf(invitation.id), null);
+      assert.equal(await publishes(invitation), true);
+    });
+
+    it("does not hold the invitation when the claim is stored while another payment is being approved", async () => {
+      const { invitation, payment } = await newPaid();
+      const other = await openInAnotherTab(payment);
+      let claim: Promise<unknown> | undefined;
+      const approving = pausingBeforeCommit(() => {
+        claim = repository.claimRefund(payment.id, CLAIMED_AT);
+        return claim;
+      });
+
+      await deliver(other, "paid", approving);
+      await claim;
+
+      assert.deepEqual((await paymentRow(payment.id)).refundRequestedAt, CLAIMED_AT);
+      assert.equal(await holdOf(invitation.id), null);
+      assert.equal(await publishes(invitation), true);
+    });
+
+    it("lets exactly one of a claim and a publish land", async () => {
+      for (let round = 0; round < 10; round += 1) {
+        const { invitation, payment } = await newPaid();
+
+        const [claimed, published] = await Promise.allSettled([
+          repository.claimRefund(payment.id, CLAIMED_AT),
+          invitations.publish(invitation.ownerId, invitation.id, new Date()),
+        ]);
+
+        const row = await prisma.invitation.findUniqueOrThrow({ where: { id: invitation.id } });
+        const claim = (await paymentRow(payment.id)).refundRequestedAt;
+        assert.notEqual(claimed.status, published.status, `round ${round}`);
+        assert.equal(row.status, claim === null ? "PUBLISHED" : "DRAFT");
+        assert.equal(published.status === "fulfilled", claim === null);
+      }
+    });
+
+    it("refuses a claim stored on a payment that was never paid", async () => {
+      const { payment } = await newCheckout();
+
+      await assert.rejects(
+        prisma.payment.update({
+          where: { id: payment.id },
+          data: { refundRequestedAt: CLAIMED_AT },
+        }),
+        /Payment_refundRequestedAt_when_paid/,
+      );
     });
   });
 
