@@ -89,6 +89,7 @@ async function requestRefund(
     timeout: ANSWER_TIMEOUT_MS,
   });
   await expect(payment.getByRole("button", { name: PAYMENTS_COPY.refundAgain })).toBeVisible();
+  await expect(payment.getByText(new RegExp(PAYMENTS_COPY.refundRequestedOn(".+")))).toBeVisible();
   await context.close();
 }
 
