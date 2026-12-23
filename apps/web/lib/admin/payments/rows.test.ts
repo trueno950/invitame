@@ -28,6 +28,7 @@ const PAID: AdminPayment = {
   amountMinor: 150000,
   currency: "MXN",
   paidAt: AT,
+  refundRequestedAt: null,
   refundable: true,
 };
 
@@ -51,6 +52,14 @@ describe("paymentRowView", () => {
 
     assert.equal(view.refund, undefined);
     assert.equal(view.note, PAYMENTS_COPY.notRefundableNote);
+  });
+
+  it("says when a refund was asked for and offers to send it again (launch-readiness S14)", () => {
+    const view = paymentRowView({ ...PAID, refundRequestedAt: "2026-11-13T10:00:00.000Z" });
+
+    assert.equal(view.refund, PAYMENTS_COPY.refundAgain);
+    assert.notEqual(PAYMENTS_COPY.refundAgain, PAYMENTS_COPY.refund);
+    assert.match(view.note ?? "", /^Reembolso solicitado el 13 nov 2026/);
   });
 
   it("shows the amount and the date of every stored payment state", () => {

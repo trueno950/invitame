@@ -201,10 +201,20 @@ function isRetryable(status: InvitationPayment["status"]): boolean {
 }
 
 /**
+ * Whether the payment was approved and an administrator asked to return it (launch-readiness S14). It is `paid` until the
+ * provider confirms the refund, but it pays for nothing, so no page may call it confirmed.
+ */
+function isBeingReturned(payment: InvitationPayment): boolean {
+  return payment.status === "paid" && payment.refundRequestedAt !== null;
+}
+
+/**
  * What the draft page's aside renders (S4):
  * - `hidden` when the deployment sells nothing, so a free draft looks exactly as it did before M7;
  * - `pay` while the invitation still has to pay, with the amount and «Pagar y publicar»;
- * - `retry` after a failed, expired, or refunded payment, with the same button and what happened;
+ * - `retry` after a failed or expired payment, and while or after one is returned, with the same button and what
+ *   happened. The button stays while the refund is in process, because pressing it makes the API ask the provider: the
+ *   checkout opens if the money went back, and the page says that it has not otherwise (launch-readiness S14);
  * - `paid` with the amount and the date, once the API reports the payment as paid;
  * - `amount-unavailable` when the API requires a payment but its amount cannot be read: the panel refuses to offer
  *   a checkout whose total it cannot show, so no one pays an amount nobody displayed.
@@ -227,10 +237,21 @@ export type PaymentPanelView =
       readonly hint: string;
     };
 
+/** What happened to the payment that no longer pays, and the button that starts another one (S4; S14). */
+function retryCopy(payment: InvitationPayment): { readonly hint: string; readonly action: string } {
+  if (isBeingReturned(payment)) {
+    return { hint: PAYMENT_COPY.refundPendingHint, action: PAYMENT_COPY.payAgain };
+  }
+
+  return payment.status === "refunded"
+    ? { hint: PAYMENT_COPY.refundedBody, action: PAYMENT_COPY.payAgain }
+    : { hint: PAYMENT_COPY.retryHint, action: PAYMENT_COPY.retry };
+}
+
 export function paymentPanelView(payment: InvitationPayment): PaymentPanelView {
   const amount = paymentAmount(payment);
 
-  if (payment.status === "paid") {
+  if (payment.status === "paid" && !isBeingReturned(payment)) {
     return {
       kind: "paid",
       heading: PAYMENT_COPY.paidHeading,
@@ -252,14 +273,8 @@ export function paymentPanelView(payment: InvitationPayment): PaymentPanelView {
     };
   }
 
-  return isRetryable(payment.status)
-    ? {
-        kind: "retry",
-        heading: PAYMENT_COPY.retryHeading,
-        amount,
-        hint: PAYMENT_COPY.retryHint,
-        action: PAYMENT_COPY.retry,
-      }
+  return isRetryable(payment.status) || isBeingReturned(payment)
+    ? { kind: "retry", heading: PAYMENT_COPY.retryHeading, amount, ...retryCopy(payment) }
     : {
         kind: "pay",
         heading: PAYMENT_COPY.payHeading,
@@ -272,7 +287,8 @@ export function paymentPanelView(payment: InvitationPayment): PaymentPanelView {
 /**
  * What `POST /invitations/:id/payment/confirm` means on the return page (S1, S4): the state is the API's, which asked
  * the provider before answering, so a reload shows the new one and a query parameter can never make a page say "paid".
- * A refunded payment gets its own message, because the money was charged and returned, not never charged.
+ * A refunded payment gets its own message, because the money was charged and returned, not never charged, and so does one
+ * whose refund the provider has not confirmed (launch-readiness S14).
  */
 export type PaymentReturnView =
   | {
@@ -298,7 +314,7 @@ export type PaymentReturnView =
   | { readonly kind: "not-required"; readonly heading: string; readonly body: string };
 
 export function paymentReturnView(payment: InvitationPayment): PaymentReturnView {
-  if (payment.status === "paid") {
+  if (payment.status === "paid" && !isBeingReturned(payment)) {
     return {
       kind: "paid",
       heading: PAYMENT_COPY.paidHeading,
@@ -322,7 +338,16 @@ export function paymentReturnView(payment: InvitationPayment): PaymentReturnView
       heading: PAYMENT_COPY.refundedHeading,
       body: PAYMENT_COPY.refundedBody,
       amount: paymentAmount(payment) ?? "",
-      retry: PAYMENT_COPY.retry,
+      retry: PAYMENT_COPY.payAgain,
+    };
+  }
+
+  if (isBeingReturned(payment)) {
+    return {
+      kind: "pending",
+      heading: PAYMENT_COPY.refundPendingHeading,
+      body: PAYMENT_COPY.refundPendingBody,
+      refresh: PAYMENT_COPY.refresh,
     };
   }
 

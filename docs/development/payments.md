@@ -284,17 +284,20 @@ make a page say "paid", and the API's publication gate stays the only guard.
   `emitSimulatedPayment(paymentId, outcome)`. Each answer is parsed strictly — a redirect URL is kept as text and
   allow-listed by its caller, an amount is a non-negative whole number of minor units, a status is one of the five
   stored ones — and every documented refusal becomes its own typed failure (`payments-disabled`,
-  `payment-not-required`, `payment-price-unavailable`, `payment-already-paid`, `payment-package-locked`,
-  `payment-provider-unavailable`, `simulated-payment-disabled`, `payment-not-found`). An id that is not a UUID sends
-  no request at all: an unreadable invitation is `not-found` and an unreadable payment is `payment-not-found`.
+  `payment-not-required`, `payment-price-unavailable`, `payment-already-paid`, `payment-refund-pending`,
+  `payment-package-locked`, `payment-provider-unavailable`, `simulated-payment-disabled`, `payment-not-found`). An id
+  that is not a UUID sends no request at all: an unreadable invitation is `not-found` and an unreadable payment is
+  `payment-not-found`.
 - **Draft page** (`/cuenta/invitaciones/<id>`): the side column shows the panel above the publish form, and its states
   are the API's — hidden when the deployment sells nothing (so a free draft renders exactly as it did before M7),
   «Pagar y publicar» with the amount while the gate asks for a payment, «Pago confirmado» with the date once it is
-  paid, and «Intentar de nuevo» after a `failed`, `expired`, or `refunded` payment. An amount the API requires but the
-  page cannot format renders a note instead of a button, so no one pays a total nobody displayed. While a payment is
-  due, the publish button is disabled with a hint; the API's 402 `INVITATION_PAYMENT_REQUIRED` remains what actually
-  refuses the publication, and its copy now points at «Pagar y publicar» instead of at a capability this milestone
-  does not have.
+  paid, «Intentar de nuevo» after a `failed` or `expired` payment, and «Pagar de nuevo» while a payment is being
+  returned and after it was (launch-readiness S14). That button stays during the refund because pressing it is what
+  makes the API ask the provider: the checkout opens if the money went back, and the page says that it has not
+  otherwise. An amount the API requires but the page cannot format renders a note instead of a button, so no one pays
+  a total nobody displayed. While a payment is due, the publish button is disabled with a hint; the API's 402
+  `INVITATION_PAYMENT_REQUIRED` remains what actually refuses the publication, and its copy now points at «Pagar y
+  publicar» instead of at a capability this milestone does not have.
 - **Checkout redirect allow-list** (`checkoutRedirectPath` in `apps/web/lib/customer/invitation-payment.ts`): a
   checkout's `redirectUrl` is followed only when it is an absolute `http`/`https` URL whose origin is exactly the web
   origin of the request that submitted the form (`requestOrigin`), whose path is exactly
@@ -309,18 +312,19 @@ make a page say "paid", and the API's publication gate stays the only guard.
   refused, which is the fail-closed answer and not a bug. An address that passes is followed exactly as it was answered:
   the editor's tab parameter (`seccion`) is added to this site's own pages only.
 - **Return page** (`/cuenta/invitaciones/<id>/pago`): the provider sends the browser here, and the page renders
-  `POST /invitations/:id/payment/confirm`, so an approved payment is confirmed on arrival even when its notification is
-  late or lost — «Estamos confirmando tu pago» with an «Actualizar» link while it is pending or
-  absent, «Pago confirmado» with the amount and the date plus the way back to publish, «El pago no se completó» with a
-  retry button that starts the checkout again, and a package that needs no payment goes straight back to the
-  invitation, and a `refunded` payment says so with its own message. Mercado Pago's return query (`status`,
-  `collection_status`, `payment_id`, and the rest) is dropped before the page reads its own notices: it is never
-  payment state. A reload asks again, because the answer is never cached.
+  `POST /invitations/:id/payment/confirm`, so an approved payment is confirmed on arrival even when its notification
+  is late or lost — «Estamos confirmando tu pago» with an «Actualizar» link while it is pending or absent, «Pago
+  confirmado» with the amount and the date plus the way back to publish, «El pago no se completó» with a retry button
+  that starts the checkout again, and a package that needs no payment goes straight back to the invitation. A
+  `refunded` payment says so with its own message, and so does one that is being returned, with the same «Actualizar»
+  link. Mercado Pago's return query (`status`, `collection_status`, `payment_id`, and the rest) is dropped before the
+  page reads its own notices: it is never payment state. A reload asks again, because the answer is never cached.
 - **Admin refunds** (`/admin/pagos`, «Operación → Pagos»): an enrolled administrator sees the newest paid payments
   (`GET /admin/payments?status=paid&limit=50`) with the invitation slug, and a «Reembolsar» form only on a row the
   API marks `refundable`. The server action calls `POST /admin/payments/:paymentId/refund`, says the refund was
   requested and that the state updates when Mercado Pago confirms it, and maps each refusal code to its own Spanish
-  sentence. The API's admin guard is what authorizes the refund; the hidden button is not.
+  sentence. Until that confirmation the row says since when the refund was asked for, and its button is «Solicitar de
+  nuevo», which sends the same one. The API's admin guard is what authorizes the refund; the hidden button is not.
 - **Admin payment detail** (`/admin/pagos/<id>`, M9 T7; S4, S6): each row of the refund list links to its payment's
   read-only detail (`GET /admin/payments/:paymentId`), which shows the state, the amount, the adapter key, the created
   and paid instants, and the newest fifty events the verified intake stored — with a Spanish label for each event type

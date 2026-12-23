@@ -273,7 +273,7 @@ payment publishes nothing and the customer cannot pay again until the refund is 
 | `404 PAYMENT_NOT_FOUND` | The id names no payment. | Re-read the list; do not retype an id. |
 | `409 PAYMENT_NOT_REFUNDABLE` | The payment is not `paid` (pending, failed, expired, or already refunded), or the checkout never reached the provider so there is no provider reference. | Nothing to refund. Read the events before escalating. |
 | `409 INVITATION_ALREADY_PUBLISHED` | The invitation was published at some instant, even if it is a draft now. | Refused by design. Escalate; do not attempt it another way. |
-| `503 PAYMENT_PROVIDER_UNAVAILABLE` | The provider refused or could not be reached. The claim is kept: the payment publishes nothing, the customer cannot pay again, and the row still offers «Reembolsar». | Press it again once the provider recovers, because nothing else sends the refund. The stable idempotency key keeps it to one refund. If it keeps failing, return that charge from Mercado Pago's panel: it is confirmed the same way. |
+| `503 PAYMENT_PROVIDER_UNAVAILABLE` | The provider refused or could not be reached. The claim is kept: the payment publishes nothing, the customer cannot pay again, and the row offers «Solicitar de nuevo». | Press it once the provider recovers, because nothing else sends the refund. The stable idempotency key keeps it to one refund. If it keeps failing, return that charge from Mercado Pago's panel: it is confirmed the same way. |
 
 A publish racing a refund is settled in the database, not by code order: a claim that leaves nobody paying for the
 invitation writes `Invitation.refundRequestedAt`, and the publish requires that column to stay NULL
@@ -293,7 +293,7 @@ invitation writes `Invitation.refundRequestedAt`, and the publish requires that 
 **A customer who was refunded and wants the same invitation back** pays it again from its own page once the refund is
 confirmed, and publishes it. Until then the checkout answers `409 PAYMENT_REFUND_PENDING`, and each attempt asks the
 provider again. If Mercado Pago's panel shows no refund for that charge, the provider never accepted it: press
-«Reembolsar» again.
+«Solicitar de nuevo» on its row, which says since when the refund waits.
 
 ### An approval that paid nothing
 

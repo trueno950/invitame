@@ -437,6 +437,8 @@ export interface CreatorPackage {
  * - `payment-not-required`: 409 `PAYMENT_NOT_REQUIRED`, the package's current price is 0;
  * - `payment-price-unavailable`: 409 `PAYMENT_PRICE_UNAVAILABLE`, the catalog cannot price the package;
  * - `payment-already-paid`: 409 `PAYMENT_ALREADY_PAID`, this invitation already has a verified payment;
+ * - `payment-refund-pending`: 409 `PAYMENT_REFUND_PENDING`, its payment is being returned and the provider has not
+ *   confirmed it, so nothing else is charged yet (launch-readiness S14);
  * - `payment-package-locked`: 409 `INVITATION_PACKAGE_LOCKED_BY_PAYMENT`, a paid payment belongs to another
  *   package, so the money is never reused;
  * - `payment-provider-unavailable`: 503 `PAYMENT_PROVIDER_UNAVAILABLE`, the provider could not open the checkout;
@@ -483,6 +485,7 @@ export type InvitationFailure =
   | "payment-not-required"
   | "payment-price-unavailable"
   | "payment-already-paid"
+  | "payment-refund-pending"
   | "payment-package-locked"
   | "payment-provider-unavailable"
   | "simulated-payment-disabled"
@@ -1083,6 +1086,11 @@ export interface InvitationPayment {
   readonly amountMinor: number | null;
   readonly currency: string | null;
   readonly paidAt: string | null;
+  /**
+   * When an administrator asked to return this payment, or null (launch-readiness S14). A `paid` payment that carries it
+   * pays for nothing, and it reads `refunded` once the provider confirms that the money went back.
+   */
+  readonly refundRequestedAt: string | null;
 }
 
 /** `POST /payments/simulated/:paymentId/emit`: `processed`, or `duplicate` for the same event twice (S4). */
@@ -1136,19 +1144,20 @@ export function parseInvitationPayment(value: unknown): InvitationPayment | unde
     return undefined;
   }
 
-  const { paymentRequired, status, amountMinor, currency, paidAt } = payment;
+  const { paymentRequired, status, amountMinor, currency, paidAt, refundRequestedAt } = payment;
 
   if (
     typeof paymentRequired !== "boolean" ||
     !(status === null || isPaymentStatus(status)) ||
     !isOptionalAmount(amountMinor) ||
     !(currency === null || isNonEmptyString(currency)) ||
-    !(paidAt === null || isTimestamp(paidAt))
+    !(paidAt === null || isTimestamp(paidAt)) ||
+    !(refundRequestedAt === null || isTimestamp(refundRequestedAt))
   ) {
     return undefined;
   }
 
-  return { paymentRequired, status, amountMinor, currency, paidAt };
+  return { paymentRequired, status, amountMinor, currency, paidAt, refundRequestedAt };
 }
 
 /** The emit's answer: `processed` or `duplicate`, and nothing else (S4). */
@@ -1973,6 +1982,7 @@ const CODE_FAILURES: Record<string, InvitationFailure> = {
   PAYMENT_NOT_REQUIRED: "payment-not-required",
   PAYMENT_PRICE_UNAVAILABLE: "payment-price-unavailable",
   PAYMENT_ALREADY_PAID: "payment-already-paid",
+  PAYMENT_REFUND_PENDING: "payment-refund-pending",
   INVITATION_PACKAGE_LOCKED_BY_PAYMENT: "payment-package-locked",
   PAYMENT_PROVIDER_UNAVAILABLE: "payment-provider-unavailable",
   PAYMENT_SIMULATED_DISABLED: "simulated-payment-disabled",

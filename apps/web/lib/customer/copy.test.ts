@@ -100,6 +100,7 @@ const UNPAID_PACKAGE: InvitationPayment = {
   amountMinor: 150000,
   currency: "MXN",
   paidAt: null,
+  refundRequestedAt: null,
 };
 
 /** The same package once the provider confirmed the payment: the gate stops asking, the package is not free. */
@@ -108,6 +109,7 @@ const PAID_PACKAGE: InvitationPayment = {
   paymentRequired: false,
   status: "paid",
   paidAt: "2026-11-12T10:00:00.000Z",
+  refundRequestedAt: null,
 };
 
 /** A package whose price in force is zero, so publishing it never asks for money. */
@@ -117,6 +119,7 @@ const FREE_PACKAGE: InvitationPayment = {
   amountMinor: 0,
   currency: "MXN",
   paidAt: null,
+  refundRequestedAt: null,
 };
 
 /** A deployment where payments run in free mode: nothing is sold and the panel is not rendered (M7 S4). */
@@ -126,6 +129,7 @@ const FREE_MODE: InvitationPayment = {
   amountMinor: null,
   currency: null,
   paidAt: null,
+  refundRequestedAt: null,
 };
 
 const NO_COST = /no tiene costo|sin costo/i;

@@ -40,6 +40,10 @@ export const PAYMENTS_COPY = {
     "Se solicita a Mercado Pago un reembolso total. El pago se actualizará cuando Mercado Pago lo confirme.",
   /** Why a paid payment has no refund button: the rule the API enforces, shown even though the button is absent. */
   notRefundableNote: "No se puede reembolsar: la invitación ya se publicó.",
+  /** A refund that was asked for and is not confirmed: sending it again asks for the same one (launch-readiness S14). */
+  refundRequestedOn: (date: string) =>
+    `Reembolso solicitado el ${date}. Mercado Pago todavía no lo confirma.`,
+  refundAgain: "Solicitar de nuevo",
   /** The unreadable or failed read: the page offers the way back instead of an empty list. */
   unavailableHeading: "No pudimos cargar los pagos",
   unavailableBody: "Inténtalo de nuevo en unos minutos.",

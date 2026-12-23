@@ -77,7 +77,7 @@ the product-side gaps found on 2026-12-08. Delivery: `ask-on-risk`. Runners: `no
 | T13 | The return page confirms through that route, and the provider's address is followed untouched | S11, S12 | inline | 51d8d8c, d2065e0 |
 | T14 | Paid journey in the browser against a harness-only provider | S11, S12, S13 | inline | 141d214 |
 | T15 | No other checkout while an earlier one may have been paid | S12 | inline | 61c93c2 |
-| T16 | Refund claim per payment, paying again after a refund, and sending a refund again | S14 | inline | API (this commit); web pending |
+| T16 | Refund claim per payment, paying again after a refund, and sending a refund again | S14 | inline | API 23c414f; web (this commit) |
 | T17 | No other checkout while an attempt is in review | S15 | inline | pending |
 | T18 | One error line for an approval that pays nothing | S16 | inline | 5d0134d |
 
@@ -238,3 +238,13 @@ the product-side gaps found on 2026-12-08. Delivery: `ask-on-risk`. Runners: `no
   all of `Invitation` with the same digest, and dropping the column drops its check too. The approval lifts the hold by
   id alone on purpose: with a condition on the column, PostgreSQL would not wait for a claim that is being stored, and a
   paid invitation would stay unpublishable.
+- L29 — T16 evidence, web part, 2026-12-22. RED first: 13 unit tests, because a payment that is being returned read «Pago
+  confirmado», its refusal had no text, and the administrator list did not say that a refund was waiting; and the new
+  journey, on the builds that predate the change. GREEN: web 3214/3214 and the six paid journeys. The journey returns a
+  payment in `/admin/pagos` against the harness provider, which now answers refunds, and nothing notifies the API:
+  pressing «Pagar de nuevo» is what confirms the refund. Its first run failed the older S11 journey in the shared helper
+  that opens an editor tab: a page that has just arrived shows the tabs of both widths until its stylesheet does. A
+  stylesheet delayed 1.5 s on purpose reproduced the same error, and the helper now waits for the page. Found and left for
+  the owner, because it is older and nobody asked for it: after a rejected or returned payment the pages state the amount
+  of that payment, and the next checkout charges the price in force. They differ only when the price changed in between,
+  and the provider's page states the real one before charging.

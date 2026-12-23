@@ -194,6 +194,7 @@ const INVITATION_PAYMENT = {
   amountMinor: 150000,
   currency: "MXN",
   paidAt: null,
+  refundRequestedAt: null,
 };
 const PAYMENT_EMIT = { outcome: "processed" };
 
@@ -617,6 +618,7 @@ describe("payment routes of the owner (M7 S4)", () => {
         amountMinor: 150000,
         currency: "MXN",
         paidAt: null,
+        refundRequestedAt: null,
       },
     });
   });
@@ -642,6 +644,7 @@ describe("payment routes of the owner (M7 S4)", () => {
       [409, "PAYMENT_NOT_REQUIRED", "payment-not-required"],
       [409, "PAYMENT_PRICE_UNAVAILABLE", "payment-price-unavailable"],
       [409, "PAYMENT_ALREADY_PAID", "payment-already-paid"],
+      [409, "PAYMENT_REFUND_PENDING", "payment-refund-pending"],
       [409, "INVITATION_PACKAGE_LOCKED_BY_PAYMENT", "payment-package-locked"],
       [409, "INVITATION_NOT_EDITABLE", "not-editable"],
       [404, "INVITATION_NOT_FOUND", "not-found"],
@@ -704,6 +707,7 @@ describe("payment routes of the owner (M7 S4)", () => {
       { ...INVITATION_PAYMENT, status: "cancelled" },
       { ...INVITATION_PAYMENT, amountMinor: -1 },
       { ...INVITATION_PAYMENT, paidAt: "ayer" },
+      { ...INVITATION_PAYMENT, refundRequestedAt: "ayer" },
     ]) {
       answer(200, body);
       await assert.rejects(client().payment(ID), (error: unknown) => {
@@ -720,16 +724,22 @@ describe("payment routes of the owner (M7 S4)", () => {
       ...INVITATION_PAYMENT,
       status: "pending",
     });
-    assert.deepEqual(
-      parseInvitationPayment({
-        paymentRequired: false,
-        status: null,
-        amountMinor: null,
-        currency: null,
-        paidAt: null,
-      }),
-      { paymentRequired: false, status: null, amountMinor: null, currency: null, paidAt: null },
-    );
+    const free = {
+      paymentRequired: false,
+      status: null,
+      amountMinor: null,
+      currency: null,
+      paidAt: null,
+      refundRequestedAt: null,
+    };
+    assert.deepEqual(parseInvitationPayment(free), free);
+    const returned = {
+      ...INVITATION_PAYMENT,
+      status: "paid",
+      paidAt: "2026-11-12T10:00:00.000Z",
+      refundRequestedAt: "2026-11-13T10:00:00.000Z",
+    };
+    assert.deepEqual(parseInvitationPayment(returned), returned);
 
     for (const value of [
       null,
@@ -748,6 +758,7 @@ describe("payment routes of the owner (M7 S4)", () => {
       { ...INVITATION_PAYMENT, status: "PAID" },
       { ...INVITATION_PAYMENT, currency: "" },
       { ...INVITATION_PAYMENT, paidAt: undefined },
+      { ...INVITATION_PAYMENT, refundRequestedAt: undefined },
     ]) {
       assert.equal(parseInvitationPayment(value), undefined, JSON.stringify(value));
     }

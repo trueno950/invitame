@@ -50,6 +50,7 @@ const UNPAID: InvitationPayment = {
   amountMinor: 150000,
   currency: "MXN",
   paidAt: null,
+  refundRequestedAt: null,
 };
 
 /** The same invitation once the provider confirmed the payment; the entitlement rule flips with it (S4). */
@@ -60,6 +61,13 @@ const PAID: InvitationPayment = {
   paidAt: PAID_AT,
 };
 
+/** The same payment while the provider has not confirmed the refund an administrator asked for (launch-readiness S14). */
+const BEING_RETURNED: InvitationPayment = {
+  ...PAID,
+  paymentRequired: true,
+  refundRequestedAt: "2026-11-13T10:00:00.000Z",
+};
+
 /** What a free deployment answers: nothing is sold and the panel is not rendered (S4). */
 const FREE: InvitationPayment = {
   paymentRequired: false,
@@ -67,6 +75,7 @@ const FREE: InvitationPayment = {
   amountMinor: null,
   currency: null,
   paidAt: null,
+  refundRequestedAt: null,
 };
 
 const PROCESSED: InvitationResult<PaymentEmit> = { ok: true, value: { outcome: "processed" } };
@@ -269,11 +278,21 @@ describe("the payment panel of a draft", () => {
     }
   });
 
-  it("offers the same retry after a refund, because the package must be paid again", () => {
-    const view = paymentPanelView({ ...UNPAID, status: "refunded" });
+  it("offers to pay again after a refund, and says that the money went back (launch-readiness S14)", () => {
+    const view = paymentPanelView({ ...BEING_RETURNED, status: "refunded" });
 
     assert.equal(view.kind, "retry");
-    assert.equal(view.kind === "retry" && view.action, PAYMENT_COPY.retry);
+    assert.equal(view.kind === "retry" && view.action, PAYMENT_COPY.payAgain);
+    assert.equal(view.kind === "retry" && view.hint, PAYMENT_COPY.refundedBody);
+  });
+
+  it("never calls a payment that is being returned confirmed, and keeps the button that asks again (S14)", () => {
+    const view = paymentPanelView(BEING_RETURNED);
+
+    assert.equal(view.kind, "retry");
+    assert.equal(view.kind === "retry" && view.heading, PAYMENT_COPY.retryHeading);
+    assert.equal(view.kind === "retry" && view.hint, PAYMENT_COPY.refundPendingHint);
+    assert.equal(view.kind === "retry" && view.action, PAYMENT_COPY.payAgain);
   });
 
   it("confirms the payment with its date once the API says paid", () => {
@@ -344,7 +363,16 @@ describe("the return page of one payment", () => {
     assert.equal(view.kind === "refunded" && view.heading, PAYMENT_COPY.refundedHeading);
     assert.equal(view.kind === "refunded" && view.body, PAYMENT_COPY.refundedBody);
     assert.equal(view.kind === "refunded" && view.amount, "$1,500.00 MXN");
-    assert.equal(view.kind === "refunded" && view.retry, PAYMENT_COPY.retry);
+    assert.equal(view.kind === "refunded" && view.retry, PAYMENT_COPY.payAgain);
+  });
+
+  it("waits for the refund the provider has not confirmed instead of sending the owner to publish (S14)", () => {
+    const view = paymentReturnView(BEING_RETURNED);
+
+    assert.equal(view.kind, "pending");
+    assert.equal(view.kind === "pending" && view.heading, PAYMENT_COPY.refundPendingHeading);
+    assert.equal(view.kind === "pending" && view.body, PAYMENT_COPY.refundPendingBody);
+    assert.equal(view.kind === "pending" && view.refresh, PAYMENT_COPY.refresh);
   });
 
   it("sends a package that needs no payment straight back to the invitation", () => {
@@ -473,6 +501,7 @@ describe("startCheckout", () => {
       "payment-not-required",
       "payment-price-unavailable",
       "payment-already-paid",
+      "payment-refund-pending",
       "payment-package-locked",
       "payment-provider-unavailable",
       "not-editable",

@@ -5,7 +5,8 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
  * The stand-in for Mercado Pago's API (launch-readiness S11), which `payment-provider-main.ts` starts as a harness
  * process. The API under test runs its production adapter against this server, so the paid journeys prove the code that
  * charges in production and never reach the real provider. It implements only the documented requests that adapter
- * makes: a Checkout Pro preference, the payment search by our reference, one payment, and the signed notification.
+ * makes: a Checkout Pro preference, the payment search by our reference, one payment, a full refund, and the signed
+ * notification.
  *
  * The `/__e2e` paths are what a person does at the provider: paying a checkout with a card that is approved or refused,
  * and the notification the provider sends afterwards. Nothing notifies on its own, because a journey must be able to
@@ -21,6 +22,8 @@ export type AttemptStatus = "approved" | "rejected";
 
 /** What one checkout charges, as the API opened it. */
 export interface CheckoutAnswer {
+  /** Our own payment id, which the administrator's payment list shows. */
+  readonly reference: string;
   readonly amount: number;
   readonly currency: string;
 }
@@ -50,9 +53,10 @@ interface Checkout {
 
 interface Attempt {
   readonly id: number;
-  readonly status: AttemptStatus;
+  status: AttemptStatus | "refunded";
   readonly checkout: Checkout;
-  readonly at: string;
+  readonly createdAt: string;
+  updatedAt: string;
 }
 
 interface Provider {
@@ -102,9 +106,9 @@ function paymentOf(attempt: Attempt): Record<string, unknown> {
     external_reference: attempt.checkout.reference,
     transaction_amount: attempt.checkout.amount,
     currency_id: attempt.checkout.currency,
-    date_created: attempt.at,
-    date_last_updated: attempt.at,
-    date_approved: attempt.status === "approved" ? attempt.at : null,
+    date_created: attempt.createdAt,
+    date_last_updated: attempt.updatedAt,
+    date_approved: attempt.status === "rejected" ? null : attempt.createdAt,
   };
 }
 
@@ -164,11 +168,13 @@ function pay(provider: Provider, checkout: Checkout, status: unknown): AttemptAn
     throw new Refusal(400);
   }
 
+  const now = new Date().toISOString();
   const attempt: Attempt = {
     id: randomInt(1_000_000_000, 100_000_000_000),
     status,
     checkout,
-    at: new Date().toISOString(),
+    createdAt: now,
+    updatedAt: now,
   };
   provider.attempts.push(attempt);
 
@@ -190,6 +196,17 @@ function pay(provider: Provider, checkout: Checkout, status: unknown): AttemptAn
   }
 
   return { paymentId: attempt.id, returnUrl: returnUrl.href };
+}
+
+/** `POST /v1/payments/:id/refunds`: the whole amount of an approved payment goes back at once. */
+function refund(request: IncomingMessage, attempt: Attempt): unknown {
+  if (typeof request.headers["x-idempotency-key"] !== "string" || attempt.status !== "approved") {
+    throw new Refusal(400);
+  }
+  attempt.status = "refunded";
+  attempt.updatedAt = new Date().toISOString();
+
+  return { payment_id: attempt.id, amount: attempt.checkout.amount, status: "approved" };
 }
 
 /** Sends the notification of one attempt, signed with the documented manifest, and answers what the API said. */
@@ -228,7 +245,11 @@ async function control(provider: Provider, request: IncomingMessage, url: URL): 
   }
 
   if (request.method === "GET" && action === undefined) {
-    return { amount: checkout.amount, currency: checkout.currency } satisfies CheckoutAnswer;
+    return {
+      reference: checkout.reference,
+      amount: checkout.amount,
+      currency: checkout.currency,
+    } satisfies CheckoutAnswer;
   }
   if (request.method === "POST" && action === "payments" && attemptId === undefined) {
     return pay(provider, checkout, (await jsonOf(request)).status);
@@ -258,9 +279,13 @@ async function handle(provider: Provider, request: IncomingMessage): Promise<unk
     return searchPayments(provider, url.searchParams);
   }
 
-  const attempt = provider.attempts.find((stored) => url.pathname === `/v1/payments/${stored.id}`);
-  if (request.method === "GET" && attempt !== undefined) {
+  const [, id, refunds] = /^\/v1\/payments\/(\d+)(\/refunds)?$/.exec(url.pathname) ?? [];
+  const attempt = provider.attempts.find((stored) => String(stored.id) === id);
+  if (request.method === "GET" && refunds === undefined && attempt !== undefined) {
     return paymentOf(attempt);
+  }
+  if (request.method === "POST" && refunds !== undefined && attempt !== undefined) {
+    return refund(request, attempt);
   }
 
   throw new Refusal(404);
