@@ -305,3 +305,15 @@ the product-side gaps found on 2026-12-08. Delivery: `ask-on-risk`. Runners: `no
   without the new field; and the S14 journey now also reads the text of the refund that waits in the administrator's
   list, and passed again. The fourth, a comment of `admin-payments-client.ts` that still says «never-published», is left
   for the next change of that file: the tool rates any change there as high risk and would ask to review one comment.
+- L36 — Delivery, 2026-12-23. The owner answered «si» to pushing `fix/payment-gaps` and opening one pull request to
+  `master`, above the 400-line budget for the same reason as #132: #133, opened at `e752126`. In CI, Quality gates and
+  Database tests passed, and Browser tests failed: 73 passed and one failed, the lock screen that opens with the right
+  code after ten wrong ones (F13; L33 of `odd/tasks/guest-features-v2.md`). This branch does not touch that test, and it
+  had failed on `master` on 2026-12-02 and 2026-12-05. The CI trace shows the test at fault: from the second attempt on
+  it waited for a sentence that was already on screen, so the answer to the tenth attempt emptied the field after the
+  right code was typed and before the button was pressed. One of the ten had been lost the same way: nine reached the
+  server, one short of the budget the test says it spends. Each attempt now waits for its own answer, as the sign-in
+  test already does. With the tenth answer 300 ms late on purpose, the old test fails with the same error and the
+  corrected one passes; without the delay its file passes 4/4. No other test repeats an attempt without waiting.
+  Seen on the way and not changed: a guest on a slow connection who types another code before the answer arrives loses
+  it too, and nothing on the screen says that the first one is still being checked.
