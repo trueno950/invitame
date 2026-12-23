@@ -297,3 +297,11 @@ the product-side gaps found on 2026-12-08. Delivery: `ask-on-risk`. Runners: `no
   the copy of the migration, which was checked by hand twice (L28, L32) and will first run on an empty database, and a
   duplicate whose refund notification is lost keeps saying that it waits. The last one asks for an identifier in the
   error line, which names none on purpose; the query of the runbook finds the charge.
+- L35 — Owner, 2026-12-23, to the consent question for the web and the documents: «granted». Native review
+  `review-93e9bec7da868197` (high tier; risk, readability, and reliability) approved them with no correction and was
+  acknowledged. Its four notes do not block and were checked against the code. Three are settled here: the architecture
+  document did not say that a refund already asked for can be sent again after a publication; the recovery of the
+  migration did not say that the previous web goes back with the previous API, because the new one refuses an answer
+  without the new field; and the S14 journey now also reads the text of the refund that waits in the administrator's
+  list, and passed again. The fourth, a comment of `admin-payments-client.ts` that still says «never-published», is left
+  for the next change of that file: the tool rates any change there as high risk and would ask to review one comment.

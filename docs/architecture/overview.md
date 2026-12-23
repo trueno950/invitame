@@ -1113,7 +1113,8 @@ guest map. An invitation that never confirmed a point keeps exactly the text-sea
 - Refund rule (T2, S3, S4): «Sin reembolso tras publicar». `POST /admin/payments/:paymentId/refund` is
   `@AdminOnly()` and refuses unless the payment exists (`PAYMENT_NOT_FOUND`, 404), its status is `paid`
   (`PAYMENT_NOT_REFUNDABLE`, 409), and its invitation's `firstPublishedAt` is null (`INVITATION_ALREADY_PUBLISHED`, 409).
-  Then it stores the claim, `Payment.refundRequestedAt` (launch-readiness S14), and calls
+  A refund that was already asked for skips the last check, because another payment can publish the invitation before
+  the provider accepts it. Then it stores the claim, `Payment.refundRequestedAt` (launch-readiness S14), and calls
   `PaymentProvider.refund(providerReference, "refund-<paymentId>")` — a key derived from the payment, so a double click
   cannot refund twice — and answers 200 `{ outcome: "requested" }`; a provider that refuses or cannot be reached answers
   503 `PAYMENT_PROVIDER_UNAVAILABLE`, like a checkout, and the same command sends the refund again. It never writes a

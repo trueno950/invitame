@@ -820,9 +820,9 @@ scheme are documented in [`../development/payments.md`](../development/payments.
   Never edit the applied migration file.
 - Rollback / recovery of `20261222120000_add_payment_refund_requested_at`: additive, so recovery is redeploying the
   previous API, which ignores the column, or `ALTER TABLE "Payment" DROP COLUMN "refundRequestedAt";`, which drops its
-  check too. Only the instant of each claim is lost. The previous API does not know the claim of a payment, only what
-  holds the invitation back, so let the provider confirm the refunds that are pending first. Never edit the applied
-  migration file.
+  check too. Only the instant of each claim is lost. The previous web goes back with it, because the new one refuses a
+  payment answer without `refundRequestedAt`. The previous API does not know the claim of a payment, only what holds the
+  invitation back, so let the provider confirm the refunds that are pending first. Never edit the applied migration file.
 
 ## Support-action audit
 
