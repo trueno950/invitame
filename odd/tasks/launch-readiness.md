@@ -77,8 +77,8 @@ the product-side gaps found on 2026-12-08. Delivery: `ask-on-risk`. Runners: `no
 | T13 | The return page confirms through that route, and the provider's address is followed untouched | S11, S12 | inline | 51d8d8c, d2065e0 |
 | T14 | Paid journey in the browser against a harness-only provider | S11, S12, S13 | inline | 141d214 |
 | T15 | No other checkout while an earlier one may have been paid | S12 | inline | 61c93c2 |
-| T16 | Refund claim per payment, paying again after a refund, and sending a refund again | S14 | inline | API 23c414f; web c098641 |
-| T17 | No other checkout while an attempt is in review | S15 | inline | pending |
+| T16 | Refund claim per payment, paying again after a refund, and sending a refund again | S14 | inline | API 23c414f, 895fd9a; web c098641 |
+| T17 | No other checkout while an attempt is in review | S15 | inline | 9e903be, 2503775 |
 | T18 | One error line for an approval that pays nothing | S16 | inline | 5d0134d |
 
 ## Log
@@ -249,12 +249,40 @@ the product-side gaps found on 2026-12-08. Delivery: `ask-on-risk`. Runners: `no
   of that payment, and the next checkout charges the price in force. They differ only when the price changed in between,
   and the provider's page states the real one before charging.
 - L30 — T17 evidence, 2026-12-22. RED first: nine API tests, one web test, and the new journey on the builds that
-  predate the change, where pressing «Pagar y publicar» with a payment in review sent the customer back to the provider's page.
-  GREEN: API 2689/2689, web 3214/3214, payments database spec 53/53, and the seven tests of the paid journeys. Ten faults
-  injected afterwards were each noticed. The provider's answer says separately whether an attempt is in review, because
-  one attempt can be refused, or returned, while another one waits. The same checkout is not resumed either: it is still
-  open at the provider, and a second card there could be charged too. Three choices nobody asked for, so they are marked
-  as such. A status that Mercado Pago does not document counts as a review, because the cost of guessing wrong is a
-  second charge. A paid invitation still answers that it is paid, and one that is being returned still answers that,
-  whatever another attempt does. The return page keeps saying «Estamos confirmando tu pago», instead of «No se cobró tu
-  paquete», to a customer whose first card was refused while the second is in review.
+  predate the change, where pressing «Pagar y publicar» with a payment in review sent the customer back to the
+  provider's page. GREEN: API 2689/2689, web 3214/3214, payments database spec 53/53, and the seven tests of the paid
+  journeys. Ten faults injected afterwards were each noticed. The provider's answer says separately whether an attempt
+  is in review, because one attempt can be refused, or returned, while another one waits. The same checkout is not
+  resumed either: it is still open at the provider, and a second card there could be charged too. Three choices nobody
+  asked for, so they are marked as such. A status that Mercado Pago does not document counts as a review, because the
+  cost of guessing wrong is a second charge. A paid invitation still answers that it is paid, and one that is being
+  returned still answers that, whatever another attempt does. The return page keeps saying «Estamos confirmando tu
+  pago», instead of «No se cobró tu paquete», to a customer whose first card was refused while the second is in review.
+- L31 — Whole checks on `9e903be`, 2026-12-22: API 2689/2689, web 3214/3214, the 45 database spec files 616/616, and the
+  whole browser suite with two workers 74/74. The changed screens were also looked at, at 1440 and 390 px: a refund that
+  waits, the refusal it causes, the refunded payment, a payment in review and its refusal, and the administrator list.
+  Two details were found and left for the owner, because both are older than this work. On a phone the administrator's
+  payment list makes the whole page wider than the screen (163 px with no refund waiting): the text for screen readers
+  in its buttons falls outside the table's own scroll box. The payment return page prints its sentence twice.
+- L32 — Independent verification of T16 to T18 on `9e903be`, and its corrections, 2026-12-22. S1 to S13 did not change,
+  S14 and S16 are met, the migration ran over rows of the previous schema, and six races between refunds, approvals, and
+  publications, 150 rounds each, broke no rule and never deadlocked. S15 failed on one path: with one card in review and
+  another one approved on the same checkout, returning the approved one before the review ended made the API forget the
+  review, and the next press opened another checkout. The lookup asked only about payments whose stored status could
+  still change, and that status describes one attempt, not its checkout. It asks about every checkout of the package now
+  (`2503775`; RED first, three unit tests and one database test). Two consequences were accepted: a charge on a checkout
+  whose payment was already returned stops the next checkout until it goes back too, and a provider that does not answer
+  also stops a customer who pays again after a refund. The other finding came from this branch: a publication refused by
+  a claim answered «already published» for a draft when the approval of another payment lifted the hold in between, in 4
+  of 150 rounds (`895fd9a`; RED first, one database test). Two notes stay as they are. The migration marks a payment made
+  after a confirmed refund as being returned, because it could not publish either, and no production database has such a
+  row. The refund of a duplicate whose notification is lost is not asked about while the other payment stands, so its row
+  keeps saying that it waits. The same verifier then checked the correction once, 35 checks of 35: the path is closed for
+  every status an earlier checkout can have, and paying again after a refund still works. It left one note for the owner:
+  a customer who was charged on a checkout already returned reads that the payment service is not available and to try
+  again in a few minutes, which waiting never solves. An approval for another amount has read the same since T15. The
+  runbook says how to return that charge, which is what lets the customer pay again.
+- L33 — Checks after the corrections, 2026-12-22: API 2692/2692, web 3214/3214, the 45 database spec files 618/618, and
+  the whole browser suite with two workers 74/74. The native review refuses the whole branch for its size, so a separate
+  copy holds it as two candidates with the same final tree: the API (31 files, 1733 lines) and the web with the documents
+  (23 files). Both are `high`, and each one waits for the owner's consent.

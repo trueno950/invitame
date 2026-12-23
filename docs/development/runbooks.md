@@ -287,8 +287,9 @@ invitation writes `Invitation.refundRequestedAt`, and the publish requires that 
   that payment to `refunded` like any other, and the invitation stays published.
 - One `paid` payment with a second `paid` event recorded as `ignored_transition`: both charges are on the same checkout,
   such as a card still in review and another one that paid meanwhile. Returning either of them moves that only payment
-  to `refunded`, and a draft can no longer be published although the other charge stands. Let the customer publish
-  first, because a refund never unpublishes, and then return the duplicate from the panel.
+  to `refunded`, and a draft can no longer be published although the other charge stands, nor paid again until that one
+  is returned too. Let the customer publish first, because a refund never unpublishes, and then return the duplicate
+  from the panel.
 
 **A customer who was refunded and wants the same invitation back** pays it again from its own page once the refund is
 confirmed, and publishes it. Until then the checkout answers `409 PAYMENT_REFUND_PENDING`, and each attempt asks the
