@@ -1,6 +1,7 @@
 # Launch readiness — what the repository can do before the first paid release
 
-Status: T1-T10 are merged to `master`; T11-T15 (payment confirmation) are in pull request #132, not merged.
+Status: T1 to T15 are merged to `master` (T11 to T15 as #132, `ab3bd93`); T16 to T18 are on `fix/payment-gaps`, not
+published.
 Complements `odd/tasks/m10-release.md` (infrastructure, CI, backups, runbooks are already there); this document covers
 the product-side gaps found on 2026-12-08. Delivery: `ask-on-risk`. Runners: `node --test` specs, `test:db`, `test:e2e`.
 
@@ -41,6 +42,21 @@ the product-side gaps found on 2026-12-08. Delivery: `ask-on-risk`. Runners: `no
   Pago documents `rejected` as «El pago fue rechazado (el usuario puede intentar pagar nuevamente)», and both attempts
   carry our payment id. The m7 S4 rule made `failed` terminal, so that approval was ignored: a charged customer read
   «No se cobró tu paquete». `failed -> paid` becomes legal; every other ignored pair stays ignored.
+- S14 — Paying again after a refund: «Si le reembolsas a un cliente y vuelve a pagar la misma invitación, se le cobra,
+  pero no puede publicarla.» The refund claim belongs to the payment, so another approved payment of the invitation
+  publishes it, and one that is being returned never does. «La del reembolso necesita una migración que solo agrega, sin
+  borrar nada.» «Sin reembolso tras publicar» does not change. Assumptions, not stated by the owner: until the refund is
+  confirmed no other checkout opens, because the first charge still stands; the API asks the provider for that
+  confirmation too, as in S12; and the administrator can send the same refund again, because one that the provider did
+  not accept would otherwise block the customer for good.
+- S15 — Payment in review: «Si un pago sigue en revisión, el cliente puede abrir otro y podrían cobrarle los dos.» While
+  the provider says that an attempt is in review, no other checkout opens and the customer reads why. A payment that the
+  customer did not finish is not in review and blocks nothing: Mercado Pago documents `pending` as «El usuario aún no ha
+  completado el proceso de pago» and `in_process` as «El pago está en proceso de revisión».
+- S16 — Approval that is not accepted: «Si llega un pago aprobado con un monto o una moneda que no coinciden, no se
+  acepta, pero tampoco queda aviso en los registros.» Each approval that is recorded and pays nothing leaves one error
+  line. Assumption: the two other ways an approval pays nothing leave it too, because the customer was charged there as
+  well: a payment already paid or refunded, and a reference that is not ours.
 
 ## Tasks
 
@@ -61,6 +77,9 @@ the product-side gaps found on 2026-12-08. Delivery: `ask-on-risk`. Runners: `no
 | T13 | The return page confirms through that route, and the provider's address is followed untouched | S11, S12 | inline | 51d8d8c, d2065e0 |
 | T14 | Paid journey in the browser against a harness-only provider | S11, S12, S13 | inline | 141d214 |
 | T15 | No other checkout while an earlier one may have been paid | S12 | inline | 61c93c2 |
+| T16 | Refund claim per payment, paying again after a refund, and sending a refund again | S14 | inline | pending |
+| T17 | No other checkout while an attempt is in review | S15 | inline | pending |
+| T18 | One error line for an approval that pays nothing | S16 | inline | pending |
 
 ## Log
 
@@ -196,3 +215,18 @@ the product-side gaps found on 2026-12-08. Delivery: `ask-on-risk`. Runners: `no
   published, so the product was right. With the publication delayed 1.5 s on purpose, the old test failed in the four
   designs with the same error and the corrected one passed in all four; it also passed in all four without the delay
   (`3713105`). A search for another press followed by a page load with nothing awaited in between found no other case.
+- L25 — Owner, 2026-12-22, after #132 was merged by squash as `ab3bd93` («mergea») and `master` passed its three CI jobs.
+  To «¿empiezo con las tres fallas de pago? Actualizaría tu `master` local con tu sesión de `git` y trabajaría en una
+  rama nueva. La del reembolso necesita una migración que solo agrega, sin borrar nada.» the owner answered «si». S14 to
+  S16 quote the three failures as they were listed; they settle L18 and the two notes of L23. Publishing the branch is
+  not part of that answer. High-risk items: 1 (migration) and 4 (row locks), so one independent verifier at the end.
+- L26 — Provider documentation read on 2026-12-22 for S15 (reference of `GET /v1/payments/{id}` and the result tables of
+  Checkout API). An `in_process` payment (`pending_contingency`, `pending_review_manual`) is answered «menos de 2 días
+  hábiles» and by e-mail; `authorized` is authorized and not captured; `in_mediation` is a dispute, so the money was
+  taken; `pending` waits for the customer (voucher, transfer, or card challenge) and is cancelled after 30 days. The
+  pages do not state that a review ends without the customer, only that its result is sent to them.
+- L27 — T18 evidence, 2026-12-22. Three tests failed first because no line existed, and two faults injected afterwards
+  (reporting events that charged nobody, reporting applied approvals) each fail one. On PostgreSQL, two deliveries of the
+  same refused approval at once leave one event and one line. The line is an error, the one of a lookup stays
+  information, and the wiring test compares whole lines, so an identifier cannot be added unnoticed. API 2671/2671,
+  payments database spec 44/44.

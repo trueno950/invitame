@@ -148,7 +148,7 @@ async function startHarness(paymentsEnvironment: Record<string, unknown>): Promi
     mode === "free"
       ? new DisabledPaymentProvider()
       : new SimulatedPaymentProvider({ secret: SECRET, returnBaseUrl: TRUSTED_ORIGIN });
-  const webhook = new HandlePaymentWebhookUseCase(repository, provider);
+  const webhook = new HandlePaymentWebhookUseCase(repository, provider, () => {});
   const lookUp = new LookUpPaymentUseCase(repository, provider, () => {});
   const read = new GetInvitationPaymentUseCase(repository, catalog, mode);
 

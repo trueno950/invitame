@@ -15,7 +15,11 @@ The tables and their invariants are in [`../database/model.md`](../database/mode
   of one checkout and answers the same normalized event. The application never sees a provider's status names, payload
   shape, signature scheme, or ids as anything but an opaque reference.
 - One function writes a payment's status: `recordPaymentEvent` (`application/payment-event-intake.ts`). A verified
-  notification and a lookup both end there, so the same fact is applied once whichever arrives first.
+  notification and a lookup both end there, so the same fact is applied once whichever arrives first. An approval that
+  is recorded and pays nothing — another amount or currency, a payment already paid or refunded, a reference that is not
+  ours — is a customer who was charged for nothing, so it also leaves one `payment-approval-not-applied` error line with
+  its outcome only (`odd/tasks/launch-readiness.md` S16;
+  [runbooks §2](runbooks.md#an-approval-that-paid-nothing)).
 - A normalized event is exactly `{ eventId, type, providerReference, amountMinor, currency, occurredAt }` with
   `type` in `paid`, `failed`, `expired`, `refunded`. It is validated field by field
   (`application/normalized-payment-event.ts`) and is the only form a provider payload takes in the domain.

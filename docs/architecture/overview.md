@@ -1078,10 +1078,11 @@ guest map. An invitation that never confirmed a point keeps exactly the text-sea
   the event and applies the transition guarded by the status it was decided from. A duplicate `(provider, eventId)` is
   200 `duplicate` and changes nothing; a duplicate concurrent delivery applies one transition; an out-of-order event is
   recorded as `ignored_transition` and ignored; an amount or currency that differs from the snapshot is recorded as
-  `refused_amount`/`refused_currency` and changes nothing. An authentic delivery the adapter proves but that decides
-  nothing (another notification topic, a status the domain does not map) is 200 `ignored` and writes nothing, so the
-  provider stops retrying; a delivery that does not verify is one 400 with no detail. The raw payload is never stored,
-  only its SHA-256 digest.
+  `refused_amount`/`refused_currency` and changes nothing. An approval that is recorded and not applied logs
+  `payment-approval-not-applied` as an error, with its outcome only, because that customer was charged for nothing
+  (launch-readiness S16). An authentic delivery the adapter proves but that decides nothing (another notification topic,
+  a status the domain does not map) is 200 `ignored` and writes nothing, so the provider stops retrying; a delivery that
+  does not verify is one 400 with no detail. The raw payload is never stored, only its SHA-256 digest.
 - Simulated provider (development and test only): checkout redirects to the web's
   `/cuenta/invitaciones/<invitationId>/pago/simulado/<paymentId>` page,
   and `POST /payments/simulated/<paymentId>/emit` (owner session, refused unless the mode is `simulated`) builds and

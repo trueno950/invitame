@@ -1,4 +1,9 @@
-import { decidePaymentEvent, type PaymentEventOutcome } from "../domain/payment";
+import {
+  decidePaymentEvent,
+  PAYMENT_EVENT_OUTCOME,
+  PAYMENT_EVENT_TYPE,
+  type PaymentEventOutcome,
+} from "../domain/payment";
 import type { PaymentEventTransaction, PaymentRepository } from "./payment.repository";
 import type { NormalizedPaymentEvent } from "./payment-provider.port";
 
@@ -11,6 +16,19 @@ export type RecordedPaymentEvent =
   | { readonly recorded: false }
   | { readonly recorded: true; readonly outcome: PaymentEventOutcome };
 
+/**
+ * One operational fact: the provider approved a charge that pays nothing here (launch-readiness S16). The customer was
+ * charged and got nothing for it, and only a person can return it: the amount or the currency is not the one we asked
+ * for, the payment was already paid or returned, or the reference is not ours. It names no payment and no person; the
+ * stored event does.
+ */
+export interface UnappliedApprovalReport {
+  readonly event: "payment-approval-not-applied";
+  readonly outcome: Exclude<PaymentEventOutcome, typeof PAYMENT_EVENT_OUTCOME.APPLIED>;
+}
+
+export type UnappliedApprovalReporter = (report: UnappliedApprovalReport) => void;
+
 export async function recordPaymentEvent(
   payments: PaymentRepository,
   input: {
@@ -19,6 +37,26 @@ export async function recordPaymentEvent(
     payloadSha256: string;
     receivedAt: Date;
   },
+  report: UnappliedApprovalReporter,
+): Promise<RecordedPaymentEvent> {
+  const recording = await storePaymentEvent(payments, input);
+
+  // After the commit, and only for an event stored now: an approval the provider repeats is one charge and one line.
+  if (
+    recording.recorded &&
+    recording.outcome !== PAYMENT_EVENT_OUTCOME.APPLIED &&
+    input.event.type === PAYMENT_EVENT_TYPE.PAID
+  ) {
+    report({ event: "payment-approval-not-applied", outcome: recording.outcome });
+  }
+
+  return recording;
+}
+
+/** The transaction: the event row and what it does to its payment are stored together, or neither is. */
+async function storePaymentEvent(
+  payments: PaymentRepository,
+  input: Parameters<typeof recordPaymentEvent>[1],
 ): Promise<RecordedPaymentEvent> {
   const { provider, event, payloadSha256, receivedAt } = input;
 

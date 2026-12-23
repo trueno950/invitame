@@ -9,7 +9,7 @@ import {
 } from "../domain/payment";
 import type { PaymentRepository, PaymentTarget } from "./payment.repository";
 import type { GetInvitationPaymentUseCase, InvitationPaymentStatus } from "./payment.use-cases";
-import { recordPaymentEvent } from "./payment-event-intake";
+import { recordPaymentEvent, type UnappliedApprovalReport } from "./payment-event-intake";
 import type { NormalizedPaymentEvent, PaymentProvider } from "./payment-provider.port";
 
 // The confirmation that does not wait for a notification (launch-readiness S12). A lost, delayed, or refused
@@ -25,7 +25,10 @@ export interface PaymentLookupReport {
   readonly type: PaymentEventType;
 }
 
-export type PaymentLookupReporter = (report: PaymentLookupReport) => void;
+/** Every operational fact of the payments: what a lookup found, and an approval that pays nothing. */
+export type PaymentReport = PaymentLookupReport | UnappliedApprovalReport;
+
+export type PaymentReporter = (report: PaymentReport) => void;
 
 /**
  * How many checkouts one return asks about: the open one and the refused ones before it, whose pages the customer can
@@ -46,7 +49,7 @@ export class LookUpPaymentUseCase {
   constructor(
     private readonly payments: PaymentRepository,
     private readonly provider: PaymentProvider,
-    private readonly report: PaymentLookupReporter,
+    private readonly report: PaymentReporter,
     private readonly now: () => Date = () => new Date(),
   ) {}
 
@@ -82,13 +85,17 @@ export class LookUpPaymentUseCase {
   }
 
   private async record(event: NormalizedPaymentEvent): Promise<void> {
-    const recording = await recordPaymentEvent(this.payments, {
-      provider: this.provider.key,
-      event,
-      // No delivery exists to digest: the normalized event is everything this API read of the answer.
-      payloadSha256: createHash("sha256").update(JSON.stringify(event), "utf8").digest("hex"),
-      receivedAt: this.now(),
-    });
+    const recording = await recordPaymentEvent(
+      this.payments,
+      {
+        provider: this.provider.key,
+        event,
+        // No delivery exists to digest: the normalized event is everything this API read of the answer.
+        payloadSha256: createHash("sha256").update(JSON.stringify(event), "utf8").digest("hex"),
+        receivedAt: this.now(),
+      },
+      this.report,
+    );
 
     if (recording.recorded && recording.outcome === PAYMENT_EVENT_OUTCOME.APPLIED) {
       this.report({ event: "payment-recorded-by-lookup", type: event.type });

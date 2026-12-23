@@ -60,7 +60,7 @@ describe("payments on real PostgreSQL (M7 S1, S4)", () => {
     secret: SECRET,
     returnBaseUrl: "http://localhost:3000",
   });
-  const webhook = new HandlePaymentWebhookUseCase(repository, provider);
+  const webhook = new HandlePaymentWebhookUseCase(repository, provider, () => {});
   const lookUp = new LookUpPaymentUseCase(repository, provider, () => {});
   const checkout = new StartCheckoutUseCase(
     repository,
@@ -774,7 +774,7 @@ describe("payments on real PostgreSQL (M7 S1, S4)", () => {
 
       const [confirmed, delivery] = await Promise.all([
         confirm.execute({ ownerId: invitation.ownerId, invitationId: invitation.id }),
-        new HandlePaymentWebhookUseCase(repository, answering).execute({
+        new HandlePaymentWebhookUseCase(repository, answering, () => {}).execute({
           provider: "simulated",
           rawBody: "{}",
           headers: {},
@@ -821,7 +821,7 @@ describe("payments on real PostgreSQL (M7 S1, S4)", () => {
           ),
       });
 
-      await new HandlePaymentWebhookUseCase(interrupted, provider).execute({
+      await new HandlePaymentWebhookUseCase(interrupted, provider, () => {}).execute({
         provider: "simulated",
         ...signedDelivery(payment),
         receivedAt: new Date(),
@@ -858,7 +858,7 @@ describe("payments on real PostgreSQL (M7 S1, S4)", () => {
           new LookUpPaymentUseCase(repository, answering, () => {}),
           read,
         ).execute({ ownerId: invitation.ownerId, invitationId: invitation.id }),
-        new HandlePaymentWebhookUseCase(repository, answering).execute({
+        new HandlePaymentWebhookUseCase(repository, answering, () => {}).execute({
           provider: "simulated",
           rawBody: "{}",
           headers: {},
@@ -919,7 +919,11 @@ describe("payments on real PostgreSQL (M7 S1, S4)", () => {
         where: { id: checkoutResult.paymentId },
       });
 
-      await webhook.execute({
+      const reports: unknown[] = [];
+      const reporting = new HandlePaymentWebhookUseCase(repository, provider, (report) =>
+        reports.push(report),
+      );
+      const delivery = {
         provider: "simulated",
         ...provider.buildEvent({
           payment: { ...payment, amountMinor: payment.amountMinor + 1 },
@@ -927,14 +931,21 @@ describe("payments on real PostgreSQL (M7 S1, S4)", () => {
           at: new Date(),
         }),
         receivedAt: new Date(),
-      });
+      };
+
+      // The provider may deliver it twice at once; the customer was charged once.
+      await Promise.all([reporting.execute(delivery), reporting.execute(delivery)]);
 
       const stored = await prisma.payment.findUniqueOrThrow({ where: { id: payment.id } });
       assert.equal(stored.status, "pending");
-      const event = await prisma.paymentEvent.findFirstOrThrow({
-        where: { paymentId: payment.id },
-      });
-      assert.equal(event.outcome, "refused_amount");
+      const events = await prisma.paymentEvent.findMany({ where: { paymentId: payment.id } });
+      assert.deepEqual(
+        events.map((event) => event.outcome),
+        ["refused_amount"],
+      );
+      assert.deepEqual(reports, [
+        { event: "payment-approval-not-applied", outcome: "refused_amount" },
+      ]);
     });
 
     it("writes nothing at all for a delivery whose signature does not verify", async () => {
@@ -1190,7 +1201,7 @@ describe("payments on real PostgreSQL (M7 S1, S4)", () => {
         occurredAt: new Date(),
       };
 
-      await new HandlePaymentWebhookUseCase(repository, notifier).execute({
+      await new HandlePaymentWebhookUseCase(repository, notifier, () => {}).execute({
         provider: "simulated",
         rawBody: "{}",
         headers: {},
@@ -1223,7 +1234,7 @@ describe("payments on real PostgreSQL (M7 S1, S4)", () => {
         }),
       });
 
-      await new HandlePaymentWebhookUseCase(repository, notifier).execute({
+      await new HandlePaymentWebhookUseCase(repository, notifier, () => {}).execute({
         provider: "simulated",
         rawBody: "{}",
         headers: {},

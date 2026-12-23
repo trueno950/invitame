@@ -24,10 +24,11 @@ import {
   GetInvitationPaymentUseCase,
   StartCheckoutUseCase,
 } from "./payment.use-cases";
+import type { UnappliedApprovalReport } from "./payment-event-intake";
 import {
   ConfirmInvitationPaymentUseCase,
   LookUpPaymentUseCase,
-  type PaymentLookupReport,
+  type PaymentReport,
 } from "./payment-lookup.use-cases";
 import type {
   CheckoutIntent,
@@ -143,14 +144,10 @@ describe("payment use cases (M7 S1, S3, S4)", () => {
     const mode = options.mode ?? "simulated";
     let counter = 0;
 
-    const reports: PaymentLookupReport[] = [];
-    const webhook = new HandlePaymentWebhookUseCase(repository, provider);
-    const lookUp = new LookUpPaymentUseCase(
-      repository,
-      provider,
-      (report) => reports.push(report),
-      () => NOW,
-    );
+    const reports: PaymentReport[] = [];
+    const report = (fact: PaymentReport) => reports.push(fact);
+    const webhook = new HandlePaymentWebhookUseCase(repository, provider, report);
+    const lookUp = new LookUpPaymentUseCase(repository, provider, report, () => NOW);
     const checkout = new StartCheckoutUseCase(
       repository,
       catalog,
@@ -440,21 +437,26 @@ describe("payment use cases (M7 S1, S3, S4)", () => {
       assert.equal((await confirm.execute(owned))?.status, "failed");
       provider.lookup = { ok: true, event: approved };
       assert.equal((await confirm.execute(owned))?.status, "paid");
-      assert.deepEqual(
-        reports.map((report) => report.type),
-        ["failed", "paid"],
-      );
+      assert.deepEqual(reports, [
+        { event: "payment-recorded-by-lookup", type: "failed" },
+        { event: "payment-recorded-by-lookup", type: "paid" },
+      ]);
     });
 
-    it("refuses an approval for another amount, records it, and reports no confirmation", async () => {
+    it("refuses an approval for another amount, records it, and reports that it paid nothing (S16)", async () => {
       const { repository, confirm, reports } = returning({
         ok: true,
         event: { ...approved, amountMinor: PRICE.amountMinor - 1 },
       });
 
-      assert.equal((await confirm.execute(owned))?.status, "pending");
+      // Twice, because the second return finds the refused approval already recorded and reports nothing new.
+      for (let back = 0; back < 2; back += 1) {
+        assert.equal((await confirm.execute(owned))?.status, "pending");
+      }
       assert.equal(repository.events[0]?.outcome, "refused_amount");
-      assert.deepEqual(reports, []);
+      assert.deepEqual(reports, [
+        { event: "payment-approval-not-applied", outcome: "refused_amount" },
+      ]);
     });
 
     it("asks the provider nothing about a payment no approval can change, or that is not its own", async () => {
@@ -610,9 +612,22 @@ describe("payment use cases (M7 S1, S3, S4)", () => {
     ) {
       const repository = overrides.repository ?? newRepository();
       const provider = overrides.provider ?? new FakePaymentProvider();
-      const useCase = new HandlePaymentWebhookUseCase(repository, provider);
+      const reports: UnappliedApprovalReport[] = [];
+      const useCase = new HandlePaymentWebhookUseCase(repository, provider, (report) =>
+        reports.push(report),
+      );
+      /** One signed delivery of this event. */
+      const deliver = (event: NormalizedPaymentEvent) => {
+        provider.verification = { ok: true, event };
+        return useCase.execute({
+          provider: "simulated",
+          rawBody: "{}",
+          headers: {},
+          receivedAt: NOW,
+        });
+      };
 
-      return { repository, provider, useCase };
+      return { repository, provider, useCase, reports, deliver };
     }
 
     it("refuses a provider this deployment does not configure", async () => {
@@ -784,6 +799,53 @@ describe("payment use cases (M7 S1, S3, S4)", () => {
       assert.equal(repository.events[0]?.outcome, "ignored_unknown_payment");
     });
 
+    it("reports each approval that paid nothing once, whatever kept it from paying (S16)", async () => {
+      const unpaid: ReadonlyArray<{
+        payment?: Partial<PaymentRecord>;
+        event?: Partial<NormalizedPaymentEvent>;
+        outcome: UnappliedApprovalReport["outcome"];
+      }> = [
+        { event: { amountMinor: PRICE.amountMinor + 1 }, outcome: "refused_amount" },
+        { event: { currency: "USD" }, outcome: "refused_currency" },
+        // Another card on a checkout that was already paid, or whose charge was already returned.
+        {
+          payment: { status: PAYMENT_STATUS.PAID, paidAt: NOW },
+          outcome: "ignored_transition",
+        },
+        {
+          payment: { status: PAYMENT_STATUS.REFUNDED, paidAt: NOW },
+          outcome: "ignored_transition",
+        },
+        { event: { providerReference: "ref-unknown" }, outcome: "ignored_unknown_payment" },
+      ];
+
+      for (const { payment, event, outcome } of unpaid) {
+        const { repository, reports, deliver } = intake();
+        repository.seedPayment(payment);
+
+        assert.deepEqual(await deliver(eventOf(event)), { outcome: "processed" });
+        // The provider sends the same delivery again: it is already recorded, and one line is enough.
+        assert.deepEqual(await deliver(eventOf(event)), { outcome: "duplicate" });
+
+        assert.deepEqual(reports, [{ event: "payment-approval-not-applied", outcome }]);
+      }
+    });
+
+    it("reports nothing for an approval that paid, nor for an event that charged nobody (S16)", async () => {
+      const { repository, reports, deliver } = intake();
+      repository.seedPayment();
+
+      await deliver(eventOf({ eventId: "evt-rejected", type: "failed", amountMinor: 1 }));
+      await deliver(eventOf({ eventId: "evt-paid" }));
+      await deliver(eventOf({ eventId: "evt-late-failure", type: "failed" }));
+
+      assert.deepEqual(
+        repository.events.map((event) => event.outcome),
+        ["refused_amount", "applied", "ignored_transition"],
+      );
+      assert.deepEqual(reports, []);
+    });
+
     it("answers a verified delivery that decides nothing as ignored, writing nothing", async () => {
       const { repository, provider, useCase } = intake();
       const payment = repository.seedPayment();
@@ -813,7 +875,7 @@ describe("payment use cases (M7 S1, S3, S4)", () => {
         secret: "local-simulated-payments-secret-of-32-chars",
         returnBaseUrl: "http://localhost:3000",
       });
-      const webhook = new HandlePaymentWebhookUseCase(repository, provider);
+      const webhook = new HandlePaymentWebhookUseCase(repository, provider, () => {});
       const emit = new EmitSimulatedPaymentUseCase(
         repository,
         provider,
@@ -835,7 +897,7 @@ describe("payment use cases (M7 S1, S3, S4)", () => {
         repository,
         provider,
         "free",
-        new HandlePaymentWebhookUseCase(repository, provider),
+        new HandlePaymentWebhookUseCase(repository, provider, () => {}),
         () => NOW,
       );
 

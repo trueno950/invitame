@@ -31,6 +31,7 @@ import { PAYMENT_CATALOG } from "./application/payment-catalog";
 import {
   ConfirmInvitationPaymentUseCase,
   LookUpPaymentUseCase,
+  type PaymentReport,
 } from "./application/payment-lookup.use-cases";
 import { PAYMENT_PROVIDER, type PaymentProvider } from "./application/payment-provider.port";
 import { HandlePaymentWebhookUseCase } from "./application/payment-webhook.use-case";
@@ -72,6 +73,18 @@ function createPaymentProvider(payments: PaymentsEnvironment): PaymentProvider {
         apiBaseUrl: payments.apiBaseUrl,
       });
   }
+}
+
+const logger = new Logger("Payments");
+
+/** An approval that pays nothing waits for a person, so it is an error; what a lookup found is only worth counting. */
+function logPaymentReport(report: PaymentReport): void {
+  if (report.event === "payment-approval-not-applied") {
+    logger.error(report);
+    return;
+  }
+
+  logger.log(report);
 }
 
 /**
@@ -147,16 +160,13 @@ function createPaymentProvider(payments: PaymentsEnvironment): PaymentProvider {
       provide: HandlePaymentWebhookUseCase,
       inject: [PAYMENT_REPOSITORY, PAYMENT_PROVIDER],
       useFactory: (payments: PrismaPaymentRepository, provider: PaymentProvider) =>
-        new HandlePaymentWebhookUseCase(payments, provider),
+        new HandlePaymentWebhookUseCase(payments, provider, logPaymentReport),
     },
     {
       provide: LookUpPaymentUseCase,
       inject: [PAYMENT_REPOSITORY, PAYMENT_PROVIDER],
-      useFactory: (payments: PrismaPaymentRepository, provider: PaymentProvider) => {
-        const logger = new Logger("Payments");
-
-        return new LookUpPaymentUseCase(payments, provider, (report) => logger.log(report));
-      },
+      useFactory: (payments: PrismaPaymentRepository, provider: PaymentProvider) =>
+        new LookUpPaymentUseCase(payments, provider, logPaymentReport),
     },
     {
       provide: ConfirmInvitationPaymentUseCase,

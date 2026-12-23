@@ -16,13 +16,16 @@ import type { InvitationPaymentGate } from "../invitations/application/invitatio
 import { INVITATION_PAYMENT_GATE } from "../invitations/application/invitation-payment-gate";
 import { PAYMENT_REPOSITORY } from "./application/payment.repository";
 import { PAYMENT_CATALOG } from "./application/payment-catalog";
+import { LookUpPaymentUseCase } from "./application/payment-lookup.use-cases";
 import { PAYMENT_PROVIDER } from "./application/payment-provider.port";
+import { HandlePaymentWebhookUseCase } from "./application/payment-webhook.use-case";
 import { CatalogPaymentPrices } from "./infrastructure/catalog-payment-prices";
 import { DisabledPaymentProvider } from "./infrastructure/disabled-payment-provider";
 import { MercadoPagoPaymentProvider } from "./infrastructure/mercadopago-payment-provider";
 import { PaymentGate } from "./infrastructure/payment-gate";
 import { PrismaInvitationPaymentReader } from "./infrastructure/prisma-invitation-payment-reader";
 import { PrismaPaymentRepository } from "./infrastructure/prisma-payment.repository";
+import type { SimulatedPaymentProvider } from "./infrastructure/simulated-payment-provider";
 import { PaymentsModule } from "./payments.module";
 import { AdminPaymentsController } from "./presentation/admin-payments.controller";
 
@@ -125,6 +128,113 @@ describe("PaymentsModule wiring", () => {
 
     try {
       assert.ok(app.get(PAYMENT_PROVIDER, { strict: false }) instanceof MercadoPagoPaymentProvider);
+    } finally {
+      await app.close();
+    }
+  });
+});
+
+describe("PaymentsModule log lines (launch-readiness S12, S16)", () => {
+  it("writes an approval that paid nothing as an error, and one that a lookup found as information", async () => {
+    const at = new Date();
+    const stored = {
+      id: "00000000-0000-4000-8000-00000000000a",
+      invitationId: "00000000-0000-4000-8000-00000000000b",
+      packageId: "00000000-0000-4000-8000-00000000000c",
+      amountMinor: 29_900,
+      currency: "MXN",
+      status: "pending",
+      provider: "simulated",
+      providerReference: "reference-of-ours",
+      idempotencyKey: "key-1",
+      createdAt: at,
+      paidAt: null,
+      updatedAt: at,
+    };
+    // The statements of one intake over that single payment; the SQL itself is the database suite's.
+    const transaction = {
+      $queryRaw: async () => [],
+      payment: {
+        findFirst: async ({ where }: { where: { providerReference: string } }) =>
+          where.providerReference === stored.providerReference ? stored : null,
+        updateMany: async () => ({ count: 1 }),
+      },
+      paymentEvent: { createMany: async () => ({ count: 1 }), update: async () => ({}) },
+    };
+    const prisma = {
+      payment: { findMany: async () => [stored] },
+      $transaction: (work: (tx: typeof transaction) => Promise<unknown>) => work(transaction),
+    };
+
+    @Global()
+    @Module({
+      providers: [{ provide: PrismaService, useValue: prisma }],
+      exports: [PrismaService],
+    })
+    class OnePaymentDatabaseModule {}
+
+    const lines: Array<{ level: string; message: unknown }> = [];
+    // Nest passes the context last, and an error also carries its stack before it.
+    const keep =
+      (level: string) =>
+      (message: unknown, ...details: unknown[]) => {
+        if (details.at(-1) === "Payments") {
+          lines.push({ level, message });
+        }
+      };
+    const app = await createApp(
+      AppModule.forRoot({
+        environment: {
+          NODE_ENV: "development",
+          CORS_ORIGIN: "http://localhost:3000",
+          DATABASE_URL: "postgresql://unused:unused@127.0.0.1:1/unused",
+          BETTER_AUTH_SECRET: randomBytes(32).toString("base64url"),
+          AUTH_BASE_URL: "http://localhost:3000",
+          PAYMENTS_MODE: "simulated",
+          PAYMENTS_SIMULATED_SECRET: randomBytes(32).toString("base64url"),
+        },
+        database: OnePaymentDatabaseModule,
+      }),
+      {
+        logger: { log: keep("log"), warn: keep("warn"), error: keep("error") },
+        abortOnError: false,
+      },
+    );
+
+    try {
+      const provider = app.get<SimulatedPaymentProvider>(PAYMENT_PROVIDER, { strict: false });
+      const { rawBody, headers } = provider.buildEvent({
+        payment: { ...stored, providerReference: "reference-of-nobody" },
+        type: "paid",
+        at,
+      });
+      await app
+        .get(HandlePaymentWebhookUseCase, { strict: false })
+        .execute({ provider: "simulated", rawBody, headers, receivedAt: at });
+
+      provider.findPayment = async (providerReference) => ({
+        ok: true,
+        event: {
+          eventId: "event-1",
+          type: "paid",
+          providerReference,
+          amountMinor: stored.amountMinor,
+          currency: stored.currency,
+          occurredAt: at,
+        },
+      });
+      await app
+        .get(LookUpPaymentUseCase, { strict: false })
+        .execute({ id: stored.invitationId, packageId: stored.packageId });
+
+      // Whole lines, so nothing that names the payment, the invitation, or the charge can be added unnoticed.
+      assert.deepEqual(lines, [
+        {
+          level: "error",
+          message: { event: "payment-approval-not-applied", outcome: "ignored_unknown_payment" },
+        },
+        { level: "log", message: { event: "payment-recorded-by-lookup", type: "paid" } },
+      ]);
     } finally {
       await app.close();
     }
