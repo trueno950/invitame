@@ -468,21 +468,37 @@ describe("payment use cases (M7 S1, S3, S4)", () => {
       ]);
     });
 
-    it("asks the provider nothing about a payment no approval can change, or that is not its own", async () => {
-      const settled: ReadonlyArray<Partial<PaymentRecord>> = [
+    it("asks the provider nothing about a payment that stands, or about a checkout it did not open", async () => {
+      const unasked: ReadonlyArray<Partial<PaymentRecord>> = [
         { status: PAYMENT_STATUS.PAID, paidAt: NOW },
-        { status: PAYMENT_STATUS.REFUNDED, paidAt: NOW },
-        { status: PAYMENT_STATUS.EXPIRED },
         { providerReference: null },
         { provider: "mercadopago" },
         { packageId: OTHER_PACKAGE },
       ];
 
-      for (const payment of settled) {
+      for (const payment of unasked) {
         const { provider, confirm } = returning(answered(approved), payment);
 
         await confirm.execute(owned);
         assert.deepEqual(provider.lookups, [], JSON.stringify(payment));
+      }
+    });
+
+    it("asks about every checkout while no payment stands, whatever became of it", async () => {
+      // A customer can still pay the page of any of them, and another attempt on it can still be in review (S15).
+      const open: ReadonlyArray<Partial<PaymentRecord>> = [
+        { status: PAYMENT_STATUS.PENDING },
+        { status: PAYMENT_STATUS.FAILED },
+        { status: PAYMENT_STATUS.EXPIRED },
+        { status: PAYMENT_STATUS.PAID, paidAt: NOW, refundRequestedAt: NOW },
+        { status: PAYMENT_STATUS.REFUNDED, paidAt: NOW, refundRequestedAt: NOW },
+      ];
+
+      for (const payment of open) {
+        const { provider, confirm } = returning(answered(null), payment);
+
+        await confirm.execute(owned);
+        assert.deepEqual(provider.lookups, ["ref-0"], JSON.stringify(payment));
       }
     });
 
@@ -656,6 +672,55 @@ describe("payment use cases (M7 S1, S3, S4)", () => {
 
       assert.equal(repository.payments[0]?.status, "failed");
       assert.equal(opened?.paymentId, repository.payments[1]?.id);
+    });
+
+    it("keeps refusing after another card on the same checkout was returned", async () => {
+      const refunded = eventOf({ eventId: "evt-refunded", type: "refunded" });
+
+      // The customer asks before the notification of the refund arrives, or after it.
+      for (const status of [PAYMENT_STATUS.PAID, PAYMENT_STATUS.REFUNDED]) {
+        const { repository, provider, checkout } = composition();
+        repository.seedPayment({ status, paidAt: NOW, refundRequestedAt: NOW });
+        provider.lookup = answered(refunded, true);
+
+        // Pressed twice, because the first press is what stores a refund that nobody notified.
+        for (let press = 0; press < 2; press += 1) {
+          await assert.rejects(
+            checkout.execute(owned),
+            { name: PaymentInReviewError.name },
+            `${status}, press ${press}`,
+          );
+        }
+        assert.deepEqual(provider.checkouts, []);
+        assert.equal(repository.payments.length, 1);
+        assert.equal(repository.payments[0]?.status, "refunded");
+
+        provider.lookup = answered(refunded);
+        const opened = await checkout.execute(owned);
+        assert.equal(opened?.paymentId, repository.payments[1]?.id);
+      }
+    });
+
+    it("opens no other checkout when that review ends in a charge that pays nothing", async () => {
+      const { repository, provider, checkout, reports } = composition();
+      repository.seedPayment({
+        status: PAYMENT_STATUS.REFUNDED,
+        paidAt: NOW,
+        refundRequestedAt: NOW,
+      });
+      provider.lookup = answered(eventOf({ eventId: "evt-approved-later" }));
+
+      // Pressed twice, because the second time the approval is an event already stored.
+      for (let press = 0; press < 2; press += 1) {
+        await assert.rejects(checkout.execute(owned), {
+          name: PaymentProviderUnavailableError.name,
+        });
+      }
+      assert.deepEqual(provider.checkouts, []);
+      assert.equal(repository.payments[0]?.status, "refunded");
+      assert.deepEqual(reports, [
+        { event: "payment-approval-not-applied", outcome: "ignored_transition" },
+      ]);
     });
 
     it("does not tell a customer that nothing was charged while their second card is in review", async () => {

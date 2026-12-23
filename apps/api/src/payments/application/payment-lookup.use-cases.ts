@@ -1,14 +1,13 @@
 import { createHash } from "node:crypto";
 
 import {
-  decideTransition,
   PAYMENT_EVENT_OUTCOME,
   PAYMENT_EVENT_TYPE,
   PAYMENT_STATUS,
   type PaymentEventType,
 } from "../domain/payment";
-import { paymentStands, refundIsPending } from "../domain/payment-entitlement";
-import type { PaymentRecord, PaymentRepository, PaymentTarget } from "./payment.repository";
+import { paymentStands } from "../domain/payment-entitlement";
+import type { PaymentRepository, PaymentTarget } from "./payment.repository";
 import type { GetInvitationPaymentUseCase, InvitationPaymentStatus } from "./payment.use-cases";
 import { recordPaymentEvent, type UnappliedApprovalReport } from "./payment-event-intake";
 import type { NormalizedPaymentEvent, PaymentProvider } from "./payment-provider.port";
@@ -32,9 +31,9 @@ export type PaymentReport = PaymentLookupReport | UnappliedApprovalReport;
 export type PaymentReporter = (report: PaymentReport) => void;
 
 /**
- * How many checkouts one return asks about: the open one and the refused ones before it, whose pages the customer can
- * still go back to and pay. Every retry after a refusal stores another payment, so this is only a bound on the requests
- * one customer causes, well above the retries anyone makes.
+ * How many checkouts one return asks about: the newest one and those before it, whose pages the customer can still go
+ * back to and pay. Every retry after a refusal stores another payment, so this is only a bound on the requests one
+ * customer causes, well above the retries anyone makes.
  */
 const MAX_LOOKUPS = 10;
 
@@ -45,19 +44,12 @@ const MAX_LOOKUPS = 10;
  */
 export type EarlierCheckouts = "unpaid" | "in-review" | "unknown";
 
-/** Whether the provider can still move this payment: an approval pays it, or the refund we asked for lands (S14). */
-function isUnsettled(payment: PaymentRecord): boolean {
-  return (
-    refundIsPending(payment) ||
-    decideTransition(payment.status, PAYMENT_EVENT_TYPE.PAID).kind !== "ignored"
-  );
-}
-
 /**
- * Asks the provider about the checkouts of an invitation's package that an approval could still pay, and about a payment
- * that is being returned, and records what it answers. Nothing is asked once a payment stands, nor about a checkout this
- * provider did not open. An undecided payment and a provider that does not answer leave everything as it was: the
- * notification remains, and the next return asks again.
+ * Asks the provider about the checkouts an invitation opened for its package, and records what it answers. Nothing is
+ * asked once a payment stands, nor about a checkout this provider did not open. What became of the others here does not
+ * matter: a customer can go back to the page of a refused or a returned one and pay it there, and one attempt can be
+ * returned while another is still in review (S15). An undecided payment and a provider that does not answer leave
+ * everything as it was: the notification remains, and the next return asks again.
  */
 export class LookUpPaymentUseCase {
   constructor(
@@ -76,7 +68,7 @@ export class LookUpPaymentUseCase {
     }
 
     const references = payments
-      .filter((payment) => payment.provider === this.provider.key && isUnsettled(payment))
+      .filter((payment) => payment.provider === this.provider.key)
       .flatMap((payment) => payment.providerReference ?? [])
       .slice(0, MAX_LOOKUPS);
 
@@ -94,7 +86,7 @@ export class LookUpPaymentUseCase {
       return "in-review";
     }
 
-    // An approval the intake refused, because it was for another amount, still charged the customer.
+    // An approval that paid nothing, for another amount or on a payment that was returned, still charged the customer.
     return lookups.every((lookup) => lookup.ok && lookup.event?.type !== PAYMENT_EVENT_TYPE.PAID)
       ? "unpaid"
       : "unknown";

@@ -154,19 +154,20 @@ S12), in two places:
 - `POST /invitations/:id/checkout`, before it opens anything: a customer who paid and closed the browser is answered
   `409 PAYMENT_ALREADY_PAID` instead of being sent to pay again. Another checkout opens only when the provider answered
   about every earlier one and approved none; otherwise the answer is `503 PAYMENT_PROVIDER_UNAVAILABLE`, because a
-  second charge costs the customer more than a few minutes of waiting. An approval the intake refused, for another
-  amount or currency, counts as a charge too. An attempt that is still in review answers `409 PAYMENT_IN_REVIEW`
-  (`odd/tasks/launch-readiness.md` S15): the provider can approve it later on its own, so the customer is not sent back
-  to that checkout either. Mercado Pago's own text gives the review less than two business days. A payment that is being
-  returned answers `409 PAYMENT_REFUND_PENDING` until the provider confirms the refund
-  ([below](#refunds-sin-reembolso-tras-publicar)). The first checkout of an invitation has nothing to ask about.
+  second charge costs the customer more than a few minutes of waiting. An approval that paid nothing, for another amount
+  or currency or on a payment that was already returned, counts as a charge too, until it is returned as well. An
+  attempt that is still in review answers `409 PAYMENT_IN_REVIEW` (`odd/tasks/launch-readiness.md` S15): the provider can
+  approve it later on its own, so the customer is not sent back to that checkout either. Mercado Pago's own text gives
+  the review less than two business days. A payment that is being returned answers `409 PAYMENT_REFUND_PENDING` until the
+  provider confirms the refund ([below](#refunds-sin-reembolso-tras-publicar)). The first checkout of an invitation has
+  nothing to ask about.
 
 What a lookup may do is narrow on purpose:
 
-- It asks only about payments the provider can still change — one an approval can still pay (`pending` or `failed`), or
-  one whose refund was asked for and is not confirmed — of the invitation's current package, opened by the configured
-  provider, and only while no other payment covers the invitation. A customer can go back to the page of a refused
-  checkout and pay it there, so it asks about all of them, up to the newest ten.
+- It asks only about checkouts that the configured provider opened for the invitation's current package, up to the
+  newest ten, and only while no payment covers the invitation. The status stored here does not leave one out: a customer
+  can go back to the page of a refused or a returned checkout and pay it there, and one attempt can be returned while
+  another one on the same checkout is still in review.
 - What the provider answers passes through the intake like any notification: the event id, the amount and currency
   against the snapshot, and the guarded transition. A lookup confirms a refund only when an administrator asked for it
   here: a payment that covers the invitation is never asked about, so a refund made in the provider's panel arrives by
@@ -180,8 +181,8 @@ What a lookup may do is narrow on purpose:
   normal, because the browser can return first; one for every sale means the notifications are not arriving
   ([runbooks §2](runbooks.md#2-payment-webhook-or-refund-incident)).
 
-There is no separate rate limit: a request makes one bounded read per unresolved payment of the owner's own invitation,
-and a second one exists only after the provider refused or cancelled an attempt.
+There is no separate rate limit: a request makes one bounded read per checkout of the owner's own invitation, ten at
+most, and a second checkout exists only after the provider refused, cancelled, or returned the payment of the first.
 
 ## Refunds: «Sin reembolso tras publicar»
 
@@ -222,8 +223,9 @@ again.
      headers, refuses a stale delivery, then maps the payload to `NormalizedPaymentEvent` and validates it with
      `parseNormalizedPaymentEvent`. No provider status name, payload key, or customer datum may escape this file.
    - `findPayment` answers the event that decides one checkout, a refund included, with the very event id its
-     notification carries, or `event: null` while nothing is decided. It answers `{ ok: false }` instead of throwing when
-     the provider fails.
+     notification carries, or `event: null` while nothing is decided. `inReview` says whether an attempt can still
+     charge the customer without them doing anything, whatever the others decided; when a status leaves that in doubt,
+     answer `true`. It answers `{ ok: false }` instead of throwing when the provider fails.
    - Anything that is not one of the four normalized types is a refusal, not a new domain status.
 3. Add the case to `createPaymentProvider` in `apps/api/src/payments/payments.module.ts`. Nothing else changes: the
    checkout use case, the intake, the gate, the routes, and the tables are provider-neutral.
@@ -299,7 +301,8 @@ make a page say "paid", and the API's publication gate stays the only guard.
   paid, «Intentar de nuevo» after a `failed` or `expired` payment, and «Pagar de nuevo» while a payment is being
   returned and after it was (launch-readiness S14). That button stays during the refund because pressing it is what
   makes the API ask the provider: the checkout opens if the money went back, and the page says that it has not
-  otherwise. An amount the API requires but the page cannot format renders a note instead of a button, so no one pays
+  otherwise. A payment in review works the same way: the button stays, and pressing it says that the payment is still in
+  review and that no other one opens meanwhile (launch-readiness S15). An amount the API requires but the page cannot format renders a note instead of a button, so no one pays
   a total nobody displayed. While a payment is due, the publish button is disabled with a hint; the API's 402
   `INVITATION_PAYMENT_REQUIRED` remains what actually refuses the publication, and its copy now points at «Pagar y
   publicar» instead of at a capability this milestone does not have.

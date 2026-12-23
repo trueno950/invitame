@@ -15,6 +15,7 @@ import { GetAdminPaymentDetailUseCase } from "../application/admin-payment-detai
 import {
   InvitationPackageLockedByPaymentError,
   PaymentAlreadyPaidError,
+  PaymentInReviewError,
   PaymentInvitationAlreadyPublishedError,
   PaymentNotFoundError,
   PaymentNotRefundableError,
@@ -1539,6 +1540,52 @@ describe("payments on real PostgreSQL (M7 S1, S4)", () => {
         assert.notEqual(claimed.status, published.status, `round ${round}`);
         assert.equal(row.status, claim === null ? "PUBLISHED" : "DRAFT");
         assert.equal(published.status === "fulfilled", claim === null);
+      }
+    });
+
+    it("opens no other checkout while a card is in review, after another one was returned (S15)", async () => {
+      // The refund is known because the customer asked, or because its notification arrived first.
+      for (const notified of [false, true]) {
+        const { invitation, payment } = await newPaid();
+        await refund.execute({ paymentId: payment.id });
+        if (notified) {
+          await deliver(payment, "refunded");
+        }
+        const refundEventId = eventId();
+        let inReview = true;
+        const reviewing: PaymentProvider = Object.assign(Object.create(provider), {
+          findPayment: async () => ({
+            ok: true,
+            event: {
+              eventId: refundEventId,
+              type: "refunded",
+              providerReference: payment.providerReference,
+              amountMinor: payment.amountMinor,
+              currency: payment.currency,
+              occurredAt: new Date(),
+            },
+            inReview,
+          }),
+        });
+        const again = new StartCheckoutUseCase(
+          repository,
+          catalog,
+          reviewing,
+          PAYMENTS_MODE.SIMULATED,
+          new LookUpPaymentUseCase(repository, reviewing, () => {}),
+        );
+        const owned = { ownerId: invitation.ownerId, invitationId: invitation.id };
+        const stored = () => prisma.payment.count({ where: { invitationId: invitation.id } });
+
+        for (let press = 0; press < 2; press += 1) {
+          await assert.rejects(again.execute(owned), { name: PaymentInReviewError.name });
+        }
+        assert.equal((await paymentRow(payment.id)).status, "refunded");
+        assert.equal(await stored(), 1);
+
+        inReview = false;
+        assert.notEqual((await again.execute(owned))?.paymentId, payment.id);
+        assert.equal(await stored(), 2);
       }
     });
 

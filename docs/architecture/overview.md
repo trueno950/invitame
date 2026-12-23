@@ -1071,9 +1071,10 @@ guest map. An invitation that never confirmed a point keeps exactly the text-sea
   `PAYMENT_IN_REVIEW` while the provider is still reviewing an earlier one (launch-readiness S15), and
   `PAYMENT_PROVIDER_UNAVAILABLE` while it cannot say that the earlier ones were not paid.
   `PaymentProvider.findPayment(providerReference)` answers the normalized event the notification of the same fact
-  carries, and both go through `recordPaymentEvent`, the one writer of a payment's status. It asks only about the newest
-  ten payments of the current package that are `pending`, `failed`, or being returned, a provider that does not answer
-  changes no payment, and each applied transition logs `payment-recorded-by-lookup` with its type only.
+  carries, and both go through `recordPaymentEvent`, the one writer of a payment's status. While no payment covers the
+  invitation it asks about the newest ten checkouts of the current package, whatever status they have here, because one
+  attempt can be returned while another is still in review. A provider that does not answer changes no payment, and each
+  applied transition logs `payment-recorded-by-lookup` with its type only.
 - Webhook intake: `POST /payments/webhooks/:provider` is `@Public()` and reads the raw body and the parsed query
   (`createApp` keeps the raw body on the request). The adapter verifies the signature, the payload becomes a normalized
   event (`eventId`, `type`, `providerReference`, `amountMinor`, `currency`, `occurredAt`), and one transaction inserts

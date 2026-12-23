@@ -315,7 +315,7 @@ Mercado Pago's panel.
 | `outcome` | What happened | What to do |
 | --- | --- | --- |
 | `refused_amount`, `refused_currency` | The charge is not the price the customer was quoted. The payment stays unpaid and no other checkout opens for that invitation. | Do not ask them to pay again; record and escalate. |
-| `ignored_transition` | The payment was already paid, so this is the second charge of a customer who paid twice (above), or it was already refunded when somebody paid its checkout again. | Return the charge that pays nothing from the panel; for a second charge, in the order described above. |
+| `ignored_transition` | The payment was already paid, so this is the second charge of a customer who paid twice (above), or it was already refunded when somebody paid its checkout again or its other card came out of review. | Return the charge that pays nothing from the panel; for a second charge, in the order described above. A customer whose payment was already refunded cannot pay again until then. |
 | `ignored_unknown_payment` | The approval names a payment this database does not have: another deployment uses the same credentials, or the database was restored to an earlier moment. | Record and escalate. |
 
 ### A customer who cannot pay again
@@ -332,6 +332,8 @@ says that no earlier one was paid. The log and the events of the payment say wha
 - `payment-approval-not-applied` with the outcome `refused_amount` or `refused_currency`: the customer was charged
   something other than the price ([above](#an-approval-that-paid-nothing)). Do not ask them to try again; record and
   escalate.
+- The same event with the outcome `ignored_transition`, on a payment that is already `refunded`: the checkout of that
+  payment was charged again. Once that charge is returned from the panel, the customer can pay again.
 
 Two other refusals of the same route are not an outage:
 
@@ -733,7 +735,7 @@ you what to do.
 | `invitation_view_count_failed` | `apps/api/src/invitations/presentation/public-invitations.controller.ts:204` | One opening was not counted. The guest's page was already served and is unaffected. |
 | `public-invitation-not-renderable` | `apps/api/src/invitations/presentation/public-invitations.controller.ts:213` | A public slug has no renderer for its pinned version; the guest gets a 404. Carries the slug and the component key. |
 | `payment-approval-not-applied` | `apps/api/src/payments/application/payment-event-intake.ts:51` | The provider approved a charge that pays nothing here, and only a person can return it ([§2](#an-approval-that-paid-nothing)). Names only the `outcome`; one line per charge. |
-| `payment-recorded-by-lookup` | `apps/api/src/payments/application/payment-lookup.use-cases.ts:117` | The API asked the provider and moved a payment before its notification did. Names only the event type (`paid`, `failed`, or `refunded`). Normal now and then; one for every sale means the notifications are not arriving. |
+| `payment-recorded-by-lookup` | `apps/api/src/payments/application/payment-lookup.use-cases.ts:109` | The API asked the provider and moved a payment before its notification did. Names only the event type (`paid`, `failed`, or `refunded`). Normal now and then; one for every sale means the notifications are not arriving. |
 | `mercadopago-request-failed` | `apps/api/src/payments/infrastructure/mercadopago-payment-provider.ts:604`, `:647`, `:709`, `:736`, `:764`, `:820`, `:831`, `:840`, `:851` | One provider request failed, naming only a category (status, timeout, network, unreadable answer). Never a token, a body, or a payer datum. |
 | `media_delete_recovery` | `apps/api/src/media/application/media.use-cases.ts:425` | A delete could not remove the object; the row is marked and kept for the next cleanup run. |
 | `media_session_read_failed` | `apps/api/src/media/presentation/optional-session.ts:53` | The session read for an unpublished image failed; the request is answered as unauthenticated. |
@@ -793,7 +795,7 @@ and it is deliberately not filled with an invented name or channel.
 | `PAYMENT_WEBHOOK_REJECTED` (400 on `POST /payments/webhooks/:provider`) | P1 while `PAYMENTS_MODE=mercadopago`; **expected traffic and not an alert** while `free` | Destination not decided yet (T8 owner decision). Responsible person: ______________________ | `apps/api/src/payments/presentation/payment.response.ts:172` |
 | `payment-approval-not-applied` (a customer was charged and got nothing) | P1 | Destination not decided yet (T8 owner decision). Responsible person: ______________________ | `apps/api/src/payments/application/payment-event-intake.ts:51` |
 | `mercadopago-request-failed` | P2 | Destination not decided yet (T8 owner decision). Responsible person: ______________________ | `apps/api/src/payments/infrastructure/mercadopago-payment-provider.ts:604` (and `:647`, `:709`, `:736`, `:764`, `:820`, `:831`, `:840`, `:851`) |
-| `payment-recorded-by-lookup` for every sale (the notifications are not arriving) | P2 | Destination not decided yet (T8 owner decision). Responsible person: ______________________ | `apps/api/src/payments/application/payment-lookup.use-cases.ts:117` |
+| `payment-recorded-by-lookup` for every sale (the notifications are not arriving) | P2 | Destination not decided yet (T8 owner decision). Responsible person: ______________________ | `apps/api/src/payments/application/payment-lookup.use-cases.ts:109` |
 | `email_delivery_failed` (single, below the degraded threshold) | P2 | Destination not decided yet (T8 owner decision). Responsible person: ______________________ | `apps/api/src/email/application/email-delivery.service.ts:125` |
 | `background_task_failed` with `task: "sign_in_code_delivery"` | P2 | Destination not decided yet (T8 owner decision). Responsible person: ______________________ | `apps/api/src/auth/sign-in-code/background-tasks.ts:123`, `:128` |
 | `background_task_rejected` / `background_task_rejected_after_shutdown` (a refused code request never reaches the customer) | P2 | Destination not decided yet (T8 owner decision). Responsible person: ______________________ | `apps/api/src/auth/sign-in-code/background-tasks.ts:77`, `:82` |
