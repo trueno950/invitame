@@ -129,7 +129,14 @@ export async function openContentCard(page: Page, title: string): Promise<void> 
   await expect(header).toHaveAttribute("aria-expanded", "true");
 }
 
-/** Opens one of the editor's five tabs by its name, whichever list the viewport shows. */
+/**
+ * Opens one of the editor's five tabs by its name, whichever list the viewport shows. The page carries the lists of both
+ * widths and its stylesheet is what hides the other one's, so a slow machine shows both until it arrives.
+ */
 export async function openEditorSection(page: Page, name: string): Promise<void> {
-  await page.getByRole("tab", { name: new RegExp(`^${name}`) }).click();
+  const tab = page.getByRole("tab", { name: new RegExp(`^${name}`) });
+
+  await tab.first().waitFor();
+  await page.waitForLoadState();
+  await tab.click();
 }
