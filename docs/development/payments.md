@@ -136,8 +136,14 @@ names only a category (status, timeout, network, unreadable answer) — never a 
   event is normalized by the same code as the notification's re-read, so both carry the event id
   `mercadopago-<id>-<status>`. The provider answers payments of the last three months, so an older one is not found here
   nor by the refund below.
-- **Refund.** `refund` posts `POST /v1/payments/<id>/refunds` with no amount (a full refund) and an
-  `X-Idempotency-Key` derived from our payment, after finding the Mercado Pago payment through
+- **Two charges on one checkout** (`odd/tasks/launch-readiness.md` S17). The notification of a returned charge is not
+  enough to say that the payment was returned. The adapter searches the other attempts and reads by its id each one
+  listed as approved, because the search can be late. While one of them stands for the same amount and currency, the
+  delivery decides nothing (`ignored`, nothing stored) and the payment stays `paid`. If the provider does not answer,
+  the delivery is refused, and the provider sends it again.
+- **Refund.** `refund` returns every approved charge of the payment, because a payment that is being returned publishes
+  nothing. For each one it posts `POST /v1/payments/<id>/refunds` with no amount (a full refund) and an
+  `X-Idempotency-Key` derived from our payment and that charge, after finding the charges through
   `GET /v1/payments/search?external_reference=<paymentId>`. A search that answers the payment as `refunded` or
   `charged_back` is the same success without a second refund request, so a retried administrator action confirms the
   refund that already landed instead of failing.

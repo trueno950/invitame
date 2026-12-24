@@ -1107,8 +1107,9 @@ guest map. An invitation that never confirmed a point keeps exactly the text-sea
   `external_reference`, `status`, `transaction_amount` (exact cents), `currency_id`, and `date_approved` /
   `date_last_updated` are normalized: `approved` → `paid`, `rejected`/`cancelled` → `failed`,
   `refunded`/`charged_back` → `refunded`, anything else is verified and ignored, and `eventId` is
-  `mercadopago-<mpPaymentId>-<status>` so a redelivery is a duplicate. A failed re-read answers 400 so Mercado Pago
-  retries. Every request has a five-second timeout, no redirect, a 64 KiB body cap, and one structured failure report
+  `mercadopago-<mpPaymentId>-<status>` so a redelivery is a duplicate. A returned charge is ignored too while another
+  one still pays the same checkout: the adapter searches the other attempts and reads the approved ones by id
+  (launch-readiness S17). A failed read answers 400 so Mercado Pago retries. Every request has a five-second timeout, no redirect, a 64 KiB body cap, and one structured failure report
   that never carries a token, a secret, a body, or a payer datum.
 - Refund rule (T2, S3, S4): «Sin reembolso tras publicar». `POST /admin/payments/:paymentId/refund` is
   `@AdminOnly()` and refuses unless the payment exists (`PAYMENT_NOT_FOUND`, 404), its status is `paid`
@@ -1129,8 +1130,8 @@ guest map. An invitation that never confirmed a point keeps exactly the text-sea
   published, or already claimed and not confirmed).
   `status` is the closed set `paid` and `limit` defaults to 20, so the read is bounded; no payer datum travels. The
   port is `PaymentProvider.refund(providerReference, idempotencyKey)`: the Mercado Pago adapter searches
-  `/v1/payments/search?external_reference=<our paymentId>` for the approved payment and posts
-  `/v1/payments/<id>/refunds` with `X-Idempotency-Key` and no amount, so it is a full refund.
+  `/v1/payments/search?external_reference=<our paymentId>` for the approved charges and posts
+  `/v1/payments/<id>/refunds` for each one, with its own `X-Idempotency-Key` and no amount, so all of the money goes back.
 - Publication gate: `PaymentGate` answers for `free` exactly what Milestone 5 answered. In every mode that charges it
   requires a `paid` payment for this invitation and its current package that is not being returned, or a package whose
   current price is 0, and fails closed (`PAYMENT_PRICE_UNAVAILABLE`) when the catalog cannot answer the price. The

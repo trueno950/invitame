@@ -412,8 +412,8 @@ export function createAdminPaymentsClient(
         parseAdminPayments,
       ),
     /**
-     * `POST /admin/payments/:paymentId/refund`: asks the provider for a full refund of one paid, never-published
-     * payment (S3). The payment stays `paid` until the provider says otherwise, so this client reports only that the
+     * `POST /admin/payments/:paymentId/refund`: asks the provider to return every charge of one paid payment (S3)
+     * whose invitation was never published, or whose refund was already asked for. The payment stays `paid` until the provider says otherwise, so this client reports only that the
      * request was made. An id that is not a UUID names nothing, so no request is sent.
      */
     refund: (paymentId: string): Promise<PaymentsResult<RefundRequested>> =>

@@ -6,6 +6,7 @@ import { isIsoInstant, parseNormalizedPaymentEvent } from "../application/normal
 import type {
   CheckoutIntent,
   CheckoutSession,
+  NormalizedPaymentEvent,
   PaymentLookup,
   PaymentProvider,
   RefundResult,
@@ -410,12 +411,13 @@ function paymentIdOf(value: unknown): string | null {
 const ALREADY_REFUNDED_STATUSES: ReadonlySet<unknown> = new Set(["refunded", "charged_back"]);
 
 /**
- * What a search answer for our external reference allows: the payment to refund, a payment the provider already
- * refunded, or nothing this API may act on (S3). An approved payment wins, because that is the one the refund is
- * asked of; only when the reference answers none does an already refunded one confirm the retried action (R4-001).
+ * What a search answer for our external reference allows: the charges to return, a payment the provider already
+ * refunded, or nothing this API may act on (S3). A customer can be charged twice on one checkout, and a payment that is
+ * being returned publishes nothing, so every approved charge goes back (launch-readiness S17). Only when the reference
+ * answers none does an already refunded one confirm the retried action (R4-001).
  */
 type RefundTarget =
-  | { readonly kind: "refund"; readonly paymentId: string }
+  | { readonly kind: "refund"; readonly paymentIds: readonly string[] }
   | { readonly kind: "already-refunded" }
   | null;
 
@@ -425,6 +427,7 @@ function refundTargetOf(answer: unknown): RefundTarget {
     return null;
   }
 
+  const paymentIds: string[] = [];
   let alreadyRefunded = false;
 
   for (const result of answer.results) {
@@ -435,7 +438,7 @@ function refundTargetOf(answer: unknown): RefundTarget {
     if (result.status === "approved") {
       const paymentId = paymentIdOf(result.id);
       if (paymentId !== null) {
-        return { kind: "refund", paymentId };
+        paymentIds.push(paymentId);
       }
       continue;
     }
@@ -445,6 +448,9 @@ function refundTargetOf(answer: unknown): RefundTarget {
     }
   }
 
+  if (paymentIds.length > 0) {
+    return { kind: "refund", paymentIds };
+  }
   return alreadyRefunded ? { kind: "already-refunded" } : null;
 }
 
@@ -537,6 +543,18 @@ const NOT_IN_REVIEW_STATUSES: ReadonlySet<unknown> = new Set([
   "pending",
 ]);
 
+/** The attempts on one checkout of a search answer, or null when it is not a list this API can read. */
+function attemptsOf(answer: unknown, providerReference: string): Record<string, unknown>[] | null {
+  if (!isRecord(answer) || !Array.isArray(answer.results)) {
+    return null;
+  }
+
+  return answer.results.filter(
+    (result: unknown): result is Record<string, unknown> =>
+      isRecord(result) && result.external_reference === providerReference,
+  );
+}
+
 /**
  * What the attempts on one checkout decide, newest first, or null when the answer is not a list this API can read
  * (launch-readiness S12). One approved attempt pays the checkout, whatever happened to the others. With none, one whose
@@ -544,14 +562,11 @@ const NOT_IN_REVIEW_STATUSES: ReadonlySet<unknown> = new Set([
  * refused. One still in review decides nothing, and the answer says that it exists.
  */
 function lookupOf(answer: unknown, providerReference: string): PaymentLookup | null {
-  if (!isRecord(answer) || !Array.isArray(answer.results)) {
+  const attempts = attemptsOf(answer, providerReference);
+  if (attempts === null) {
     return null;
   }
 
-  const attempts = answer.results.filter(
-    (result: unknown): result is Record<string, unknown> =>
-      isRecord(result) && result.external_reference === providerReference,
-  );
   const deciding =
     attempts.find((attempt) => attempt.status === "approved") ??
     attempts.find((attempt) => ALREADY_REFUNDED_STATUSES.has(attempt.status)) ??
@@ -661,7 +676,8 @@ export class MercadoPagoPaymentProvider implements PaymentProvider {
    * id, and the timestamp, and only then is the payment fetched with the access token. A delivery that does not verify
    * answers `{ ok: false }` without reaching the provider; an authentic one that decides nothing answers
    * `event: null`; and a failed re-read answers `{ ok: false }`, so the provider sends it again instead of the API
-   * pretending it handled it.
+   * pretending it handled it. A returned charge decides nothing while another one still pays the same checkout
+   * (launch-readiness S17).
    */
   async verifyWebhook(request: WebhookRequest): Promise<WebhookVerification> {
     const dataId = notificationIdOf(request);
@@ -694,23 +710,33 @@ export class MercadoPagoPaymentProvider implements PaymentProvider {
       return { ok: true, event: null };
     }
 
+    const verification = await this.#fetchPayment(dataId);
+    if (!verification.ok || verification.event?.type !== "refunded") {
+      return verification;
+    }
+
+    const stands = await this.#anotherChargeStands(verification.event, dataId);
+    if (stands === null) {
+      return { ok: false };
+    }
+
+    return stands ? { ok: true, event: null } : verification;
+  }
+
+  /** Reads one payment of the provider by its own id, normalized; a failure is reported and answers `ok: false`. */
+  async #fetchPayment(paymentId: string): Promise<WebhookVerification> {
     const answer = await this.#request(
-      `/v1/payments/${encodeURIComponent(dataId)}`,
+      `/v1/payments/${encodeURIComponent(paymentId)}`,
       { method: "GET", headers: this.#authorizationHeaders() },
       MERCADOPAGO_OPERATION.FETCH_PAYMENT,
     );
-
     if (!answer.ok) {
       return { ok: false };
     }
 
-    const verification = normalizePayment(answer.body, dataId);
+    const verification = normalizePayment(answer.body, paymentId);
     if (verification === null) {
-      this.#report({
-        event: "mercadopago-request-failed",
-        operation: MERCADOPAGO_OPERATION.FETCH_PAYMENT,
-        category: MERCADOPAGO_FAILURE.INVALID_RESPONSE,
-      });
+      this.#reportInvalid(MERCADOPAGO_OPERATION.FETCH_PAYMENT);
       return { ok: false };
     }
 
@@ -718,35 +744,78 @@ export class MercadoPagoPaymentProvider implements PaymentProvider {
   }
 
   /**
+   * Whether another charge still pays the checkout of a returned one, or null when the provider does not say
+   * (launch-readiness S17). It must be for the same amount and currency: one that differs never paid this checkout. The
+   * search can be late, and believing it when both charges just went back would leave a returned payment as paid for
+   * good, so each charge it lists as approved is read by its own id.
+   */
+  async #anotherChargeStands(
+    returned: NormalizedPaymentEvent,
+    returnedId: string,
+  ): Promise<boolean | null> {
+    const search = await this.#searchPayments(returned.providerReference);
+    if (!search.ok) {
+      return null;
+    }
+
+    const attempts = attemptsOf(search.body, returned.providerReference);
+    if (attempts === null) {
+      this.#reportInvalid(MERCADOPAGO_OPERATION.FIND_PAYMENT);
+      return null;
+    }
+
+    const others = attempts
+      .filter((attempt) => attempt.status === "approved")
+      .flatMap((attempt) => paymentIdOf(attempt.id) ?? [])
+      .filter((id) => id !== returnedId);
+    const charges = await Promise.all(others.map((id) => this.#fetchPayment(id)));
+
+    const stands = charges.some(
+      (charge) =>
+        charge.ok &&
+        charge.event?.type === "paid" &&
+        charge.event.amountMinor === returned.amountMinor &&
+        charge.event.currency === returned.currency,
+    );
+    if (stands) {
+      return true;
+    }
+
+    return charges.every((charge) => charge.ok) ? false : null;
+  }
+
+  /**
    * Reads the attempts on one checkout by our own reference (launch-readiness S12). The provider answers them newest
    * first, and the one that decides is normalized exactly like its notification, so both carry the same event id.
    */
   async findPayment(providerReference: string): Promise<PaymentLookup> {
-    const search = await this.#request(
-      `/v1/payments/search?external_reference=${encodeURIComponent(providerReference)}&sort=date_created&criteria=desc`,
-      { method: "GET", headers: this.#authorizationHeaders() },
-      MERCADOPAGO_OPERATION.FIND_PAYMENT,
-    );
+    const search = await this.#searchPayments(providerReference);
     if (!search.ok) {
       return { ok: false };
     }
 
     const lookup = lookupOf(search.body, providerReference);
     if (lookup === null) {
-      this.#report({
-        event: "mercadopago-request-failed",
-        operation: MERCADOPAGO_OPERATION.FIND_PAYMENT,
-        category: MERCADOPAGO_FAILURE.INVALID_RESPONSE,
-      });
+      this.#reportInvalid(MERCADOPAGO_OPERATION.FIND_PAYMENT);
       return { ok: false };
     }
 
     return lookup;
   }
 
+  /** The search answer for one reference of ours, newest first. */
+  #searchPayments(providerReference: string): Promise<HttpAnswer> {
+    return this.#request(
+      `/v1/payments/search?external_reference=${encodeURIComponent(providerReference)}&sort=date_created&criteria=desc`,
+      { method: "GET", headers: this.#authorizationHeaders() },
+      MERCADOPAGO_OPERATION.FIND_PAYMENT,
+    );
+  }
+
   /**
-   * Asks for a full refund of the approved payment of one of ours (S3): the search finds it by our external reference,
-   * and the refund request carries the idempotency key of the admin action and no amount, so it is the whole payment.
+   * Asks for a full refund of every approved charge of one payment of ours (S3; launch-readiness S17): the search finds
+   * them by our external reference, and each request carries no amount, so it is the whole charge, and a key of its own
+   * made of the admin action's and the charge's, so a retry returns nothing twice. One that fails answers a failure.
    * A payment the search already shows as refunded answers the same success without asking for it again, so a retried
    * admin action confirms the refund that landed instead of failing (R4-001). Accepting it changes no stored state: the
    * payment moves only when a notification or a lookup says that it was refunded.
@@ -774,21 +843,25 @@ export class MercadoPagoPaymentProvider implements PaymentProvider {
       return { ok: true };
     }
 
-    const refund = await this.#request(
-      `/v1/payments/${encodeURIComponent(target.paymentId)}/refunds`,
-      {
-        method: "POST",
-        headers: {
-          ...this.#authorizationHeaders(),
-          "Content-Type": "application/json",
-          "X-Idempotency-Key": idempotencyKey,
-        },
-        body: "{}",
-      },
-      MERCADOPAGO_OPERATION.REFUND,
+    const refunds = await Promise.all(
+      target.paymentIds.map((paymentId) =>
+        this.#request(
+          `/v1/payments/${encodeURIComponent(paymentId)}/refunds`,
+          {
+            method: "POST",
+            headers: {
+              ...this.#authorizationHeaders(),
+              "Content-Type": "application/json",
+              "X-Idempotency-Key": `${idempotencyKey}-${paymentId}`,
+            },
+            body: "{}",
+          },
+          MERCADOPAGO_OPERATION.REFUND,
+        ),
+      ),
     );
 
-    return refund.ok ? { ok: true } : { ok: false };
+    return { ok: refunds.every((refund) => refund.ok) };
   }
 
   /** The one header every request carries; the token never reaches a report, an answer, or a log. */
@@ -855,6 +928,15 @@ export class MercadoPagoPaymentProvider implements PaymentProvider {
       });
       return { ok: false };
     }
+  }
+
+  /** The provider answered something this API cannot read. */
+  #reportInvalid(operation: MercadoPagoOperation): void {
+    this.#report({
+      event: "mercadopago-request-failed",
+      operation,
+      category: MERCADOPAGO_FAILURE.INVALID_RESPONSE,
+    });
   }
 
   /** One structured warning per failure; the reporter never receives a body, a token, or a payer datum. */

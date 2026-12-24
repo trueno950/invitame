@@ -20,12 +20,13 @@ import {
   PAID_PACKAGE,
   payCheckout,
   readCheckout,
+  refundFromPanel,
   returnFromProvider,
   standInForProvider,
 } from "./support/payment-provider.ts";
 
 /**
- * Paying for an invitation (launch-readiness S11 to S15): an approved payment publishes, and one that was refused,
+ * Paying for an invitation (launch-readiness S11 to S17): an approved payment publishes, and one that was refused,
  * returned, or is still in review does not. These journeys run on the deployment that charges, whose API uses the
  * production Mercado Pago adapter against the harness-only provider, so what they prove is the code that charges a
  * customer. What they cannot prove is the real provider's side: a purchase with a real card in production does that
@@ -262,5 +263,34 @@ test.describe("paid invitation", () => {
     await expectPaid(page);
     await page.getByRole("link", { name: PAYMENT_COPY.backToInvitation }).click();
     await publishDraft(page, id);
+  });
+
+  test("a customer charged twice on one checkout still publishes once a charge goes back (S17)", async ({
+    page,
+  }) => {
+    const id = await createDraft(page, { packageName: PAID_PACKAGE.name });
+    await completeDraft(page);
+    const checkout = await startCheckout(page);
+    const kept = await payCheckout(checkout, "approved");
+    const duplicate = await payCheckout(checkout, "approved");
+    await notifyPayment(checkout, kept);
+    await notifyPayment(checkout, duplicate);
+
+    await refundFromPanel(checkout, duplicate);
+    expect(await notifyPayment(checkout, duplicate)).toEqual({
+      status: 200,
+      body: { outcome: "ignored" },
+    });
+
+    await openPublishing(page, id);
+    await expect(page.getByRole("heading", { name: PAYMENT_COPY.paidHeading })).toBeVisible();
+    await publishDraft(page, id);
+
+    // With the other charge returned too, nothing pays for the invitation any more.
+    await refundFromPanel(checkout, kept);
+    expect(await notifyPayment(checkout, kept)).toEqual({
+      status: 200,
+      body: { outcome: "processed" },
+    });
   });
 });

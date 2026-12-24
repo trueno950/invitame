@@ -81,6 +81,11 @@ export async function endReview(
   await ask(`${id}/payments/${attempt.paymentId}`, { status });
 }
 
+/** The owner of the account returns one charge from the provider's own panel, without asking the API. */
+export async function refundFromPanel(id: string, attempt: AttemptAnswer): Promise<void> {
+  await ask(`${id}/payments/${attempt.paymentId}/refund`, {});
+}
+
 /** The provider notifies the API about one attempt, signed with the secret both were given. */
 export function notifyPayment(id: string, attempt: AttemptAnswer): Promise<NotificationAnswer> {
   return ask<NotificationAnswer>(`${id}/payments/${attempt.paymentId}/notification`, {});
