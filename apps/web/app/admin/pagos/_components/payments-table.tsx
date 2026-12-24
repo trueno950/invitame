@@ -14,7 +14,8 @@ import {
  * The administrator's refund list (M7 T3; S3): one row per paid payment, with its invitation slug, its amount, its paid
  * date, and a refund button only when the API reports the payment as refundable. A row without the button says why,
  * because the rule «Sin reembolso tras publicar» is a fact of the payment, not a hidden control — the API refuses the
- * refund either way, and this page is never the guard.
+ * refund either way, and this page is never the guard. A refund that is not confirmed yet says since when, next to the
+ * button that sends it again (launch-readiness S14).
  *
  * Each refund is its own form posting to the server action, so it works without JavaScript like the catalog pages. The
  * page stays a server component: the only interactivity is the browser's own form submission. Every row links to its
@@ -89,9 +90,10 @@ export function PaymentsTable({
                       {row.paidOn}
                     </td>
                     <td className={`${adminTableCell} text-right`}>
-                      {row.refund === undefined ? (
-                        <span className="text-xs leading-5 text-admin-muted">{row.note}</span>
-                      ) : (
+                      {row.note === undefined ? null : (
+                        <p className="text-xs leading-5 text-admin-muted">{row.note}</p>
+                      )}
+                      {row.refund === undefined ? null : (
                         <form action={action}>
                           <input name="paymentId" type="hidden" value={row.paymentId} />
                           <button className={adminButtonVariant("outline", "small")} type="submit">

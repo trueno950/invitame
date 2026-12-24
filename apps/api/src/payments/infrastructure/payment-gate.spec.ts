@@ -50,7 +50,7 @@ class CountingCatalog implements PaymentCatalog {
 }
 
 class CountingRepository implements PaymentRepository {
-  payments: Array<Pick<PaymentRecord, "packageId" | "status">> = [];
+  payments: Array<Pick<PaymentRecord, "packageId" | "status" | "refundRequestedAt">> = [];
   reads = 0;
 
   async listForInvitation(): Promise<PaymentRecord[]> {
@@ -118,7 +118,9 @@ describe("publication payment gate (M7 S3, S4)", () => {
 
   it("grants publication from a paid payment for this invitation and package", async () => {
     const repository = new CountingRepository();
-    repository.payments = [{ packageId: PACKAGE, status: PAYMENT_STATUS.PAID }];
+    repository.payments = [
+      { packageId: PACKAGE, status: PAYMENT_STATUS.PAID, refundRequestedAt: null },
+    ];
     const { gate: paymentGate } = gate({ repository });
 
     assert.deepEqual(await paymentGate.publicationPaymentRequired(invitationOf()), {
@@ -126,9 +128,28 @@ describe("publication payment gate (M7 S3, S4)", () => {
     });
   });
 
+  it("does not grant publication from a payment that is being returned (launch-readiness S14)", async () => {
+    const repository = new CountingRepository();
+    repository.payments = [
+      {
+        packageId: PACKAGE,
+        status: PAYMENT_STATUS.PAID,
+        refundRequestedAt: new Date("2026-11-22T10:00:00.000Z"),
+      },
+    ];
+    const { gate: paymentGate } = gate({ repository });
+
+    assert.deepEqual(await paymentGate.publicationPaymentRequired(invitationOf()), {
+      required: true,
+      reason: "PAYMENT_REQUIRED",
+    });
+  });
+
   it("does not grant publication from a paid payment for another package", async () => {
     const repository = new CountingRepository();
-    repository.payments = [{ packageId: OTHER_PACKAGE, status: PAYMENT_STATUS.PAID }];
+    repository.payments = [
+      { packageId: OTHER_PACKAGE, status: PAYMENT_STATUS.PAID, refundRequestedAt: null },
+    ];
     const { gate: paymentGate } = gate({ repository });
 
     assert.deepEqual(await paymentGate.publicationPaymentRequired(invitationOf()), {
@@ -145,7 +166,7 @@ describe("publication payment gate (M7 S3, S4)", () => {
       PAYMENT_STATUS.REFUNDED,
     ]) {
       const repository = new CountingRepository();
-      repository.payments = [{ packageId: PACKAGE, status }];
+      repository.payments = [{ packageId: PACKAGE, status, refundRequestedAt: null }];
       const { gate: paymentGate } = gate({ repository });
 
       assert.deepEqual(

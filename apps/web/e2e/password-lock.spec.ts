@@ -167,10 +167,17 @@ test.describe("password-protected invitation", () => {
     await guestPage.goto(invitation.path);
 
     // The soft budgets of the address and the invitation are spent here: ten failures in a row, each one answered by
-    // the screen's own sentence instead of a page that leaks why (L18.3, L33).
+    // the screen's own sentence instead of a page that leaks why (L18.3, L33). The sentence of the attempt before is
+    // still on screen, so each attempt waits for its own answer, which empties the field: a code typed too early is
+    // wiped and never sent.
     for (let attempt = 1; attempt <= 10; attempt += 1) {
+      const answer = guestPage.waitForResponse(
+        (response) => response.request().method() === "POST",
+      );
       await guestPage.getByLabel(LOCK_SCREEN_COPY.fieldLabel).fill(`${WRONG_CODE}-${attempt}`);
       await guestPage.getByRole("button", { name: LOCK_SCREEN_COPY.submit }).click();
+      await answer;
+      await expect(guestPage.getByLabel(LOCK_SCREEN_COPY.fieldLabel)).toHaveValue("");
       await expect(guestPage.getByText(REFUSALS)).toBeVisible();
     }
 

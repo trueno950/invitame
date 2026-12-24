@@ -25,6 +25,7 @@ const PAYMENT = {
   amountMinor: 150000,
   currency: "MXN",
   paidAt: AT,
+  refundRequestedAt: null,
   refundable: true,
 };
 
@@ -217,6 +218,10 @@ describe("requests", () => {
     ]);
 
     assert.deepEqual(await client().list(), { ok: true, value: [PAYMENT] });
+
+    const claimed = { ...PAYMENT, refundRequestedAt: AT };
+    answer(200, [claimed]);
+    assert.deepEqual(await client().list(), { ok: true, value: [claimed] });
   });
 
   it("answers signed out without calling the API when there is no session cookie", async () => {
@@ -244,6 +249,8 @@ describe("requests", () => {
       { ...PAYMENT, amountMinor: -1 },
       { ...PAYMENT, amountMinor: 10.5 },
       { ...PAYMENT, paidAt: "ayer" },
+      { ...PAYMENT, refundRequestedAt: "ayer" },
+      { ...PAYMENT, refundRequestedAt: undefined },
       { ...PAYMENT, currency: "" },
       { ...PAYMENT, invitationSlug: "" },
       { ...PAYMENT, paymentId: "no-es-un-uuid" },

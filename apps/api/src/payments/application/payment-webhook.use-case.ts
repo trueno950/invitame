@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 
 import { PaymentProviderNotFoundError, PaymentWebhookRejectedError } from "./payment.errors";
 import type { PaymentRepository } from "./payment.repository";
-import { recordPaymentEvent } from "./payment-event-intake";
+import { recordPaymentEvent, type UnappliedApprovalReporter } from "./payment-event-intake";
 import type { PaymentProvider } from "./payment-provider.port";
 // The verified webhook intake (M7 S1, S4), reached from the public route and from the development emit alike. In
 // order: the route's provider must be the configured one, the adapter must verify the signature over the raw body and
@@ -21,6 +21,7 @@ export class HandlePaymentWebhookUseCase {
   constructor(
     private readonly payments: PaymentRepository,
     private readonly provider: PaymentProvider,
+    private readonly report: UnappliedApprovalReporter,
   ) {}
 
   async execute(input: {
@@ -54,12 +55,16 @@ export class HandlePaymentWebhookUseCase {
       return { outcome: "ignored" };
     }
 
-    const { recorded } = await recordPaymentEvent(this.payments, {
-      provider: this.provider.key,
-      event: verification.event,
-      payloadSha256: createHash("sha256").update(input.rawBody, "utf8").digest("hex"),
-      receivedAt: input.receivedAt,
-    });
+    const { recorded } = await recordPaymentEvent(
+      this.payments,
+      {
+        provider: this.provider.key,
+        event: verification.event,
+        payloadSha256: createHash("sha256").update(input.rawBody, "utf8").digest("hex"),
+        receivedAt: input.receivedAt,
+      },
+      this.report,
+    );
 
     // A retried or replayed delivery was already decided: nothing was written and the route still answers 200.
     return { outcome: recorded ? "processed" : "duplicate" };

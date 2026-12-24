@@ -407,7 +407,7 @@ function paymentIdOf(value: unknown): string | null {
 }
 
 /** The provider statuses of a payment whose money already went back to the payer (S3). */
-const ALREADY_REFUNDED_STATUSES: ReadonlySet<string> = new Set(["refunded", "charged_back"]);
+const ALREADY_REFUNDED_STATUSES: ReadonlySet<unknown> = new Set(["refunded", "charged_back"]);
 
 /**
  * What a search answer for our external reference allows: the payment to refund, a payment the provider already
@@ -440,7 +440,7 @@ function refundTargetOf(answer: unknown): RefundTarget {
       continue;
     }
 
-    if (typeof result.status === "string" && ALREADY_REFUNDED_STATUSES.has(result.status)) {
+    if (ALREADY_REFUNDED_STATUSES.has(result.status)) {
       alreadyRefunded = true;
     }
   }
@@ -525,9 +525,23 @@ function normalizePayment(payment: unknown, dataId: string): WebhookVerification
 const REFUSED_STATUSES: ReadonlySet<unknown> = new Set(["rejected", "cancelled"]);
 
 /**
+ * The provider statuses of an attempt that nobody is reviewing: it was decided, or `pending`, which waits for the
+ * customer. Any other one can still charge them, or already did: `in_process` is a review, `authorized` holds the money,
+ * and `in_mediation` disputes a charge. A status the provider does not document counts as one of those, because the
+ * cost of guessing wrong is a second charge (launch-readiness S15).
+ */
+const NOT_IN_REVIEW_STATUSES: ReadonlySet<unknown> = new Set([
+  "approved",
+  ...REFUSED_STATUSES,
+  ...ALREADY_REFUNDED_STATUSES,
+  "pending",
+]);
+
+/**
  * What the attempts on one checkout decide, newest first, or null when the answer is not a list this API can read
- * (launch-readiness S12). One approved attempt pays the checkout, whatever happened to the others. The checkout failed
- * only when every attempt was refused; one still in review, or one whose money went back, decides nothing here.
+ * (launch-readiness S12). One approved attempt pays the checkout, whatever happened to the others. With none, one whose
+ * money went back says that the checkout was refunded (S14), and the checkout failed only when every attempt was
+ * refused. One still in review decides nothing, and the answer says that it exists.
  */
 function lookupOf(answer: unknown, providerReference: string): PaymentLookup | null {
   if (!isRecord(answer) || !Array.isArray(answer.results)) {
@@ -540,14 +554,17 @@ function lookupOf(answer: unknown, providerReference: string): PaymentLookup | n
   );
   const deciding =
     attempts.find((attempt) => attempt.status === "approved") ??
+    attempts.find((attempt) => ALREADY_REFUNDED_STATUSES.has(attempt.status)) ??
     (attempts.every((attempt) => REFUSED_STATUSES.has(attempt.status)) ? attempts[0] : undefined);
+  const inReview = attempts.some((attempt) => !NOT_IN_REVIEW_STATUSES.has(attempt.status));
   if (deciding === undefined) {
-    return { ok: true, event: null };
+    return { ok: true, event: null, inReview };
   }
 
   const paymentId = paymentIdOf(deciding.id);
+  const decided = paymentId === null ? null : normalizePayment(deciding, paymentId);
 
-  return paymentId === null ? null : normalizePayment(deciding, paymentId);
+  return decided?.ok ? { ...decided, inReview } : null;
 }
 
 /** The Mercado Pago adapter (S1, S2, S4): Checkout Pro, the signed notification, its re-read, and the refund. */
@@ -732,7 +749,7 @@ export class MercadoPagoPaymentProvider implements PaymentProvider {
    * and the refund request carries the idempotency key of the admin action and no amount, so it is the whole payment.
    * A payment the search already shows as refunded answers the same success without asking for it again, so a retried
    * admin action confirms the refund that landed instead of failing (R4-001). Accepting it changes no stored state: the
-   * payment moves only from the verified notification that follows.
+   * payment moves only when a notification or a lookup says that it was refunded.
    */
   async refund(providerReference: string, idempotencyKey: string): Promise<RefundResult> {
     const search = await this.#request(

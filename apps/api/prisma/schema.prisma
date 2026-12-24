@@ -389,8 +389,10 @@ model Invitation {
   // unpublish or an archive. Migration 20261124120000_add_invitation_first_published_at adds it and the CHECK
   // constraint Prisma cannot express, `Invitation_firstPublishedAt_when_published`.
   firstPublishedAt  DateTime?        @db.Timestamptz(6)
-  // The instant a refund claim asked the provider, or NULL while none did (T2, S3). Nothing clears it, so a retry
-  // re-sends the same idempotent refund; publishing refuses this row while it carries one (migration 20261124130000).
+  // Holds this invitation back from publishing, or NULL (T2, S3; launch-readiness S14). A refund claim writes it when no
+  // other payment covers the invitation, publishing refuses the row while it carries one, and the approval of another
+  // payment clears it. The claim itself is `Payment.refundRequestedAt`: this column is only what orders a claim and a
+  // publish that meet, because both write this row (migration 20261124130000).
   refundRequestedAt DateTime?        @db.Timestamptz(6)
   // The instant this published invitation expires: its publication plus its pinned package's duration (S1, S2). Set
   // by the publication write and cleared by unpublish and archive, so it is NULL exactly while the invitation is not
@@ -850,10 +852,14 @@ model GuestPhoto {
 // adapter has created it. `idempotencyKey` is the server-generated key the adapter passes so a retried checkout
 // asks the provider for the same session instead of a second one. `paidAt` is the API's own receipt instant (the
 // instant a verified `paid` event was applied), never a provider-supplied time in a money-relevant column.
+// `refundRequestedAt` is the claim of this payment's refund (launch-readiness S14): the instant an administrator first
+// asked the provider for it. Nothing clears it, so sending the refund again asks for the same one, and a payment that
+// carries it pays for nothing, although it stays `paid` until the provider confirms that the money went back.
 // Migration 20261121120000_add_payments adds what Prisma cannot express: the CHECK constraints
 // "Payment_amountMinor_non_negative", "Payment_currency_format", and "Payment_paidAt_matches_status", and the
 // partial unique index "Payment_one_pending_key" (one `pending` payment per invitation) that makes two
-// simultaneous checkouts converge on one row.
+// simultaneous checkouts converge on one row. Migration 20261222120000_add_payment_refund_requested_at adds the CHECK
+// constraint "Payment_refundRequestedAt_when_paid".
 model Payment {
   id                String        @id @default(uuid()) @db.Uuid
   invitationId      String        @db.Uuid
@@ -867,6 +873,7 @@ model Payment {
   idempotencyKey    String        @unique @db.VarChar(100)
   createdAt         DateTime      @default(now()) @db.Timestamptz(6)
   paidAt            DateTime?     @db.Timestamptz(6)
+  refundRequestedAt DateTime?     @db.Timestamptz(6)
   updatedAt         DateTime      @updatedAt @db.Timestamptz(6)
 
   invitation Invitation     @relation(fields: [invitationId], references: [id], onDelete: Restrict)

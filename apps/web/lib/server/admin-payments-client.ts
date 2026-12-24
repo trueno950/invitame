@@ -68,7 +68,9 @@ export interface AdminPayment {
   readonly amountMinor: number;
   readonly currency: string;
   readonly paidAt: string | null;
-  /** The rule's own answer: paid and never published. Only then does the page offer the button (S3). */
+  /** When the refund of this payment was first asked for, or null (launch-readiness S14). */
+  readonly refundRequestedAt: string | null;
+  /** The rule's own answer: never published, or already asked for and not confirmed. Only then is there a button (S3). */
   readonly refundable: boolean;
 }
 
@@ -174,6 +176,7 @@ export function parseAdminPayment(value: unknown): AdminPayment | undefined {
     amountMinor,
     currency,
     paidAt,
+    refundRequestedAt,
     refundable,
   } = payment;
 
@@ -190,6 +193,7 @@ export function parseAdminPayment(value: unknown): AdminPayment | undefined {
     typeof currency !== "string" ||
     currency.length === 0 ||
     !(paidAt === null || isTimestamp(paidAt)) ||
+    !(refundRequestedAt === null || isTimestamp(refundRequestedAt)) ||
     typeof refundable !== "boolean"
   ) {
     return undefined;
@@ -203,6 +207,7 @@ export function parseAdminPayment(value: unknown): AdminPayment | undefined {
     amountMinor,
     currency,
     paidAt,
+    refundRequestedAt,
     refundable,
   };
 }
@@ -408,8 +413,8 @@ export function createAdminPaymentsClient(
       ),
     /**
      * `POST /admin/payments/:paymentId/refund`: asks the provider for a full refund of one paid, never-published
-     * payment (S3). The payment stays `paid` until the verified provider notification says otherwise, so this client
-     * reports only that the request was made. An id that is not a UUID names nothing, so no request is sent.
+     * payment (S3). The payment stays `paid` until the provider says otherwise, so this client reports only that the
+     * request was made. An id that is not a UUID names nothing, so no request is sent.
      */
     refund: (paymentId: string): Promise<PaymentsResult<RefundRequested>> =>
       isCatalogId(paymentId)

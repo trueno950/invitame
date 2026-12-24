@@ -712,6 +712,10 @@ export const INVITATION_ERROR_COPY: Record<InvitationErrorCode, string> = {
   "payment-price-unavailable":
     "No pudimos calcular el precio de tu paquete. Inténtalo de nuevo en unos minutos.",
   "payment-already-paid": "Esta invitación ya está pagada: puedes publicarla.",
+  "payment-in-review":
+    "Tu pago sigue en revisión y, para no cobrarte dos veces, no abrimos otro mientras tanto. Suele resolverse en menos de 2 días hábiles: si no se aprueba, podrás pagar de nuevo.",
+  "payment-refund-pending":
+    "Tu reembolso todavía está en proceso. Podrás pagar de nuevo en cuanto se confirme.",
   "payment-package-locked":
     "Esta invitación ya tiene un pago aprobado y su paquete no puede cambiar.",
   "payment-provider-unavailable":
@@ -839,6 +843,10 @@ export const PAYMENT_COPY = {
   retryHeading: "Pagar y publicar",
   retry: "Intentar de nuevo",
   retryHint: "El pago anterior no se completó. Puedes intentarlo de nuevo con el mismo botón.",
+  /** A payment that is being returned, and one that already was: the invitation is paid again (launch-readiness S14). */
+  payAgain: "Pagar de nuevo",
+  refundPendingHint:
+    "Tu reembolso está en proceso. En cuanto se confirme podrás pagar de nuevo y publicar tu invitación.",
   /** The panel of a draft whose payment the API already reports as paid. */
   paidHeading: "Pago confirmado",
   paidHint: "Tu paquete está pagado: ya puedes publicar tu invitación.",
@@ -863,6 +871,9 @@ export const PAYMENT_COPY = {
   failedHeading: "El pago no se completó",
   failedBody:
     "No se cobró tu paquete. Puedes intentarlo de nuevo cuando quieras; tu invitación sigue guardada como borrador.",
+  refundPendingHeading: "Tu reembolso está en proceso",
+  refundPendingBody:
+    "En cuanto el proveedor de pagos confirme el reembolso, esta página lo mostrará y podrás pagar de nuevo tu invitación.",
   refundedHeading: "Tu pago fue reembolsado",
   refundedBody:
     "Te devolvimos el importe de tu paquete. Para publicar tu invitación primero hay que pagarla de nuevo.",

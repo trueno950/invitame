@@ -24,7 +24,7 @@ import {
   StartCheckoutUseCase,
 } from "../application/payment.use-cases";
 import { PAYMENT_CATALOG } from "../application/payment-catalog";
-import { PAYMENT_PROVIDER } from "../application/payment-provider.port";
+import { PAYMENT_PROVIDER, type PaymentProvider } from "../application/payment-provider.port";
 import { HandlePaymentWebhookUseCase } from "../application/payment-webhook.use-case";
 import { PAYMENTS_MODE_TOKEN } from "../application/payments-mode";
 import {
@@ -148,7 +148,7 @@ async function startHarness(paymentsEnvironment: Record<string, unknown>): Promi
     mode === "free"
       ? new DisabledPaymentProvider()
       : new SimulatedPaymentProvider({ secret: SECRET, returnBaseUrl: TRUSTED_ORIGIN });
-  const webhook = new HandlePaymentWebhookUseCase(repository, provider);
+  const webhook = new HandlePaymentWebhookUseCase(repository, provider, () => {});
   const lookUp = new LookUpPaymentUseCase(repository, provider, () => {});
   const read = new GetInvitationPaymentUseCase(repository, catalog, mode);
 
@@ -391,6 +391,7 @@ describe("payments routes with a simulated deployment (M7 S1, S4)", () => {
         amountMinor: PRICE.amountMinor,
         currency: PRICE.currency,
         paidAt: null,
+        refundRequestedAt: null,
       };
       assert.deepEqual(await read.json(), pending);
 
@@ -417,6 +418,22 @@ describe("payments routes with a simulated deployment (M7 S1, S4)", () => {
       assert.equal(body.paymentId, first.paymentId);
       assert.equal(body.amountMinor, PRICE.amountMinor);
       assert.equal(harness.repository.payments.length, 1);
+    });
+
+    it("answers 409 PAYMENT_IN_REVIEW while the provider reviews an earlier payment (launch-readiness S15)", async () => {
+      const provider = harness.app.get<PaymentProvider>(PAYMENT_PROVIDER, { strict: false });
+      provider.findPayment = async () => ({ ok: true, event: null, inReview: true });
+
+      try {
+        const response = await harness.send("POST", `/invitations/${INVITATION}/checkout`, {
+          cookie: ownerCookie,
+        });
+        assert.equal(response.status, 409);
+        assert.deepEqual(await response.json(), { code: "PAYMENT_IN_REVIEW" });
+      } finally {
+        // The adapter's own method is on its prototype.
+        Reflect.deleteProperty(provider, "findPayment");
+      }
     });
 
     it("answers 404 for another customer's invitation, like an unknown one", async () => {
@@ -538,6 +555,26 @@ describe("payments routes with a simulated deployment (M7 S1, S4)", () => {
 
       assert.equal(response.status, 409);
       assert.deepEqual(await response.json(), { code: "PAYMENT_ALREADY_PAID" });
+    });
+
+    it("says that the payment is being returned and refuses another checkout meanwhile (launch-readiness S14)", async () => {
+      const [payment] = harness.repository.payments;
+      assert.equal(payment?.status, "paid");
+      payment.refundRequestedAt = new Date("2026-11-22T10:00:00.000Z");
+
+      const read = await harness.send("GET", `/invitations/${INVITATION}/payment`, {
+        cookie: ownerCookie,
+      });
+      const body = (await read.json()) as Row;
+      assert.equal(body.paymentRequired, true);
+      assert.equal(body.status, "paid");
+      assert.equal(body.refundRequestedAt, "2026-11-22T10:00:00.000Z");
+
+      const response = await harness.send("POST", `/invitations/${INVITATION}/checkout`, {
+        cookie: ownerCookie,
+      });
+      assert.equal(response.status, 409);
+      assert.deepEqual(await response.json(), { code: "PAYMENT_REFUND_PENDING" });
     });
   });
 
@@ -713,6 +750,7 @@ describe("payments routes with a free deployment (M7 S4)", () => {
       amountMinor: null,
       currency: null,
       paidAt: null,
+      refundRequestedAt: null,
     });
   });
 

@@ -1,6 +1,7 @@
 # Launch readiness — what the repository can do before the first paid release
 
-Status: T1-T10 are merged to `master`; T11-T15 (payment confirmation) are in pull request #132, not merged.
+Status: T1 to T15 are merged to `master` (T11 to T15 as #132, `ab3bd93`); T16 to T18 are on `fix/payment-gaps`, not
+published.
 Complements `odd/tasks/m10-release.md` (infrastructure, CI, backups, runbooks are already there); this document covers
 the product-side gaps found on 2026-12-08. Delivery: `ask-on-risk`. Runners: `node --test` specs, `test:db`, `test:e2e`.
 
@@ -41,6 +42,21 @@ the product-side gaps found on 2026-12-08. Delivery: `ask-on-risk`. Runners: `no
   Pago documents `rejected` as «El pago fue rechazado (el usuario puede intentar pagar nuevamente)», and both attempts
   carry our payment id. The m7 S4 rule made `failed` terminal, so that approval was ignored: a charged customer read
   «No se cobró tu paquete». `failed -> paid` becomes legal; every other ignored pair stays ignored.
+- S14 — Paying again after a refund: «Si le reembolsas a un cliente y vuelve a pagar la misma invitación, se le cobra,
+  pero no puede publicarla.» The refund claim belongs to the payment, so another approved payment of the invitation
+  publishes it, and one that is being returned never does. «La del reembolso necesita una migración que solo agrega, sin
+  borrar nada.» «Sin reembolso tras publicar» does not change. Assumptions, not stated by the owner: until the refund is
+  confirmed no other checkout opens, because the first charge still stands; the API asks the provider for that
+  confirmation too, as in S12; and the administrator can send the same refund again, because one that the provider did
+  not accept would otherwise block the customer for good.
+- S15 — Payment in review: «Si un pago sigue en revisión, el cliente puede abrir otro y podrían cobrarle los dos.» While
+  the provider says that an attempt is in review, no other checkout opens and the customer reads why. A payment that the
+  customer did not finish is not in review and blocks nothing: Mercado Pago documents `pending` as «El usuario aún no ha
+  completado el proceso de pago» and `in_process` as «El pago está en proceso de revisión».
+- S16 — Approval that is not accepted: «Si llega un pago aprobado con un monto o una moneda que no coinciden, no se
+  acepta, pero tampoco queda aviso en los registros.» Each approval that is recorded and pays nothing leaves one error
+  line. Assumption: the two other ways an approval pays nothing leave it too, because the customer was charged there as
+  well: a payment already paid or refunded, and a reference that is not ours.
 
 ## Tasks
 
@@ -61,6 +77,9 @@ the product-side gaps found on 2026-12-08. Delivery: `ask-on-risk`. Runners: `no
 | T13 | The return page confirms through that route, and the provider's address is followed untouched | S11, S12 | inline | 51d8d8c, d2065e0 |
 | T14 | Paid journey in the browser against a harness-only provider | S11, S12, S13 | inline | 141d214 |
 | T15 | No other checkout while an earlier one may have been paid | S12 | inline | 61c93c2 |
+| T16 | Refund claim per payment, paying again after a refund, and sending a refund again | S14 | inline | API 23c414f, 895fd9a; web c098641 |
+| T17 | No other checkout while an attempt is in review | S15 | inline | 9e903be, 2503775 |
+| T18 | One error line for an approval that pays nothing | S16 | inline | 5d0134d |
 
 ## Log
 
@@ -196,3 +215,105 @@ the product-side gaps found on 2026-12-08. Delivery: `ask-on-risk`. Runners: `no
   published, so the product was right. With the publication delayed 1.5 s on purpose, the old test failed in the four
   designs with the same error and the corrected one passed in all four; it also passed in all four without the delay
   (`3713105`). A search for another press followed by a page load with nothing awaited in between found no other case.
+- L25 — Owner, 2026-12-22, after #132 was merged by squash as `ab3bd93` («mergea») and `master` passed its three CI jobs.
+  To «¿empiezo con las tres fallas de pago? Actualizaría tu `master` local con tu sesión de `git` y trabajaría en una
+  rama nueva. La del reembolso necesita una migración que solo agrega, sin borrar nada.» the owner answered «si». S14 to
+  S16 quote the three failures as they were listed; they settle L18 and the two notes of L23. Publishing the branch is
+  not part of that answer. High-risk items: 1 (migration) and 4 (row locks), so one independent verifier at the end.
+- L26 — Provider documentation read on 2026-12-22 for S15 (reference of `GET /v1/payments/{id}` and the result tables of
+  Checkout API). An `in_process` payment (`pending_contingency`, `pending_review_manual`) is answered «menos de 2 días
+  hábiles» and by e-mail; `authorized` is authorized and not captured; `in_mediation` is a dispute, so the money was
+  taken; `pending` waits for the customer (voucher, transfer, or card challenge) and is cancelled after 30 days. The
+  pages do not state that a review ends without the customer, only that its result is sent to them.
+- L27 — T18 evidence, 2026-12-22. Three tests failed first because no line existed, and two faults injected afterwards
+  (reporting events that charged nobody, reporting applied approvals) each fail one. On PostgreSQL, two deliveries of the
+  same refused approval at once leave one event and one line. The line is an error, the one of a lookup stays
+  information, and the wiring test compares whole lines, so an identifier cannot be added unnoticed. API 2671/2671,
+  payments database spec 44/44.
+- L28 — T16 evidence, API part, 2026-12-22. RED first: 19 unit tests and 7 database tests, one of them the failure as the
+  owner read it (paid again after the refund, and the publication refused). GREEN: API 2683/2683, payments database spec
+  53/53, and the other database specs unchanged (563). Nine faults injected one at a time — each lock, the condition of
+  the hold, the refusal, the question to the provider — were each noticed by a test. The migration ran over rows stored
+  with the previous schema: it copied the claim only to payments still `paid`, left every other column of `Payment` and
+  all of `Invitation` with the same digest, and dropping the column drops its check too. The approval lifts the hold by
+  id alone on purpose: with a condition on the column, PostgreSQL would not wait for a claim that is being stored, and a
+  paid invitation would stay unpublishable.
+- L29 — T16 evidence, web part, 2026-12-22. RED first: 13 unit tests, because a payment that is being returned read «Pago
+  confirmado», its refusal had no text, and the administrator list did not say that a refund was waiting; and the new
+  journey, on the builds that predate the change. GREEN: web 3214/3214 and the six paid journeys. The journey returns a
+  payment in `/admin/pagos` against the harness provider, which now answers refunds, and nothing notifies the API:
+  pressing «Pagar de nuevo» is what confirms the refund. Its first run failed the older S11 journey in the shared helper
+  that opens an editor tab: a page that has just arrived shows the tabs of both widths until its stylesheet does. A
+  stylesheet delayed 1.5 s on purpose reproduced the same error, and the helper now waits for the page. Found and left for
+  the owner, because it is older and nobody asked for it: after a rejected or returned payment the pages state the amount
+  of that payment, and the next checkout charges the price in force. They differ only when the price changed in between,
+  and the provider's page states the real one before charging.
+- L30 — T17 evidence, 2026-12-22. RED first: nine API tests, one web test, and the new journey on the builds that
+  predate the change, where pressing «Pagar y publicar» with a payment in review sent the customer back to the
+  provider's page. GREEN: API 2689/2689, web 3214/3214, payments database spec 53/53, and the seven tests of the paid
+  journeys. Ten faults injected afterwards were each noticed. The provider's answer says separately whether an attempt
+  is in review, because one attempt can be refused, or returned, while another one waits. The same checkout is not
+  resumed either: it is still open at the provider, and a second card there could be charged too. Three choices nobody
+  asked for, so they are marked as such. A status that Mercado Pago does not document counts as a review, because the
+  cost of guessing wrong is a second charge. A paid invitation still answers that it is paid, and one that is being
+  returned still answers that, whatever another attempt does. The return page keeps saying «Estamos confirmando tu
+  pago», instead of «No se cobró tu paquete», to a customer whose first card was refused while the second is in review.
+- L31 — Whole checks on `9e903be`, 2026-12-22: API 2689/2689, web 3214/3214, the 45 database spec files 616/616, and the
+  whole browser suite with two workers 74/74. The changed screens were also looked at, at 1440 and 390 px: a refund that
+  waits, the refusal it causes, the refunded payment, a payment in review and its refusal, and the administrator list.
+  Two details were found and left for the owner, because both are older than this work. On a phone the administrator's
+  payment list makes the whole page wider than the screen (163 px with no refund waiting): the text for screen readers
+  in its buttons falls outside the table's own scroll box. The payment return page prints its sentence twice.
+- L32 — Independent verification of T16 to T18 on `9e903be`, and its corrections, 2026-12-22. S1 to S13 did not change,
+  S14 and S16 are met, the migration ran over rows of the previous schema, and six races between refunds, approvals, and
+  publications, 150 rounds each, broke no rule and never deadlocked. S15 failed on one path: with one card in review and
+  another one approved on the same checkout, returning the approved one before the review ended made the API forget the
+  review, and the next press opened another checkout. The lookup asked only about payments whose stored status could
+  still change, and that status describes one attempt, not its checkout. It asks about every checkout of the package now
+  (`2503775`; RED first, three unit tests and one database test). Two consequences were accepted: a charge on a checkout
+  whose payment was already returned stops the next checkout until it goes back too, and a provider that does not answer
+  also stops a customer who pays again after a refund. The other finding came from this branch: a publication refused by
+  a claim answered «already published» for a draft when the approval of another payment lifted the hold in between, in 4
+  of 150 rounds (`895fd9a`; RED first, one database test). Two notes stay as they are. The migration marks a payment made
+  after a confirmed refund as being returned, because it could not publish either, and no production database has such a
+  row. The refund of a duplicate whose notification is lost is not asked about while the other payment stands, so its row
+  keeps saying that it waits. The same verifier then checked the correction once, 35 checks of 35: the path is closed for
+  every status an earlier checkout can have, and paying again after a refund still works. It left one note for the owner:
+  a customer who was charged on a checkout already returned reads that the payment service is not available and to try
+  again in a few minutes, which waiting never solves. An approval for another amount has read the same since T15. The
+  runbook says how to return that charge, which is what lets the customer pay again.
+- L33 — Checks after the corrections, 2026-12-22: API 2692/2692, web 3214/3214, the 45 database spec files 618/618, and
+  the whole browser suite with two workers 74/74. The native review refuses the whole branch for its size, so a separate
+  copy holds it as two candidates with the same final tree: the API (31 files, 1733 lines) and the web with the documents
+  (23 files). Both are `high`, and each one waits for the owner's consent.
+- L34 — Owner, 2026-12-23, to the consent question for the API part: «granted». Native review
+  `review-cc8a9f57f941d5ec` (high tier; risk, resilience, and reliability) approved it with no correction and was
+  acknowledged. Its five notes do not block, and each was checked against the code. Two are the same case, older than
+  this work: with two approved charges on one checkout, the notification that one of them went back moves the whole
+  payment to `refunded`, although the other charge stands. This branch changes what follows, because the customer cannot
+  pay a third time until that charge goes back too. The second charge leaves its error line when it arrives, and the
+  runbook (§2) says to let the customer publish before returning it. Deciding that notification from every attempt on
+  the checkout, as the lookup does, would remove the case; it waits for the owner. Two were already known: no test runs
+  the copy of the migration, which was checked by hand twice (L28, L32) and will first run on an empty database, and a
+  duplicate whose refund notification is lost keeps saying that it waits. The last one asks for an identifier in the
+  error line, which names none on purpose; the query of the runbook finds the charge.
+- L35 — Owner, 2026-12-23, to the consent question for the web and the documents: «granted». Native review
+  `review-93e9bec7da868197` (high tier; risk, readability, and reliability) approved them with no correction and was
+  acknowledged. Its four notes do not block and were checked against the code. Three are settled here: the architecture
+  document did not say that a refund already asked for can be sent again after a publication; the recovery of the
+  migration did not say that the previous web goes back with the previous API, because the new one refuses an answer
+  without the new field; and the S14 journey now also reads the text of the refund that waits in the administrator's
+  list, and passed again. The fourth, a comment of `admin-payments-client.ts` that still says «never-published», is left
+  for the next change of that file: the tool rates any change there as high risk and would ask to review one comment.
+- L36 — Delivery, 2026-12-23. The owner answered «si» to pushing `fix/payment-gaps` and opening one pull request to
+  `master`, above the 400-line budget for the same reason as #132: #133, opened at `e752126`. In CI, Quality gates and
+  Database tests passed, and Browser tests failed: 73 passed and one failed, the lock screen that opens with the right
+  code after ten wrong ones (F13; L33 of `odd/tasks/guest-features-v2.md`). This branch does not touch that test, and it
+  had failed on `master` on 2026-12-02 and 2026-12-05. The CI trace shows the test at fault: from the second attempt on
+  it waited for a sentence that was already on screen, so the answer to the tenth attempt emptied the field after the
+  right code was typed and before the button was pressed. One of the ten had been lost the same way: nine reached the
+  server, one short of the budget the test says it spends. Each attempt now waits for its own answer, as the sign-in
+  test already does. With the tenth answer 300 ms late on purpose, the old test fails with the same error and the
+  corrected one passes; without the delay its file passes 4/4. No other test repeats an attempt without waiting.
+  Seen on the way and not changed: a guest on a slow connection who types another code before the answer arrives loses
+  it too, and nothing on the screen says that the first one is still being checked.

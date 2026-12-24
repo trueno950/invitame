@@ -68,11 +68,19 @@ export type WebhookVerification =
 
 /**
  * What the provider answers when the API asks about one checkout (launch-readiness S12): the event that decides it,
- * or `event: null` while nothing is decided, because no attempt exists or one is still in review. `{ ok: false }`
- * means the provider did not answer, which decides nothing either.
+ * or `event: null` while nothing is decided. `{ ok: false }` means the provider did not answer, which decides nothing
+ * either.
  */
 export type PaymentLookup =
-  | { readonly ok: true; readonly event: NormalizedPaymentEvent | null }
+  | {
+      readonly ok: true;
+      readonly event: NormalizedPaymentEvent | null;
+      /**
+       * Whether an attempt on this checkout can still charge the customer without them doing anything, whatever the
+       * other attempts decided (S15). A payment that only waits for the customer is not in review.
+       */
+      readonly inReview: boolean;
+    }
   | { readonly ok: false };
 
 /** What a refund answers: the provider accepted a full refund, or it did not (T1, S3). */
@@ -111,8 +119,8 @@ export interface PaymentProvider {
    * Asks the provider for a full refund of one payment of ours (T1, S3). `providerReference` is the reference stored at
    * checkout and `idempotencyKey` makes a retried request the same refund. A provider that already refunded that
    * payment answers the same success without a second refund request, so a retried action confirms the refund instead
-   * of failing. Accepting a refund changes nothing by itself: the payment moves only from the verified notification
-   * that follows, so no admin click is a payment state.
+   * of failing. Accepting a refund changes nothing by itself: the payment moves only when the provider says that it was
+   * refunded, in a notification or in the answer to `findPayment`, so no admin click is a payment state.
    */
   refund(providerReference: string, idempotencyKey: string): Promise<RefundResult>;
 }

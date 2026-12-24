@@ -31,6 +31,12 @@ import type { PaymentEventOutcome, PaymentEventType, PaymentStatus } from "../do
 // one row lock per payment decides its events one at a time (launch-readiness S13). The status transition is still
 // guarded by the status it was decided from, so no event can overwrite another one's decision. The raw provider
 // payload is never written: the intake passes its digest.
+//
+// A refund claim, the approval of another payment, and a publish meet on the invitation row (launch-readiness S14):
+// `Invitation.refundRequestedAt` holds the invitation back while the claims left nobody paying for it. A claim and an
+// approval take the payment row first and the invitation row after it, so they wait for each other and never in a
+// circle. Both write that column with plain SQL, because `Invitation.updatedAt` is the revision the owner's editor saves
+// against, and a payment is not an edit.
 
 const PAYMENT_SELECT = {
   id: true,
@@ -44,6 +50,7 @@ const PAYMENT_SELECT = {
   idempotencyKey: true,
   createdAt: true,
   paidAt: true,
+  refundRequestedAt: true,
   updatedAt: true,
 } satisfies Prisma.PaymentSelect;
 
@@ -68,6 +75,7 @@ function toRecord(row: PaymentRow): PaymentRecord {
     idempotencyKey: row.idempotencyKey,
     createdAt: row.createdAt,
     paidAt: row.paidAt,
+    refundRequestedAt: row.refundRequestedAt,
     updatedAt: row.updatedAt,
   };
 }
@@ -138,6 +146,14 @@ class PrismaPaymentEventTransaction implements PaymentEventTransaction {
     });
 
     return count === 1;
+  }
+
+  async liftRefundHold(invitationId: string): Promise<void> {
+    // By id alone, never "only when it is held": a claim that is storing the hold right now is not visible yet, so that
+    // condition would match nothing, not wait, and leave a paid invitation that nobody can publish.
+    await this.tx.$executeRaw`
+      UPDATE "Invitation" SET "refundRequestedAt" = NULL WHERE "id" = ${invitationId}::uuid
+    `;
   }
 
   async completeEvent(input: {
@@ -279,29 +295,50 @@ export class PrismaPaymentRepository
 
   async claimRefund(paymentId: string, at: Date): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
+      // Each lock comes before the read it protects, so what is read is what the other transaction committed.
+      await tx.$queryRaw`SELECT "id" FROM "Payment" WHERE "id" = ${paymentId}::uuid FOR UPDATE`;
       const payment = await tx.payment.findUnique({
         where: { id: paymentId },
-        select: { invitationId: true, status: true, providerReference: true },
+        select: {
+          invitationId: true,
+          status: true,
+          providerReference: true,
+          refundRequestedAt: true,
+        },
       });
       if (payment === null || payment.status !== "paid" || payment.providerReference === null) {
         throw new PaymentNotRefundableError();
       }
+      if (payment.refundRequestedAt !== null) {
+        return;
+      }
 
-      const { count } = await tx.invitation.updateMany({
-        // `firstPublishedAt: null` is "never published" (the CHECK constraint pairs both columns), and the claim is
-        // written only when it is not stored yet, so a retry keeps the first instant.
-        where: { id: payment.invitationId, firstPublishedAt: null, refundRequestedAt: null },
-        data: { refundRequestedAt: at },
+      const { invitationId } = payment;
+      await tx.$queryRaw`
+        SELECT "id" FROM "Invitation" WHERE "id" = ${invitationId}::uuid FOR NO KEY UPDATE
+      `;
+      const invitation = await tx.invitation.findUniqueOrThrow({
+        where: { id: invitationId },
+        select: { packageId: true, firstPublishedAt: true },
       });
-      if (count === 0) {
-        // A stored claim stays (the retry re-sends the same refund); any other miss means it was published.
-        const invitation = await tx.invitation.findUniqueOrThrow({
-          where: { id: payment.invitationId },
-          select: { refundRequestedAt: true },
-        });
-        if (invitation.refundRequestedAt === null) {
-          throw new PaymentInvitationAlreadyPublishedError();
-        }
+      // The CHECK constraint pairs `firstPublishedAt` with every publication, so null is "never published".
+      if (invitation.firstPublishedAt !== null) {
+        throw new PaymentInvitationAlreadyPublishedError();
+      }
+
+      await tx.payment.update({ where: { id: paymentId }, data: { refundRequestedAt: at } });
+      const standing = await tx.payment.count({
+        where: {
+          invitationId,
+          packageId: invitation.packageId,
+          status: "paid",
+          refundRequestedAt: null,
+        },
+      });
+      if (standing === 0) {
+        await tx.$executeRaw`
+          UPDATE "Invitation" SET "refundRequestedAt" = ${at} WHERE "id" = ${invitationId}::uuid
+        `;
       }
     });
   }
@@ -316,7 +353,8 @@ export class PrismaPaymentRepository
         currency: true,
         status: true,
         paidAt: true,
-        invitation: { select: { slug: true, firstPublishedAt: true, refundRequestedAt: true } },
+        refundRequestedAt: true,
+        invitation: { select: { slug: true, firstPublishedAt: true } },
       },
       orderBy: [{ paidAt: "desc" }, { id: "desc" }],
       take: limit,
@@ -331,7 +369,7 @@ export class PrismaPaymentRepository
       currency: row.currency,
       paidAt: row.paidAt,
       firstPublishedAt: row.invitation.firstPublishedAt,
-      refundRequestedAt: row.invitation.refundRequestedAt,
+      refundRequestedAt: row.refundRequestedAt,
     }));
   }
 

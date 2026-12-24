@@ -67,9 +67,18 @@ export function readCheckout(id: string): Promise<CheckoutAnswer> {
   return ask<CheckoutAnswer>(id);
 }
 
-/** The customer pays the checkout with a card the provider approves or refuses. The browser stays where it is. */
+/** The customer pays the checkout with a card, and the provider answers with this status. The browser stays there. */
 export function payCheckout(id: string, status: AttemptStatus): Promise<AttemptAnswer> {
   return ask<AttemptAnswer>(`${id}/payments`, { status });
+}
+
+/** The provider ends the review of one attempt; the customer and their browser take no part in it. */
+export async function endReview(
+  id: string,
+  attempt: AttemptAnswer,
+  status: Exclude<AttemptStatus, "in_process">,
+): Promise<void> {
+  await ask(`${id}/payments/${attempt.paymentId}`, { status });
 }
 
 /** The provider notifies the API about one attempt, signed with the secret both were given. */

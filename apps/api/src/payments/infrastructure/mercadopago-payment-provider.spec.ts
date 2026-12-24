@@ -543,7 +543,10 @@ describe("Mercado Pago payment lookup (launch-readiness S12)", () => {
         const { provider } = providerFor(server.baseUrl);
 
         assert.equal(lookup.ok && lookup.event?.type, "paid");
-        assert.deepEqual(lookup, await provider.verifyWebhook(signedDelivery()));
+        assert.deepEqual(lookup, {
+          ...(await provider.verifyWebhook(signedDelivery())),
+          inReview: false,
+        });
       },
     );
   });
@@ -559,21 +562,68 @@ describe("Mercado Pago payment lookup (launch-readiness S12)", () => {
     assert.equal(lookup.event.eventId, "mercadopago-333-rejected");
   });
 
-  it("decides nothing without an attempt, or while one is in review or was refunded", async () => {
-    const rejected = paymentOf({ id: 111, status: "rejected" });
+  it("answers the refund of a charge that went back, unless another attempt is approved (S14)", async () => {
+    const rejected = paymentOf({ id: 333, status: "rejected" });
+    const unfinished = paymentOf({ id: 444, status: "pending" });
 
+    for (const status of ["refunded", "charged_back"]) {
+      const returned = paymentOf({ status });
+      const { lookup } = await lookUp([unfinished, rejected, returned]);
+
+      await withServer(
+        () => ({ body: JSON.stringify(returned) }),
+        async (server) => {
+          const { provider } = providerFor(server.baseUrl);
+
+          assert.equal(lookup.ok && lookup.event?.type, "refunded");
+          assert.deepEqual(lookup, {
+            ...(await provider.verifyWebhook(signedDelivery())),
+            inReview: false,
+          });
+        },
+      );
+
+      const { lookup: paidAgain } = await lookUp([returned, paymentOf({ id: 555 })]);
+      assert.equal(
+        paidAgain.ok && paidAgain.event?.eventId,
+        "mercadopago-555-approved",
+        "the charge that stays decides",
+      );
+    }
+  });
+
+  it("decides nothing without an attempt, or while the customer has not finished one", async () => {
     for (const results of [
       [],
-      ...["pending", "in_process", "authorized", "in_mediation", "refunded", "charged_back"].map(
-        (status) => [paymentOf({ status }), rejected],
-      ),
+      [paymentOf({ status: "pending" }), paymentOf({ id: 111, status: "rejected" })],
       // An attempt of another reference is not this payment's.
       [paymentOf({ external_reference: "another-payment" })],
+      [paymentOf({ external_reference: "another-payment", status: "in_process" })],
     ]) {
       const { lookup, failures } = await lookUp(results);
 
-      assert.deepEqual(lookup, { ok: true, event: null }, JSON.stringify(results));
+      assert.deepEqual(lookup, { ok: true, event: null, inReview: false }, JSON.stringify(results));
       assert.deepEqual(failures, []);
+    }
+  });
+
+  it("says that an attempt is in review, whatever the others decided (S15)", async () => {
+    // The last one is not a status the provider documents, so nobody can say that it charges nothing.
+    for (const status of ["in_process", "authorized", "in_mediation", "a-new-status"]) {
+      const reviewed = paymentOf({ id: 333, status });
+
+      const { lookup } = await lookUp([paymentOf({ id: 111, status: "rejected" }), reviewed]);
+      assert.deepEqual(lookup, { ok: true, event: null, inReview: true }, status);
+
+      for (const [decided, type] of [
+        ["approved", "paid"],
+        ["refunded", "refunded"],
+      ]) {
+        const { lookup: both } = await lookUp([paymentOf({ status: decided }), reviewed]);
+        assert.ok(both.ok);
+        assert.equal(both.event?.type, type);
+        assert.equal(both.inReview, true, `${decided} and ${status}`);
+      }
     }
   });
 

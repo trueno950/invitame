@@ -39,11 +39,13 @@ const INVITATION_ID = new ParseUUIDPipe();
  *
  * - `POST /invitations/:id/checkout`: 200 `{ paymentId, redirectUrl, amountMinor, currency }`; 409
  *   `PAYMENTS_DISABLED` in free mode, `PAYMENT_NOT_REQUIRED` for a zero price, `PAYMENT_PRICE_UNAVAILABLE` when the
- *   catalog cannot price the package, `PAYMENT_ALREADY_PAID`, `INVITATION_PACKAGE_LOCKED_BY_PAYMENT`, or
+ *   catalog cannot price the package, `PAYMENT_ALREADY_PAID`, `PAYMENT_IN_REVIEW` while the provider reviews an earlier
+ *   payment, `PAYMENT_REFUND_PENDING` while one is being returned, `INVITATION_PACKAGE_LOCKED_BY_PAYMENT`, or
  *   `INVITATION_NOT_EDITABLE` for an archived invitation; 503 `PAYMENT_PROVIDER_UNAVAILABLE`.
- * - `GET /invitations/:id/payment`: 200 `{ paymentRequired, status, amountMinor, currency, paidAt }`.
+ * - `GET /invitations/:id/payment`: 200 `{ paymentRequired, status, amountMinor, currency, paidAt, refundRequestedAt }`.
  * - `POST /invitations/:id/payment/confirm`: the same answer after asking the provider about a payment that is not
- *   confirmed yet (launch-readiness S12). A provider that does not answer changes nothing, so this never fails for it.
+ *   confirmed yet (launch-readiness S12); a refused one reads `pending` while another attempt is in review (S15). A
+ *   provider that does not answer changes nothing, so this never fails for it.
  */
 @Controller("invitations")
 @UseGuards(InvitationAccessGuard)

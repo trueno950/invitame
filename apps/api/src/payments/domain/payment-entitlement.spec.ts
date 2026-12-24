@@ -2,7 +2,11 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { PAYMENT_STATUS } from "./payment";
-import { PAYMENT_REQUIRED_REASON, paymentEntitlement } from "./payment-entitlement";
+import {
+  type EntitlementPayment,
+  PAYMENT_REQUIRED_REASON,
+  paymentEntitlement,
+} from "./payment-entitlement";
 
 // The entitlement rule (M7 S1, S3, S4): publication is granted only from a verified backend payment state. A
 // package whose current price is zero needs no payment; a package with a price needs a `paid` payment for this
@@ -11,6 +15,16 @@ import { PAYMENT_REQUIRED_REASON, paymentEntitlement } from "./payment-entitleme
 
 const PACKAGE = "22222222-2222-4222-8222-222222222222";
 const OTHER_PACKAGE = "33333333-3333-4333-8333-333333333333";
+
+/** A payment that covers the package, unless the test says otherwise. */
+function paymentOf(overrides: Partial<EntitlementPayment> = {}): EntitlementPayment {
+  return {
+    packageId: PACKAGE,
+    status: PAYMENT_STATUS.PAID,
+    refundRequestedAt: null,
+    ...overrides,
+  };
+}
 
 describe("payment entitlement (S4)", () => {
   it("needs no payment when the package's current price is zero", () => {
@@ -40,7 +54,7 @@ describe("payment entitlement (S4)", () => {
       paymentEntitlement({
         price: { amountMinor: 25_000, currency: "MXN" },
         packageId: PACKAGE,
-        payments: [{ packageId: PACKAGE, status: PAYMENT_STATUS.PAID }],
+        payments: [paymentOf()],
       }),
       { paid: true },
     );
@@ -57,7 +71,7 @@ describe("payment entitlement (S4)", () => {
         paymentEntitlement({
           price: { amountMinor: 25_000, currency: "MXN" },
           packageId: PACKAGE,
-          payments: [{ packageId: PACKAGE, status }],
+          payments: [paymentOf({ status })],
         }),
         { paid: false, reason: PAYMENT_REQUIRED_REASON.PAYMENT_REQUIRED },
         status,
@@ -70,10 +84,26 @@ describe("payment entitlement (S4)", () => {
       paymentEntitlement({
         price: { amountMinor: 25_000, currency: "MXN" },
         packageId: PACKAGE,
-        payments: [{ packageId: OTHER_PACKAGE, status: PAYMENT_STATUS.PAID }],
+        payments: [paymentOf({ packageId: OTHER_PACKAGE })],
       }),
       { paid: false, reason: PAYMENT_REQUIRED_REASON.PAYMENT_REQUIRED },
     );
+  });
+
+  it("does not count a payment that is being returned, and counts another one that is not (launch-readiness S14)", () => {
+    const returned = paymentOf({ refundRequestedAt: new Date("2026-12-22T10:00:00.000Z") });
+    const decide = (payments: readonly EntitlementPayment[]) =>
+      paymentEntitlement({
+        price: { amountMinor: 25_000, currency: "MXN" },
+        packageId: PACKAGE,
+        payments,
+      });
+
+    assert.deepEqual(decide([returned]), {
+      paid: false,
+      reason: PAYMENT_REQUIRED_REASON.PAYMENT_REQUIRED,
+    });
+    assert.deepEqual(decide([returned, paymentOf()]), { paid: true });
   });
 
   it("fails closed when the catalog cannot answer the current price", () => {
@@ -90,7 +120,7 @@ describe("payment entitlement (S4)", () => {
       paymentEntitlement({
         price: null,
         packageId: PACKAGE,
-        payments: [{ packageId: PACKAGE, status: PAYMENT_STATUS.PAID }],
+        payments: [paymentOf()],
       }),
       { paid: false, reason: PAYMENT_REQUIRED_REASON.PAYMENT_PRICE_UNAVAILABLE },
     );

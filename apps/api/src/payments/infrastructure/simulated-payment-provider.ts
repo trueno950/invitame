@@ -84,7 +84,7 @@ export class SimulatedPaymentProvider implements PaymentProvider, SimulatedWebho
 
   /** It keeps no payment of its own, so it has nothing to add to the event its page emits (launch-readiness S12). */
   async findPayment(_providerReference: string): Promise<PaymentLookup> {
-    return { ok: true, event: null };
+    return { ok: true, event: null, inReview: false };
   }
 
   /**

@@ -1,15 +1,15 @@
 import { createHash } from "node:crypto";
 
 import {
-  decideTransition,
   PAYMENT_EVENT_OUTCOME,
   PAYMENT_EVENT_TYPE,
   PAYMENT_STATUS,
   type PaymentEventType,
 } from "../domain/payment";
+import { paymentStands } from "../domain/payment-entitlement";
 import type { PaymentRepository, PaymentTarget } from "./payment.repository";
 import type { GetInvitationPaymentUseCase, InvitationPaymentStatus } from "./payment.use-cases";
-import { recordPaymentEvent } from "./payment-event-intake";
+import { recordPaymentEvent, type UnappliedApprovalReport } from "./payment-event-intake";
 import type { NormalizedPaymentEvent, PaymentProvider } from "./payment-provider.port";
 
 // The confirmation that does not wait for a notification (launch-readiness S12). A lost, delayed, or refused
@@ -25,45 +25,50 @@ export interface PaymentLookupReport {
   readonly type: PaymentEventType;
 }
 
-export type PaymentLookupReporter = (report: PaymentLookupReport) => void;
+/** Every operational fact of the payments: what a lookup found, and an approval that pays nothing. */
+export type PaymentReport = PaymentLookupReport | UnappliedApprovalReport;
+
+export type PaymentReporter = (report: PaymentReport) => void;
 
 /**
- * How many checkouts one return asks about: the open one and the refused ones before it, whose pages the customer can
- * still go back to and pay. Every retry after a refusal stores another payment, so this is only a bound on the requests
- * one customer causes, well above the retries anyone makes.
+ * How many checkouts one return asks about: the newest one and those before it, whose pages the customer can still go
+ * back to and pay. Every retry after a refusal stores another payment, so this is only a bound on the requests one
+ * customer causes, well above the retries anyone makes.
  */
 const MAX_LOOKUPS = 10;
 
 /**
- * Asks the provider about the checkouts of an invitation's package that an approval could still pay, and records what it
- * answers. Nothing is asked once one is paid, nor about a checkout this provider did not open. An undecided payment and a
- * provider that does not answer leave everything as it was: the notification remains, and the next return asks again.
- *
- * It answers whether it is certain that nobody paid them: the provider answered about every one and approved none. Only
- * then may another checkout open.
+ * What is known about the checkouts an invitation already opened, for whoever wants to open another one: the provider
+ * answered that nobody paid them and that it is reviewing nothing, it is still reviewing an attempt (S15), or nobody can
+ * tell. Another checkout may open only after the first answer.
+ */
+export type EarlierCheckouts = "unpaid" | "in-review" | "unknown";
+
+/**
+ * Asks the provider about the checkouts an invitation opened for its package, and records what it answers. Nothing is
+ * asked once a payment stands, nor about a checkout this provider did not open. What became of the others here does not
+ * matter: a customer can go back to the page of a refused or a returned one and pay it there, and one attempt can be
+ * returned while another is still in review (S15). An undecided payment and a provider that does not answer leave
+ * everything as it was: the notification remains, and the next return asks again.
  */
 export class LookUpPaymentUseCase {
   constructor(
     private readonly payments: PaymentRepository,
     private readonly provider: PaymentProvider,
-    private readonly report: PaymentLookupReporter,
+    private readonly report: PaymentReporter,
     private readonly now: () => Date = () => new Date(),
   ) {}
 
-  async execute(invitation: Pick<PaymentTarget, "id" | "packageId">): Promise<boolean> {
+  async execute(invitation: Pick<PaymentTarget, "id" | "packageId">): Promise<EarlierCheckouts> {
     const payments = (await this.payments.listForInvitation(invitation.id)).filter(
       (payment) => payment.packageId === invitation.packageId,
     );
-    if (payments.some((payment) => payment.status === PAYMENT_STATUS.PAID)) {
-      return false;
+    if (payments.some(paymentStands)) {
+      return "unknown";
     }
 
     const references = payments
-      .filter(
-        (payment) =>
-          payment.provider === this.provider.key &&
-          decideTransition(payment.status, PAYMENT_EVENT_TYPE.PAID).kind !== "ignored",
-      )
+      .filter((payment) => payment.provider === this.provider.key)
       .flatMap((payment) => payment.providerReference ?? [])
       .slice(0, MAX_LOOKUPS);
 
@@ -77,18 +82,28 @@ export class LookUpPaymentUseCase {
       }
     }
 
-    // An approval the intake refused, because it was for another amount, still charged the customer.
-    return lookups.every((lookup) => lookup.ok && lookup.event?.type !== PAYMENT_EVENT_TYPE.PAID);
+    if (lookups.some((lookup) => lookup.ok && lookup.inReview)) {
+      return "in-review";
+    }
+
+    // An approval that paid nothing, for another amount or on a payment that was returned, still charged the customer.
+    return lookups.every((lookup) => lookup.ok && lookup.event?.type !== PAYMENT_EVENT_TYPE.PAID)
+      ? "unpaid"
+      : "unknown";
   }
 
   private async record(event: NormalizedPaymentEvent): Promise<void> {
-    const recording = await recordPaymentEvent(this.payments, {
-      provider: this.provider.key,
-      event,
-      // No delivery exists to digest: the normalized event is everything this API read of the answer.
-      payloadSha256: createHash("sha256").update(JSON.stringify(event), "utf8").digest("hex"),
-      receivedAt: this.now(),
-    });
+    const recording = await recordPaymentEvent(
+      this.payments,
+      {
+        provider: this.provider.key,
+        event,
+        // No delivery exists to digest: the normalized event is everything this API read of the answer.
+        payloadSha256: createHash("sha256").update(JSON.stringify(event), "utf8").digest("hex"),
+        receivedAt: this.now(),
+      },
+      this.report,
+    );
 
     if (recording.recorded && recording.outcome === PAYMENT_EVENT_OUTCOME.APPLIED) {
       this.report({ event: "payment-recorded-by-lookup", type: event.type });
@@ -98,7 +113,9 @@ export class LookUpPaymentUseCase {
 
 /**
  * The owner's payment read after asking the provider: what the return page renders. The owner is in the query, so a
- * foreign invitation answers null like an unknown one (A4) and asks the provider nothing.
+ * foreign invitation answers null like an unknown one (A4) and asks the provider nothing. A refused payment reads
+ * `pending` while another attempt on its checkout is in review, because the customer may still be charged for it (S15);
+ * nothing is stored for that.
  */
 export class ConfirmInvitationPaymentUseCase {
   constructor(
@@ -116,8 +133,11 @@ export class ConfirmInvitationPaymentUseCase {
       return null;
     }
 
-    await this.lookUp.execute(invitation);
+    const earlier = await this.lookUp.execute(invitation);
+    const payment = await this.read.execute(input);
 
-    return this.read.execute(input);
+    return payment?.status === PAYMENT_STATUS.FAILED && earlier === "in-review"
+      ? { ...payment, status: PAYMENT_STATUS.PENDING }
+      : payment;
   }
 }

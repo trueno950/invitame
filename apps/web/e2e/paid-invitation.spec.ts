@@ -1,7 +1,10 @@
-import type { Page } from "@playwright/test";
+import type { Browser, Page } from "@playwright/test";
 
+import { PAYMENTS_COPY, PAYMENTS_NOTICE_COPY, PAYMENTS_PATHS } from "../lib/admin/payments/copy.ts";
 import { INVITATION_COPY, INVITATION_ERROR_COPY, PAYMENT_COPY } from "../lib/customer/copy.ts";
-import { expect, openEditorSection, signIn, test } from "./support/customer.ts";
+import { type Administrator, enrollOn, expect, test } from "./support/administrator.ts";
+import { openEditorSection, randomClientIp, signIn } from "./support/customer.ts";
+import { EDGE_CLIENT_IP_HEADER, PAID_WEB_ORIGIN } from "./support/environment.ts";
 import {
   completeDraft,
   createDraft,
@@ -11,6 +14,7 @@ import {
 } from "./support/invitation-fixture.ts";
 import {
   arriveAtCheckout,
+  endReview,
   notifyPayment,
   openCheckout,
   PAID_PACKAGE,
@@ -21,10 +25,11 @@ import {
 } from "./support/payment-provider.ts";
 
 /**
- * Paying for an invitation (launch-readiness S11, S12, S13): an approved payment publishes and a refused one does not.
- * These journeys run on the deployment that charges, whose API uses the production Mercado Pago adapter against the
- * harness-only provider, so what they prove is the code that charges a customer. What they cannot prove is the real
- * provider's side: a purchase with a real card in production does that before opening.
+ * Paying for an invitation (launch-readiness S11 to S15): an approved payment publishes, and one that was refused,
+ * returned, or is still in review does not. These journeys run on the deployment that charges, whose API uses the
+ * production Mercado Pago adapter against the harness-only provider, so what they prove is the code that charges a
+ * customer. What they cannot prove is the real provider's side: a purchase with a real card in production does that
+ * before opening.
  *
  * The provider notifies nobody unless a journey asks for it, so a payment confirmed without a notification was confirmed
  * by the API asking.
@@ -45,12 +50,12 @@ async function openPublishing(page: Page, id: string): Promise<void> {
   await openEditorSection(page, "Publicar");
 }
 
-/** Presses «Pagar y publicar» in the open editor, and answers the checkout the browser was sent to. */
-async function startCheckout(page: Page): Promise<string> {
+/** Presses the payment button in the open editor, and answers the checkout the browser was sent to. */
+async function startCheckout(page: Page, button: string = PAYMENT_COPY.pay): Promise<string> {
   await openEditorSection(page, "Publicar");
   await expect(page.getByText(TOTAL)).toBeVisible();
   await expect(publishButton(page)).toBeDisabled();
-  await page.getByRole("button", { name: PAYMENT_COPY.pay, exact: true }).click();
+  await page.getByRole("button", { name: button, exact: true }).click();
 
   return arriveAtCheckout(page);
 }
@@ -61,6 +66,31 @@ async function expectPaid(page: Page): Promise<void> {
     { timeout: ANSWER_TIMEOUT_MS },
   );
   await expect(page.getByText(TOTAL)).toBeVisible();
+}
+
+/** An administrator asks for the refund of what one checkout charged, in a browser of their own. */
+async function requestRefund(
+  browser: Browser,
+  administrator: Administrator,
+  checkout: string,
+): Promise<void> {
+  const { reference } = await readCheckout(checkout);
+  const context = await browser.newContext({
+    baseURL: PAID_WEB_ORIGIN,
+    extraHTTPHeaders: { [EDGE_CLIENT_IP_HEADER]: randomClientIp() },
+  });
+  const page = await context.newPage();
+  await enrollOn(page, administrator);
+
+  await page.goto(PAYMENTS_PATHS.index);
+  const payment = page.getByRole("row").filter({ hasText: reference });
+  await payment.getByRole("button", { name: PAYMENTS_COPY.refund }).click();
+  await expect(page.getByText(PAYMENTS_NOTICE_COPY["refund-requested"])).toBeVisible({
+    timeout: ANSWER_TIMEOUT_MS,
+  });
+  await expect(payment.getByRole("button", { name: PAYMENTS_COPY.refundAgain })).toBeVisible();
+  await expect(payment.getByText(new RegExp(PAYMENTS_COPY.refundRequestedOn(".+")))).toBeVisible();
+  await context.close();
 }
 
 test.describe.configure({ timeout: 120_000 });
@@ -85,7 +115,7 @@ test.describe("paid invitation", () => {
     await page.goto(`/cuenta/invitaciones/${id}`);
     const checkout = await startCheckout(page);
     expect(checkout).toBe(abandoned);
-    expect(await readCheckout(checkout)).toEqual({
+    expect(await readCheckout(checkout)).toMatchObject({
       amount: PAID_PACKAGE.pesos,
       currency: "MXN",
     });
@@ -175,5 +205,62 @@ test.describe("paid invitation", () => {
     await openPublishing(page, id);
     await expect(page.getByRole("heading", { name: PAYMENT_COPY.paidHeading })).toBeVisible();
     await expect(publishButton(page)).toBeEnabled();
+  });
+
+  test("a payment in review opens no other checkout, and publishes once it is approved (S15)", async ({
+    page,
+  }) => {
+    const id = await createDraft(page, { packageName: PAID_PACKAGE.name });
+    await completeDraft(page);
+    const checkout = await startCheckout(page);
+    const attempt = await payCheckout(checkout, "in_process");
+    await returnFromProvider(page, attempt);
+    await expect(
+      page.getByRole("heading", { level: 1, name: PAYMENT_COPY.pendingHeading }),
+    ).toBeVisible({ timeout: ANSWER_TIMEOUT_MS });
+
+    // The checkout is still open at the provider, so going back to it could charge the customer twice.
+    await openPublishing(page, id);
+    await page.getByRole("button", { name: PAYMENT_COPY.pay, exact: true }).click();
+    await expect(page.getByText(INVITATION_ERROR_COPY["payment-in-review"])).toBeVisible({
+      timeout: ANSWER_TIMEOUT_MS,
+    });
+    await expect(page).toHaveURL(new RegExp(`/cuenta/invitaciones/${id}\\?`));
+    await expect(publishButton(page)).toBeDisabled();
+
+    await endReview(checkout, attempt, "approved");
+    expect(await notifyPayment(checkout, attempt)).toEqual({
+      status: 200,
+      body: { outcome: "processed" },
+    });
+    await openPublishing(page, id);
+    await expect(page.getByRole("heading", { name: PAYMENT_COPY.paidHeading })).toBeVisible();
+    await publishDraft(page, id);
+  });
+
+  test("a customer who got a refund pays the same invitation again and publishes it (S14)", async ({
+    page,
+    browser,
+    administrator,
+  }) => {
+    const id = await createDraft(page, { packageName: PAID_PACKAGE.name });
+    await completeDraft(page);
+    const returned = await startCheckout(page);
+    await returnFromProvider(page, await payCheckout(returned, "approved"));
+    await expectPaid(page);
+
+    await requestRefund(browser, administrator, returned);
+
+    // No notification said that the money went back, so the invitation is still waiting for it. Asking to pay again is
+    // what makes the API ask the provider, and only then does another checkout open.
+    await openPublishing(page, id);
+    await expect(page.getByText(PAYMENT_COPY.refundPendingHint)).toBeVisible();
+    const checkout = await startCheckout(page, PAYMENT_COPY.payAgain);
+    expect(checkout).not.toBe(returned);
+
+    await returnFromProvider(page, await payCheckout(checkout, "approved"));
+    await expectPaid(page);
+    await page.getByRole("link", { name: PAYMENT_COPY.backToInvitation }).click();
+    await publishDraft(page, id);
   });
 });
