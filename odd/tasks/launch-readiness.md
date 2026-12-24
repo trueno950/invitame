@@ -85,7 +85,7 @@ the product-side gaps found on 2026-12-08. Delivery: `ask-on-risk`. Runners: `no
 | T16 | Refund claim per payment, paying again after a refund, and sending a refund again | S14 | inline | API 23c414f, 895fd9a; web c098641 |
 | T17 | No other checkout while an attempt is in review | S15 | inline | 9e903be, 2503775 |
 | T18 | One error line for an approval that pays nothing | S16 | inline | 5d0134d |
-| T19 | A returned charge refunds its payment only when no other one stands | S17 | inline | in progress |
+| T19 | A returned charge refunds its payment only when no other one stands | S17 | inline | 7a3fb98, and the commit of L40 |
 
 ## Log
 
@@ -335,3 +335,14 @@ the product-side gaps found on 2026-12-08. Delivery: `ask-on-risk`. Runners: `no
   server that answers the search; what they check did not change. Checks: format, docs, lint and types of both
   applications, `git diff --check`, API 2699/2699, web 3214/3214, payment database specs 55/55, paid browser project 8/8.
   Risk: item 1 (a refund cannot be undone). The comment of `admin-payments-client.ts` left by L35 is corrected.
+- L40 — Independent verification of T19 on `7a3fb98`, 2026-12-24: S17 is met and nothing blocks. It walked 287 states of
+  two charges through the real use cases and adapter: when every notification arrives, no payment stays `paid` after all
+  its money went back, and none becomes `refunded` while an approved charge stands, except one charged after the refund.
+  Corrected here, RED first: «Reembolsar» returned every approved charge the search listed, so it trusted the provider to
+  list only ours; it now checks the reference. The runbook got three clarifications. Accepted: a refund made in the panel
+  whose last notification is lost leaves the payment `paid`, as before for one charge and now for two; «Reembolsar» and
+  the return of the customer settle it when the invitation was never published. Older and not changed: with a second
+  charge for another amount and both returned, a lost notification leaves the refund waiting, because the lookup reads
+  the newest one, which is refused for its amount.
+  Checks: format, docs, lint and types of the API, `git diff --check`, API 2700/2700. The S14 and S17 journeys failed once
+  at the checkout page while another project held the processor, and passed when repeated with the machine free.

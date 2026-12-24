@@ -422,19 +422,16 @@ type RefundTarget =
   | null;
 
 /** The refund target of a search answer, or null when it holds no payment this API may refund (S3, R4-001). */
-function refundTargetOf(answer: unknown): RefundTarget {
-  if (!isRecord(answer) || !Array.isArray(answer.results)) {
+function refundTargetOf(answer: unknown, providerReference: string): RefundTarget {
+  const attempts = attemptsOf(answer, providerReference);
+  if (attempts === null) {
     return null;
   }
 
   const paymentIds: string[] = [];
   let alreadyRefunded = false;
 
-  for (const result of answer.results) {
-    if (!isRecord(result)) {
-      continue;
-    }
-
+  for (const result of attempts) {
     if (result.status === "approved") {
       const paymentId = paymentIdOf(result.id);
       if (paymentId !== null) {
@@ -827,7 +824,7 @@ export class MercadoPagoPaymentProvider implements PaymentProvider {
       MERCADOPAGO_OPERATION.REFUND,
     );
 
-    const target = search.ok ? refundTargetOf(search.body) : null;
+    const target = search.ok ? refundTargetOf(search.body, providerReference) : null;
     if (!search.ok || target === null) {
       if (search.ok) {
         this.#report({

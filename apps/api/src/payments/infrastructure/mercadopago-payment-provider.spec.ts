@@ -771,8 +771,8 @@ describe("Mercado Pago refund (T1, S3)", () => {
           ? {
               body: JSON.stringify({
                 results: [
-                  { id: 111, status: "rejected" },
-                  { id: 222, status: "approved" },
+                  { id: 111, status: "rejected", external_reference: PAYMENT_ID },
+                  { id: 222, status: "approved", external_reference: PAYMENT_ID },
                 ],
               }),
             }
@@ -804,9 +804,9 @@ describe("Mercado Pago refund (T1, S3)", () => {
           ? {
               body: JSON.stringify({
                 results: [
-                  { id: 333, status: "approved" },
-                  { id: 222, status: "approved" },
-                  { id: 111, status: "refunded" },
+                  { id: 333, status: "approved", external_reference: PAYMENT_ID },
+                  { id: 222, status: "approved", external_reference: PAYMENT_ID },
+                  { id: 111, status: "refunded", external_reference: PAYMENT_ID },
                 ],
               }),
             }
@@ -829,6 +829,33 @@ describe("Mercado Pago refund (T1, S3)", () => {
     );
   });
 
+  it("returns no charge of another payment, whatever the search lists (S17)", async () => {
+    const foreign = { id: 333, status: "approved", external_reference: "another-payment" };
+    const own = { id: 222, status: "approved", external_reference: PAYMENT_ID };
+
+    for (const [results, returned] of [
+      [[foreign, own], ["/v1/payments/222/refunds"]],
+      [[foreign], []],
+    ] as const) {
+      await withServer(
+        (request) => ({
+          body: request.url.includes("/search") ? JSON.stringify({ results }) : "{}",
+        }),
+        async (server) => {
+          const { provider } = providerFor(server.baseUrl);
+
+          assert.deepEqual(await provider.refund(PAYMENT_ID, "idem-9"), {
+            ok: returned.length > 0,
+          });
+          assert.deepEqual(
+            server.requests.slice(1).map((request) => request.url),
+            returned,
+          );
+        },
+      );
+    }
+  });
+
   it("answers a failure when one of the charges could not be returned (S17)", async () => {
     await withServer(
       (request) => {
@@ -836,8 +863,8 @@ describe("Mercado Pago refund (T1, S3)", () => {
           return {
             body: JSON.stringify({
               results: [
-                { id: 333, status: "approved" },
-                { id: 222, status: "approved" },
+                { id: 333, status: "approved", external_reference: PAYMENT_ID },
+                { id: 222, status: "approved", external_reference: PAYMENT_ID },
               ],
             }),
           };
@@ -858,7 +885,9 @@ describe("Mercado Pago refund (T1, S3)", () => {
   it("answers the refund's success without refunding again when the payment is already refunded (R4-001)", async () => {
     for (const status of ["refunded", "charged_back"]) {
       await withServer(
-        () => ({ body: JSON.stringify({ results: [{ id: 222, status }] }) }),
+        () => ({
+          body: JSON.stringify({ results: [{ id: 222, status, external_reference: PAYMENT_ID }] }),
+        }),
         async (server) => {
           const { provider } = providerFor(server.baseUrl);
 
@@ -872,9 +901,9 @@ describe("Mercado Pago refund (T1, S3)", () => {
 
   it("still refuses to refund a payment in another status (R4-001)", async () => {
     for (const results of [
-      [{ id: 111, status: "pending" }],
-      [{ id: 111, status: "in_process" }],
-      [{ id: 111, status: "cancelled" }],
+      [{ id: 111, status: "pending", external_reference: PAYMENT_ID }],
+      [{ id: 111, status: "in_process", external_reference: PAYMENT_ID }],
+      [{ id: 111, status: "cancelled", external_reference: PAYMENT_ID }],
       [],
     ]) {
       await withServer(
@@ -891,7 +920,11 @@ describe("Mercado Pago refund (T1, S3)", () => {
 
   it("answers a failure without refunding when no approved payment answers the reference", async () => {
     await withServer(
-      () => ({ body: JSON.stringify({ results: [{ id: 111, status: "rejected" }] }) }),
+      () => ({
+        body: JSON.stringify({
+          results: [{ id: 111, status: "rejected", external_reference: PAYMENT_ID }],
+        }),
+      }),
       async (server) => {
         const { provider } = providerFor(server.baseUrl);
 
@@ -906,7 +939,11 @@ describe("Mercado Pago refund (T1, S3)", () => {
       () => ({ status: 500, body: "{}" }),
       (request) =>
         request.url.startsWith("/v1/payments/search")
-          ? { body: JSON.stringify({ results: [{ id: 222, status: "approved" }] }) }
+          ? {
+              body: JSON.stringify({
+                results: [{ id: 222, status: "approved", external_reference: PAYMENT_ID }],
+              }),
+            }
           : { status: 402, body: JSON.stringify({ message: "not enough balance" }) },
     ];
 
