@@ -85,7 +85,7 @@ the product-side gaps found on 2026-12-08. Delivery: `ask-on-risk`. Runners: `no
 | T16 | Refund claim per payment, paying again after a refund, and sending a refund again | S14 | inline | API 23c414f, 895fd9a; web c098641 |
 | T17 | No other checkout while an attempt is in review | S15 | inline | 9e903be, 2503775 |
 | T18 | One error line for an approval that pays nothing | S16 | inline | 5d0134d |
-| T19 | A returned charge refunds its payment only when no other one stands | S17 | inline | 7a3fb98, and the commit of L40 |
+| T19 | A returned charge refunds its payment only when no other one stands | S17 | inline | 7a3fb98, 2538625 |
 
 ## Log
 
@@ -346,3 +346,8 @@ the product-side gaps found on 2026-12-08. Delivery: `ask-on-risk`. Runners: `no
   the newest one, which is refused for its amount.
   Checks: format, docs, lint and types of the API, `git diff --check`, API 2700/2700. The S14 and S17 journeys failed once
   at the checkout page while another project held the processor, and passed when repeated with the machine free.
+- L41 — Owner, 2026-12-24, to the consent question for T19: «granted». Native review `review-a2754edcc2d9990e` (high tier;
+  risk, resilience, and reliability) approved `2538625` with no correction and was acknowledged. Its three notes do not
+  block and are left for the next change of the adapter: an ignored returned charge leaves no log line; a search that does
+  not list a standing charge yet, or lists it in review, still marks the payment as refunded, as before; and no test has
+  one unreadable charge next to one that stands.
