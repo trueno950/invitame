@@ -9,7 +9,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
  * notification.
  *
  * The `/__e2e` paths are what a person does at the provider: paying a checkout with a card that is approved, refused, or
- * left in review, the end of that review, and the notification the provider sends afterwards. Nothing notifies on its
+ * left in review, the end of that review, a charge returned from its panel, and the notification sent afterwards. Nothing notifies on its
  * own, because a journey must be able to prove that a payment is confirmed without it.
  */
 
@@ -213,13 +213,21 @@ function endReview(attempt: Attempt, status: unknown): AttemptAnswer {
   return { paymentId: attempt.id, returnUrl: attempt.checkout.returnUrl };
 }
 
-/** `POST /v1/payments/:id/refunds`: the whole amount of an approved payment goes back at once. */
-function refund(request: IncomingMessage, attempt: Attempt): unknown {
-  if (typeof request.headers["x-idempotency-key"] !== "string" || attempt.status !== "approved") {
+/** The whole amount of an approved payment goes back at once. */
+function giveBack(attempt: Attempt): void {
+  if (attempt.status !== "approved") {
     throw new Refusal(400);
   }
   attempt.status = "refunded";
   attempt.updatedAt = new Date().toISOString();
+}
+
+/** `POST /v1/payments/:id/refunds`, as the API asks for it. */
+function refund(request: IncomingMessage, attempt: Attempt): unknown {
+  if (typeof request.headers["x-idempotency-key"] !== "string") {
+    throw new Refusal(400);
+  }
+  giveBack(attempt);
 
   return { payment_id: attempt.id, amount: attempt.checkout.amount, status: "approved" };
 }
@@ -272,6 +280,10 @@ async function control(provider: Provider, request: IncomingMessage, url: URL): 
   const attempt = provider.attempts.find((stored) => String(stored.id) === attemptId);
   if (request.method === "POST" && notification === undefined && attempt !== undefined) {
     return endReview(attempt, (await jsonOf(request)).status);
+  }
+  if (request.method === "POST" && notification === "refund" && attempt !== undefined) {
+    giveBack(attempt);
+    return {};
   }
   if (request.method === "POST" && notification === "notification" && attempt !== undefined) {
     return notify(provider, attempt);

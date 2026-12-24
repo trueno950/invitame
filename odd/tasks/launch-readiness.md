@@ -1,7 +1,7 @@
 # Launch readiness — what the repository can do before the first paid release
 
-Status: T1 to T15 are merged to `master` (T11 to T15 as #132, `ab3bd93`); T16 to T18 are on `fix/payment-gaps`, not
-published.
+Status: T1 to T18 are merged to `master` (T11 to T15 as #132, `ab3bd93`; T16 to T18 as #133, `d7b3c0b`); T19 is on
+`fix/duplicate-charge-refund`, not published.
 Complements `odd/tasks/m10-release.md` (infrastructure, CI, backups, runbooks are already there); this document covers
 the product-side gaps found on 2026-12-08. Delivery: `ask-on-risk`. Runners: `node --test` specs, `test:db`, `test:e2e`.
 
@@ -57,6 +57,11 @@ the product-side gaps found on 2026-12-08. Delivery: `ask-on-risk`. Runners: `no
   acepta, pero tampoco queda aviso en los registros.» Each approval that is recorded and pays nothing leaves one error
   line. Assumption: the two other ways an approval pays nothing leave it too, because the customer was charged there as
   well: a payment already paid or refunded, and a reference that is not ours.
+- S17 — Two charges on one checkout: «si a un cliente se le cobra dos veces en el mismo intento de pago y se le devuelve
+  un cobro, el sistema da todo el pago por reembolsado.» «El sistema miraría todos los cobros de ese intento antes de
+  darlo por reembolsado.» While another charge for the same amount stands, the payment stays `paid` and publishes.
+  Assumption, not stated by the owner: «Reembolsar» returns every charge of that payment, because a claimed payment
+  publishes nothing, so returning one of them would leave the customer charged for nothing.
 
 ## Tasks
 
@@ -80,6 +85,7 @@ the product-side gaps found on 2026-12-08. Delivery: `ask-on-risk`. Runners: `no
 | T16 | Refund claim per payment, paying again after a refund, and sending a refund again | S14 | inline | API 23c414f, 895fd9a; web c098641 |
 | T17 | No other checkout while an attempt is in review | S15 | inline | 9e903be, 2503775 |
 | T18 | One error line for an approval that pays nothing | S16 | inline | 5d0134d |
+| T19 | A returned charge refunds its payment only when no other one stands | S17 | inline | 7a3fb98, 2538625 |
 
 ## Log
 
@@ -317,3 +323,31 @@ the product-side gaps found on 2026-12-08. Delivery: `ask-on-risk`. Runners: `no
   corrected one passes; without the delay its file passes 4/4. No other test repeats an attempt without waiting.
   Seen on the way and not changed: a guest on a slow connection who types another code before the answer arrives loses
   it too, and nothing on the screen says that the first one is still being checked.
+- L37 — Merge, 2026-12-23. The corrected test (`227bbdc`) was pushed after the owner's «si» and CI passed the three gates,
+  74 of 74 browser tests. The owner answered «SI» to «¿Hago el merge del #133?»: squashed as `d7b3c0b`, and CI passed again
+  on `master`.
+- L38 — Owner, 2026-12-24, to «¿Lo corrijo ahora?» about the two charges of L34, on a new branch and with nothing
+  published without asking: «dale». S17 quotes how it was explained.
+- L39 — T19 evidence, 2026-12-24. RED first: five adapter tests, and the new browser journey on the adapter of `master`,
+  whose API answered `processed` to the returned duplicate. The ignored delivery stores nothing on purpose: a stored
+  event would make a later lookup of the same charge a duplicate, and a payment whose charges all went back could stay
+  `paid`. Each charge the search lists as approved is read again by its id, for the same reason. Four older tests got a
+  server that answers the search; what they check did not change. Checks: format, docs, lint and types of both
+  applications, `git diff --check`, API 2699/2699, web 3214/3214, payment database specs 55/55, paid browser project 8/8.
+  Risk: item 1 (a refund cannot be undone). The comment of `admin-payments-client.ts` left by L35 is corrected.
+- L40 — Independent verification of T19 on `7a3fb98`, 2026-12-24: S17 is met and nothing blocks. It walked 287 states of
+  two charges through the real use cases and adapter: when every notification arrives, no payment stays `paid` after all
+  its money went back, and none becomes `refunded` while an approved charge stands, except one charged after the refund.
+  Corrected here, RED first: «Reembolsar» returned every approved charge the search listed, so it trusted the provider to
+  list only ours; it now checks the reference. The runbook got three clarifications. Accepted: a refund made in the panel
+  whose last notification is lost leaves the payment `paid`, as before for one charge and now for two; «Reembolsar» and
+  the return of the customer settle it when the invitation was never published. Older and not changed: with a second
+  charge for another amount and both returned, a lost notification leaves the refund waiting, because the lookup reads
+  the newest one, which is refused for its amount.
+  Checks: format, docs, lint and types of the API, `git diff --check`, API 2700/2700. The S14 and S17 journeys failed once
+  at the checkout page while another project held the processor, and passed when repeated with the machine free.
+- L41 — Owner, 2026-12-24, to the consent question for T19: «granted». Native review `review-a2754edcc2d9990e` (high tier;
+  risk, resilience, and reliability) approved `2538625` with no correction and was acknowledged. Its three notes do not
+  block and are left for the next change of the adapter: an ignored returned charge leaves no log line; a search that does
+  not list a standing charge yet, or lists it in review, still marks the payment as refunded, as before; and no test has
+  one unreadable charge next to one that stands.

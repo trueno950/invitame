@@ -147,7 +147,7 @@ feature, and then drives a separate guest browser whose cookies and client IP be
   dietary note, the owner's responses page with the names, the child and the note, its adult and child totals, and a
   signature that the wall then shows.
 
-Paying has its own journeys (`e2e/paid-invitation.spec.ts`; launch-readiness S11 to S15), on the deployment that
+Paying has its own journeys (`e2e/paid-invitation.spec.ts`; launch-readiness S11 to S17), on the deployment that
 charges. An administrator first sets the price in `/admin` (`e2e/paid-price.setup.ts`), because the seed prices
 nothing. Then:
 
@@ -159,7 +159,8 @@ nothing. Then:
 - a customer who paid and closed the browser is told the invitation is already paid instead of being charged again;
 - the signed notification alone confirms a payment whose customer never came back;
 - a payment that the provider is still reviewing opens no other checkout, and publishes once it is approved;
-- an administrator returns a payment in `/admin/pagos`, and its customer pays the same invitation again and publishes it.
+- an administrator returns a payment in `/admin/pagos`, and its customer pays the same invitation again and publishes it;
+- a customer charged twice on one checkout still publishes after one of the charges goes back.
 
 They prove InvitaMe's side with the production adapter. They do not prove the provider's: that takes a purchase with a
 real card in production.

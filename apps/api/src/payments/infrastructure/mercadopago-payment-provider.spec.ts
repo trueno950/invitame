@@ -145,6 +145,15 @@ function paymentOf(overrides: Record<string, unknown> = {}): Record<string, unkn
   };
 }
 
+/** A provider whose only attempt on our checkout is this payment, read by its id or by our reference. */
+function onlyPayment(payment: Record<string, unknown>): Responder {
+  return (request) => ({
+    body: JSON.stringify(
+      request.url.startsWith("/v1/payments/search") ? { results: [payment] } : payment,
+    ),
+  });
+}
+
 /** One signed delivery, exactly as the provider builds it. */
 function signedDelivery(overrides: { body?: unknown; query?: Record<string, string> } = {}) {
   const manifest = `id:${MP_PAYMENT_ID};request-id:${REQUEST_ID};ts:${TS};`;
@@ -319,22 +328,19 @@ describe("Mercado Pago payment re-read (T1, S2, S4)", () => {
     ];
 
     for (const [status, type] of cases) {
-      await withServer(
-        () => ({ body: JSON.stringify(paymentOf({ status })) }),
-        async (server) => {
-          const { provider } = providerFor(server.baseUrl);
+      await withServer(onlyPayment(paymentOf({ status })), async (server) => {
+        const { provider } = providerFor(server.baseUrl);
 
-          const verification = await provider.verifyWebhook(signedDelivery());
+        const verification = await provider.verifyWebhook(signedDelivery());
 
-          assert.equal(verification.ok, true, status);
-          if (verification.ok) {
-            assert.equal(verification.event?.type ?? null, type, status);
-            if (verification.event !== null) {
-              assert.equal(verification.event.eventId, `mercadopago-${MP_PAYMENT_ID}-${status}`);
-            }
+        assert.equal(verification.ok, true, status);
+        if (verification.ok) {
+          assert.equal(verification.event?.type ?? null, type, status);
+          if (verification.event !== null) {
+            assert.equal(verification.event.eventId, `mercadopago-${MP_PAYMENT_ID}-${status}`);
           }
-        },
-      );
+        }
+      });
     }
   });
 
@@ -369,20 +375,17 @@ describe("Mercado Pago payment re-read (T1, S2, S4)", () => {
 
   it("carries the refund or failure instant instead of the approval instant (R3-001)", async () => {
     for (const status of ["refunded", "charged_back", "rejected", "cancelled"]) {
-      await withServer(
-        () => ({ body: JSON.stringify(paymentOf({ status })) }),
-        async (server) => {
-          const { provider } = providerFor(server.baseUrl);
+      await withServer(onlyPayment(paymentOf({ status })), async (server) => {
+        const { provider } = providerFor(server.baseUrl);
 
-          const verification = await provider.verifyWebhook(signedDelivery());
+        const verification = await provider.verifyWebhook(signedDelivery());
 
-          assert.deepEqual(
-            verification.ok ? verification.event?.occurredAt : null,
-            new Date("2026-11-21T11:59:30.000-04:00"),
-            status,
-          );
-        },
-      );
+        assert.deepEqual(
+          verification.ok ? verification.event?.occurredAt : null,
+          new Date("2026-11-21T11:59:30.000-04:00"),
+          status,
+        );
+      });
     }
   });
 
@@ -404,21 +407,18 @@ describe("Mercado Pago payment re-read (T1, S2, S4)", () => {
     ];
 
     for (const [payment, expected] of cases) {
-      await withServer(
-        () => ({ body: JSON.stringify(payment) }),
-        async (server) => {
-          const { provider } = providerFor(server.baseUrl);
+      await withServer(onlyPayment(payment), async (server) => {
+        const { provider } = providerFor(server.baseUrl);
 
-          const verification = await provider.verifyWebhook(signedDelivery());
+        const verification = await provider.verifyWebhook(signedDelivery());
 
-          if (expected === null) {
-            assert.deepEqual(verification, { ok: false });
-            return;
-          }
+        if (expected === null) {
+          assert.deepEqual(verification, { ok: false });
+          return;
+        }
 
-          assert.deepEqual(verification.ok ? verification.event?.occurredAt : null, expected);
-        },
-      );
+        assert.deepEqual(verification.ok ? verification.event?.occurredAt : null, expected);
+      });
     }
   });
 
@@ -490,6 +490,117 @@ describe("Mercado Pago payment re-read (T1, S2, S4)", () => {
         assert.deepEqual(await provider.verifyWebhook(signedDelivery()), { ok: false });
         assert.equal(failures.length, 1);
       });
+    }
+  });
+});
+
+describe("Mercado Pago refund of one of two charges (launch-readiness S17)", () => {
+  /** What the notification of our charge answers while the provider holds these attempts on its checkout. */
+  async function notified(
+    notifiedStatus: string,
+    others: Record<string, unknown>[],
+    options: { searched?: Record<string, unknown>[]; respond?: Responder } = {},
+  ) {
+    const own = paymentOf({ status: notifiedStatus });
+    const attempts = [own, ...others];
+    const respond: Responder = (request) => {
+      const overridden = options.respond?.(request);
+      if (overridden !== undefined && Object.keys(overridden).length > 0) {
+        return overridden;
+      }
+      if (request.url.startsWith("/v1/payments/search")) {
+        return { body: JSON.stringify({ results: options.searched ?? attempts }) };
+      }
+      const found = attempts.find((attempt) => request.url === `/v1/payments/${attempt.id}`);
+      return found ? { body: JSON.stringify(found) } : { status: 404, body: "{}" };
+    };
+
+    const { server, stop } = await startServer(respond);
+    try {
+      const { provider, failures } = providerFor(server.baseUrl);
+      const verification = await provider.verifyWebhook(signedDelivery());
+      return { verification, failures, urls: server.requests.map((request) => request.url) };
+    } finally {
+      await stop();
+    }
+  }
+
+  const refunded = (id: string) => ({
+    ok: true,
+    event: {
+      eventId: `mercadopago-${id}-refunded`,
+      type: "refunded",
+      providerReference: PAYMENT_ID,
+      amountMinor: 25_000,
+      currency: "MXN",
+      occurredAt: new Date("2026-11-21T11:59:30.000-04:00"),
+    },
+  });
+
+  it("decides nothing while another charge on the checkout stands", async () => {
+    for (const status of ["refunded", "charged_back"]) {
+      const { verification, failures, urls } = await notified(status, [paymentOf({ id: 222 })]);
+
+      assert.deepEqual(verification, { ok: true, event: null }, status);
+      assert.deepEqual(failures, []);
+      assert.deepEqual(urls, [
+        `/v1/payments/${MP_PAYMENT_ID}`,
+        `/v1/payments/search?external_reference=${PAYMENT_ID}&sort=date_created&criteria=desc`,
+        "/v1/payments/222",
+      ]);
+    }
+  });
+
+  it("answers the refund when no other charge stands", async () => {
+    const others: Record<string, unknown>[][] = [
+      [],
+      [paymentOf({ id: 222, status: "refunded" })],
+      [paymentOf({ id: 222, status: "rejected" })],
+      [paymentOf({ id: 222, status: "in_process" })],
+      // Another checkout, and charges that never paid this one: another amount or another currency.
+      [paymentOf({ id: 222, external_reference: "another-payment" })],
+      [paymentOf({ id: 222, transaction_amount: 10 })],
+      [paymentOf({ id: 222, currency_id: "USD" })],
+    ];
+
+    for (const attempts of others) {
+      const { verification } = await notified("refunded", attempts);
+      assert.deepEqual(verification, refunded(MP_PAYMENT_ID), JSON.stringify(attempts));
+    }
+  });
+
+  it("believes the payment itself when the search is late", async () => {
+    // Both charges went back, and the search still lists them as approved.
+    const { verification } = await notified(
+      "refunded",
+      [paymentOf({ id: 222, status: "refunded" })],
+      { searched: [paymentOf(), paymentOf({ id: 222 })] },
+    );
+
+    assert.deepEqual(verification, refunded(MP_PAYMENT_ID));
+  });
+
+  it("answers a failure the provider can retry when it cannot tell", async () => {
+    const failing: Responder[] = [
+      (request) => (request.url.includes("/search") ? { status: 500, body: "{}" } : {}),
+      (request) => (request.url.includes("/search") ? { body: '{"results":null}' } : {}),
+      (request) => (request.url === "/v1/payments/222" ? { status: 500, body: "{}" } : {}),
+      (request) => (request.url === "/v1/payments/222" ? { body: "[]" } : {}),
+    ];
+
+    for (const respond of failing) {
+      const { verification, failures } = await notified("refunded", [paymentOf({ id: 222 })], {
+        respond,
+      });
+      assert.deepEqual(verification, { ok: false });
+      assert.equal(failures.length, 1);
+    }
+  });
+
+  it("asks about no other charge for an approval or a refusal", async () => {
+    for (const status of ["approved", "rejected"]) {
+      const { urls } = await notified(status, [paymentOf({ id: 222 })]);
+      assert.deepEqual(urls, [`/v1/payments/${MP_PAYMENT_ID}`], status);
     }
   });
 });
@@ -570,18 +681,15 @@ describe("Mercado Pago payment lookup (launch-readiness S12)", () => {
       const returned = paymentOf({ status });
       const { lookup } = await lookUp([unfinished, rejected, returned]);
 
-      await withServer(
-        () => ({ body: JSON.stringify(returned) }),
-        async (server) => {
-          const { provider } = providerFor(server.baseUrl);
+      await withServer(onlyPayment(returned), async (server) => {
+        const { provider } = providerFor(server.baseUrl);
 
-          assert.equal(lookup.ok && lookup.event?.type, "refunded");
-          assert.deepEqual(lookup, {
-            ...(await provider.verifyWebhook(signedDelivery())),
-            inReview: false,
-          });
-        },
-      );
+        assert.equal(lookup.ok && lookup.event?.type, "refunded");
+        assert.deepEqual(lookup, {
+          ...(await provider.verifyWebhook(signedDelivery())),
+          inReview: false,
+        });
+      });
 
       const { lookup: paidAgain } = await lookUp([returned, paymentOf({ id: 555 })]);
       assert.equal(
@@ -663,8 +771,8 @@ describe("Mercado Pago refund (T1, S3)", () => {
           ? {
               body: JSON.stringify({
                 results: [
-                  { id: 111, status: "rejected" },
-                  { id: 222, status: "approved" },
+                  { id: 111, status: "rejected", external_reference: PAYMENT_ID },
+                  { id: 222, status: "approved", external_reference: PAYMENT_ID },
                 ],
               }),
             }
@@ -682,9 +790,94 @@ describe("Mercado Pago refund (T1, S3)", () => {
         assert.equal(refund.method, "POST");
         assert.equal(refund.url, "/v1/payments/222/refunds");
         assert.equal(refund.headers.authorization, `Bearer ${ACCESS_TOKEN}`);
-        assert.equal(refund.headers["x-idempotency-key"], "idem-9");
+        assert.equal(refund.headers["x-idempotency-key"], "idem-9-222");
         // No amount: a full refund of the payment.
         assert.deepEqual(JSON.parse(refund.body), {});
+      },
+    );
+  });
+
+  it("returns every charge of the payment, each under its own key (S17)", async () => {
+    await withServer(
+      (request) =>
+        request.url.startsWith("/v1/payments/search")
+          ? {
+              body: JSON.stringify({
+                results: [
+                  { id: 333, status: "approved", external_reference: PAYMENT_ID },
+                  { id: 222, status: "approved", external_reference: PAYMENT_ID },
+                  { id: 111, status: "refunded", external_reference: PAYMENT_ID },
+                ],
+              }),
+            }
+          : { body: "{}" },
+      async (server) => {
+        const { provider } = providerFor(server.baseUrl);
+
+        assert.deepEqual(await provider.refund(PAYMENT_ID, "idem-9"), { ok: true });
+        assert.deepEqual(
+          server.requests
+            .slice(1)
+            .map((request) => [request.url, request.headers["x-idempotency-key"]])
+            .sort(),
+          [
+            ["/v1/payments/222/refunds", "idem-9-222"],
+            ["/v1/payments/333/refunds", "idem-9-333"],
+          ],
+        );
+      },
+    );
+  });
+
+  it("returns no charge of another payment, whatever the search lists (S17)", async () => {
+    const foreign = { id: 333, status: "approved", external_reference: "another-payment" };
+    const own = { id: 222, status: "approved", external_reference: PAYMENT_ID };
+
+    for (const [results, returned] of [
+      [[foreign, own], ["/v1/payments/222/refunds"]],
+      [[foreign], []],
+    ] as const) {
+      await withServer(
+        (request) => ({
+          body: request.url.includes("/search") ? JSON.stringify({ results }) : "{}",
+        }),
+        async (server) => {
+          const { provider } = providerFor(server.baseUrl);
+
+          assert.deepEqual(await provider.refund(PAYMENT_ID, "idem-9"), {
+            ok: returned.length > 0,
+          });
+          assert.deepEqual(
+            server.requests.slice(1).map((request) => request.url),
+            returned,
+          );
+        },
+      );
+    }
+  });
+
+  it("answers a failure when one of the charges could not be returned (S17)", async () => {
+    await withServer(
+      (request) => {
+        if (request.url.startsWith("/v1/payments/search")) {
+          return {
+            body: JSON.stringify({
+              results: [
+                { id: 333, status: "approved", external_reference: PAYMENT_ID },
+                { id: 222, status: "approved", external_reference: PAYMENT_ID },
+              ],
+            }),
+          };
+        }
+        return request.url === "/v1/payments/222/refunds"
+          ? { status: 402, body: "{}" }
+          : { body: "{}" };
+      },
+      async (server) => {
+        const { provider } = providerFor(server.baseUrl);
+
+        assert.deepEqual(await provider.refund(PAYMENT_ID, "idem-9"), { ok: false });
+        assert.equal(server.requests.length, 3);
       },
     );
   });
@@ -692,7 +885,9 @@ describe("Mercado Pago refund (T1, S3)", () => {
   it("answers the refund's success without refunding again when the payment is already refunded (R4-001)", async () => {
     for (const status of ["refunded", "charged_back"]) {
       await withServer(
-        () => ({ body: JSON.stringify({ results: [{ id: 222, status }] }) }),
+        () => ({
+          body: JSON.stringify({ results: [{ id: 222, status, external_reference: PAYMENT_ID }] }),
+        }),
         async (server) => {
           const { provider } = providerFor(server.baseUrl);
 
@@ -706,9 +901,9 @@ describe("Mercado Pago refund (T1, S3)", () => {
 
   it("still refuses to refund a payment in another status (R4-001)", async () => {
     for (const results of [
-      [{ id: 111, status: "pending" }],
-      [{ id: 111, status: "in_process" }],
-      [{ id: 111, status: "cancelled" }],
+      [{ id: 111, status: "pending", external_reference: PAYMENT_ID }],
+      [{ id: 111, status: "in_process", external_reference: PAYMENT_ID }],
+      [{ id: 111, status: "cancelled", external_reference: PAYMENT_ID }],
       [],
     ]) {
       await withServer(
@@ -725,7 +920,11 @@ describe("Mercado Pago refund (T1, S3)", () => {
 
   it("answers a failure without refunding when no approved payment answers the reference", async () => {
     await withServer(
-      () => ({ body: JSON.stringify({ results: [{ id: 111, status: "rejected" }] }) }),
+      () => ({
+        body: JSON.stringify({
+          results: [{ id: 111, status: "rejected", external_reference: PAYMENT_ID }],
+        }),
+      }),
       async (server) => {
         const { provider } = providerFor(server.baseUrl);
 
@@ -740,7 +939,11 @@ describe("Mercado Pago refund (T1, S3)", () => {
       () => ({ status: 500, body: "{}" }),
       (request) =>
         request.url.startsWith("/v1/payments/search")
-          ? { body: JSON.stringify({ results: [{ id: 222, status: "approved" }] }) }
+          ? {
+              body: JSON.stringify({
+                results: [{ id: 222, status: "approved", external_reference: PAYMENT_ID }],
+              }),
+            }
           : { status: 402, body: JSON.stringify({ message: "not enough balance" }) },
     ];
 
