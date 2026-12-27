@@ -14,7 +14,7 @@ import {
 
 /**
  * What `/admin/pagos/<id>` renders (M9 T7; S4): the stored facts and the events the verified intake kept, and nothing
- * else. The amount is formatted like the refund list (`formatMxn` plus its currency), so the same payment reads the
+ * else. The amount is formatted like the payment list (`formatMxn` plus its currency), so the same payment reads the
  * same on both pages. No payer datum, provider reference, or payload digest is in the contract, so no view can show
  * one — and a value outside the closed event vocabulary still renders, with a neutral label, instead of failing a
  * support read.

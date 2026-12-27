@@ -21,13 +21,20 @@ const PAYMENT = {
   paymentId: PAYMENT_ID,
   invitationId: INVITATION_ID,
   invitationSlug: "ana-y-daniel",
+  ownerEmail: "ana@example.test",
+  packageName: "Basic",
   status: "paid",
   amountMinor: 150000,
   currency: "MXN",
+  createdAt: AT,
   paidAt: AT,
   refundRequestedAt: null,
   refundable: true,
 };
+
+/** `GET /admin/payments` (launch-readiness S18): one page and the cursor of the next one. */
+const CURSOR = "eyJjcmVhdGVkQXQiOiIyMDI2In0";
+const PAGE = { items: [PAYMENT], nextCursor: CURSOR };
 
 /** `GET /admin/payments/:paymentId` (M9 T7; S4): the payment and its stored events, newest first. */
 const DETAIL = {
@@ -95,7 +102,7 @@ function answer(status: number, body: unknown) {
 
 beforeEach(() => {
   received = [];
-  answer(200, [PAYMENT]);
+  answer(200, PAGE);
 });
 
 function client(cookie: string | null = `theme=dark; ${SESSION_COOKIE}; _ga=GA1`) {
@@ -114,15 +121,38 @@ function client(cookie: string | null = `theme=dark; ${SESSION_COOKIE}; _ga=GA1`
 }
 
 describe("requests", () => {
-  it("reads the bounded list of paid payments with only the session cookie and the secret", async () => {
-    assert.deepEqual(await client().list(), { ok: true, value: [PAYMENT] });
+  it("reads a bounded page of every payment with only the session cookie and the secret", async () => {
+    assert.deepEqual(await client().list({}), { ok: true, value: PAGE });
 
     const request = received[0];
     assert.equal(received.length, 1);
     assert.equal(request?.method, "GET");
-    assert.equal(request?.url, "/admin/payments?status=paid&limit=50");
+    assert.equal(request?.url, "/admin/payments?limit=50");
     assert.equal(request?.headers.cookie, SESSION_COOKIE);
     assert.equal(request?.headers["x-invitame-proxy-secret"], PROXY_SECRET);
+  });
+
+  it("asks for the filters and the page it was given, encoded (launch-readiness S18)", async () => {
+    await client().list({ slug: "ana-y", status: "pending", cursor: CURSOR });
+    await client().list({ slug: "ana&status=paid" });
+
+    assert.deepEqual(
+      received.map((request) => request.url),
+      [
+        `/admin/payments?slug=ana-y&status=pending&limit=50&cursor=${CURSOR}`,
+        "/admin/payments?slug=ana%26status%3Dpaid&limit=50",
+      ],
+    );
+  });
+
+  it("reads the last page and an empty one", async () => {
+    for (const page of [
+      { items: [PAYMENT], nextCursor: null },
+      { items: [], nextCursor: null },
+    ]) {
+      answer(200, page);
+      assert.deepEqual(await client().list({}), { ok: true, value: page });
+    }
   });
 
   it("asks for the refund of one payment with a POST and no body", async () => {
@@ -208,26 +238,37 @@ describe("requests", () => {
   });
 
   it("ignores fields the pages do not render", async () => {
-    answer(200, [
-      {
-        ...PAYMENT,
-        providerReference: "123456789",
-        payerEmail: "alguien@ejemplo.com",
-        notificationId: "mercadopago-123-approved",
-      },
-    ]);
+    answer(200, {
+      items: [
+        {
+          ...PAYMENT,
+          providerReference: "123456789",
+          payerEmail: "alguien@ejemplo.com",
+          notificationId: "mercadopago-123-approved",
+        },
+      ],
+      nextCursor: null,
+      total: 1,
+    });
 
-    assert.deepEqual(await client().list(), { ok: true, value: [PAYMENT] });
+    assert.deepEqual(await client().list({}), {
+      ok: true,
+      value: { items: [PAYMENT], nextCursor: null },
+    });
 
+    const unpaid = { ...PAYMENT, status: "pending", paidAt: null, refundable: false };
     const claimed = { ...PAYMENT, refundRequestedAt: AT };
-    answer(200, [claimed]);
-    assert.deepEqual(await client().list(), { ok: true, value: [claimed] });
+    answer(200, { items: [unpaid, claimed], nextCursor: null });
+    assert.deepEqual(await client().list({}), {
+      ok: true,
+      value: { items: [unpaid, claimed], nextCursor: null },
+    });
   });
 
   it("answers signed out without calling the API when there is no session cookie", async () => {
     for (const cookie of [null, "", "theme=dark"]) {
       const api = client(cookie);
-      assert.deepEqual(await api.list(), { ok: false, failure: "signed-out" });
+      assert.deepEqual(await api.list({}), { ok: false, failure: "signed-out" });
       assert.deepEqual(await api.refund(PAYMENT_ID), { ok: false, failure: "signed-out" });
       assert.deepEqual(await api.detail(PAYMENT_ID), { ok: false, failure: "signed-out" });
     }
@@ -254,12 +295,31 @@ describe("requests", () => {
       { ...PAYMENT, currency: "" },
       { ...PAYMENT, invitationSlug: "" },
       { ...PAYMENT, paymentId: "no-es-un-uuid" },
+      { ...PAYMENT, ownerEmail: "" },
+      { ...PAYMENT, packageName: undefined },
+      { ...PAYMENT, createdAt: null },
     ]) {
-      answer(200, [row]);
+      answer(200, { items: [PAYMENT, row], nextCursor: null });
       await assert.rejects(
-        client().list(),
+        client().list({}),
         (error: unknown) => error instanceof ApiClientError && error.kind === "invalid-response",
         JSON.stringify(row),
+      );
+    }
+  });
+
+  it("fails closed on a page outside the contract (launch-readiness S18)", async () => {
+    for (const page of [
+      [PAYMENT],
+      { items: [PAYMENT] },
+      { items: PAYMENT, nextCursor: null },
+      { items: [PAYMENT], nextCursor: "no es un cursor" },
+    ]) {
+      answer(200, page);
+      await assert.rejects(
+        client().list({}),
+        (error: unknown) => error instanceof ApiClientError && error.kind === "invalid-response",
+        JSON.stringify(page),
       );
     }
   });
@@ -330,7 +390,7 @@ describe("the outcomes the page handles", () => {
 
   it("maps a 400 without a known code to validation", async () => {
     answer(400, { message: ["limit must be an integer"], statusCode: 400 });
-    assert.deepEqual(await client().list(), { ok: false, failure: "validation" });
+    assert.deepEqual(await client().list({}), { ok: false, failure: "validation" });
   });
 
   it("maps every refund refusal code to the message the page shows", async () => {
@@ -365,7 +425,7 @@ describe("the outcomes the page handles", () => {
   it("treats a 5xx without the provider code as unavailable without the response body", async () => {
     answer(500, { code: "INTERNAL_ERROR", detail: "no debe leerse" });
     await assert.rejects(
-      client().list(),
+      client().list({}),
       (error: unknown) => error instanceof ApiClientError && error.kind === "unavailable",
     );
   });

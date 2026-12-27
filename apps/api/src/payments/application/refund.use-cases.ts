@@ -1,4 +1,9 @@
-import { PAYMENT_STATUS } from "../domain/payment";
+import {
+  decodeInvitationCursor,
+  encodeInvitationCursor,
+  InvalidInvitationCursorError,
+} from "../../invitations/application/invitation-cursor";
+import { PAYMENT_STATUS, type PaymentStatus } from "../domain/payment";
 import {
   PaymentNotFoundError,
   PaymentNotRefundableError,
@@ -79,44 +84,63 @@ export class RefundPaymentUseCase {
   }
 }
 
-/** One row of the administrator's read: the stored facts plus the rule's own answer (T2, S3). */
-export interface AdminPaymentSummary {
-  paymentId: string;
-  invitationId: string;
-  invitationSlug: string;
-  status: AdminPaymentRow["status"];
-  amountMinor: number;
-  currency: string;
-  paidAt: Date | null;
-  /** When the refund was first asked for, or null; the payment leaves this list once the provider confirms it. */
-  refundRequestedAt: Date | null;
+/** One row of the administrator's list: the stored facts plus the rule's own answer (T2, S3; launch-readiness S18). */
+export interface AdminPaymentSummary extends Omit<AdminPaymentRow, "firstPublishedAt"> {
   /** Whether the refund rule would accept a refund now: never published, or already asked for and not confirmed. */
   refundable: boolean;
 }
 
+/** One bounded page: at most `limit` payments, newest first, and the cursor of the next page (launch-readiness S18). */
+export interface AdminPaymentPage {
+  items: AdminPaymentSummary[];
+  nextCursor: string | null;
+}
+
+/** What the administrator's list accepts: the filters, the bound, and the cursor as it arrived. */
+export interface AdminPaymentListQuery {
+  /** A case-insensitive slug prefix, or null for every invitation. */
+  slug: string | null;
+  status: PaymentStatus | null;
+  limit: number;
+  /** The opaque cursor a previous page answered, or null for the first page. */
+  cursor: string | null;
+}
+
 /**
- * The administrator's bounded read (T2, S3): the newest `paid` payments, at most the given limit, with the invitation
- * slug and whether each one is still refundable. It carries no payer datum and no provider payload — the invitation
- * slug is the same non-personal reference the admin catalog pages already show.
+ * The administrator's list of payments (T2, S3; launch-readiness S18): every state, newest first, one bounded page at a
+ * time, with whether each one is still refundable. It pages exactly like the administrator's invitation search, with the
+ * same cursor, so a payment created between two requests never shifts a later page.
  */
 export class ListAdminPaymentsUseCase {
   constructor(private readonly payments: PaymentRefundRepository) {}
 
-  async execute(input: { limit: number }): Promise<AdminPaymentSummary[]> {
-    const rows = await this.payments.listPaidForAdmin(input.limit);
+  async execute(query: AdminPaymentListQuery): Promise<AdminPaymentPage> {
+    const after = query.cursor === null ? null : decodeInvitationCursor(query.cursor);
+    if (query.cursor !== null && after === null) {
+      throw new InvalidInvitationCursorError();
+    }
 
-    return rows.map((row) => ({
-      paymentId: row.paymentId,
-      invitationId: row.invitationId,
-      invitationSlug: row.invitationSlug,
-      status: row.status,
-      amountMinor: row.amountMinor,
-      currency: row.currency,
-      paidAt: row.paidAt,
-      refundRequestedAt: row.refundRequestedAt,
-      refundable:
-        row.status === PAYMENT_STATUS.PAID &&
-        (row.firstPublishedAt === null || row.refundRequestedAt !== null),
-    }));
+    // One row more than the page is the whole "is there another page" test: it needs no second query.
+    const rows = await this.payments.listForAdmin({
+      slugPrefix: query.slug,
+      status: query.status,
+      after,
+      limit: query.limit + 1,
+    });
+    const page = rows.slice(0, query.limit);
+    const last = page.at(-1);
+
+    return {
+      items: page.map(({ firstPublishedAt, ...row }) => ({
+        ...row,
+        refundable:
+          row.status === PAYMENT_STATUS.PAID &&
+          (firstPublishedAt === null || row.refundRequestedAt !== null),
+      })),
+      nextCursor:
+        rows.length > query.limit && last !== undefined
+          ? encodeInvitationCursor({ createdAt: last.createdAt, id: last.paymentId })
+          : null,
+    };
   }
 }

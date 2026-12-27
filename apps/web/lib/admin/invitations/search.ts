@@ -16,7 +16,7 @@ import { INVITATIONS_PATHS, type INVITATION_STATUS_FILTER_LABELS } from "./copy.
  */
 
 /** The query of a page as Next.js hands it to a server component. */
-type SearchParameters = Readonly<Record<string, string | string[] | undefined>>;
+export type SearchParameters = Readonly<Record<string, string | string[] | undefined>>;
 
 /** The page's own `estado` values, and the API status each one asks for. */
 export type InvitationStatusFilter = keyof typeof INVITATION_STATUS_FILTER_LABELS;
@@ -47,14 +47,15 @@ export interface InvitationFilters {
  * The one value of a query parameter, or none: Next.js answers a repeated parameter as an array, and a repeated filter
  * is not a filter the page offered.
  */
-function single(value: string | string[] | undefined): string | undefined {
+export function single(value: string | string[] | undefined): string | undefined {
   if (typeof value === "string") {
     return value;
   }
   return Array.isArray(value) && value.length === 1 ? value[0] : undefined;
 }
 
-function readSlug(value: string | undefined): string | undefined {
+/** The slug prefix a filter asks for, or none when it could not be the start of a stored slug. */
+export function readSlug(value: string | undefined): string | undefined {
   const slug = value?.trim();
 
   return slug !== undefined &&

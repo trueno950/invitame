@@ -36,6 +36,7 @@ import {
 import type { NormalizedPaymentEvent, PaymentProvider } from "../application/payment-provider.port";
 import { HandlePaymentWebhookUseCase } from "../application/payment-webhook.use-case";
 import { ListAdminPaymentsUseCase, RefundPaymentUseCase } from "../application/refund.use-cases";
+import type { PaymentStatus } from "../domain/payment";
 import { CatalogPaymentPrices } from "./catalog-payment-prices";
 import { PaymentGate } from "./payment-gate";
 import { PrismaPaymentRepository } from "./prisma-payment.repository";
@@ -1262,46 +1263,108 @@ describe("payments on real PostgreSQL (M7 S1, S4)", () => {
       assert.equal(published?.status, "PUBLISHED");
     });
 
-    it("lists the newest paid payments with the invitation slug and no payer data", async () => {
-      // The read is global, so these rows sort above any other suite's by construction (year 2100).
-      const older = await newInvitation();
-      const olderPayment = await newPayment(older, {
-        paidAt: new Date("2100-01-01T09:00:00.000Z"),
-      });
-      const newer = await newInvitation();
-      await invitations.publish(newer.ownerId, newer.id, FIRST_PUBLISHED_AT);
-      const newerPayment = await newPayment(newer, {
-        paidAt: new Date("2100-01-02T09:00:00.000Z"),
-      });
-      const pending = await newInvitation();
-      await newPayment(pending, { status: "pending" });
+    /** Every page of one filter, so the rows of the suites that run beside this one never hide ours. */
+    async function listAll(filter: { slug?: string; status?: PaymentStatus }, limit = 50) {
+      const rows = [];
+      let cursor: string | null = null;
+      do {
+        const page = await adminList.execute({
+          slug: filter.slug ?? null,
+          status: filter.status ?? null,
+          limit,
+          cursor,
+        });
+        assert.ok(page.items.length <= limit);
+        rows.push(...page.items);
+        cursor = page.nextCursor;
+      } while (cursor !== null);
 
-      const rows = await adminList.execute({ limit: 50 });
-      const ours = rows.filter(
-        (row) => row.paymentId === olderPayment.id || row.paymentId === newerPayment.id,
-      );
+      return rows;
+    }
 
-      assert.deepEqual(
-        ours.map((row) => row.paymentId),
-        [newerPayment.id, olderPayment.id],
-      );
-      assert.equal(ours[0]?.invitationSlug, newer.slug);
-      assert.equal(ours[0]?.refundable, false);
-      assert.equal(ours[1]?.invitationSlug, older.slug);
-      assert.equal(ours[1]?.refundable, true);
-      assert.deepEqual(Object.keys(ours[0] ?? {}).sort(), [
-        "amountMinor",
-        "currency",
-        "invitationId",
-        "invitationSlug",
-        "paidAt",
-        "paymentId",
-        "refundRequestedAt",
-        "refundable",
-        "status",
+    it("lists the payments of every state with the plan and the owner's address (launch-readiness S18)", async () => {
+      const draft = await newInvitation();
+      const pending = await newPayment(draft, { status: "pending" });
+      const refunded = await newPayment(draft, { status: "refunded" });
+      const published = await newInvitation();
+      const paid = await newPayment(published);
+      await invitations.publish(published.ownerId, published.id, FIRST_PUBLISHED_AT);
+      const owner = await prisma.user.findUniqueOrThrow({ where: { id: draft.ownerId } });
+
+      const rows = await listAll({ slug: draft.slug });
+
+      assert.deepEqual(rows, [
+        {
+          paymentId: refunded.id,
+          invitationId: draft.id,
+          invitationSlug: draft.slug,
+          ownerEmail: owner.email,
+          packageName: "Paquete",
+          status: "refunded",
+          amountMinor: PRICE.amountMinor,
+          currency: PRICE.currency,
+          createdAt: refunded.createdAt,
+          paidAt: refunded.paidAt,
+          refundRequestedAt: null,
+          refundable: false,
+        },
+        {
+          paymentId: pending.id,
+          invitationId: draft.id,
+          invitationSlug: draft.slug,
+          ownerEmail: owner.email,
+          packageName: "Paquete",
+          status: "pending",
+          amountMinor: PRICE.amountMinor,
+          currency: PRICE.currency,
+          createdAt: pending.createdAt,
+          paidAt: null,
+          refundRequestedAt: null,
+          refundable: false,
+        },
       ]);
-      assert.ok(rows.every((row) => row.status === "paid"));
-      assert.equal((await adminList.execute({ limit: 1 })).length, 1);
+      const [row] = await listAll({ slug: published.slug });
+      assert.equal(row?.paymentId, paid.id);
+      assert.equal(row?.refundable, false);
+    });
+
+    it("filters by state and by a prefix whose wildcards are plain characters (launch-readiness S18)", async () => {
+      const invitation = await newInvitation();
+      const pending = await newPayment(invitation, { status: "pending" });
+      const paid = await newPayment(invitation);
+      const ids = async (filter: { slug?: string; status?: PaymentStatus }) =>
+        (await listAll(filter)).map((row) => row.paymentId);
+
+      assert.deepEqual(await ids({ slug: invitation.slug.toUpperCase(), status: "paid" }), [
+        paid.id,
+      ]);
+      assert.deepEqual(await ids({ slug: invitation.slug.slice(0, -1), status: "pending" }), [
+        pending.id,
+      ]);
+      assert.deepEqual(await ids({ slug: invitation.slug.slice(1) }), []);
+      assert.deepEqual(await ids({ slug: invitation.slug.replace("-", "_") }), []);
+      assert.deepEqual(await ids({ slug: `%${invitation.slug.slice(1)}` }), []);
+    });
+
+    it("walks payments of the same instant once each, a page at a time (launch-readiness S18)", async () => {
+      const invitation = await newInvitation();
+      const at = new Date("2026-11-24T10:00:00.123Z");
+      const stored = [];
+      for (let index = 0; index < 5; index += 1) {
+        stored.push(await newPayment(invitation));
+      }
+      await prisma.payment.updateMany({
+        where: { id: { in: stored.slice(0, 4).map((payment) => payment.id) } },
+        data: { createdAt: at },
+      });
+
+      const rows = await listAll({ slug: invitation.slug }, 2);
+
+      assert.equal(rows[0]?.paymentId, stored[4]?.id);
+      assert.deepEqual(
+        rows.map((row) => row.paymentId).sort(),
+        stored.map((payment) => payment.id).sort(),
+      );
     });
   });
 

@@ -17,11 +17,11 @@ import { ListAdminPaymentsUseCase, RefundPaymentUseCase } from "../application/r
 import { ListAdminPaymentsDto } from "./dto/list-admin-payments.dto";
 import {
   type AdminPaymentDetailResponse,
-  type AdminPaymentResponse,
+  type AdminPaymentListResponse,
   mapPaymentError,
   type RefundPaymentResponse,
   toAdminPaymentDetailResponse,
-  toAdminPaymentResponse,
+  toAdminPaymentListResponse,
   toRefundPaymentResponse,
 } from "./payment.response";
 
@@ -30,12 +30,15 @@ const PAYMENT_ID = new ParseUUIDPipe();
 /**
  * Administrator refunds (T2, S3, S4). `@AdminOnly()` on the class: the global guard answers 401 without an active
  * session and 403 to a user whose stored role is not `ADMIN`, before any input is validated. Nothing here reads a
- * payer: the read carries the invitation slug and the payment's own snapshot, and the refusals carry only a code.
+ * payer: the list carries the payment's own snapshot, the plan, the invitation slug, and the owner's e-mail address,
+ * and the refusals carry only a code.
  *
- * - `GET /admin/payments?status=paid&limit=<1..50>`: 200 with the newest paid payments, each with its invitation slug,
- *   the instant its refund was asked for, and a `refundable` flag (never published, or already asked for and not
- *   confirmed). `status` is a closed set of one and `limit` is bounded, so the read is bounded even when the query omits
- *   them; a malformed value answers 400.
+ * - `GET /admin/payments?slug=<prefix>&status=<state>&limit=<1..50>&cursor=<opaque>`: 200 `{ items, nextCursor }` with
+ *   the payments of every state, newest first (launch-readiness S18), each with the instant its refund was asked for and a
+ *   `refundable` flag (paid, and never published or already asked for and not confirmed). Every parameter is optional and
+ *   bounded: `limit` defaults to 20, `slug` is a case-insensitive prefix of at most 60 characters, and `status` is the
+ *   closed set of payment states. A malformed value answers 400, and so does a cursor this API did not write
+ *   (`INVALID_CURSOR`), before the database is read.
  * - `GET /admin/payments/:paymentId`: 200 with one payment, its invitation slug, and its newest fifty events (newest
  *   first), or 404 `PAYMENT_NOT_FOUND`. It is read-only and not audited (S4, S6, L9), and it carries no payer datum,
  *   provider reference, idempotency key, or payload digest. An id that is not a UUID answers 400.
@@ -56,10 +59,19 @@ export class AdminPaymentsController {
   ) {}
 
   @Get()
-  async list(@Query() query: ListAdminPaymentsDto): Promise<AdminPaymentResponse[]> {
-    const payments = await this.listPayments.execute({ limit: query.limit });
-
-    return payments.map(toAdminPaymentResponse);
+  async list(@Query() query: ListAdminPaymentsDto): Promise<AdminPaymentListResponse> {
+    try {
+      return toAdminPaymentListResponse(
+        await this.listPayments.execute({
+          slug: query.slug || null,
+          status: query.status ?? null,
+          limit: query.limit,
+          cursor: query.cursor || null,
+        }),
+      );
+    } catch (error) {
+      return mapPaymentError(error);
+    }
   }
 
   @Get(":paymentId")

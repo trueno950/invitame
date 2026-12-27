@@ -1,3 +1,4 @@
+import type { InvitationPageCursor } from "../../invitations/application/invitation-cursor";
 import type { InvitationStatus } from "../../invitations/domain/invitation-lifecycle";
 import type { PaymentEventOutcome, PaymentEventType, PaymentStatus } from "../domain/payment";
 
@@ -157,20 +158,35 @@ export interface RefundTarget {
 }
 
 /**
- * One row of the administrator's bounded paid read (T2, S3). It carries the invitation's slug and no payer datum:
- * the admin catalog pages already show the same non-personal fields and nothing more.
+ * One row of the administrator's list (T2, S3; launch-readiness S18): the payment, its invitation's slug, the plan it
+ * buys, and the owner's e-mail address, the one owner field the administrator's invitation search already shows. No
+ * payer datum and no provider reference.
  */
 export interface AdminPaymentRow {
   paymentId: string;
   invitationId: string;
   invitationSlug: string;
+  ownerEmail: string;
+  packageName: string;
   status: PaymentStatus;
   amountMinor: number;
   currency: string;
+  createdAt: Date;
   paidAt: Date | null;
   firstPublishedAt: Date | null;
   /** The instant the refund of this payment was first asked for, or null (launch-readiness S14). */
   refundRequestedAt: Date | null;
+}
+
+/** One page request of the administrator's list: the filters, the key-set position, and how many rows to read. */
+export interface AdminPaymentQuery {
+  /** A case-insensitive prefix of the invitation's slug, or null for every one. `%` and `_` are literal characters. */
+  slugPrefix: string | null;
+  /** One state, or null for all of them. */
+  status: PaymentStatus | null;
+  /** The last row of the previous page, or null for the first page. */
+  after: InvitationPageCursor | null;
+  limit: number;
 }
 
 /**
@@ -192,8 +208,11 @@ export interface PaymentRefundRepository {
    */
   claimRefund(paymentId: string, at: Date): Promise<void>;
 
-  /** The newest `paid` payments, at most `limit`, newest first: the administrator's bounded read. */
-  listPaidForAdmin(limit: number): Promise<AdminPaymentRow[]>;
+  /**
+   * The payments that match the filters, at most `limit`, ordered by `(createdAt desc, id desc)` and strictly after the
+   * `after` position when one is given (launch-readiness S18).
+   */
+  listForAdmin(query: AdminPaymentQuery): Promise<AdminPaymentRow[]>;
 }
 
 export const PAYMENT_REPOSITORY = Symbol("PaymentRepository");

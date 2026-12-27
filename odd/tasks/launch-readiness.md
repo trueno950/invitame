@@ -1,7 +1,7 @@
 # Launch readiness — what the repository can do before the first paid release
 
-Status: T1 to T18 are merged to `master` (T11 to T15 as #132, `ab3bd93`; T16 to T18 as #133, `d7b3c0b`); T19 is on
-`fix/duplicate-charge-refund`, not published.
+Status: T1 to T19 are merged to `master` (T11 to T15 as #132, `ab3bd93`; T16 to T18 as #133, `d7b3c0b`; T19 as #134,
+`1ff76a2`); T20 is on `feat/admin-orders-list`, not published.
 Complements `odd/tasks/m10-release.md` (infrastructure, CI, backups, runbooks are already there); this document covers
 the product-side gaps found on 2026-12-08. Delivery: `ask-on-risk`. Runners: `node --test` specs, `test:db`, `test:e2e`.
 
@@ -62,6 +62,12 @@ the product-side gaps found on 2026-12-08. Delivery: `ask-on-risk`. Runners: `no
   darlo por reembolsado.» While another charge for the same amount stands, the payment stays `paid` and publishes.
   Assumption, not stated by the owner: «Reembolsar» returns every charge of that payment, because a claimed payment
   publishes nothing, so returning one of them would leave the customer charged for nothing.
+- S18 — Every order in the panel: «una lista completa de pedidos, con todos los estados y filtros. Cuando alguien te
+  escriba «pagué y no aparece», ahí lo encontrarías.» `/admin/pagos` lists the payments of every state, newest first, a
+  page at a time, filtered by state and by the start of the invitation's link. The refund stays where the rule allows it.
+  Assumptions, not stated by the owner: each row also shows the plan and the owner's e-mail address, which
+  `/admin/invitaciones` already shows; there is no search by e-mail address, because the filters travel in the page's
+  address; an invitation whose checkout was never opened is not an order.
 
 ## Tasks
 
@@ -86,6 +92,7 @@ the product-side gaps found on 2026-12-08. Delivery: `ask-on-risk`. Runners: `no
 | T17 | No other checkout while an attempt is in review | S15 | inline | 9e903be, 2503775 |
 | T18 | One error line for an approval that pays nothing | S16 | inline | 5d0134d |
 | T19 | A returned charge refunds its payment only when no other one stands | S17 | inline | 7a3fb98, 2538625 |
+| T20 | Every payment state in `/admin/pagos`, with filters and pages | S18 | inline | (this commit) |
 
 ## Log
 
@@ -351,3 +358,14 @@ the product-side gaps found on 2026-12-08. Delivery: `ask-on-risk`. Runners: `no
   block and are left for the next change of the adapter: an ignored returned charge leaves no log line; a search that does
   not list a standing charge yet, or lists it in review, still marks the payment as refunded, as before; and no test has
   one unreadable charge next to one that stands.
+- L42 — Owner, 2026-12-24: «dale» twice, to publish and to merge T19. #134 merged by squash as `1ff76a2`; CI green.
+- L43 — Owner, 2026-12-27: «la parte administrativa ya esta? donde podamos gestionar precios, paquetes, invitaciones a
+  eliminar crear, ocultar, ver pedidos, etc». Answered from the code: deleting an invitation, creating one for a customer,
+  and the orders that are not paid are missing. Then «dale» to «¿Quieres que haga la lista completa de pedidos?»: S18, T20.
+- L44 — T20 evidence, 2026-12-27. RED first: 11 API tests and 8 web tests, and the phone check of the browser journey (865
+  px on a 390 px screen: the hidden text of «Reembolsar» left the table's scroll box, an older defect of this page).
+  GREEN: API 2705/2705, web 3223/3223, payment database specs 57/57, the paid browser project 9/9, then S14 and S18 again
+  after the phone fix, administrator session and forms 13/13, format, docs, lint, types, `git diff --check`. The whole
+  browser suite was not run here; CI runs it. No migration: the list reads by the `createdAt` index that already exists.
+  `GET /admin/payments` changed its answer from a list to `{ items, nextCursor }`; the web is its only reader.
+  Risk: none (the changed answer was asked for, and no guard, stored row, or refund rule changed).

@@ -12,7 +12,7 @@ import {
 import { paymentsPageNotices } from "./notices.ts";
 import { paymentRowView } from "./rows.ts";
 
-// What one row of the refund list renders (M7 T3; S3): the stored facts plus the rule's own answer. The refund button
+// What one row of the payment list renders (M7 T3; S3): the stored facts plus the rule's own answer. The refund button
 // exists only for a payment the API marked refundable, and its absence is explained, because the API — not the hidden
 // button — is what refuses a refund after publishing.
 
@@ -24,9 +24,12 @@ const PAID: AdminPayment = {
   paymentId: PAYMENT_ID,
   invitationId: INVITATION_ID,
   invitationSlug: "ana-y-daniel",
+  ownerEmail: "ana@example.test",
+  packageName: "Basic",
   status: "paid",
   amountMinor: 150000,
   currency: "MXN",
+  createdAt: "2026-11-11T10:00:00.000Z",
   paidAt: AT,
   refundRequestedAt: null,
   refundable: true,
@@ -45,6 +48,9 @@ describe("paymentRowView", () => {
     assert.equal(view.amount, "$1,500.00 MXN");
     assert.equal(view.statusLabel, PAYMENTS_STATUS_LABELS.paid);
     assert.match(view.paidOn, /12 nov 2026/);
+    assert.match(view.created, /^11 nov 2026/);
+    assert.equal(view.ownerEmail, "ana@example.test");
+    assert.equal(view.packageName, "Basic");
   });
 
   it("explains the missing refund of an invitation that was already published", () => {
@@ -52,6 +58,15 @@ describe("paymentRowView", () => {
 
     assert.equal(view.refund, undefined);
     assert.equal(view.note, PAYMENTS_COPY.notRefundableNote);
+  });
+
+  it("offers and explains no refund for a payment that is not paid (launch-readiness S18)", () => {
+    for (const status of ["pending", "failed", "expired", "refunded"] as const) {
+      const view = paymentRowView({ ...PAID, status, refundable: false, refundRequestedAt: AT });
+
+      assert.equal(view.refund, undefined, status);
+      assert.equal(view.note, undefined, status);
+    }
   });
 
   it("says when a refund was asked for and offers to send it again (launch-readiness S14)", () => {

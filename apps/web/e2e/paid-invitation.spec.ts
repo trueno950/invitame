@@ -1,6 +1,11 @@
 import type { Browser, Page } from "@playwright/test";
 
-import { PAYMENTS_COPY, PAYMENTS_NOTICE_COPY, PAYMENTS_PATHS } from "../lib/admin/payments/copy.ts";
+import {
+  PAYMENTS_COPY,
+  PAYMENTS_NOTICE_COPY,
+  PAYMENTS_PATHS,
+  PAYMENTS_STATUS_LABELS,
+} from "../lib/admin/payments/copy.ts";
 import { INVITATION_COPY, INVITATION_ERROR_COPY, PAYMENT_COPY } from "../lib/customer/copy.ts";
 import { type Administrator, enrollOn, expect, test } from "./support/administrator.ts";
 import { openEditorSection, randomClientIp, signIn } from "./support/customer.ts";
@@ -26,7 +31,7 @@ import {
 } from "./support/payment-provider.ts";
 
 /**
- * Paying for an invitation (launch-readiness S11 to S17): an approved payment publishes, and one that was refused,
+ * Paying for an invitation (launch-readiness S11 to S18): an approved payment publishes, and one that was refused,
  * returned, or is still in review does not. These journeys run on the deployment that charges, whose API uses the
  * production Mercado Pago adapter against the harness-only provider, so what they prove is the code that charges a
  * customer. What they cannot prove is the real provider's side: a purchase with a real card in production does that
@@ -69,21 +74,27 @@ async function expectPaid(page: Page): Promise<void> {
   await expect(page.getByText(TOTAL)).toBeVisible();
 }
 
-/** An administrator asks for the refund of what one checkout charged, in a browser of their own. */
-async function requestRefund(
-  browser: Browser,
-  administrator: Administrator,
-  checkout: string,
-): Promise<void> {
-  const { reference } = await readCheckout(checkout);
+/** The administrator's payment list, in a browser of their own. */
+async function openPayments(browser: Browser, administrator: Administrator): Promise<Page> {
   const context = await browser.newContext({
     baseURL: PAID_WEB_ORIGIN,
     extraHTTPHeaders: { [EDGE_CLIENT_IP_HEADER]: randomClientIp() },
   });
   const page = await context.newPage();
   await enrollOn(page, administrator);
-
   await page.goto(PAYMENTS_PATHS.index);
+
+  return page;
+}
+
+/** An administrator asks for the refund of what one checkout charged. */
+async function requestRefund(
+  browser: Browser,
+  administrator: Administrator,
+  checkout: string,
+): Promise<void> {
+  const { reference } = await readCheckout(checkout);
+  const page = await openPayments(browser, administrator);
   const payment = page.getByRole("row").filter({ hasText: reference });
   await payment.getByRole("button", { name: PAYMENTS_COPY.refund }).click();
   await expect(page.getByText(PAYMENTS_NOTICE_COPY["refund-requested"])).toBeVisible({
@@ -91,7 +102,7 @@ async function requestRefund(
   });
   await expect(payment.getByRole("button", { name: PAYMENTS_COPY.refundAgain })).toBeVisible();
   await expect(payment.getByText(new RegExp(PAYMENTS_COPY.refundRequestedOn(".+")))).toBeVisible();
-  await context.close();
+  await page.context().close();
 }
 
 test.describe.configure({ timeout: 120_000 });
@@ -263,6 +274,47 @@ test.describe("paid invitation", () => {
     await expectPaid(page);
     await page.getByRole("link", { name: PAYMENT_COPY.backToInvitation }).click();
     await publishDraft(page, id);
+  });
+
+  test("an administrator finds an order that was not paid, and finds it again once it is (S18)", async ({
+    page,
+    browser,
+    administrator,
+    customerEmail,
+  }) => {
+    await createDraft(page, { packageName: PAID_PACKAGE.name });
+    await completeDraft(page);
+    const checkout = await startCheckout(page);
+    const { reference } = await readCheckout(checkout);
+
+    const panel = await openPayments(browser, administrator);
+    const order = panel.getByRole("row").filter({ hasText: reference });
+    const search = async (filters: { slug?: string; status: string }) => {
+      await panel.getByLabel(PAYMENTS_COPY.slugLabel).fill(filters.slug ?? "");
+      await panel.getByLabel(PAYMENTS_COPY.statusLabel).selectOption({ label: filters.status });
+      await panel.getByRole("button", { name: PAYMENTS_COPY.search }).click();
+      await panel.waitForURL((url) => url.searchParams.get("slug") === (filters.slug ?? ""));
+    };
+
+    await search({ status: PAYMENTS_STATUS_LABELS.pending });
+    await expect(order).toContainText(customerEmail);
+    await expect(order).toContainText(PAID_PACKAGE.name);
+    await expect(order).toContainText(PAYMENTS_STATUS_LABELS.pending);
+    await expect(order.getByRole("button", { name: PAYMENTS_COPY.refund })).toHaveCount(0);
+
+    const slug = await order.getByRole("link").innerText();
+    await search({ slug, status: PAYMENTS_STATUS_LABELS.paid });
+    await expect(panel.getByText(PAYMENTS_COPY.emptyFiltered)).toBeVisible();
+
+    await notifyPayment(checkout, await payCheckout(checkout, "approved"));
+    await panel.reload();
+    await expect(order).toContainText(PAYMENTS_STATUS_LABELS.paid);
+    await expect(order.getByRole("button", { name: PAYMENTS_COPY.refund })).toBeVisible();
+
+    // On a phone only the table scrolls sideways, never the page.
+    await panel.setViewportSize({ width: 390, height: 844 });
+    expect(await panel.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+    await panel.context().close();
   });
 
   test("a customer charged twice on one checkout still publishes once a charge goes back (S17)", async ({

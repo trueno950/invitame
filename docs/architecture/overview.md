@@ -1125,10 +1125,12 @@ guest map. An invitation that never confirmed a point keeps exactly the text-sea
   invitation again. A publish racing a claim is settled on the invitation row: a claim that leaves nobody paying writes
   `Invitation.refundRequestedAt` in its own transaction, publishing is a guarded update that requires that column to be
   null, and the approval of another payment clears it. The administrator's read is
-  `GET /admin/payments?status=paid&limit=<1..50>`: the newest `paid` payments with `paymentId`, `invitationId`, the
-  invitation slug, `status`, `amountMinor`, `currency`, `paidAt`, `refundRequestedAt`, and a `refundable` flag (never
-  published, or already claimed and not confirmed).
-  `status` is the closed set `paid` and `limit` defaults to 20, so the read is bounded; no payer datum travels. The
+  `GET /admin/payments?slug=<prefix>&status=<state>&limit=<1..50>&cursor=<opaque>` (launch-readiness S18): `{ items,
+  nextCursor }` with the payments of every state by `(createdAt, id)` descending, each with `paymentId`, `invitationId`,
+  the invitation slug, the owner's e-mail address, the plan's name, `status`, `amountMinor`, `currency`, `createdAt`,
+  `paidAt`, `refundRequestedAt`, and a `refundable` flag (paid, and never published or already claimed and not confirmed).
+  Every parameter is optional, `limit` defaults to 20, and the cursor is the one of the administrator's invitation
+  search, so the read is bounded; no payer datum travels. The
   port is `PaymentProvider.refund(providerReference, idempotencyKey)`: the Mercado Pago adapter searches
   `/v1/payments/search?external_reference=<our paymentId>` for the approved charges and posts
   `/v1/payments/<id>/refunds` for each one, with its own `X-Idempotency-Key` and no amount, so all of the money goes back.
