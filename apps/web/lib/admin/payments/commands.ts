@@ -1,8 +1,8 @@
 import { isCatalogId } from "../../server/admin-catalog-validators.ts";
 import type { AdminPaymentsClient, PaymentsResult } from "../../server/admin-payments-client.ts";
 import { SIGN_IN_PATH } from "../catalog/commands.ts";
-import { PAYMENTS_PATHS } from "./copy.ts";
 import { paymentsErrorTarget, paymentsNoticeTarget } from "./notices.ts";
+import { parsePaymentFilters, paymentsPageHref } from "./search.ts";
 
 /**
  * The logic of the refund server action (M7 T3; S3, S4). It reads the submitted payment id, calls the API client at
@@ -29,20 +29,28 @@ function text(form: FormData, name: string): string | undefined {
 
 export async function refundPayment(api: AdminPaymentsClient, form: FormData): Promise<string> {
   const paymentId = text(form, "paymentId");
+  // The filters and the page the refund was asked from, read by the same rules as the page's own query (S19).
+  const list = paymentsPageHref(
+    parsePaymentFilters({
+      slug: text(form, "slug"),
+      estado: text(form, "estado"),
+      cursor: text(form, "cursor"),
+    }),
+  );
 
   if (paymentId === undefined || !isCatalogId(paymentId)) {
-    return paymentsErrorTarget(PAYMENTS_PATHS.index, "invalid-form");
+    return paymentsErrorTarget(list, "invalid-form");
   }
 
   let result: PaymentsResult<unknown>;
   try {
     result = await api.refund(paymentId);
   } catch {
-    return paymentsErrorTarget(PAYMENTS_PATHS.index, "unavailable");
+    return paymentsErrorTarget(list, "unavailable");
   }
 
   if (result.ok) {
-    return paymentsNoticeTarget(PAYMENTS_PATHS.index, "refund-requested");
+    return paymentsNoticeTarget(list, "refund-requested");
   }
   if (result.failure === "signed-out") {
     return SIGN_IN_PATH;
@@ -51,5 +59,5 @@ export async function refundPayment(api: AdminPaymentsClient, form: FormData): P
     return "/cuenta";
   }
 
-  return paymentsErrorTarget(PAYMENTS_PATHS.index, result.failure);
+  return paymentsErrorTarget(list, result.failure);
 }

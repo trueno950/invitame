@@ -269,7 +269,7 @@ nothing clears, so unpublishing and archiving do not reopen the door
 
 Path: `/admin/pagos` lists the payments of every state, newest first, with filters by state and by the start of the
 invitation's link (launch-readiness S18), and a «Reembolsar» form only on a row the API marks
-`refundable` (`apps/web/app/admin/pagos/page.tsx:94`) → the server action
+`refundable` (`apps/web/app/admin/pagos/page.tsx:106`) → the server action
 (`apps/web/lib/admin/payments/commands.ts:30`) → `POST /admin/payments/:paymentId/refund`
 (`apps/api/src/payments/presentation/admin-payments.controller.ts:88`). The click only **asks** the provider
 (`apps/api/src/payments/application/refund.use-cases.ts:67-77`); the payment becomes `refunded` when the

@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { PAYMENTS_COPY } from "../../../../lib/admin/payments/copy.ts";
 import { paymentRowView } from "../../../../lib/admin/payments/rows.ts";
+import type { PaymentFilters } from "../../../../lib/admin/payments/search.ts";
 import type { AdminPayment } from "../../../../lib/server/admin-payments-client.ts";
 import { StatusBadge } from "../../_components/status-badge.tsx";
 import {
@@ -13,6 +14,8 @@ import {
   adminTableHead,
   adminTableRow,
 } from "../../_components/admin-ui.ts";
+
+const FILTER_FIELDS = ["slug", "estado", "cursor"] as const;
 
 /**
  * The administrator's payment list (M7 T3; S3; launch-readiness S18): one row per payment, in any state, with its
@@ -28,12 +31,15 @@ import {
 export function PaymentsTable({
   action,
   empty,
+  filters,
   nextHref,
   payments,
 }: {
   action: (formData: FormData) => Promise<void>;
   /** The empty state's sentence, which says whether a filter or the whole list is empty. */
   empty: string;
+  /** What the page is showing, sent with each refund so its answer comes back to the same rows (S19). */
+  filters: PaymentFilters;
   /** The next page's link, or undefined on the last page. */
   nextHref: string | undefined;
   payments: readonly AdminPayment[];
@@ -116,6 +122,11 @@ export function PaymentsTable({
                         {row.refund === undefined ? null : (
                           <form action={action}>
                             <input name="paymentId" type="hidden" value={row.paymentId} />
+                            {FILTER_FIELDS.map((name) =>
+                              filters[name] === undefined ? null : (
+                                <input key={name} name={name} type="hidden" value={filters[name]} />
+                              ),
+                            )}
                             <button
                               className={adminButtonVariant("outline", "small")}
                               type="submit"

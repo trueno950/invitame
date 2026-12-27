@@ -67,6 +67,9 @@ export const INVITATIONS_COPY = {
   empty: "Todavía no hay invitaciones.",
   emptyFiltered:
     "No encontramos invitaciones con esos filtros. Prueba con otro slug o con otro estado.",
+  /** A text that cannot be the start of any link: the page asks for nothing and says what it accepts (launch-readiness S19). */
+  unreadableSlug:
+    "Ese texto no puede ser un enlace. Escribe solo letras sin acento, números y guiones, por ejemplo ana-y-daniel.",
   nextPage: "Siguiente página",
   nextPageHint: "Se muestran las invitaciones más recientes primero.",
   /** The unreadable or failed read: the page offers the way back instead of an empty list. */

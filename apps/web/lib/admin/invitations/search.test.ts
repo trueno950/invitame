@@ -7,6 +7,7 @@ import {
   hasInvitationFilters,
   invitationListQuery,
   MAX_SLUG_FILTER_LENGTH,
+  invitationsPageHref,
   nextPageHref,
   parseInvitationFilters,
 } from "./search.ts";
@@ -32,9 +33,9 @@ describe("parseInvitationFilters", () => {
     assert.equal(MAX_SLUG_FILTER_LENGTH, 60);
   });
 
-  it("shows a slug that could not be a prefix of a real slug as no filter", () => {
+  it("keeps a text that could not be the start of a real slug apart from the filter (launch-readiness S19)", () => {
+    assert.deepEqual(parseInvitationFilters({ slug: "   " }), {});
     for (const slug of [
-      "   ",
       "a".repeat(MAX_SLUG_FILTER_LENGTH + 1),
       "ana y daniel",
       "<script>",
@@ -42,7 +43,9 @@ describe("parseInvitationFilters", () => {
       "ana.y",
       "ana/../daniel",
     ]) {
-      assert.deepEqual(parseInvitationFilters({ slug }), {}, slug);
+      assert.deepEqual(parseInvitationFilters({ slug }), { unreadableSlug: slug }, slug);
+      assert.equal(hasInvitationFilters({ unreadableSlug: slug }), true);
+      assert.deepEqual(invitationListQuery({ unreadableSlug: slug }), {});
     }
   });
 
@@ -109,6 +112,14 @@ describe("nextPageHref", () => {
     assert.equal(
       nextPageHref({ slug: "ana-y", estado: "publicada" }, CURSOR),
       `${INVITATIONS_PATHS.index}?slug=ana-y&estado=publicada&cursor=${CURSOR}`,
+    );
+  });
+
+  it("links the first page with the filters it is showing (launch-readiness S19)", () => {
+    assert.equal(invitationsPageHref({}), INVITATIONS_PATHS.index);
+    assert.equal(
+      invitationsPageHref({ slug: "ana-y", estado: "publicada" }),
+      `${INVITATIONS_PATHS.index}?slug=ana-y&estado=publicada`,
     );
   });
 

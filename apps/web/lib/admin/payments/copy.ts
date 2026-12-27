@@ -47,6 +47,9 @@ export const PAYMENTS_COPY = {
   count: (total: number) => `${total} ${total === 1 ? "pago" : "pagos"}`,
   empty: "Todavía no hay pagos.",
   emptyFiltered: "No encontramos pagos con esos filtros. Prueba con otro slug o con otro estado.",
+  /** A text that cannot be the start of any link: the page asks for nothing and says what it accepts (S19). */
+  unreadableSlug:
+    "Ese texto no puede ser un enlace. Escribe solo letras sin acento, números y guiones, por ejemplo ana-y-daniel.",
   nextPage: "Siguiente página",
   nextPageHint: "Se muestran los pagos más recientes primero.",
   slugColumn: "Invitación",

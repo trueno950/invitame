@@ -8,18 +8,23 @@ import {
 /**
  * How the outcome of the refund action reaches the page (M7 T3; S3). The action ends with a redirect after POST (303),
  * so the form works without JavaScript and a reload never resubmits it. The result travels in the target's query as
- * `?notice=<code>` or `?error=<code>`: only a code from a fixed list, never text, an id, or a slug, and the page looks
- * the code up in its own tables, so a forged query can show only one of the fixed messages.
+ * `notice=<code>` or `error=<code>`: only a code from a fixed list, and the page looks the code up in its own tables, so a
+ * forged query can show only one of the fixed messages.
  */
 
 type SearchParameters = Readonly<Record<string, string | string[] | undefined>>;
 
+/** Adds one code to a path of the list, which may already carry the filters it was asked from. */
+function withCode(path: string, code: string): string {
+  return `${path}${path.includes("?") ? "&" : "?"}${code}`;
+}
+
 export function paymentsErrorTarget(path: string, code: PaymentsErrorCode): string {
-  return `${path}?error=${code}`;
+  return withCode(path, `error=${code}`);
 }
 
 export function paymentsNoticeTarget(path: string, code: PaymentsNoticeCode): string {
-  return `${path}?notice=${code}`;
+  return withCode(path, `notice=${code}`);
 }
 
 function lookup<T extends string>(
