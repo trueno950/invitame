@@ -1,5 +1,6 @@
 import type { Browser, Page } from "@playwright/test";
 
+import { INVITATIONS_COPY, INVITATIONS_PATHS } from "../lib/admin/invitations/copy.ts";
 import {
   PAYMENTS_COPY,
   PAYMENTS_NOTICE_COPY,
@@ -31,7 +32,7 @@ import {
 } from "./support/payment-provider.ts";
 
 /**
- * Paying for an invitation (launch-readiness S11 to S18): an approved payment publishes, and one that was refused,
+ * Paying for an invitation (launch-readiness S11 to S19): an approved payment publishes, and one that was refused,
  * returned, or is still in review does not. These journeys run on the deployment that charges, whose API uses the
  * production Mercado Pago adapter against the harness-only provider, so what they prove is the code that charges a
  * customer. What they cannot prove is the real provider's side: a purchase with a real card in production does that
@@ -306,14 +307,52 @@ test.describe("paid invitation", () => {
     await search({ slug, status: PAYMENTS_STATUS_LABELS.paid });
     await expect(panel.getByText(PAYMENTS_COPY.emptyFiltered)).toBeVisible();
 
+    // Clearing the filters clears what the controls show too, so the next search does not bring them back (S19).
+    await panel.getByRole("link", { name: PAYMENTS_COPY.clearFilters }).click();
+    await expect(order).toBeVisible();
+    await expect(panel.getByLabel(PAYMENTS_COPY.statusLabel)).toHaveValue("");
+    await expect(panel.getByLabel(PAYMENTS_COPY.slugLabel)).toHaveValue("");
+
     await notifyPayment(checkout, await payCheckout(checkout, "approved"));
-    await panel.reload();
+    await search({ slug, status: PAYMENTS_STATUS_LABELS.paid });
     await expect(order).toContainText(PAYMENTS_STATUS_LABELS.paid);
     await expect(order.getByRole("button", { name: PAYMENTS_COPY.refund })).toBeVisible();
 
     // On a phone only the table scrolls sideways, never the page.
     await panel.setViewportSize({ width: 390, height: 844 });
     expect(await panel.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+
+    // The refund comes back to the search it was asked from (S19).
+    await order.getByRole("button", { name: PAYMENTS_COPY.refund }).click();
+    await expect(panel.getByText(PAYMENTS_NOTICE_COPY["refund-requested"])).toBeVisible({
+      timeout: ANSWER_TIMEOUT_MS,
+    });
+    await expect(panel.getByLabel(PAYMENTS_COPY.slugLabel)).toHaveValue(slug);
+    await expect(order).toBeVisible();
+    await panel.context().close();
+  });
+
+  test("the administrator's lists explain a text that is no link, and open the first page for a broken address (S19)", async ({
+    browser,
+    administrator,
+  }) => {
+    const panel = await openPayments(browser, administrator);
+
+    for (const [path, copy] of [
+      [PAYMENTS_PATHS.index, PAYMENTS_COPY],
+      [INVITATIONS_PATHS.index, INVITATIONS_COPY],
+    ] as const) {
+      await panel.goto(path);
+      await panel.getByLabel(copy.slugLabel).fill("ana y daniel");
+      await panel.getByRole("button", { name: copy.search }).click();
+      await expect(panel.getByText(copy.unreadableSlug)).toBeVisible();
+      await expect(panel.getByLabel(copy.slugLabel)).toHaveValue("ana y daniel");
+      await expect(panel.getByRole("table")).toHaveCount(0);
+
+      await panel.goto(`${path}?slug=ana&cursor=cortado`);
+      await expect(panel).toHaveURL(new RegExp(`${path}\\?slug=ana$`));
+      await expect(panel.getByRole("heading", { level: 1, name: copy.heading })).toBeVisible();
+    }
     await panel.context().close();
   });
 

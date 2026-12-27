@@ -36,7 +36,13 @@ const STATUS_OPTIONS = Object.entries(INVITATION_STATUS_FILTER_LABELS).map(([val
  */
 export function InvitationFiltersForm({ filters }: { filters: InvitationFilters }) {
   return (
-    <form action={INVITATIONS_PATHS.index} className={`${adminCard} px-5 py-4`} method="get">
+    <form
+      action={INVITATIONS_PATHS.index}
+      className={`${adminCard} px-5 py-4`}
+      // A field reads its default only once, so a form kept between searches would still show the old filters.
+      key={JSON.stringify([filters.slug, filters.unreadableSlug, filters.estado])}
+      method="get"
+    >
       <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_14rem_auto] sm:items-end">
         <div>
           <label className={adminLabel} htmlFor="invitation-slug">
@@ -46,7 +52,7 @@ export function InvitationFiltersForm({ filters }: { filters: InvitationFilters 
             autoCapitalize="off"
             autoComplete="off"
             className={adminInput}
-            defaultValue={filters.slug ?? ""}
+            defaultValue={filters.slug ?? filters.unreadableSlug ?? ""}
             id="invitation-slug"
             maxLength={MAX_SLUG_FILTER_LENGTH}
             name="slug"

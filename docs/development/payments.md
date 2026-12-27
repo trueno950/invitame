@@ -336,7 +336,10 @@ make a page say "paid", and the API's publication gate stays the only guard.
 - **Admin refunds** (`/admin/pagos`, «Operación → Pagos»): an enrolled administrator sees the payments of every state,
   newest first and fifty per page (`GET /admin/payments`; launch-readiness S18), filtered by state and by the start of the
   invitation's link. Each row shows the owner's address, the plan, and the payment's id, and a «Reembolsar» form only
-  where the API marks it `refundable`. An invitation whose checkout was never opened has no payment, so it is not here. The server action calls `POST /admin/payments/:paymentId/refund`, says the refund was
+  where the API marks it `refundable`. An invitation whose checkout was never opened has no payment, so it is not here.
+  A text that cannot be a link lists nothing and says what a link accepts, and an address with a broken page cursor opens
+  the first page (launch-readiness S19; the invitation search does the same). The server action calls
+  `POST /admin/payments/:paymentId/refund`, returns to the filters and the page it was sent from, says the refund was
   requested and that the state updates when Mercado Pago confirms it, and maps each refusal code to its own Spanish
   sentence. Until that confirmation the row says since when the refund was asked for, and its button is «Solicitar de
   nuevo», which sends the same one. The API's admin guard is what authorizes the refund; the hidden button is not.

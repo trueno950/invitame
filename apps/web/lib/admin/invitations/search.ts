@@ -8,8 +8,8 @@ import { INVITATIONS_PATHS, type INVITATION_STATUS_FILTER_LABELS } from "./copy.
 /**
  * The search of `/admin/invitaciones` (M9 T3; S1, L4). The page validates its own query before anything reaches the
  * API: the slug prefix is trimmed and bounded, `estado` is one of the page's closed set of values, and the cursor is
- * passed through only when it could be the API's own token. A value the page cannot read is shown as no filter, so a
- * forged or mistyped query narrows nothing and can never make the API answer 400.
+ * passed through only when it could be the API's own token. A state or a cursor the page cannot read is no filter, and a
+ * text that cannot be a link is kept apart, so the page can say so instead of listing everything (launch-readiness S19).
  *
  * The filter names are the page's (`slug`, `estado`, `cursor`), not the API's: `estado` is Spanish, and the mapping to
  * the stored `DRAFT`/`PUBLISHED`/`ARCHIVED` happens in `invitationListQuery`, in one place.
@@ -37,8 +37,7 @@ export const MAX_SLUG_FILTER_LENGTH = 60;
 const SLUG_PREFIX = /^[A-Za-z0-9-]+$/;
 
 /** The filters the page is showing, and exactly what a next-page link must carry again. */
-export interface InvitationFilters {
-  readonly slug?: string;
+export interface InvitationFilters extends SlugFilter {
   readonly estado?: InvitationStatusFilter;
   readonly cursor?: string;
 }
@@ -54,16 +53,22 @@ export function single(value: string | string[] | undefined): string | undefined
   return Array.isArray(value) && value.length === 1 ? value[0] : undefined;
 }
 
-/** The slug prefix a filter asks for, or none when it could not be the start of a stored slug. */
-export function readSlug(value: string | undefined): string | undefined {
-  const slug = value?.trim();
+/** What the slug field asked for: a prefix the API can match, or a text that cannot be the start of any link. */
+export interface SlugFilter {
+  readonly slug?: string;
+  /** What was typed: the page shows it back and says why it finds nothing, and the API is never asked about it. */
+  readonly unreadableSlug?: string;
+}
 
-  return slug !== undefined &&
-    slug.length > 0 &&
-    slug.length <= MAX_SLUG_FILTER_LENGTH &&
-    SLUG_PREFIX.test(slug)
-    ? slug
-    : undefined;
+export function readSlugFilter(value: string | string[] | undefined): SlugFilter {
+  const text = single(value)?.trim() ?? "";
+
+  if (text === "") {
+    return {};
+  }
+  return text.length <= MAX_SLUG_FILTER_LENGTH && SLUG_PREFIX.test(text)
+    ? { slug: text }
+    : { unreadableSlug: text };
 }
 
 function readStatus(value: string | undefined): InvitationStatusFilter | undefined {
@@ -74,12 +79,11 @@ function readStatus(value: string | undefined): InvitationStatusFilter | undefin
 
 /** The filters the page shows, from its query: each one is either the value the page offered or absent. */
 export function parseInvitationFilters(parameters: SearchParameters): InvitationFilters {
-  const slug = readSlug(single(parameters.slug));
   const estado = readStatus(single(parameters.estado));
   const cursor = single(parameters.cursor);
 
   return {
-    ...(slug === undefined ? {} : { slug }),
+    ...readSlugFilter(parameters.slug),
     ...(estado === undefined ? {} : { estado }),
     ...(isInvitationCursor(cursor) ? { cursor } : {}),
   };
@@ -87,7 +91,11 @@ export function parseInvitationFilters(parameters: SearchParameters): Invitation
 
 /** Whether the page is narrowing the list, so an empty table can say which empty it is. */
 export function hasInvitationFilters(filters: InvitationFilters): boolean {
-  return filters.slug !== undefined || filters.estado !== undefined;
+  return (
+    filters.slug !== undefined ||
+    filters.unreadableSlug !== undefined ||
+    filters.estado !== undefined
+  );
 }
 
 /**
@@ -102,16 +110,8 @@ export function invitationListQuery(filters: InvitationFilters): AdminInvitation
   };
 }
 
-/**
- * The link to the next page: the same filters and the cursor the API answered, in the page's own parameter names. A
- * cursor the page would refuse to read back gets no link at all, so «Siguiente página» never leads to an unfiltered
- * list. The index path is the page's, not the API's.
- */
-export function nextPageHref(filters: InvitationFilters, nextCursor: string): string | undefined {
-  if (!isInvitationCursor(nextCursor)) {
-    return undefined;
-  }
-
+/** The link to the list with these filters, in the page's own parameter names. The index path is the page's, not the API's. */
+export function invitationsPageHref(filters: InvitationFilters): string {
   const parameters = new URLSearchParams();
 
   if (filters.slug !== undefined) {
@@ -120,7 +120,21 @@ export function nextPageHref(filters: InvitationFilters, nextCursor: string): st
   if (filters.estado !== undefined) {
     parameters.set("estado", filters.estado);
   }
-  parameters.set("cursor", nextCursor);
+  if (filters.cursor !== undefined) {
+    parameters.set("cursor", filters.cursor);
+  }
 
-  return `${INVITATIONS_PATHS.index}?${parameters.toString()}`;
+  return parameters.size === 0
+    ? INVITATIONS_PATHS.index
+    : `${INVITATIONS_PATHS.index}?${parameters.toString()}`;
+}
+
+/**
+ * The link to the next page: the same filters and the cursor the API answered. A cursor the page would refuse to read
+ * back gets no link at all, so «Siguiente página» never leads to an unfiltered list.
+ */
+export function nextPageHref(filters: InvitationFilters, nextCursor: string): string | undefined {
+  return isInvitationCursor(nextCursor)
+    ? invitationsPageHref({ ...filters, cursor: nextCursor })
+    : undefined;
 }

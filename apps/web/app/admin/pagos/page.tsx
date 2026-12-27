@@ -9,8 +9,10 @@ import { paymentsPageNotices } from "../../../lib/admin/payments/notices.ts";
 import {
   hasPaymentFilters,
   nextPaymentsPageHref,
+  type PaymentFilters,
   parsePaymentFilters,
   paymentListQuery,
+  paymentsPageHref,
 } from "../../../lib/admin/payments/search.ts";
 import { loadAdminView, routeAdminPage } from "../../../lib/admin/session.ts";
 import { adminPayments } from "../../../lib/server/admin-payments-api.ts";
@@ -61,7 +63,11 @@ export default async function AdminPaymentsPage({
   const filters = parsePaymentFilters(parameters);
   let loaded: PaymentsResult<AdminPaymentPage>;
   try {
-    loaded = await adminPayments.list(paymentListQuery(filters));
+    // A text that cannot be a link matches nothing, so there is nothing to ask (launch-readiness S19).
+    loaded =
+      filters.unreadableSlug === undefined
+        ? await adminPayments.list(paymentListQuery(filters))
+        : { ok: true, value: { items: [], nextCursor: null } };
   } catch {
     // An unexpected failure is already logged by the server wrapper; the page never shows a body it could not read.
     return <PaymentsUnavailable />;
@@ -73,6 +79,11 @@ export default async function AdminPaymentsPage({
     }
     if (loaded.failure === "forbidden") {
       redirect("/cuenta");
+    }
+    // The page's own filters are always valid, so a refused query is a broken cursor: show the first page instead.
+    if (loaded.failure === "validation" && filters.cursor !== undefined) {
+      const { cursor: _broken, ...first } = filters;
+      redirect(paymentsPageHref(first));
     }
     return <PaymentsUnavailable />;
   }
@@ -93,12 +104,21 @@ export default async function AdminPaymentsPage({
       <PaymentFiltersForm filters={filters} />
       <PaymentsTable
         action={refundPaymentAction}
-        empty={hasPaymentFilters(filters) ? PAYMENTS_COPY.emptyFiltered : PAYMENTS_COPY.empty}
+        empty={emptySentence(filters)}
+        filters={filters}
         nextHref={nextCursor === null ? undefined : nextPaymentsPageHref(filters, nextCursor)}
         payments={items}
       />
     </AdminShell>
   );
+}
+
+/** Why the table is empty: a text that is no link, filters that match nothing, or no payment at all. */
+function emptySentence(filters: PaymentFilters): string {
+  if (filters.unreadableSlug !== undefined) {
+    return PAYMENTS_COPY.unreadableSlug;
+  }
+  return hasPaymentFilters(filters) ? PAYMENTS_COPY.emptyFiltered : PAYMENTS_COPY.empty;
 }
 
 /** The one notice of a read that failed, with the way back: the page never renders an empty list as if it were data. */

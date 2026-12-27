@@ -6,6 +6,7 @@ import { PAYMENT_STATUS_FILTER_LABELS, PAYMENTS_PATHS } from "./copy.ts";
 import {
   hasPaymentFilters,
   nextPaymentsPageHref,
+  paymentsPageHref,
   parsePaymentFilters,
   paymentListQuery,
 } from "./search.ts";
@@ -38,12 +39,30 @@ describe("the filters of the payment list", () => {
 
   it("shows a value it did not offer as no filter", () => {
     for (const parameters of [
-      { slug: "ana y daniel", estado: "pending", cursor: "no es un cursor" },
-      { slug: "a".repeat(61), estado: "toString" },
+      { slug: "   ", estado: "pending", cursor: "no es un cursor" },
+      { estado: "toString" },
       { slug: ["ana", "luis"], estado: ["pagado", "pendiente"] },
     ]) {
       assert.deepEqual(parsePaymentFilters(parameters), {}, JSON.stringify(parameters));
     }
+  });
+
+  it("keeps a text that cannot be a link, and never asks the API for it (S19)", () => {
+    for (const slug of [" ana y daniel ", "peña", "a".repeat(61)]) {
+      const filters = parsePaymentFilters({ slug, estado: "pagado" });
+
+      assert.deepEqual(filters, { unreadableSlug: slug.trim(), estado: "pagado" });
+      assert.equal(hasPaymentFilters({ unreadableSlug: slug.trim() }), true);
+      assert.deepEqual(paymentListQuery(filters), { status: "paid" });
+    }
+  });
+
+  it("links the page it is showing (S19)", () => {
+    assert.equal(paymentsPageHref({}), PAYMENTS_PATHS.index);
+    assert.equal(
+      paymentsPageHref({ slug: "ana-y", estado: "pagado", cursor: CURSOR }),
+      `${PAYMENTS_PATHS.index}?slug=ana-y&estado=pagado&cursor=${CURSOR}`,
+    );
   });
 
   it("knows whether the list is narrowed; the page being read is not a filter", () => {

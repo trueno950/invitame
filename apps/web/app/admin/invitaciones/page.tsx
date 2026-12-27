@@ -7,7 +7,9 @@ import { ADMIN_SHELL_COPY } from "../../../lib/admin/copy.ts";
 import { INVITATIONS_COPY, INVITATIONS_PATHS } from "../../../lib/admin/invitations/copy.ts";
 import {
   hasInvitationFilters,
+  type InvitationFilters,
   invitationListQuery,
+  invitationsPageHref,
   nextPageHref,
   parseInvitationFilters,
 } from "../../../lib/admin/invitations/search.ts";
@@ -54,7 +56,11 @@ export default async function AdminInvitationsPage({
   const filters = parseInvitationFilters(await searchParams);
   let loaded: InvitationsResult<AdminInvitationPage>;
   try {
-    loaded = await adminInvitations.list(invitationListQuery(filters));
+    // A text that cannot be a link matches nothing, so there is nothing to ask (launch-readiness S19).
+    loaded =
+      filters.unreadableSlug === undefined
+        ? await adminInvitations.list(invitationListQuery(filters))
+        : { ok: true, value: { items: [], nextCursor: null } };
   } catch {
     // An unexpected failure is already logged by the server wrapper; the page never shows a body it could not read.
     return <InvitationsUnavailable />;
@@ -67,7 +73,11 @@ export default async function AdminInvitationsPage({
     if (loaded.failure === "forbidden") {
       redirect("/cuenta");
     }
-    // A malformed query cannot come from this page, which validates its filters first; an outage can.
+    // The page's own filters are always valid, so a refused query is a broken cursor: show the first page instead.
+    if (loaded.failure === "validation" && filters.cursor !== undefined) {
+      const { cursor: _broken, ...first } = filters;
+      redirect(invitationsPageHref(first));
+    }
     return <InvitationsUnavailable />;
   }
 
@@ -85,15 +95,17 @@ export default async function AdminInvitationsPage({
       heading={INVITATIONS_COPY.heading}
     >
       <InvitationFiltersForm filters={filters} />
-      <InvitationsTable
-        empty={
-          hasInvitationFilters(filters) ? INVITATIONS_COPY.emptyFiltered : INVITATIONS_COPY.empty
-        }
-        items={items}
-        nextHref={nextHref}
-      />
+      <InvitationsTable empty={emptySentence(filters)} items={items} nextHref={nextHref} />
     </AdminShell>
   );
+}
+
+/** Why the table is empty: a text that is no link, filters that match nothing, or no invitation at all. */
+function emptySentence(filters: InvitationFilters): string {
+  if (filters.unreadableSlug !== undefined) {
+    return INVITATIONS_COPY.unreadableSlug;
+  }
+  return hasInvitationFilters(filters) ? INVITATIONS_COPY.emptyFiltered : INVITATIONS_COPY.empty;
 }
 
 /** The one notice of a read that failed, with the way back: the page never renders an empty list as if it were data. */

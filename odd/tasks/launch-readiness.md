@@ -1,7 +1,7 @@
 # Launch readiness — what the repository can do before the first paid release
 
-Status: T1 to T19 are merged to `master` (T11 to T15 as #132, `ab3bd93`; T16 to T18 as #133, `d7b3c0b`; T19 as #134,
-`1ff76a2`); T20 is on `feat/admin-orders-list`, not published.
+Status: T1 to T20 are merged to `master` (T11 to T15 as #132, `ab3bd93`; T16 to T18 as #133, `d7b3c0b`; T19 as #134,
+`1ff76a2`; T20 as #135, `59ba37a`); T21 is on `fix/admin-list-filters`, not published.
 Complements `odd/tasks/m10-release.md` (infrastructure, CI, backups, runbooks are already there); this document covers
 the product-side gaps found on 2026-12-08. Delivery: `ask-on-risk`. Runners: `node --test` specs, `test:db`, `test:e2e`.
 
@@ -68,6 +68,11 @@ the product-side gaps found on 2026-12-08. Delivery: `ask-on-risk`. Runners: `no
   Assumptions, not stated by the owner: each row also shows the plan and the owner's e-mail address, which
   `/admin/invitaciones` already shows; there is no search by e-mail address, because the filters travel in the page's
   address; an invitation whose checkout was never opened is not an order.
+- S19 — The filters of the administrator's lists: «Los cuatro detalles de la revisión. El principal: buscar «ana y daniel»
+  con espacios muestra todos los pedidos sin avisar.» «Incluiría la búsqueda de invitaciones, que tiene el mismo problema
+  con los espacios.» In `/admin/pagos` and `/admin/invitaciones`, a text that cannot be a link lists nothing, says why, and
+  stays in the field; «Limpiar filtros» also clears the controls; and an address with a broken page cursor opens the first
+  page. In `/admin/pagos`, a refund returns to the filters and the page it was asked from.
 
 ## Tasks
 
@@ -92,7 +97,8 @@ the product-side gaps found on 2026-12-08. Delivery: `ask-on-risk`. Runners: `no
 | T17 | No other checkout while an attempt is in review | S15 | inline | 9e903be, 2503775 |
 | T18 | One error line for an approval that pays nothing | S16 | inline | 5d0134d |
 | T19 | A returned charge refunds its payment only when no other one stands | S17 | inline | 7a3fb98, 2538625 |
-| T20 | Every payment state in `/admin/pagos`, with filters and pages | S18 | inline | (this commit) |
+| T20 | Every payment state in `/admin/pagos`, with filters and pages | S18 | inline | f832707 |
+| T21 | The four notes of the review of T20, also in the invitation search where they apply | S19 | inline | (this commit) |
 
 ## Log
 
@@ -369,3 +375,11 @@ the product-side gaps found on 2026-12-08. Delivery: `ask-on-risk`. Runners: `no
   browser suite was not run here; CI runs it. No migration: the list reads by the `createdAt` index that already exists.
   `GET /admin/payments` changed its answer from a list to `{ items, nextCursor }`; the web is its only reader.
   Risk: none (the changed answer was asked for, and no guard, stored row, or refund rule changed).
+- L45 — Owner, 2026-12-27, to the consent question for T20: «granted». Native review `review-42ec1c9e1f35814f` (high tier;
+  risk and reliability) approved `f832707` with no correction and was acknowledged. Four notes that do not block: S19.
+- L46 — Owner, 2026-12-27: «dale» to publish T20, then «mergea el #135 cuando pase CI». CI green (browser 76/76); merged by
+  squash as `59ba37a`; CI on `master` green.
+- L47 — Owner, 2026-12-27: «si» to correcting the four notes, with the invitation search included: S19, T21.
+- L48 — T21 evidence, 2026-12-27. RED first: the new unit tests did not compile without the code, and the browser journey
+  proved the note the review had only inferred: after «Limpiar filtros» the state field still said `pagado`. GREEN: the
+  paid browser project 10/10. No API code, stored row, or refund rule changed. Risk: none.

@@ -78,6 +78,25 @@ describe("refundPayment", () => {
     }
   });
 
+  it("returns to the filters and the page the refund was asked from (S19)", async () => {
+    const cursor = "eyJjcmVhdGVkQXQiOiIyMDI2In0";
+    const from = { paymentId: PAYMENT_ID, slug: "ana-y", estado: "pagado", cursor };
+    const view = `${PAYMENTS_PATHS.index}?slug=ana-y&estado=pagado&cursor=${cursor}`;
+
+    assert.equal(await refundPayment(stub().api, form(from)), `${view}&notice=refund-requested`);
+    assert.equal(
+      await refundPayment(stub(failure("not-refundable")).api, form(from)),
+      `${view}&error=not-refundable`,
+    );
+    assert.equal(
+      await refundPayment(
+        stub().api,
+        form({ ...from, estado: "https://otro.example", cursor: "&a=1" }),
+      ),
+      `${PAYMENTS_PATHS.index}?slug=ana-y&notice=refund-requested`,
+    );
+  });
+
   it("sends an ended session to sign in and a customer away from the panel", async () => {
     assert.equal(
       await refundPayment(stub(failure("signed-out")).api, form({ paymentId: PAYMENT_ID })),
