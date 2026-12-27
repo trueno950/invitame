@@ -7,7 +7,12 @@ import { type INestApplication, Module } from "@nestjs/common";
 import { AuthModule } from "@thallesp/nestjs-better-auth";
 import { memoryAdapter } from "better-auth/adapters/memory";
 
-import { MemoryPaymentRepository } from "../../../test/memory-payments";
+import {
+  ADMIN_ROW_OWNER,
+  ADMIN_ROW_PACKAGE,
+  adminPaymentRows,
+  MemoryPaymentRepository,
+} from "../../../test/memory-payments";
 import { createApp } from "../../app.setup";
 import { AccessControlModule } from "../../auth/access-control/access-control.module";
 import { createAuth } from "../../auth/auth.factory";
@@ -25,6 +30,7 @@ import {
   type AdminPaymentDetail,
   type AdminPaymentDetailReader,
   type AdminPaymentEventRecord,
+  type AdminPaymentQuery,
   type AdminPaymentRow,
   type PaymentRefundRepository,
   type RefundTarget,
@@ -128,22 +134,8 @@ class RefundRepository
     payment.refundRequestedAt ??= at;
   }
 
-  async listPaidForAdmin(limit: number): Promise<AdminPaymentRow[]> {
-    return this.payments
-      .filter((payment) => payment.status === "paid")
-      .sort((left, right) => (right.paidAt?.getTime() ?? 0) - (left.paidAt?.getTime() ?? 0))
-      .slice(0, limit)
-      .map((payment) => ({
-        paymentId: payment.id,
-        invitationId: payment.invitationId,
-        invitationSlug: this.slugs.get(payment.invitationId) ?? "",
-        status: payment.status,
-        amountMinor: payment.amountMinor,
-        currency: payment.currency,
-        paidAt: payment.paidAt,
-        firstPublishedAt: this.firstPublishedAt.get(payment.invitationId) ?? null,
-        refundRequestedAt: payment.refundRequestedAt,
-      }));
+  async listForAdmin(query: AdminPaymentQuery): Promise<AdminPaymentRow[]> {
+    return adminPaymentRows(this.payments, query, this.slugs, this.firstPublishedAt);
   }
 
   async findForAdmin(paymentId: string): Promise<AdminPaymentDetail | null> {
@@ -369,8 +361,15 @@ describe("admin payment routes (T2, S3, S4)", () => {
       assert.deepEqual(harness.provider.refunds, []);
     });
 
-    it("answers 400 for a limit outside 1..50 and for a status this read does not list", async () => {
-      for (const query of ["limit=0", "limit=51", "limit=abc", "status=pending", "unknown=1"]) {
+    it("answers 400 for a limit outside 1..50, a state no payment has, and a filter this read does not know", async () => {
+      for (const query of [
+        "limit=0",
+        "limit=51",
+        "limit=abc",
+        "status=approved",
+        `slug=${"a".repeat(61)}`,
+        "unknown=1",
+      ]) {
         const response = await harness.send("GET", `${PATH}?${query}`, { cookie: adminCookie });
 
         assert.equal(response.status, 400, query);
@@ -450,64 +449,87 @@ describe("admin payment routes (T2, S3, S4)", () => {
     });
   });
 
-  describe("bounded paid read", () => {
-    it("lists the newest paid payments with the invitation slug and the refundable flag", async () => {
+  describe("list of every payment (launch-readiness S18)", () => {
+    interface Page {
+      items: Row[];
+      nextCursor: string | null;
+    }
+
+    async function list(query = ""): Promise<Page> {
+      const response = await harness.send("GET", `${PATH}${query}`, { cookie: adminCookie });
+      assert.equal(response.status, 200, query);
+      return (await response.json()) as Page;
+    }
+
+    it("lists every state with the plan, the owner's address, and the refundable flag", async () => {
       const first = harness.repository.seed();
       const second = harness.repository.seed({ published: true });
+      const pending = harness.repository.seed({ status: "pending" });
 
-      const response = await harness.send("GET", `${PATH}?status=paid&limit=50`, {
-        cookie: adminCookie,
-      });
+      const page = await list("?limit=50");
 
-      assert.equal(response.status, 200);
-      const rows = (await response.json()) as Row[];
-      assert.deepEqual(Object.keys(rows[0] ?? {}).sort(), [
-        "amountMinor",
-        "currency",
-        "invitationId",
-        "invitationSlug",
-        "paidAt",
-        "paymentId",
-        "refundRequestedAt",
-        "refundable",
-        "status",
-      ]);
-      const byPayment = new Map(rows.map((row) => [row.paymentId, row]));
+      assert.deepEqual(Object.keys(page).sort(), ["items", "nextCursor"]);
+      const byPayment = new Map(page.items.map((row) => [row.paymentId, row]));
       assert.deepEqual(byPayment.get(first.payment.id), {
         paymentId: first.payment.id,
         invitationId: first.invitation.id,
         invitationSlug: "cumple-ana",
+        ownerEmail: ADMIN_ROW_OWNER,
+        packageName: ADMIN_ROW_PACKAGE,
         status: "paid",
         amountMinor: first.payment.amountMinor,
         currency: "MXN",
+        createdAt: first.payment.createdAt.toISOString(),
         paidAt: PAID_AT.toISOString(),
         refundRequestedAt: null,
         refundable: true,
       });
       assert.equal(byPayment.get(second.payment.id)?.refundable, false);
+      assert.equal(byPayment.get(pending.payment.id)?.status, "pending");
+      assert.equal(byPayment.get(pending.payment.id)?.paidAt, null);
+      assert.equal(byPayment.get(pending.payment.id)?.refundable, false);
+    });
+
+    it("filters by state and by the start of the invitation's link", async () => {
+      const { invitation, payment } = harness.repository.seed({ status: "failed" });
+      harness.repository.setSlug(invitation.id, "boda-luis");
+
+      for (const query of ["?slug=boda-l", "?slug=BODA-L&status=failed"]) {
+        assert.deepEqual(
+          (await list(query)).items.map((row) => row.paymentId),
+          [payment.id],
+          query,
+        );
+      }
+      assert.deepEqual(await list("?slug=boda-l&status=paid"), { items: [], nextCursor: null });
+      assert.ok((await list("?status=paid&limit=50")).items.every((row) => row.status === "paid"));
     });
 
     it("says when a refund was asked for, and keeps offering it (launch-readiness S14)", async () => {
       const { payment } = harness.repository.seed();
       payment.refundRequestedAt = new Date("2026-11-24T12:00:00.000Z");
 
-      const response = await harness.send("GET", `${PATH}?status=paid&limit=50`, {
-        cookie: adminCookie,
-      });
+      const claimed = (await list("?limit=50")).items.find((row) => row.paymentId === payment.id);
 
-      const rows = (await response.json()) as Row[];
-      const claimed = rows.find((row) => row.paymentId === payment.id);
       assert.equal(claimed?.refundRequestedAt, "2026-11-24T12:00:00.000Z");
       assert.equal(claimed?.refundable, true);
     });
 
-    it("answers at most the requested bound", async () => {
-      const response = await harness.send("GET", `${PATH}?status=paid&limit=1`, {
-        cookie: adminCookie,
-      });
+    it("answers at most the requested bound and the cursor that continues it", async () => {
+      const first = await list("?limit=1");
+      assert.equal(first.items.length, 1);
+      assert.ok(first.nextCursor);
 
-      assert.equal(response.status, 200);
-      assert.equal(((await response.json()) as Row[]).length, 1);
+      const second = await list(`?limit=1&cursor=${first.nextCursor}`);
+      assert.equal(second.items.length, 1);
+      assert.notEqual(second.items[0]?.paymentId, first.items[0]?.paymentId);
+    });
+
+    it("answers 400 INVALID_CURSOR for a cursor this API did not write", async () => {
+      const response = await harness.send("GET", `${PATH}?cursor=otro`, { cookie: adminCookie });
+
+      assert.equal(response.status, 400);
+      assert.equal(((await response.json()) as Row).code, "INVALID_CURSOR");
     });
   });
 

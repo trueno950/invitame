@@ -1,4 +1,5 @@
 import { isCatalogId } from "./admin-catalog-validators.ts";
+import { isInvitationCursor } from "./admin-invitations-client.ts";
 import {
   ApiClientError,
   type ApiClientOptions,
@@ -8,7 +9,7 @@ import {
 
 /**
  * The web server's client of the administrator payments API (M7 T3; S1, S3). The browser cannot be the guard and never
- * decides a payment state, so the administrator's refund list and its one command run here, on the web server, with
+ * decides a payment state, so the administrator's payment list and its one command run here, on the web server, with
  * the session cookie and the shared secret, like `admin-catalog-client.ts`, whose request primitive this client reuses.
  * The API authorizes every call (`@AdminOnly()`), applies the refund rule, and only asks the provider: this client maps
  * its answers and invents nothing.
@@ -21,10 +22,10 @@ import {
  * The contracts mirror `apps/api/src/payments/presentation/payment.response.ts`
  * (`AdminPaymentResponse`, `RefundPaymentResponse`) and `admin-payments.controller.ts`; the web never imports API code,
  * so they are kept equal by hand. Nothing here carries a payer, a provider payload, or a reference the browser could
- * forge: the invitation slug is the same non-personal reference the catalog pages already show.
+ * forge: the list names the invitation by its slug and its owner by the e-mail address `/admin/invitaciones` shows.
  */
 
-/** The payment states the API stores; the list names only `paid`, but a row is validated against all of them. */
+/** The payment states the API stores: the list shows and filters every one (launch-readiness S18). */
 export const PAYMENT_STATUSES = ["pending", "paid", "failed", "expired", "refunded"] as const;
 export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
 
@@ -54,24 +55,41 @@ export type PaymentEventOutcome = (typeof PAYMENT_EVENT_OUTCOMES)[number];
 export const ADMIN_PAYMENT_EVENT_LIMIT = 50;
 
 /**
- * The rows one read asks for: the API's own maximum (`ADMIN_PAYMENT_MAX_LIMIT`). The read is bounded even so, and a
- * page that needs more asks again later rather than growing an unbounded list.
+ * The rows one page asks for: the API's own maximum (`ADMIN_PAYMENT_MAX_LIMIT`). The next ones are another page.
  */
 export const ADMIN_PAYMENT_LIST_LIMIT = 50;
 
-/** `GET /admin/payments?status=paid&limit=<limit>`: one paid payment and whether the rule still refunds it (S3). */
+/** One payment of `GET /admin/payments`, in any state, and whether the rule still refunds it (S3; launch-readiness S18). */
 export interface AdminPayment {
   readonly paymentId: string;
   readonly invitationId: string;
   readonly invitationSlug: string;
+  readonly ownerEmail: string;
+  readonly packageName: string;
   readonly status: PaymentStatus;
   readonly amountMinor: number;
   readonly currency: string;
+  readonly createdAt: string;
   readonly paidAt: string | null;
   /** When the refund of this payment was first asked for, or null (launch-readiness S14). */
   readonly refundRequestedAt: string | null;
   /** The rule's own answer: never published, or already asked for and not confirmed. Only then is there a button (S3). */
   readonly refundable: boolean;
+}
+
+/** One page of the list, newest first: the rows and the cursor of the next page, or `null` on the last one. */
+export interface AdminPaymentPage {
+  readonly items: readonly AdminPayment[];
+  readonly nextCursor: string | null;
+}
+
+/** The query of the list; every field is optional, and the client adds its own bounded limit. */
+export interface AdminPaymentQuery {
+  /** A case-insensitive prefix of the invitation's slug, already validated by the page (at most 60 characters). */
+  readonly slug?: string;
+  readonly status?: PaymentStatus;
+  /** The cursor of the page being continued. */
+  readonly cursor?: string;
 }
 
 /** `POST /admin/payments/:paymentId/refund`: the provider was asked and no payment state changed (S3). */
@@ -172,9 +190,12 @@ export function parseAdminPayment(value: unknown): AdminPayment | undefined {
     paymentId,
     invitationId,
     invitationSlug,
+    ownerEmail,
+    packageName,
     status,
     amountMinor,
     currency,
+    createdAt,
     paidAt,
     refundRequestedAt,
     refundable,
@@ -185,6 +206,10 @@ export function parseAdminPayment(value: unknown): AdminPayment | undefined {
     !isCatalogId(invitationId) ||
     typeof invitationSlug !== "string" ||
     invitationSlug.length === 0 ||
+    typeof ownerEmail !== "string" ||
+    ownerEmail.length === 0 ||
+    typeof packageName !== "string" ||
+    packageName.length === 0 ||
     !isPaymentStatus(status) ||
     typeof amountMinor !== "number" ||
     !Number.isSafeInteger(amountMinor) ||
@@ -192,6 +217,7 @@ export function parseAdminPayment(value: unknown): AdminPayment | undefined {
     amountMinor > MAX_AMOUNT_MINOR ||
     typeof currency !== "string" ||
     currency.length === 0 ||
+    !isTimestamp(createdAt) ||
     !(paidAt === null || isTimestamp(paidAt)) ||
     !(refundRequestedAt === null || isTimestamp(refundRequestedAt)) ||
     typeof refundable !== "boolean"
@@ -203,32 +229,59 @@ export function parseAdminPayment(value: unknown): AdminPayment | undefined {
     paymentId,
     invitationId,
     invitationSlug,
+    ownerEmail,
+    packageName,
     status,
     amountMinor,
     currency,
+    createdAt,
     paidAt,
     refundRequestedAt,
     refundable,
   };
 }
 
-/** The list, refused whole when one row is outside the contract. */
-export function parseAdminPayments(value: unknown): AdminPayment[] | undefined {
-  if (!Array.isArray(value)) {
+/** The page of the list, refused whole when a row or the cursor is outside the contract. */
+export function parseAdminPaymentPage(value: unknown): AdminPaymentPage | undefined {
+  const page = record(value);
+
+  if (
+    page === undefined ||
+    !Array.isArray(page.items) ||
+    !(page.nextCursor === null || isInvitationCursor(page.nextCursor))
+  ) {
     return undefined;
   }
 
-  const payments: AdminPayment[] = [];
+  const items: AdminPayment[] = [];
 
-  for (const row of value) {
+  for (const row of page.items) {
     const payment = parseAdminPayment(row);
     if (payment === undefined) {
       return undefined;
     }
-    payments.push(payment);
+    items.push(payment);
   }
 
-  return payments;
+  return { items, nextCursor: page.nextCursor };
+}
+
+/** The list's path. Every value is percent-encoded, so a typed slug can never add or replace a query parameter. */
+function adminPaymentsPath(query: AdminPaymentQuery): string {
+  const parameters = new URLSearchParams();
+
+  if (query.slug !== undefined) {
+    parameters.set("slug", query.slug);
+  }
+  if (query.status !== undefined) {
+    parameters.set("status", query.status);
+  }
+  parameters.set("limit", String(ADMIN_PAYMENT_LIST_LIMIT));
+  if (query.cursor !== undefined) {
+    parameters.set("cursor", query.cursor);
+  }
+
+  return `/admin/payments?${parameters.toString()}`;
 }
 
 /** The refund's answer: `requested` and nothing else, because the API never reports a new payment state (S3). */
@@ -402,15 +455,11 @@ export function createAdminPaymentsClient(
 
   return {
     /**
-     * `GET /admin/payments?status=paid&limit=<ADMIN_PAYMENT_LIST_LIMIT>`: the newest paid payments with the invitation's
-     * slug and whether the refund rule would accept a refund now (S3). `status` names the one list the route offers.
+     * `GET /admin/payments?slug=<prefix>&status=<state>&limit=<limit>&cursor=<opaque>`: the payments of every state,
+     * newest first, with the cursor of the next page (launch-readiness S18). Without filters it asks for the first page.
      */
-    list: (): Promise<PaymentsResult<AdminPayment[]>> =>
-      call(
-        "GET",
-        `/admin/payments?status=paid&limit=${ADMIN_PAYMENT_LIST_LIMIT}`,
-        parseAdminPayments,
-      ),
+    list: (query: AdminPaymentQuery): Promise<PaymentsResult<AdminPaymentPage>> =>
+      call("GET", adminPaymentsPath(query), parseAdminPaymentPage),
     /**
      * `POST /admin/payments/:paymentId/refund`: asks the provider to return every charge of one paid payment (S3)
      * whose invitation was never published, or whose refund was already asked for. The payment stays `paid` until the provider says otherwise, so this client reports only that the

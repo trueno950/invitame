@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { MemoryPaymentRepository } from "../../../test/memory-payments";
+import {
+  ADMIN_ROW_OWNER,
+  ADMIN_ROW_PACKAGE,
+  adminPaymentRows,
+  MemoryPaymentRepository,
+} from "../../../test/memory-payments";
+import { InvalidInvitationCursorError } from "../../invitations/application/invitation-cursor";
 import type { PaymentStatus } from "../domain/payment";
 import {
   PaymentInvitationAlreadyPublishedError,
@@ -9,7 +15,12 @@ import {
   PaymentNotRefundableError,
   PaymentProviderUnavailableError,
 } from "./payment.errors";
-import type { AdminPaymentRow, PaymentRefundRepository, RefundTarget } from "./payment.repository";
+import type {
+  AdminPaymentQuery,
+  AdminPaymentRow,
+  PaymentRefundRepository,
+  RefundTarget,
+} from "./payment.repository";
 import type {
   CheckoutIntent,
   CheckoutSession,
@@ -82,22 +93,8 @@ class RefundRepository extends MemoryPaymentRepository implements PaymentRefundR
     payment.refundRequestedAt = at;
   }
 
-  async listPaidForAdmin(limit: number): Promise<AdminPaymentRow[]> {
-    return this.payments
-      .filter((payment) => payment.status === "paid")
-      .sort((left, right) => (right.paidAt?.getTime() ?? 0) - (left.paidAt?.getTime() ?? 0))
-      .slice(0, limit)
-      .map((payment) => ({
-        paymentId: payment.id,
-        invitationId: payment.invitationId,
-        invitationSlug: this.slugs.get(payment.invitationId) ?? "",
-        status: payment.status,
-        amountMinor: payment.amountMinor,
-        currency: payment.currency,
-        paidAt: payment.paidAt,
-        firstPublishedAt: this.firstPublishedAt.get(payment.invitationId) ?? null,
-        refundRequestedAt: payment.refundRequestedAt,
-      }));
+  async listForAdmin(query: AdminPaymentQuery): Promise<AdminPaymentRow[]> {
+    return adminPaymentRows(this.payments, query, this.slugs, this.firstPublishedAt);
   }
 }
 
@@ -301,54 +298,89 @@ describe("refund use cases (T2, S3, S4)", () => {
   });
 
   describe("ListAdminPaymentsUseCase", () => {
-    it("lists only paid payments, newest first, with the refundable flag of each", async () => {
+    const EVERYTHING = { slug: null, status: null, limit: 50, cursor: null };
+
+    /** One payment in each state, created in this order, each on an invitation of its own. */
+    function seedEveryState(repository: RefundRepository) {
+      const statuses = ["pending", "paid", "failed", "expired", "refunded"] as const;
+      return statuses.map((status) => {
+        const invitation = repository.seedInvitation();
+        repository.setSlug(invitation.id, `cumple-${status}`);
+        return repository.seedPayment({
+          invitationId: invitation.id,
+          packageId: invitation.packageId,
+          status,
+          paidAt: status === "paid" || status === "refunded" ? PAID_AT : null,
+        });
+      });
+    }
+
+    it("lists the payments of every state, newest first (launch-readiness S18)", async () => {
       const repository = new RefundRepository();
-      const refundable = repository.seedInvitation();
-      repository.setSlug(refundable.id, "cumple-refundable");
-      const published = repository.seedInvitation();
-      repository.setSlug(published.id, "cumple-publicada");
-      repository.markPublished(published.id);
-      const pending = repository.seedInvitation();
-      repository.setSlug(pending.id, "cumple-pendiente");
+      const seeded = seedEveryState(repository);
 
-      const older = repository.seedPayment({
-        invitationId: refundable.id,
-        packageId: refundable.packageId,
-        status: "paid",
-        paidAt: new Date("2026-11-22T09:00:00.000Z"),
-      });
-      const newer = repository.seedPayment({
-        invitationId: published.id,
-        packageId: published.packageId,
-        status: "paid",
-        paidAt: new Date("2026-11-23T09:00:00.000Z"),
-      });
-      repository.seedPayment({
-        invitationId: pending.id,
-        packageId: pending.packageId,
-        status: "pending",
-        paidAt: null,
-      });
-
-      const rows = await new ListAdminPaymentsUseCase(repository).execute({ limit: 50 });
+      const page = await new ListAdminPaymentsUseCase(repository).execute(EVERYTHING);
 
       assert.deepEqual(
-        rows.map((row) => row.paymentId),
-        [newer.id, older.id],
+        page.items.map((row) => row.status),
+        ["refunded", "expired", "failed", "paid", "pending"],
       );
-      assert.deepEqual(rows[0], {
-        paymentId: newer.id,
-        invitationId: published.id,
-        invitationSlug: "cumple-publicada",
-        status: "paid",
-        amountMinor: newer.amountMinor,
+      assert.equal(page.nextCursor, null);
+      assert.deepEqual(page.items.at(-1), {
+        paymentId: seeded[0]?.id,
+        invitationId: seeded[0]?.invitationId,
+        invitationSlug: "cumple-pending",
+        ownerEmail: ADMIN_ROW_OWNER,
+        packageName: ADMIN_ROW_PACKAGE,
+        status: "pending",
+        amountMinor: seeded[0]?.amountMinor,
         currency: "MXN",
-        paidAt: new Date("2026-11-23T09:00:00.000Z"),
+        createdAt: seeded[0]?.createdAt,
+        paidAt: null,
         refundRequestedAt: null,
         refundable: false,
       });
-      assert.equal(rows[1]?.refundRequestedAt, null);
-      assert.equal(rows[1]?.refundable, true);
+    });
+
+    it("offers the refund only on a paid payment whose invitation was never published", async () => {
+      const repository = new RefundRepository();
+      seedEveryState(repository);
+      const published = repository.seedInvitation();
+      repository.setSlug(published.id, "cumple-publicada");
+      repository.markPublished(published.id);
+      repository.seedPayment({
+        invitationId: published.id,
+        packageId: published.packageId,
+        status: "paid",
+        paidAt: PAID_AT,
+      });
+
+      const page = await new ListAdminPaymentsUseCase(repository).execute(EVERYTHING);
+
+      assert.deepEqual(
+        page.items.filter((row) => row.refundable).map((row) => row.invitationSlug),
+        ["cumple-paid"],
+      );
+    });
+
+    it("filters by state and by the start of the invitation's link (launch-readiness S18)", async () => {
+      const repository = new RefundRepository();
+      seedEveryState(repository);
+      const list = new ListAdminPaymentsUseCase(repository);
+
+      const byStatus = await list.execute({ ...EVERYTHING, status: "failed" });
+      const bySlug = await list.execute({ ...EVERYTHING, slug: "cumple-p" });
+      const byBoth = await list.execute({ ...EVERYTHING, slug: "cumple-p", status: "failed" });
+
+      assert.deepEqual(
+        byStatus.items.map((row) => row.status),
+        ["failed"],
+      );
+      assert.deepEqual(
+        bySlug.items.map((row) => row.status),
+        ["paid", "pending"],
+      );
+      assert.deepEqual(byBoth, { items: [], nextCursor: null });
     });
 
     it("says when a refund was asked for and lets it be sent again, published or not (launch-readiness S14)", async () => {
@@ -367,38 +399,45 @@ describe("refund use cases (T2, S3, S4)", () => {
         });
       }
 
-      const rows = await new ListAdminPaymentsUseCase(repository).execute({ limit: 50 });
+      const { items } = await new ListAdminPaymentsUseCase(repository).execute(EVERYTHING);
 
-      assert.equal(rows.length, 2);
-      for (const row of rows) {
+      assert.equal(items.length, 2);
+      for (const row of items) {
         assert.deepEqual(row.refundRequestedAt, FIRST_PUBLISHED);
         assert.equal(row.refundable, true);
       }
     });
 
-    it("answers at most the requested bound", async () => {
+    it("walks every payment once, a page at a time (launch-readiness S18)", async () => {
       const repository = new RefundRepository();
-      const invitation = repository.seedInvitation();
-      repository.setSlug(invitation.id, "cumple-bounded");
-      for (const paidAt of [
-        new Date("2026-11-20T09:00:00.000Z"),
-        new Date("2026-11-21T09:00:00.000Z"),
-        new Date("2026-11-22T09:00:00.000Z"),
-      ]) {
-        repository.seedPayment({
-          invitationId: invitation.id,
-          packageId: invitation.packageId,
-          status: "paid",
-          paidAt,
-        });
+      const seeded = seedEveryState(repository);
+      // Two payments of the same instant: the id decides, so neither is skipped or repeated.
+      for (const payment of seeded.slice(1, 3)) {
+        payment.createdAt = seeded[1]?.createdAt ?? payment.createdAt;
       }
+      const list = new ListAdminPaymentsUseCase(repository);
 
-      const rows = await new ListAdminPaymentsUseCase(repository).execute({ limit: 2 });
+      const seen: string[] = [];
+      const sizes: number[] = [];
+      let cursor: string | null = null;
+      do {
+        const page = await list.execute({ ...EVERYTHING, limit: 2, cursor });
+        seen.push(...page.items.map((row) => row.paymentId));
+        sizes.push(page.items.length);
+        cursor = page.nextCursor;
+      } while (cursor !== null && sizes.length < 10);
 
-      assert.equal(rows.length, 2);
-      assert.deepEqual(
-        rows.map((row) => row.paidAt),
-        [new Date("2026-11-22T09:00:00.000Z"), new Date("2026-11-21T09:00:00.000Z")],
+      assert.deepEqual(sizes, [2, 2, 1]);
+      assert.deepEqual([...seen].sort(), seeded.map((payment) => payment.id).sort());
+    });
+
+    it("refuses a cursor this API did not write", async () => {
+      await assert.rejects(
+        new ListAdminPaymentsUseCase(new RefundRepository()).execute({
+          ...EVERYTHING,
+          cursor: "no-es-un-cursor",
+        }),
+        InvalidInvitationCursorError,
       );
     });
   });

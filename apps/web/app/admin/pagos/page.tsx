@@ -6,13 +6,23 @@ import { SIGN_IN_PATH } from "../../../lib/admin/catalog/commands.ts";
 import { ADMIN_SHELL_COPY } from "../../../lib/admin/copy.ts";
 import { PAYMENTS_COPY, PAYMENTS_PATHS } from "../../../lib/admin/payments/copy.ts";
 import { paymentsPageNotices } from "../../../lib/admin/payments/notices.ts";
+import {
+  hasPaymentFilters,
+  nextPaymentsPageHref,
+  parsePaymentFilters,
+  paymentListQuery,
+} from "../../../lib/admin/payments/search.ts";
 import { loadAdminView, routeAdminPage } from "../../../lib/admin/session.ts";
 import { adminPayments } from "../../../lib/server/admin-payments-api.ts";
-import type { AdminPayment, PaymentsResult } from "../../../lib/server/admin-payments-client.ts";
+import type {
+  AdminPaymentPage,
+  PaymentsResult,
+} from "../../../lib/server/admin-payments-client.ts";
 import { getAuthSession } from "../../../lib/server/session-api.ts";
 import { AdminCenteredShell } from "../_components/admin-centered-shell.tsx";
 import { AdminShell } from "../_components/admin-shell.tsx";
 import { adminButtonOutline } from "../_components/admin-ui.ts";
+import { PaymentFiltersForm } from "./_components/payments-filters.tsx";
 import { PaymentsNotices } from "./_components/payments-notices.tsx";
 import { PaymentsTable } from "./_components/payments-table.tsx";
 import { refundPaymentAction } from "./actions.ts";
@@ -20,8 +30,9 @@ import { refundPaymentAction } from "./actions.ts";
 export const metadata: Metadata = { title: PAYMENTS_COPY.pageTitle };
 
 /**
- * `/admin/pagos`: the refund working list (M7 T3; S3). It shows the paid payments the API answered, each with its
- * invitation slug and whether the rule still refunds it, and offers the refund only where the API says it is allowed.
+ * `/admin/pagos`: every payment, one page at a time (M7 T3; S3; launch-readiness S18). It asks the API for the payments of
+ * any state with the filters its own query validated, newest first, and offers the refund only where the API says it is
+ * allowed.
  *
  * The session read here only chooses the page, as on every administration page: the API answers `@AdminOnly()` on its
  * own, applies «Sin reembolso tras publicar», and changes the payment's state only from the verified Mercado Pago
@@ -45,10 +56,12 @@ export default async function AdminPaymentsPage({
     return <PaymentsUnavailable />;
   }
 
-  const notices = paymentsPageNotices(await searchParams);
-  let loaded: PaymentsResult<AdminPayment[]>;
+  const parameters = await searchParams;
+  const notices = paymentsPageNotices(parameters);
+  const filters = parsePaymentFilters(parameters);
+  let loaded: PaymentsResult<AdminPaymentPage>;
   try {
-    loaded = await adminPayments.list();
+    loaded = await adminPayments.list(paymentListQuery(filters));
   } catch {
     // An unexpected failure is already logged by the server wrapper; the page never shows a body it could not read.
     return <PaymentsUnavailable />;
@@ -64,6 +77,8 @@ export default async function AdminPaymentsPage({
     return <PaymentsUnavailable />;
   }
 
+  const { items, nextCursor } = loaded.value;
+
   return (
     <AdminShell
       breadcrumbs={[
@@ -75,7 +90,13 @@ export default async function AdminPaymentsPage({
       heading={PAYMENTS_COPY.heading}
     >
       <PaymentsNotices error={notices.error?.message} notice={notices.notice} />
-      <PaymentsTable action={refundPaymentAction} payments={loaded.value} />
+      <PaymentFiltersForm filters={filters} />
+      <PaymentsTable
+        action={refundPaymentAction}
+        empty={hasPaymentFilters(filters) ? PAYMENTS_COPY.emptyFiltered : PAYMENTS_COPY.empty}
+        nextHref={nextCursor === null ? undefined : nextPaymentsPageHref(filters, nextCursor)}
+        payments={items}
+      />
     </AdminShell>
   );
 }

@@ -1,22 +1,30 @@
 import { Type } from "class-transformer";
-import { IsIn, IsInt, IsOptional, Max, Min } from "class-validator";
+import { IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min } from "class-validator";
 
-// The query of the administrator's bounded paid read (T2, S3). The read lists one status, so `status` is a closed set
-// of one: a caller cannot ask this route for a pending or refunded list. `limit` is bounded and defaults to 20, so the
-// answer is bounded even when the query omits it, and the global ValidationPipe answers 400 for anything else.
+import { PAYMENT_STATUS, type PaymentStatus } from "../../domain/payment";
 
-/** The one status this read lists. A closed set of one is deliberate: it is the refund working list (S3). */
-export const ADMIN_PAYMENT_STATUSES = ["paid"] as const;
-
-export type AdminPaymentStatus = (typeof ADMIN_PAYMENT_STATUSES)[number];
+// The query of the administrator's list of payments (T2, S3; launch-readiness S18). Every parameter is optional and
+// bounded, so the read stays bounded even when the query omits them, and the global ValidationPipe answers 400 for
+// anything else. The bounds are those of the administrator's invitation search, which pages the same way.
 
 export const ADMIN_PAYMENT_DEFAULT_LIMIT = 20;
 export const ADMIN_PAYMENT_MAX_LIMIT = 50;
 
+/** The widest slug prefix: an invitation slug is at most 60 characters, so a longer prefix matches nothing. */
+export const ADMIN_PAYMENT_SLUG_MAX_LENGTH = 60;
+
+/** The longest cursor this API writes; a longer value cannot be one of its own. */
+export const ADMIN_PAYMENT_CURSOR_MAX_LENGTH = 200;
+
 export class ListAdminPaymentsDto {
   @IsOptional()
-  @IsIn(ADMIN_PAYMENT_STATUSES)
-  status: AdminPaymentStatus = "paid";
+  @IsString()
+  @MaxLength(ADMIN_PAYMENT_SLUG_MAX_LENGTH)
+  slug?: string;
+
+  @IsOptional()
+  @IsIn(Object.values(PAYMENT_STATUS))
+  status?: PaymentStatus;
 
   @IsOptional()
   @Type(() => Number)
@@ -24,4 +32,9 @@ export class ListAdminPaymentsDto {
   @Min(1)
   @Max(ADMIN_PAYMENT_MAX_LIMIT)
   limit: number = ADMIN_PAYMENT_DEFAULT_LIMIT;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(ADMIN_PAYMENT_CURSOR_MAX_LENGTH)
+  cursor?: string;
 }

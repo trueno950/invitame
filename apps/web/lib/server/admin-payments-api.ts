@@ -65,7 +65,7 @@ async function logged<T>(call: (api: AdminPaymentsClient) => Promise<T>): Promis
 
 /** The same shape as `AdminPaymentsClient`, so the logic in `lib/admin/payments` accepts either. */
 export const adminPayments = {
-  list: () => logged((api) => api.list()),
+  list: (query: Parameters<AdminPaymentsClient["list"]>[0]) => logged((api) => api.list(query)),
   refund: (paymentId: Parameters<AdminPaymentsClient["refund"]>[0]) =>
     logged((api) => api.refund(paymentId)),
   /** `GET /admin/payments/:paymentId`: one payment and its newest events (M9 T7; S4). */

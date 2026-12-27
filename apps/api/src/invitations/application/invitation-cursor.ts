@@ -1,4 +1,5 @@
-// The page cursor of the administrator's invitation read (M9 T2; S1), of the owner's guestbook and album reads (T1; S2).
+// The page cursor of the administrator's invitation read (M9 T2; S1), of the administrator's payment list
+// (launch-readiness S18), and of the owner's guestbook and album reads (T1; S2).
 // Pagination is key-set on `(createdAt desc, id desc)`, so a page never repeats or skips a row while new rows arrive: the
 // cursor is the last row's own position, not an offset. It is opaque to the client — base64url of a small JSON object —
 // and a malformed one is refused instead of being read as "the first page", so a client cannot silently loop from a
@@ -10,7 +11,7 @@
  * or its fields are not a real instant and a stored id. Presentation answers 400 and nothing is read.
  *
  * It lives beside the codec because every list read that pages with a cursor shares it: the administrator's status view
- * and the owner's guestbook and album (T1; S2).
+ * and payment list, and the owner's guestbook and album (T1; S2).
  */
 export class InvalidInvitationCursorError extends Error {
   constructor() {

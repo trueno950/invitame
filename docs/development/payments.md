@@ -272,7 +272,7 @@ answers the same 404 as an unknown one.
 | `GET /invitations/:id/payment` | `200 { paymentRequired, status, amountMinor, currency, paidAt, refundRequestedAt }` | `404 INVITATION_NOT_FOUND` |
 | `POST /invitations/:id/payment/confirm` | The same `200` body, after asking the provider about a payment that is not confirmed yet; a refused one reads `pending` while another attempt is in review | `404 INVITATION_NOT_FOUND` |
 | `POST /payments/webhooks/:provider` (public) | `200 { outcome: "processed" }`, `200 { outcome: "duplicate" }`, `200 { outcome: "ignored" }` | `400 PAYMENT_WEBHOOK_REJECTED` (no detail), `404 PAYMENT_PROVIDER_NOT_FOUND` |
-| `GET /admin/payments?status=paid&limit=<1..50>` (admin) | `200` newest paid payments with the invitation slug, `refundRequestedAt`, and `refundable` | `401`, `403`, `400` for another status or limit |
+| `GET /admin/payments?slug=<prefix>&status=<state>&limit=<1..50>&cursor=<opaque>` (admin) | `200 { items, nextCursor }`: the payments of every state, newest first, each with the invitation slug, the plan's name, the owner's e-mail address, `createdAt`, `paidAt`, `refundRequestedAt`, and `refundable` | `401`, `403`, `400` for another status or limit, `400 INVALID_CURSOR` |
 | `GET /admin/payments/:paymentId` (admin) | `200 { paymentId, invitationId, invitationSlug, status, amountMinor, currency, provider, createdAt, paidAt, events: [{ type, outcome, receivedAt, processedAt }] }`, newest 50 events first; read-only and not audited | `401`, `403`, `400` for an id that is not a UUID, `404 PAYMENT_NOT_FOUND` |
 | `POST /admin/payments/:paymentId/refund` (admin) | `200 { outcome: "requested" }`; the state changes only when the provider says so | `401`, `403`, `404 PAYMENT_NOT_FOUND`, `409 PAYMENT_NOT_REFUNDABLE`, `409 INVITATION_ALREADY_PUBLISHED`, `503 PAYMENT_PROVIDER_UNAVAILABLE` |
 | `POST /payments/simulated/:paymentId/emit` (owner) | `200 { outcome: "processed" }`, `200 { outcome: "duplicate" }` | `409 PAYMENT_SIMULATED_DISABLED`, `404 PAYMENT_NOT_FOUND`, `400` for an outcome other than `paid` or `failed` |
@@ -333,13 +333,14 @@ make a page say "paid", and the API's publication gate stays the only guard.
   `refunded` payment says so with its own message, and so does one that is being returned, with the same «Actualizar»
   link. Mercado Pago's return query (`status`, `collection_status`, `payment_id`, and the rest) is dropped before the
   page reads its own notices: it is never payment state. A reload asks again, because the answer is never cached.
-- **Admin refunds** (`/admin/pagos`, «Operación → Pagos»): an enrolled administrator sees the newest paid payments
-  (`GET /admin/payments?status=paid&limit=50`) with the invitation slug, and a «Reembolsar» form only on a row the
-  API marks `refundable`. The server action calls `POST /admin/payments/:paymentId/refund`, says the refund was
+- **Admin refunds** (`/admin/pagos`, «Operación → Pagos»): an enrolled administrator sees the payments of every state,
+  newest first and fifty per page (`GET /admin/payments`; launch-readiness S18), filtered by state and by the start of the
+  invitation's link. Each row shows the owner's address, the plan, and the payment's id, and a «Reembolsar» form only
+  where the API marks it `refundable`. An invitation whose checkout was never opened has no payment, so it is not here. The server action calls `POST /admin/payments/:paymentId/refund`, says the refund was
   requested and that the state updates when Mercado Pago confirms it, and maps each refusal code to its own Spanish
   sentence. Until that confirmation the row says since when the refund was asked for, and its button is «Solicitar de
   nuevo», which sends the same one. The API's admin guard is what authorizes the refund; the hidden button is not.
-- **Admin payment detail** (`/admin/pagos/<id>`, M9 T7; S4, S6): each row of the refund list links to its payment's
+- **Admin payment detail** (`/admin/pagos/<id>`, M9 T7; S4, S6): each row of that list links to its payment's
   read-only detail (`GET /admin/payments/:paymentId`), which shows the state, the amount, the adapter key, the created
   and paid instants, and the newest fifty events the verified intake stored — with a Spanish label for each event type
   and outcome, newest first — plus a link to `/admin/invitaciones/<invitationId>`. It shows no card data and no payer

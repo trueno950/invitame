@@ -8,6 +8,7 @@ import {
   type AdminPaymentDetail,
   type AdminPaymentDetailReader,
   type AdminPaymentEventRecord,
+  type AdminPaymentQuery,
   type AdminPaymentRow,
   type InsertEventResult,
   type NewPendingPayment,
@@ -343,20 +344,42 @@ export class PrismaPaymentRepository
     });
   }
 
-  async listPaidForAdmin(limit: number): Promise<AdminPaymentRow[]> {
+  async listForAdmin(query: AdminPaymentQuery): Promise<AdminPaymentRow[]> {
+    const { after, limit, slugPrefix, status } = query;
     const rows = await this.prisma.payment.findMany({
-      where: { status: "paid" },
+      where: {
+        ...(status === null ? {} : { status }),
+        ...(slugPrefix === null
+          ? {}
+          : {
+              invitation: {
+                // Prisma does not escape the wildcards of `LIKE`, so a prefix that carries one would match other slugs.
+                slug: { startsWith: slugPrefix.replace(/[\\%_]/g, "\\$&"), mode: "insensitive" },
+              },
+            }),
+        ...(after === null
+          ? {}
+          : {
+              // Strictly after the position: an older instant, or the same one with a smaller id.
+              createdAt: { lte: after.createdAt },
+              OR: [{ createdAt: { lt: after.createdAt } }, { id: { lt: after.id } }],
+            }),
+      },
       select: {
         id: true,
         invitationId: true,
         amountMinor: true,
         currency: true,
         status: true,
+        createdAt: true,
         paidAt: true,
         refundRequestedAt: true,
-        invitation: { select: { slug: true, firstPublishedAt: true } },
+        package: { select: { name: true } },
+        invitation: {
+          select: { slug: true, firstPublishedAt: true, owner: { select: { email: true } } },
+        },
       },
-      orderBy: [{ paidAt: "desc" }, { id: "desc" }],
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
       take: limit,
     });
 
@@ -364,9 +387,12 @@ export class PrismaPaymentRepository
       paymentId: row.id,
       invitationId: row.invitationId,
       invitationSlug: row.invitation.slug,
+      ownerEmail: row.invitation.owner.email,
+      packageName: row.package.name,
       status: row.status as PaymentStatus,
       amountMinor: row.amountMinor,
       currency: row.currency,
+      createdAt: row.createdAt,
       paidAt: row.paidAt,
       firstPublishedAt: row.invitation.firstPublishedAt,
       refundRequestedAt: row.refundRequestedAt,

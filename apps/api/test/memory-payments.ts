@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import type {
+  AdminPaymentQuery,
+  AdminPaymentRow,
   InsertEventResult,
   NewPaymentEvent,
   NewPendingPayment,
@@ -205,4 +207,53 @@ export class MemoryPaymentCatalog implements PaymentCatalog {
   async findCurrentPackagePrice(packageId: string): Promise<CatalogPackagePrice | null> {
     return this.prices.get(packageId) ?? null;
   }
+}
+
+/** The plan and the owner every row of `adminPaymentRows` names. */
+export const ADMIN_ROW_PACKAGE = "Basic";
+export const ADMIN_ROW_OWNER = "cliente@example.test";
+
+/**
+ * The administrator's list over stored payments, by the contract the Prisma adapter implements (launch-readiness S18):
+ * the filters, the `(createdAt desc, id desc)` order, the strict position, and the bound.
+ */
+export function adminPaymentRows(
+  payments: readonly PaymentRecord[],
+  query: AdminPaymentQuery,
+  slugs: ReadonlyMap<string, string>,
+  firstPublishedAt: ReadonlyMap<string, Date>,
+): AdminPaymentRow[] {
+  const isAfter = (payment: PaymentRecord): boolean => {
+    if (query.after === null) {
+      return true;
+    }
+    const distance = payment.createdAt.getTime() - query.after.createdAt.getTime();
+    return distance < 0 || (distance === 0 && payment.id < query.after.id);
+  };
+
+  return payments
+    .filter((payment) => query.status === null || payment.status === query.status)
+    .filter((payment) =>
+      (slugs.get(payment.invitationId) ?? "").startsWith((query.slugPrefix ?? "").toLowerCase()),
+    )
+    .filter(isAfter)
+    .sort(
+      (left, right) =>
+        right.createdAt.getTime() - left.createdAt.getTime() || (left.id < right.id ? 1 : -1),
+    )
+    .slice(0, query.limit)
+    .map((payment) => ({
+      paymentId: payment.id,
+      invitationId: payment.invitationId,
+      invitationSlug: slugs.get(payment.invitationId) ?? "",
+      ownerEmail: ADMIN_ROW_OWNER,
+      packageName: ADMIN_ROW_PACKAGE,
+      status: payment.status,
+      amountMinor: payment.amountMinor,
+      currency: payment.currency,
+      createdAt: payment.createdAt,
+      paidAt: payment.paidAt,
+      firstPublishedAt: firstPublishedAt.get(payment.invitationId) ?? null,
+      refundRequestedAt: payment.refundRequestedAt,
+    }));
 }

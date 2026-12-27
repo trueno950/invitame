@@ -21,18 +21,39 @@ export function paymentDetailPath(paymentId: string): string {
   return `${PAYMENTS_PATHS.index}/${paymentId}`;
 }
 
+/** The page's `estado` values: `search.ts` maps each one to the stored state (launch-readiness S18). */
+export const PAYMENT_STATUS_FILTER_LABELS = {
+  pendiente: "Pendiente",
+  pagado: "Pagado",
+  rechazado: "Rechazado",
+  vencido: "Vencido",
+  reembolsado: "Reembolsado",
+} as const;
+
 export const PAYMENTS_COPY = {
   pageTitle: "Pagos y reembolsos | InvitaMe",
   heading: "Pagos y reembolsos",
   intro:
-    "Aquí ves los pagos confirmados. Solo se puede reembolsar la invitación que nunca se publicó.",
-  /** The heading of the table: the payments and their one action. */
-  tableCaption: "Pagos confirmados",
-  empty: "Todavía no hay pagos confirmados.",
+    "Aquí ves todos los pedidos, también los que no se pagaron. Solo se puede reembolsar la invitación que nunca se publicó.",
+  slugLabel: "Slug",
+  slugHint: "Busca por el inicio del enlace público, por ejemplo ana-y.",
+  slugPlaceholder: "ana-y-daniel",
+  statusLabel: "Estado",
+  /** The empty value of the select: no `estado` filter at all, so the API is not asked about one. */
+  allStatuses: "Todos los estados",
+  search: "Buscar",
+  clearFilters: "Limpiar filtros",
+  tableCaption: "Pagos",
+  count: (total: number) => `${total} ${total === 1 ? "pago" : "pagos"}`,
+  empty: "Todavía no hay pagos.",
+  emptyFiltered: "No encontramos pagos con esos filtros. Prueba con otro slug o con otro estado.",
+  nextPage: "Siguiente página",
+  nextPageHint: "Se muestran los pagos más recientes primero.",
   slugColumn: "Invitación",
-  paymentColumn: "Pago",
+  packageColumn: "Paquete",
+  statusColumn: "Estado",
   amountColumn: "Monto",
-  paidAtColumn: "Fecha de pago",
+  createdAtColumn: "Creado",
   actionColumn: "Reembolso",
   paidOn: (date: string) => `Pagado el ${date}`,
   refund: "Reembolsar",

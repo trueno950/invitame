@@ -9,6 +9,7 @@ import {
   ServiceUnavailableException,
 } from "@nestjs/common";
 
+import { InvalidInvitationCursorError } from "../../invitations/application/invitation-cursor";
 import { InvitationNotEditableError } from "../../invitations/domain/invitation.errors";
 import {
   InvitationPackageLockedByPaymentError,
@@ -29,7 +30,11 @@ import {
 import type { CheckoutResult, InvitationPaymentStatus } from "../application/payment.use-cases";
 import type { PaymentWebhookResult } from "../application/payment-webhook.use-case";
 import type { AdminPaymentDetail } from "../application/payment.repository";
-import type { AdminPaymentSummary, RefundRequested } from "../application/refund.use-cases";
+import type {
+  AdminPaymentPage,
+  AdminPaymentSummary,
+  RefundRequested,
+} from "../application/refund.use-cases";
 import type { PaymentEventOutcome, PaymentEventType, PaymentStatus } from "../domain/payment";
 
 /** `POST /invitations/:id/checkout`: the payment, the provider's redirect, and the snapshot the owner will pay. */
@@ -60,17 +65,26 @@ export interface RefundPaymentResponse {
   outcome: RefundRequested["outcome"];
 }
 
-/** `GET /admin/payments`: one paid payment of the administrator's bounded read (T2, S3). */
+/** One payment of `GET /admin/payments`, in any state (T2, S3; launch-readiness S18). */
 export interface AdminPaymentResponse {
   paymentId: string;
   invitationId: string;
   invitationSlug: string;
+  ownerEmail: string;
+  packageName: string;
   status: PaymentStatus;
   amountMinor: number;
   currency: string;
+  createdAt: string;
   paidAt: string | null;
   refundRequestedAt: string | null;
   refundable: boolean;
+}
+
+/** `GET /admin/payments`: one page, newest first, and the cursor of the next one (launch-readiness S18). */
+export interface AdminPaymentListResponse {
+  items: AdminPaymentResponse[];
+  nextCursor: string | null;
 }
 
 export function toCheckoutResponse(result: CheckoutResult): CheckoutResponse {
@@ -99,18 +113,25 @@ export function toRefundPaymentResponse(result: RefundRequested): RefundPaymentR
   return { outcome: result.outcome };
 }
 
-export function toAdminPaymentResponse(payment: AdminPaymentSummary): AdminPaymentResponse {
+function toAdminPaymentResponse(payment: AdminPaymentSummary): AdminPaymentResponse {
   return {
     paymentId: payment.paymentId,
     invitationId: payment.invitationId,
     invitationSlug: payment.invitationSlug,
+    ownerEmail: payment.ownerEmail,
+    packageName: payment.packageName,
     status: payment.status,
     amountMinor: payment.amountMinor,
     currency: payment.currency,
+    createdAt: payment.createdAt.toISOString(),
     paidAt: payment.paidAt?.toISOString() ?? null,
     refundRequestedAt: payment.refundRequestedAt?.toISOString() ?? null,
     refundable: payment.refundable,
   };
+}
+
+export function toAdminPaymentListResponse(page: AdminPaymentPage): AdminPaymentListResponse {
+  return { items: page.items.map(toAdminPaymentResponse), nextCursor: page.nextCursor };
 }
 
 /** One event of `GET /admin/payments/:paymentId` (M9 T7; S4): what the intake decided and when (S4). */
@@ -168,6 +189,9 @@ export function toAdminPaymentDetailResponse(
  * invisible invitation or payment is the same 404 the rest of the owner routes answer (A4).
  */
 export function mapPaymentError(error: unknown): never {
+  if (error instanceof InvalidInvitationCursorError) {
+    throw new BadRequestException({ code: "INVALID_CURSOR" });
+  }
   if (error instanceof PaymentWebhookRejectedError) {
     throw new BadRequestException({ code: "PAYMENT_WEBHOOK_REJECTED" });
   }
